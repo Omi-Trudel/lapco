@@ -1,0 +1,433 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/components/ui/use-toast";
+import { 
+  Eye, Download, Send, Calendar, Clock, Building2, 
+  FileText, Users, DollarSign, Target, CheckCircle,
+  AlertCircle, Mail
+} from "lucide-react";
+import { format } from "date-fns";
+import { de } from "date-fns/locale";
+
+interface RFPReviewSendProps {
+  data: any;
+  onNext: (data: any) => void;
+  onPrev: () => void;
+  isFirstStep: boolean;
+  isLastStep: boolean;
+}
+
+export function RFPReviewSend({ data, onNext, onPrev }: RFPReviewSendProps) {
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const { toast } = useToast();
+
+  const handlePreview = () => {
+    setIsPreviewMode(true);
+  };
+
+  const handleExportPDF = () => {
+    toast({
+      title: "PDF Export",
+      description: "RFP wird als PDF generiert...",
+    });
+    // Simulate PDF generation
+    setTimeout(() => {
+      toast({
+        title: "PDF erstellt",
+        description: "RFP wurde erfolgreich als PDF exportiert.",
+      });
+    }, 2000);
+  };
+
+  const handleSend = async () => {
+    setIsSending(true);
+    
+    // Simulate sending process
+    setTimeout(() => {
+      setIsSending(false);
+      toast({
+        title: "RFP versendet!",
+        description: "Ihre Request for Proposal wurde erfolgreich an alle ausgewählten Kanzleien gesendet.",
+      });
+      onNext({ sent: true, sentAt: new Date() });
+    }, 3000);
+  };
+
+  const getCompletionStatus = () => {
+    const checks = [
+      { name: "Startpunkt gewählt", completed: !!data.startOption },
+      { name: "Struktur definiert", completed: !!data.summary?.title },
+      { name: "Preismodell festgelegt", completed: !!data.pricingModel },
+      { name: "Fragen erstellt", completed: !!data.questions?.length },
+      { name: "Einstellungen konfiguriert", completed: !!data.deadline },
+      { name: "Kanzleien ausgewählt", completed: !!(data.selectedFirms?.length || data.manualEmails?.length) }
+    ];
+    
+    const completed = checks.filter(check => check.completed).length;
+    return { completed, total: checks.length, checks };
+  };
+
+  const status = getCompletionStatus();
+  const isComplete = status.completed === status.total;
+
+  if (isPreviewMode) {
+    return (
+      <div className="space-y-6">
+        {/* Preview Header */}
+        <Card className="shadow-card">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-legal-gray flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                RFP Vorschau (Kanzlei-Sicht)
+              </CardTitle>
+              <Button variant="outline" onClick={() => setIsPreviewMode(false)}>
+                Bearbeiten
+              </Button>
+            </div>
+          </CardHeader>
+        </Card>
+
+        {/* RFP Content Preview */}
+        <Card className="shadow-card">
+          <CardContent className="p-8 space-y-6">
+            <div className="text-center border-b pb-6">
+              <h1 className="text-2xl font-bold text-legal-gray mb-2">
+                {data.summary?.title || "Request for Proposal"}
+              </h1>
+              <p className="text-muted-foreground">
+                Einreichungsfrist: {data.deadline ? format(data.deadline, "PPP", { locale: de }) : "Nicht festgelegt"}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="text-lg font-semibold text-legal-gray">Mandat-Zusammenfassung</h2>
+              <p className="text-sm leading-relaxed">{data.summary?.description}</p>
+              
+              {data.summary?.objectives && (
+                <div>
+                  <h3 className="font-medium text-legal-gray mb-2">Ziele:</h3>
+                  <ul className="list-disc list-inside space-y-1 text-sm">
+                    {data.summary.objectives.filter(Boolean).map((obj: string, index: number) => (
+                      <li key={index}>{obj}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {data.phases && data.phases.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold text-legal-gray">Projektphasen</h2>
+                {data.phases.map((phase: any, index: number) => (
+                  <Card key={index} className="p-4 border">
+                    <h3 className="font-medium mb-2">{phase.name}</h3>
+                    <p className="text-sm text-muted-foreground mb-2">{phase.description}</p>
+                    <div className="flex gap-4 text-xs">
+                      {phase.budget && <span>Budget: {phase.budget}</span>}
+                      {phase.duration && <span>Dauer: {phase.duration}</span>}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+
+            {data.questions && data.questions.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold text-legal-gray">Fragen</h2>
+                {data.questions.map((question: any, index: number) => (
+                  <div key={index} className="p-4 bg-secondary rounded-lg">
+                    <div className="flex items-start justify-between mb-2">
+                      <span className="font-medium text-sm">{index + 1}. {question.text}</span>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">{question.type}</Badge>
+                        {question.required && (
+                          <Badge className="bg-destructive text-destructive-foreground text-xs">
+                            Pflicht
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-between">
+          <Button variant="outline" onClick={() => setIsPreviewMode(false)}>
+            Zurück zur Bearbeitung
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleExportPDF}>
+              <Download className="h-4 w-4 mr-2" />
+              Als PDF exportieren
+            </Button>
+            <Button variant="professional" onClick={handleSend} disabled={isSending}>
+              {isSending ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  Wird gesendet...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4 mr-2" />
+                  RFP versenden
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Completion Status */}
+      <Card className="shadow-card">
+        <CardHeader>
+          <CardTitle className="text-legal-gray flex items-center gap-2">
+            <CheckCircle className="h-5 w-5" />
+            RFP-Status
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-sm font-medium">Vollständigkeit</span>
+            <Badge className={isComplete ? "bg-accent text-accent-foreground" : "bg-warning text-warning-foreground"}>
+              {status.completed}/{status.total} abgeschlossen
+            </Badge>
+          </div>
+          
+          <div className="space-y-2">
+            {status.checks.map((check, index) => (
+              <div key={index} className="flex items-center gap-2">
+                {check.completed ? (
+                  <CheckCircle className="h-4 w-4 text-accent" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-warning" />
+                )}
+                <span className={`text-sm ${check.completed ? "text-foreground" : "text-muted-foreground"}`}>
+                  {check.name}
+                </span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Overview */}
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview">Übersicht</TabsTrigger>
+          <TabsTrigger value="content">Inhalte</TabsTrigger>
+          <TabsTrigger value="recipients">Empfänger</TabsTrigger>
+          <TabsTrigger value="settings">Einstellungen</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-legal-gray">RFP Zusammenfassung</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Titel:</span>
+                    <span className="text-sm">{data.summary?.title || "Nicht festgelegt"}</span>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Preismodell:</span>
+                    <Badge variant="outline">{data.pricingModel || "Nicht festgelegt"}</Badge>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <Target className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Fragen:</span>
+                    <span className="text-sm">{data.questions?.length || 0} Fragen</span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Deadline:</span>
+                    <span className="text-sm">
+                      {data.deadline ? format(data.deadline, "PPP", { locale: de }) : "Nicht festgelegt"}
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    <span className="font-medium">Kanzleien:</span>
+                    <span className="text-sm">
+                      {(data.selectedFirms?.length || 0) + (data.manualEmails?.filter((e: string) => e.trim()).length || 0)} ausgewählt
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-primary" />
+                    <span className="font-medium">DEI-Modul:</span>
+                    <Badge variant={data.enableDEI ? "default" : "outline"}>
+                      {data.enableDEI ? "Aktiviert" : "Deaktiviert"}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="content" className="space-y-4">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-legal-gray">Inhaltsübersicht</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <h4 className="font-medium mb-2">Beschreibung:</h4>
+                <p className="text-sm text-muted-foreground p-3 bg-secondary rounded">
+                  {data.summary?.description || "Keine Beschreibung verfügbar"}
+                </p>
+              </div>
+              
+              {data.phases && data.phases.length > 0 && (
+                <div>
+                  <h4 className="font-medium mb-2">Phasen ({data.phases.length}):</h4>
+                  <div className="space-y-2">
+                    {data.phases.map((phase: any, index: number) => (
+                      <div key={index} className="text-sm p-2 bg-secondary rounded">
+                        {phase.name}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="recipients" className="space-y-4">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-legal-gray flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Empfänger-Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {data.selectedFirms && data.selectedFirms.length > 0 && (
+                <div>
+                  <h4 className="font-medium mb-2">Ausgewählte Kanzleien:</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {data.selectedFirms.map((firmId: string) => (
+                      <Badge key={firmId} variant="outline">Kanzlei #{firmId}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {data.manualEmails && data.manualEmails.filter((e: string) => e.trim()).length > 0 && (
+                <div>
+                  <h4 className="font-medium mb-2">Manuelle E-Mails:</h4>
+                  <div className="space-y-1">
+                    {data.manualEmails.filter((e: string) => e.trim()).map((email: string, index: number) => (
+                      <div key={index} className="text-sm p-2 bg-secondary rounded">
+                        {email}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-4">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="text-legal-gray">Konfiguration</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="font-medium">Konfliktprüfung:</span>
+                  <Badge variant={data.conflictCheck ? "default" : "outline"} className="ml-2">
+                    {data.conflictCheck ? "Aktiviert" : "Deaktiviert"}
+                  </Badge>
+                </div>
+                
+                <div>
+                  <span className="font-medium">Reverse Auction:</span>
+                  <Badge variant={data.auctionEnabled ? "default" : "outline"} className="ml-2">
+                    {data.auctionEnabled ? "Aktiviert" : "Deaktiviert"}
+                  </Badge>
+                </div>
+                
+                <div>
+                  <span className="font-medium">Kategorie:</span>
+                  <span className="ml-2">{data.tracking?.category || "Nicht festgelegt"}</span>
+                </div>
+                
+                <div>
+                  <span className="font-medium">Priorität:</span>
+                  <Badge variant="outline" className="ml-2">
+                    {data.tracking?.priority || "Medium"}
+                  </Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Actions */}
+      <div className="flex justify-between">
+        <Button variant="outline" onClick={onPrev}>
+          Zurück
+        </Button>
+        
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handlePreview}>
+            <Eye className="h-4 w-4 mr-2" />
+            Vorschau
+          </Button>
+          
+          <Button variant="outline" onClick={handleExportPDF}>
+            <Download className="h-4 w-4 mr-2" />
+            PDF Export
+          </Button>
+          
+          <Button 
+            variant="professional" 
+            onClick={handleSend}
+            disabled={!isComplete || isSending}
+          >
+            {isSending ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                Wird gesendet...
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4 mr-2" />
+                RFP versenden
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

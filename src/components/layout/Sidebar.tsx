@@ -16,12 +16,13 @@ const navigationItems = [
     title: "Dashboard",
     icon: LayoutDashboard,
     href: "/",
-    active: true,
+    active: window.location.pathname === "/",
   },
   {
     title: "RFP Erstellung",
     icon: FileText,
     href: "/rfp",
+    active: window.location.pathname === "/rfp",
   },
   {
     title: "Anbietersuche",
@@ -64,10 +65,11 @@ export function Sidebar() {
             <Button
               key={item.href}
               variant="ghost"
-              className={cn(
-                "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
-                item.active && "bg-primary-soft text-primary font-semibold"
-              )}
+                className={cn(
+                  "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
+                  item.active && "bg-primary-soft text-primary font-semibold"
+                )}
+                onClick={() => window.location.href = item.href}
             >
               <item.icon className="h-4 w-4" />
               {item.title}
