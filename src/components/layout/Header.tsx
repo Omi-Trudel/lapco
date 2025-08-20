@@ -15,7 +15,7 @@ export function Header() {
               <span className="text-white font-bold text-sm">LM</span>
             </div>
             <span className="hidden font-bold text-lg md:inline-block text-legal-gray">
-              LegalMandates
+              e RfP
             </span>
           </div>
         </div>
