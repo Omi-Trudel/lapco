@@ -61,6 +61,10 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
   const handleNext = () => {
     if (selectedOption === "template" && selectedTemplate) {
+      if (selectedTemplate === "ma") {
+        window.location.href = "/ma-template";
+        return;
+      }
       onNext({ startOption: selectedOption, template: selectedTemplate });
     } else if (selectedOption === "scratch") {
       onNext({ startOption: selectedOption });
