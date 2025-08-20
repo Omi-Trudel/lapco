@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import RFPCreation from "./pages/RFPCreation";
 import Auctions from "./pages/Auctions";
 import MATemplate from "./pages/MATemplate";
+import ProposalComparison from "./pages/ProposalComparison";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/rfp" element={<RFPCreation />} />
           <Route path="/auctions" element={<Auctions />} />
           <Route path="/ma-template" element={<MATemplate />} />
+          <Route path="/proposals" element={<ProposalComparison />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

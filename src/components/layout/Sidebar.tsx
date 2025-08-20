@@ -39,6 +39,7 @@ const navigationItems = [
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",
+    active: window.location.pathname === "/proposals",
   },
   {
     title: "Budgetkontrolle",
