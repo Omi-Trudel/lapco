@@ -1,0 +1,64 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { FileText, Building2, Calendar, DollarSign } from "lucide-react";
+
+const rfpTemplates = [
+  {
+    title: "Einzelmandat",
+    description: "Für spezifische rechtliche Angelegenheiten",
+    icon: FileText,
+    color: "bg-primary-soft text-primary",
+  },
+  {
+    title: "Jahresausschreibung",
+    description: "Für langfristige Rechtsberatung",
+    icon: Calendar,
+    color: "bg-accent-soft text-accent",
+  },
+  {
+    title: "Panel-Ausschreibung",
+    description: "Für mehrere bevorzugte Kanzleien",
+    icon: Building2,
+    color: "bg-warning-soft text-warning",
+  },
+  {
+    title: "Kostenoptimierung",
+    description: "Fokus auf Preisverhandlung",
+    icon: DollarSign,
+    color: "bg-primary-soft text-primary",
+  },
+];
+
+export function RFPQuickStart() {
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <CardTitle className="text-legal-gray">RFP Schnellstart</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          {rfpTemplates.map((template) => (
+            <Button
+              key={template.title}
+              variant="ghost"
+              className="h-auto p-4 flex flex-col items-start gap-2 hover:bg-secondary/50"
+            >
+              <div className={`p-2 rounded-lg ${template.color}`}>
+                <template.icon className="h-4 w-4" />
+              </div>
+              <div className="text-left">
+                <div className="font-medium text-sm">{template.title}</div>
+                <div className="text-xs text-muted-foreground">
+                  {template.description}
+                </div>
+              </div>
+            </Button>
+          ))}
+        </div>
+        <Button className="w-full" variant="professional">
+          Neue RFP erstellen
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

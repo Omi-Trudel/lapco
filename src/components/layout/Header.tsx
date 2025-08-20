@@ -1,0 +1,46 @@
+import { Bell, Search, User, Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center">
+        <div className="flex items-center space-x-4">
+          <Button variant="ghost" size="icon" className="md:hidden">
+            <Menu className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center space-x-2">
+            <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+              <span className="text-white font-bold text-sm">LM</span>
+            </div>
+            <span className="hidden font-bold text-lg md:inline-block text-legal-gray">
+              LegalMandates
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-1 items-center space-x-4 justify-end">
+          <div className="w-full max-w-sm">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Suche nach Mandaten, Kanzleien..."
+                className="pl-10 bg-secondary/50"
+              />
+            </div>
+          </div>
+          
+          <Button variant="ghost" size="icon" className="relative">
+            <Bell className="h-4 w-4" />
+            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-accent text-xs"></span>
+          </Button>
+          
+          <Button variant="ghost" size="icon">
+            <User className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}

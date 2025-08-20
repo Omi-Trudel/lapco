@@ -1,0 +1,80 @@
+import { 
+  LayoutDashboard, 
+  FileText, 
+  Building2, 
+  TrendingUp, 
+  Receipt, 
+  Users, 
+  BarChart3,
+  Settings 
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const navigationItems = [
+  {
+    title: "Dashboard",
+    icon: LayoutDashboard,
+    href: "/",
+    active: true,
+  },
+  {
+    title: "RFP Erstellung",
+    icon: FileText,
+    href: "/rfp",
+  },
+  {
+    title: "Anbietersuche",
+    icon: Building2,
+    href: "/providers",
+  },
+  {
+    title: "Angebotsvergleich",
+    icon: TrendingUp,
+    href: "/proposals",
+  },
+  {
+    title: "Budgetkontrolle",
+    icon: Receipt,
+    href: "/budget",
+  },
+  {
+    title: "Honorar-Review",
+    icon: Users,
+    href: "/fee-review",
+  },
+  {
+    title: "Analytics",
+    icon: BarChart3,
+    href: "/analytics",
+  },
+  {
+    title: "Einstellungen",
+    icon: Settings,
+    href: "/settings",
+  },
+];
+
+export function Sidebar() {
+  return (
+    <div className="flex h-full w-64 flex-col bg-gradient-subtle border-r">
+      <div className="flex-1 overflow-auto py-6">
+        <nav className="grid items-start px-4 text-sm font-medium">
+          {navigationItems.map((item) => (
+            <Button
+              key={item.href}
+              variant="ghost"
+              className={cn(
+                "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
+                item.active && "bg-primary-soft text-primary font-semibold"
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.title}
+            </Button>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}
