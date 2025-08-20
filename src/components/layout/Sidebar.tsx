@@ -30,6 +30,12 @@ const navigationItems = [
     href: "/providers",
   },
   {
+    title: "Auktionen",
+    icon: TrendingUp,
+    href: "/auctions",
+    active: window.location.pathname === "/auctions",
+  },
+  {
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",

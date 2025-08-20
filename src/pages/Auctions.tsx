@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { AuctionSetup } from "@/components/auctions/AuctionSetup";
+import { AuctionLobby } from "@/components/auctions/AuctionLobby";
+import { BidderConsole } from "@/components/auctions/BidderConsole";
+import { ComparisonView } from "@/components/auctions/ComparisonView";
+import { ActivityFeed } from "@/components/auctions/ActivityFeed";
+import { AuctionExport } from "@/components/auctions/AuctionExport";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function Auctions() {
+  const [activeTab, setActiveTab] = useState("setup");
+  const [auctionData, setAuctionData] = useState(null);
+
+  return (
+    <div className="flex min-h-screen bg-gradient-subtle">
+      <Sidebar />
+      <div className="flex-1">
+        <Header />
+        <main className="p-6">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-foreground">Reverse Auctions</h1>
+              <p className="text-muted-foreground">Verwalten Sie Live-Auktionen für Rechtsmandate</p>
+            </div>
+
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-6">
+                <TabsTrigger value="setup">Setup</TabsTrigger>
+                <TabsTrigger value="lobby">Lobby</TabsTrigger>
+                <TabsTrigger value="bidder">Bieter</TabsTrigger>
+                <TabsTrigger value="comparison">Vergleich</TabsTrigger>
+                <TabsTrigger value="activity">Activity</TabsTrigger>
+                <TabsTrigger value="export">Export</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="setup">
+                <AuctionSetup onAuctionCreate={setAuctionData} />
+              </TabsContent>
+
+              <TabsContent value="lobby">
+                <AuctionLobby auctionData={auctionData} />
+              </TabsContent>
+
+              <TabsContent value="bidder">
+                <BidderConsole auctionData={auctionData} />
+              </TabsContent>
+
+              <TabsContent value="comparison">
+                <ComparisonView auctionData={auctionData} />
+              </TabsContent>
+
+              <TabsContent value="activity">
+                <ActivityFeed auctionData={auctionData} />
+              </TabsContent>
+
+              <TabsContent value="export">
+                <AuctionExport auctionData={auctionData} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
