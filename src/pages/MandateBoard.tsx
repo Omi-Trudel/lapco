@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { Plus, Download } from "lucide-react";
+import { Plus, Download, Trash2 } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface Phase {
@@ -193,6 +193,30 @@ export default function MandateBoard() {
     URL.revokeObjectURL(url);
   };
 
+  const deleteEmptyPhases = async () => {
+    if (!id) return;
+    try {
+      const empty = phases.filter(ph => !packages.some(p => p.phase_id === ph.id));
+      if (empty.length === 0) {
+        toast({ title: "Keine leeren Phasen", description: "Es gibt keine Phasen ohne Arbeitspakete." });
+        return;
+      }
+      const { error } = await sb
+        .from("phases")
+        .delete()
+        .in("id", empty.map(p => p.id))
+        .eq("mandate_id", id);
+      if (error) {
+        toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
+        return;
+      }
+      toast({ title: "Gelöscht", description: `${empty.length} leere Phase(n) entfernt.` });
+      await loadData();
+    } catch (e: any) {
+      toast({ title: "Unerwarteter Fehler", description: e.message || String(e), variant: "destructive" });
+    }
+  };
+
   if (loading || !user) return null;
 
   return (
@@ -207,9 +231,14 @@ export default function MandateBoard() {
                 <h1 className="text-3xl font-bold text-legal-gray">Kanban Board</h1>
                 <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
               </div>
-              <Button variant="outline" onClick={exportCsv}>
-                <Download className="h-4 w-4 mr-2" /> CSV Export
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="destructive" onClick={deleteEmptyPhases}>
+                  <Trash2 className="h-4 w-4 mr-2" /> Leere Phasen löschen
+                </Button>
+                <Button variant="outline" onClick={exportCsv}>
+                  <Download className="h-4 w-4 mr-2" /> CSV Export
+                </Button>
+              </div>
             </div>
 
             <DragDropContext onDragEnd={onDragEnd}>
