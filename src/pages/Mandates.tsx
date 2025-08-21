@@ -1,0 +1,244 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/components/ui/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink } from "lucide-react";
+
+interface Mandate {
+  id: string;
+  title: string;
+  description: string | null;
+  status: "active" | "archived";
+  owner_id: string;
+  created_at: string;
+}
+
+const defaultPhases = [
+  { name: "preparation", position: 1 },
+  { name: "due_diligence", position: 2 },
+  { name: "negotiation", position: 3 },
+  { name: "signing", position: 4 },
+  { name: "closing", position: 5 },
+  { name: "post_closing", position: 6 },
+] as const;
+
+export default function Mandates() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const sb: any = supabase;
+
+  const [mandates, setMandates] = useState<Mandate[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    document.title = "Mandate Übersicht – M&A Kanban";
+  }, []);
+
+  useEffect(() => {
+    if (!loading && !user) navigate("/auth");
+  }, [user, loading, navigate]);
+
+  const loadMandates = async () => {
+    if (!user) return;
+    const { data, error } = await sb
+      .from("mandates")
+      .select("id,title,description,status,owner_id,created_at")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error) {
+      toast({ title: "Laden fehlgeschlagen", description: error.message, variant: "destructive" });
+      return;
+    }
+    setMandates(data || []);
+  };
+
+  useEffect(() => {
+    loadMandates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  const activeMandates = useMemo(() => mandates.filter(m => m.status === "active"), [mandates]);
+  const archivedMandates = useMemo(() => mandates.filter(m => m.status === "archived"), [mandates]);
+
+  const createMandate = async () => {
+    if (!user || !title.trim()) return;
+    setSaving(true);
+    try {
+      const { data: mandate, error } = await sb
+        .from("mandates")
+        .insert({ title: title.trim(), description: description.trim() || null, owner_id: user.id })
+        .select()
+        .single();
+      if (error) throw error;
+
+      // create default phases
+      const phasesPayload = defaultPhases.map(p => ({ mandate_id: mandate.id, name: p.name, position: p.position }));
+      const { error: phaseErr } = await sb.from("phases").insert(phasesPayload);
+      if (phaseErr) throw phaseErr;
+
+      toast({ title: "Mandat erstellt", description: `${mandate.title} wurde angelegt.` });
+      setTitle("");
+      setDescription("");
+      setShowForm(false);
+      await loadMandates();
+    } catch (e: any) {
+      toast({ title: "Fehler beim Erstellen", description: e.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateStatus = async (id: string, status: Mandate["status"]) => {
+    const { error } = await sb.from("mandates").update({ status }).eq("id", id);
+    if (error) return toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
+    loadMandates();
+  };
+
+  const removeMandate = async (id: string) => {
+    const { error } = await sb.from("mandates").delete().eq("id", id);
+    if (error) return toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
+    loadMandates();
+  };
+
+  if (loading || !user) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-6">
+          <div className="max-w-6xl mx-auto space-y-6">
+            <header>
+              <h1 className="text-3xl font-bold text-legal-gray">Mandate</h1>
+              <p className="text-muted-foreground">Verwalten Sie Ihre M&A-Mandate und öffnen Sie das Kanban-Board.</p>
+            </header>
+
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="text-legal-gray">Neues Mandat</CardTitle>
+                <Button variant="professional" onClick={() => setShowForm(v => !v)}>
+                  <Plus className="h-4 w-4 mr-2" /> {showForm ? "Schließen" : "Anlegen"}
+                </Button>
+              </CardHeader>
+              {showForm && (
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium">Titel</label>
+                      <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium">Beschreibung</label>
+                      <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <Button onClick={createMandate} disabled={saving || !title.trim()}>
+                      {saving ? "Speichern..." : "Erstellen"}
+                    </Button>
+                    <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold text-legal-gray">Aktiv</h2>
+                <span className="text-sm text-muted-foreground">{activeMandates.length} Mandate</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {activeMandates.map((m) => (
+                  <Card key={m.id} className="shadow-card">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                        <Badge variant="outline">Aktiv</Badge>
+                      </div>
+                      {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
+                          <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
+                          <Archive className="h-4 w-4 mr-2" /> Archivieren
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => removeMandate(m.id)}>
+                          <Trash2 className="h-4 w-4 mr-2" /> Löschen
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {activeMandates.length === 0 && (
+                  <Card className="shadow-card">
+                    <CardContent className="p-6 text-center text-muted-foreground">
+                      <FolderKanban className="h-6 w-6 mx-auto mb-2" />
+                      Noch keine Mandate – legen Sie oben eines an.
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </section>
+
+            <Separator />
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold text-legal-gray">Archiv</h2>
+                <span className="text-sm text-muted-foreground">{archivedMandates.length} Mandate</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {archivedMandates.map((m) => (
+                  <Card key={m.id} className="shadow-card">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                        <Badge variant="outline" className="text-xs">Archiviert</Badge>
+                      </div>
+                      {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
+                          <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "active")}>
+                          Wiederherstellen
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => removeMandate(m.id)}>
+                          <Trash2 className="h-4 w-4 mr-2" /> Löschen
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {archivedMandates.length === 0 && (
+                  <Card className="shadow-card">
+                    <CardContent className="p-6 text-center text-muted-foreground">
+                      Keine archivierten Mandate.
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

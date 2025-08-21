@@ -38,6 +38,12 @@ const navigationItems = [
     active: window.location.pathname === "/auctions",
   },
   {
+    title: "Mandate",
+    icon: FileText,
+    href: "/mandates",
+    active: window.location.pathname.startsWith("/mandates"),
+  },
+  {
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",

@@ -13,6 +13,8 @@ import ProviderOverview from "./pages/ProviderOverview";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
+import Mandates from "./pages/Mandates";
+import MandateBoard from "./pages/MandateBoard";
 import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
@@ -31,7 +33,9 @@ const App = () => (
             <Route path="/rfp" element={<RFPCreation />} />
             <Route path="/auctions" element={<Auctions />} />
             <Route path="/auctions/:id/live" element={<LiveAuction />} />
-            <Route path="/ma-template" element={<MATemplate />} />
+            <Route path="/ma-template" element={<Mandates />} />
+            <Route path="/mandates" element={<Mandates />} />
+            <Route path="/mandates/:id" element={<MandateBoard />} />
             <Route path="/proposals" element={<ProposalComparison />} />
             <Route path="/providers" element={<ProviderOverview />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
