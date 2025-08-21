@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          status: Database["public"]["Enums"]["activity_status"]
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          status?: Database["public"]["Enums"]["activity_status"]
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          status?: Database["public"]["Enums"]["activity_status"]
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_work_package_id_fkey"
+            columns: ["work_package_id"]
+            isOneToOne: false
+            referencedRelation: "work_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anbieter: {
         Row: {
           afa_rate: number | null
@@ -288,6 +323,71 @@ export type Database = {
           },
         ]
       }
+      mandates: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          owner_id: string
+          status: Database["public"]["Enums"]["mandate_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          owner_id: string
+          status?: Database["public"]["Enums"]["mandate_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          owner_id?: string
+          status?: Database["public"]["Enums"]["mandate_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      phases: {
+        Row: {
+          created_at: string
+          id: string
+          mandate_id: string
+          name: Database["public"]["Enums"]["phase_name"]
+          position: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mandate_id: string
+          name: Database["public"]["Enums"]["phase_name"]
+          position: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mandate_id?: string
+          name?: Database["public"]["Enums"]["phase_name"]
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phases_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -368,6 +468,50 @@ export type Database = {
         }
         Relationships: []
       }
+      work_packages: {
+        Row: {
+          created_at: string
+          deadline: string | null
+          description: string | null
+          id: string
+          owner_id: string | null
+          phase_id: string
+          status: Database["public"]["Enums"]["work_package_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          owner_id?: string | null
+          phase_id: string
+          status?: Database["public"]["Enums"]["work_package_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          owner_id?: string | null
+          phase_id?: string
+          status?: Database["public"]["Enums"]["work_package_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_packages_phase_id_fkey"
+            columns: ["phase_id"]
+            isOneToOne: false
+            referencedRelation: "phases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -382,7 +526,17 @@ export type Database = {
       }
     }
     Enums: {
+      activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
+      mandate_status: "active" | "archived"
+      phase_name:
+        | "preparation"
+        | "due_diligence"
+        | "negotiation"
+        | "signing"
+        | "closing"
+        | "post_closing"
+      work_package_status: "open" | "in_progress" | "done"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -510,7 +664,18 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
+      mandate_status: ["active", "archived"],
+      phase_name: [
+        "preparation",
+        "due_diligence",
+        "negotiation",
+        "signing",
+        "closing",
+        "post_closing",
+      ],
+      work_package_status: ["open", "in_progress", "done"],
     },
   },
 } as const
