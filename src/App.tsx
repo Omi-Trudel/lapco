@@ -11,6 +11,8 @@ import MATemplate from "./pages/MATemplate";
 import ProposalComparison from "./pages/ProposalComparison";
 import ProviderOverview from "./pages/ProviderOverview";
 import NotFound from "./pages/NotFound";
+import Auth from "./pages/Auth";
+import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
 
