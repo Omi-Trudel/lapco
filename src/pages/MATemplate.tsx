@@ -23,7 +23,7 @@ import { ExportDialog } from "@/components/ma-template/ExportDialog";
 const phases = [
   {
     id: "preparation",
-    name: "Vorbereitung",
+    name: "Phase 1: Vorbereitung",
     assumptions: "Deal-Rolle (Buy- oder Sell-Side) & Grundstruktur (Share/Asset) stehen grob fest; Confidentiality & Vertraulichkeit geregelt.",
     in_scope: [
       "Projekt-Kickoff, Deal-Timetable, Rollen/Workstreams",
