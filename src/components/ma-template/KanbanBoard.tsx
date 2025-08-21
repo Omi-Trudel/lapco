@@ -31,10 +31,10 @@ interface KanbanBoardProps {
 }
 
 const statusColumns = [
-  { id: "backlog", title: "Backlog", color: "bg-gray-100" },
-  { id: "in_progress", title: "In Arbeit", color: "bg-blue-100" },
-  { id: "review", title: "Review", color: "bg-yellow-100" },
-  { id: "done", title: "Fertig", color: "bg-green-100" }
+  { id: "backlog", title: "Bucket 1", color: "bg-gray-100" },
+  { id: "in_progress", title: "Bucket 2", color: "bg-blue-100" },
+  { id: "review", title: "Bucket 3", color: "bg-yellow-100" },
+  { id: "done", title: "Bucket 4", color: "bg-green-100" }
 ];
 
 const getFeeModelColor = (feeModel: string) => {
