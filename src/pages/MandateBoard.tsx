@@ -65,6 +65,7 @@ export default function MandateBoard() {
   const [phases, setPhases] = useState<Phase[]>([]);
   const [packages, setPackages] = useState<WorkPackage[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
@@ -79,6 +80,19 @@ export default function MandateBoard() {
 
   const loadData = async () => {
     if (!id) return;
+    
+    // Load profiles first
+    const { data: profileData } = await sb
+      .from("profiles")
+      .select("user_id,display_name");
+    if (profileData) {
+      const profileMap: Record<string, string> = {};
+      profileData.forEach((p: any) => {
+        profileMap[p.user_id] = p.display_name || 'Unbekannter User';
+      });
+      setProfiles(profileMap);
+    }
+    
     // Load phases
     const { data: phaseData, error: phaseErr } = await sb
       .from("phases")
@@ -262,16 +276,22 @@ export default function MandateBoard() {
                             return (
                               <Draggable draggableId={p.id} index={index} key={p.id}>
                                 {(prov, snap) => (
-                                  <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
-                                    <CardContent className="p-3 space-y-2">
-                                      <div className="flex items-center justify-between">
-                                        <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                        <Badge variant="outline" className={`text-xs ${p.status === 'open' ? 'text-warning' : p.status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{p.status}</Badge>
-                                      </div>
-                                      {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                      <Progress value={progress} />
-                                    </CardContent>
-                                  </Card>
+                                   <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
+                                     <CardContent className="p-3 space-y-2">
+                                       <div className="flex items-center justify-between">
+                                         <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
+                                         <Badge variant="outline" className={`text-xs ${p.status === 'open' ? 'text-warning' : p.status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{p.status}</Badge>
+                                       </div>
+                                       {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
+                                       {p.owner_id && (
+                                         <div className="flex items-center gap-1">
+                                           <span className="text-xs text-muted-foreground">Owner:</span>
+                                           <span className="text-xs font-medium">{profiles[p.owner_id] || 'Unbekannter User'}</span>
+                                         </div>
+                                       )}
+                                       <Progress value={progress} />
+                                     </CardContent>
+                                   </Card>
                                 )}
                               </Draggable>
                             );
