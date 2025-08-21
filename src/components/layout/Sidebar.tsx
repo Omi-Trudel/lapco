@@ -28,6 +28,7 @@ const navigationItems = [
     title: "Anbietersuche",
     icon: Building2,
     href: "/providers",
+    active: window.location.pathname === "/providers",
   },
   {
     title: "Auktionen",

@@ -1,0 +1,222 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { StarRating } from "@/components/providers/StarRating";
+import { RadarChart } from "@/components/providers/RadarChart";
+import { ShortlistButton } from "@/components/providers/ShortlistButton";
+import { Heart, Building2, Users, TrendingUp, Award } from "lucide-react";
+
+interface Provider {
+  id: string;
+  name: string;
+  logo_url?: string;
+  description?: string;
+  size_desc?: string;
+  specialties: string[];
+  afa_rate: number;
+  experience_count: number;
+}
+
+interface Rating {
+  id: string;
+  anbieter_id: string;
+  category: string;
+  stars: number;
+  comment?: string;
+}
+
+interface Benchmark {
+  category: string;
+  average_stars: number;
+  peer_group_avg?: number;
+}
+
+interface ProviderCardProps {
+  provider: Provider;
+  ratings: Rating[];
+  benchmarks: Benchmark[];
+  score: number;
+  rank: number;
+}
+
+const RATING_CATEGORIES = [
+  'Operative Effizienz',
+  'Erreichbarkeit', 
+  'Reaktionsgeschwindigkeit',
+  'Problemlösungskompetenz',
+  'Rechtliche Kompetenz',
+  'Nutzung von Technologie',
+  'Projektmanagementkompetenz',
+  'Value for Money'
+];
+
+export const ProviderCard = ({ provider, ratings, benchmarks, score, rank }: ProviderCardProps) => {
+  const [showRadar, setShowRadar] = useState(false);
+
+  const getRatingForCategory = (category: string) => {
+    return ratings.find(r => r.category === category);
+  };
+
+  const getBenchmarkForCategory = (category: string) => {
+    return benchmarks.find(b => b.category === category);
+  };
+
+  const getRankBadgeColor = (rank: number) => {
+    if (rank === 1) return "bg-yellow-500 text-white";
+    if (rank === 2) return "bg-gray-400 text-white";
+    if (rank === 3) return "bg-amber-600 text-white";
+    return "bg-muted text-muted-foreground";
+  };
+
+  const getPerformanceBadge = (score: number) => {
+    if (score >= 4.5) return { label: "Top Performer", variant: "default" as const };
+    if (score >= 4.0) return { label: "Stark", variant: "secondary" as const };
+    if (score >= 3.5) return { label: "Solide", variant: "outline" as const };
+    return { label: "Entwicklungspotential", variant: "outline" as const };
+  };
+
+  const performanceBadge = getPerformanceBadge(score);
+
+  return (
+    <Card className="w-96 flex-shrink-0 shadow-card border hover:shadow-lg transition-shadow duration-300">
+      <CardHeader className="pb-4">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-12 w-12">
+              <AvatarImage src={provider.logo_url} alt={provider.name} />
+              <AvatarFallback>
+                <Building2 className="h-6 w-6" />
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h3 className="text-lg font-semibold">{provider.name}</h3>
+              <p className="text-sm text-muted-foreground">{provider.size_desc}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge className={`${getRankBadgeColor(rank)} rounded-full h-7 w-7 p-0 justify-center`}>
+              {rank}
+            </Badge>
+            <ShortlistButton providerId={provider.id} />
+          </div>
+        </div>
+
+        <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+          {provider.description}
+        </p>
+
+        <div className="flex flex-wrap gap-1 mt-3">
+          {provider.specialties.map((specialty) => (
+            <Badge key={specialty} variant="secondary" className="text-xs">
+              {specialty}
+            </Badge>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mt-4 p-3 bg-muted/30 rounded-lg">
+          <div className="text-center">
+            <div className="text-2xl font-bold text-primary">{score.toFixed(1)}</div>
+            <div className="text-xs text-muted-foreground">Gesamtscore</div>
+            <Badge variant={performanceBadge.variant} className="mt-1 text-xs">
+              {performanceBadge.label}
+            </Badge>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm">
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <span>AFA: {provider.afa_rate}%</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <Award className="h-4 w-4 text-muted-foreground" />
+              <span>{provider.experience_count} Projekte</span>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="pt-0">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium text-sm">Bewertungsmatrix</h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowRadar(!showRadar)}
+              className="text-xs"
+            >
+              {showRadar ? "Tabelle" : "Radar"}
+            </Button>
+          </div>
+
+          {showRadar ? (
+            <div className="h-48">
+              <RadarChart ratings={ratings} benchmarks={benchmarks} />
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {RATING_CATEGORIES.map((category) => {
+                const rating = getRatingForCategory(category);
+                const benchmark = getBenchmarkForCategory(category);
+                
+                return (
+                  <div key={category} className="space-y-1">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-muted-foreground truncate flex-1">
+                        {category}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {rating && (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <StarRating 
+                                rating={rating.stars} 
+                                size="sm" 
+                                readonly 
+                              />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <div className="text-xs">
+                                <div>{rating.stars.toFixed(1)}/5.0</div>
+                                {rating.comment && (
+                                  <div className="mt-1 text-muted-foreground">
+                                    {rating.comment}
+                                  </div>
+                                )}
+                                {benchmark && (
+                                  <div className="mt-1">
+                                    Ø {benchmark.average_stars.toFixed(1)}
+                                  </div>
+                                )}
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </div>
+                    {benchmark && (
+                      <div className="h-1 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-muted-foreground/30"
+                          style={{ width: `${(benchmark.average_stars / 5) * 100}%` }}
+                        />
+                        {rating && (
+                          <div 
+                            className="h-full bg-primary -mt-1"
+                            style={{ width: `${(rating.stars / 5) * 100}%` }}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};

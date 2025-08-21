@@ -1,0 +1,227 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Header } from "@/components/layout/Header";
+import { ProviderCard } from "@/components/providers/ProviderCard";
+import { FilterControls } from "@/components/providers/FilterControls";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+
+interface Provider {
+  id: string;
+  name: string;
+  logo_url?: string;
+  description?: string;
+  size_desc?: string;
+  specialties: any; // JSON from Supabase
+  afa_rate: number;
+  experience_count: number;
+}
+
+interface Rating {
+  id: string;
+  anbieter_id: string;
+  category: string;
+  stars: number;
+  comment?: string;
+}
+
+interface Benchmark {
+  category: string;
+  average_stars: number;
+  peer_group_avg?: number;
+}
+
+const ProviderOverview = () => {
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<string>("score");
+  const [filterSize, setFilterSize] = useState<string>("");
+  const [filterSpecialty, setFilterSpecialty] = useState<string>("");
+  const [minAfa, setMinAfa] = useState<number>(0);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load providers
+      const { data: providersData, error: providersError } = await supabase
+        .from('anbieter')
+        .select('*');
+      
+      if (providersError) throw providersError;
+
+      // Load ratings
+      const { data: ratingsData, error: ratingsError } = await supabase
+        .from('bewertungen')
+        .select('*');
+      
+      if (ratingsError) throw ratingsError;
+
+      // Load benchmarks
+      const { data: benchmarksData, error: benchmarksError } = await supabase
+        .from('benchmark')
+        .select('*');
+      
+      if (benchmarksError) throw benchmarksError;
+
+      // Transform provider data to handle JSON specialties
+      const transformedProviders = (providersData || []).map(provider => ({
+        ...provider,
+        specialties: Array.isArray(provider.specialties) ? provider.specialties : []
+      }));
+      
+      setProviders(transformedProviders);
+      setRatings(ratingsData || []);
+      setBenchmarks(benchmarksData || []);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast({
+        title: "Fehler beim Laden der Daten",
+        description: "Die Anbieterübersicht konnte nicht geladen werden.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Calculate scores for providers
+  const getProviderScore = (providerId: string) => {
+    const providerRatings = ratings.filter(r => r.anbieter_id === providerId);
+    if (providerRatings.length === 0) return 0;
+
+    // Weighted scoring based on categories
+    const weights = {
+      'Operative Effizienz': 0.10,
+      'Erreichbarkeit': 0.10,
+      'Reaktionsgeschwindigkeit': 0.15,
+      'Problemlösungskompetenz': 0.20,
+      'Rechtliche Kompetenz': 0.20,
+      'Nutzung von Technologie': 0.10,
+      'Projektmanagementkompetenz': 0.10,
+      'Value for Money': 0.05
+    };
+
+    let totalScore = 0;
+    let totalWeight = 0;
+
+    providerRatings.forEach(rating => {
+      const weight = weights[rating.category as keyof typeof weights] || 0;
+      totalScore += rating.stars * weight;
+      totalWeight += weight;
+    });
+
+    return totalWeight > 0 ? totalScore / totalWeight : 0;
+  };
+
+  // Filter and sort providers
+  const filteredProviders = providers
+    .filter(provider => {
+      if (filterSize && !provider.size_desc?.toLowerCase().includes(filterSize.toLowerCase())) {
+        return false;
+      }
+      if (filterSpecialty && !provider.specialties.some(s => 
+        s.toLowerCase().includes(filterSpecialty.toLowerCase())
+      )) {
+        return false;
+      }
+      if (provider.afa_rate < minAfa) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "score") {
+        return getProviderScore(b.id) - getProviderScore(a.id);
+      }
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy === "afa_rate") {
+        return b.afa_rate - a.afa_rate;
+      }
+      return 0;
+    });
+
+  // Get ranking for provider
+  const getProviderRank = (providerId: string) => {
+    const sortedByScore = [...providers].sort((a, b) => 
+      getProviderScore(b.id) - getProviderScore(a.id)
+    );
+    return sortedByScore.findIndex(p => p.id === providerId) + 1;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex items-center justify-center h-96">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main className="container mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
+          <p className="text-muted-foreground">
+            Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
+          </p>
+          <div className="flex gap-2 mt-4">
+            <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
+            <Badge variant="outline">{ratings.length} Bewertungen</Badge>
+          </div>
+        </div>
+
+        <FilterControls
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          filterSize={filterSize}
+          onFilterSizeChange={setFilterSize}
+          filterSpecialty={filterSpecialty}
+          onFilterSpecialtyChange={setFilterSpecialty}
+          minAfa={minAfa}
+          onMinAfaChange={setMinAfa}
+        />
+
+        <ScrollArea className="w-full">
+          <div className="flex gap-6 pb-4" style={{ width: `${filteredProviders.length * 400}px` }}>
+            {filteredProviders.map((provider) => (
+              <ProviderCard
+                key={provider.id}
+                provider={provider}
+                ratings={ratings.filter(r => r.anbieter_id === provider.id)}
+                benchmarks={benchmarks}
+                score={getProviderScore(provider.id)}
+                rank={getProviderRank(provider.id)}
+              />
+            ))}
+          </div>
+        </ScrollArea>
+
+        {filteredProviders.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">
+              Keine Anbieter gefunden, die Ihren Filterkriterien entsprechen.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default ProviderOverview;
