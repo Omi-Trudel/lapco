@@ -53,6 +53,84 @@ export type Database = {
         }
         Relationships: []
       }
+      auctions: {
+        Row: {
+          anti_sniping_extension_min: number | null
+          anti_sniping_window_min: number | null
+          created_at: string
+          created_by: string | null
+          currency: string | null
+          current_end_time: string
+          extension_count: number | null
+          id: string
+          max_extensions: number | null
+          project_name: string
+          reserve_price: number | null
+          scheduled_end_time: string
+          start_time: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          anti_sniping_extension_min?: number | null
+          anti_sniping_window_min?: number | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string | null
+          current_end_time: string
+          extension_count?: number | null
+          id?: string
+          max_extensions?: number | null
+          project_name: string
+          reserve_price?: number | null
+          scheduled_end_time: string
+          start_time: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          anti_sniping_extension_min?: number | null
+          anti_sniping_window_min?: number | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string | null
+          current_end_time?: string
+          extension_count?: number | null
+          id?: string
+          max_extensions?: number | null
+          project_name?: string
+          reserve_price?: number | null
+          scheduled_end_time?: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      audit_events: {
+        Row: {
+          action: string
+          id: string
+          payload: Json | null
+          ts: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          id?: string
+          payload?: Json | null
+          ts?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          id?: string
+          payload?: Json | null
+          ts?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       benchmark: {
         Row: {
           average_stars: number
@@ -114,6 +192,95 @@ export type Database = {
             columns: ["anbieter_id"]
             isOneToOne: false
             referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bidders: {
+        Row: {
+          auction_id: string
+          color: string
+          contact: Json | null
+          created_at: string
+          id: string
+          initial_price: number
+          logo_url: string | null
+          name: string
+        }
+        Insert: {
+          auction_id: string
+          color: string
+          contact?: Json | null
+          created_at?: string
+          id?: string
+          initial_price: number
+          logo_url?: string | null
+          name: string
+        }
+        Update: {
+          auction_id?: string
+          color?: string
+          contact?: Json | null
+          created_at?: string
+          id?: string
+          initial_price?: number
+          logo_url?: string | null
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bidders_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bids: {
+        Row: {
+          auction_id: string
+          bidder_id: string
+          created_at: string
+          id: string
+          ip: string | null
+          note: string | null
+          price_eur: number
+          user_id: string | null
+        }
+        Insert: {
+          auction_id: string
+          bidder_id: string
+          created_at?: string
+          id?: string
+          ip?: string | null
+          note?: string | null
+          price_eur: number
+          user_id?: string | null
+        }
+        Update: {
+          auction_id?: string
+          bidder_id?: string
+          created_at?: string
+          id?: string
+          ip?: string | null
+          note?: string | null
+          price_eur?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bids_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_bidder_id_fkey"
+            columns: ["bidder_id"]
+            isOneToOne: false
+            referencedRelation: "bidders"
             referencedColumns: ["id"]
           },
         ]
