@@ -14,7 +14,139 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      anbieter: {
+        Row: {
+          afa_rate: number | null
+          created_at: string
+          description: string | null
+          experience_count: number | null
+          id: string
+          logo_url: string | null
+          name: string
+          size_desc: string | null
+          specialties: Json | null
+          updated_at: string
+        }
+        Insert: {
+          afa_rate?: number | null
+          created_at?: string
+          description?: string | null
+          experience_count?: number | null
+          id?: string
+          logo_url?: string | null
+          name: string
+          size_desc?: string | null
+          specialties?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          afa_rate?: number | null
+          created_at?: string
+          description?: string | null
+          experience_count?: number | null
+          id?: string
+          logo_url?: string | null
+          name?: string
+          size_desc?: string | null
+          specialties?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      benchmark: {
+        Row: {
+          average_stars: number
+          category: string
+          created_at: string
+          id: string
+          peer_group_avg: number | null
+          updated_at: string
+        }
+        Insert: {
+          average_stars: number
+          category: string
+          created_at?: string
+          id?: string
+          peer_group_avg?: number | null
+          updated_at?: string
+        }
+        Update: {
+          average_stars?: number
+          category?: string
+          created_at?: string
+          id?: string
+          peer_group_avg?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bewertungen: {
+        Row: {
+          anbieter_id: string
+          category: string
+          comment: string | null
+          created_at: string
+          id: string
+          stars: number
+          updated_at: string
+        }
+        Insert: {
+          anbieter_id: string
+          category: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          stars: number
+          updated_at?: string
+        }
+        Update: {
+          anbieter_id?: string
+          category?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          stars?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bewertungen_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shortlist: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shortlist_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
