@@ -176,7 +176,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                   id="description"
                   value={summary.description}
                   onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Detaillierte Beschreibung des Mandats, Hintergrund und Kontext..."
+                  placeholder="Zusammenfassung der geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
               </div>
@@ -187,7 +187,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                   id="description"
                   value={summary.description}
                   onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Detaillierte Beschreibung des Mandats, Hintergrund und Kontext..."
+                  placeholder="Zusammenfassung der nicht geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
               </div>
