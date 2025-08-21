@@ -1,8 +1,12 @@
-import { Bell, Search, User, Menu } from "lucide-react";
+import { Bell, Search, User, Menu, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function Header() {
+  const { user, signOut } = useAuth();
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
@@ -21,24 +25,50 @@ export function Header() {
         </div>
 
         <div className="flex flex-1 items-center space-x-4 justify-end">
-          <div className="w-full max-w-sm">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Suche nach Mandaten, Kanzleien..."
-                className="pl-10 bg-secondary/50"
-              />
+          {user && (
+            <div className="w-full max-w-sm">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Suche nach Mandaten, Kanzleien..."
+                  className="pl-10 bg-secondary/50"
+                />
+              </div>
             </div>
-          </div>
+          )}
           
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-4 w-4" />
-            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-accent text-xs"></span>
-          </Button>
-          
-          <Button variant="ghost" size="icon">
-            <User className="h-4 w-4" />
-          </Button>
+          {user && (
+            <>
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="h-4 w-4" />
+                <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-accent text-xs"></span>
+              </Button>
+              
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <span>{user.email}</span>
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <User className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={signOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Abmelden
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+
+          {!user && (
+            <Button variant="default" asChild>
+              <a href="/auth">Anmelden</a>
+            </Button>
+          )}
         </div>
       </div>
     </header>
