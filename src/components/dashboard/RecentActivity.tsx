@@ -67,7 +67,7 @@ export function RecentActivity() {
   return (
     <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Aktuelle Aktivitäten</CardTitle>
+        <CardTitle className="text-legal-gray">Aktuelle Ausschreibungen</CardTitle>
         <Button variant="ghost" size="icon">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
