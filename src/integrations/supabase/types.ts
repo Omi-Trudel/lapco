@@ -88,6 +88,45 @@ export type Database = {
         }
         Relationships: []
       }
+      auction_participants: {
+        Row: {
+          auction_id: string
+          bidder_id: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          auction_id: string
+          bidder_id?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          auction_id?: string
+          bidder_id?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_participants_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_participants_bidder_id_fkey"
+            columns: ["bidder_id"]
+            isOneToOne: false
+            referencedRelation: "bidders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auctions: {
         Row: {
           anti_sniping_extension_min: number | null
