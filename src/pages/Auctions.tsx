@@ -23,6 +23,14 @@ export default function Auctions() {
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-foreground">Reverse Auctions</h1>
               <p className="text-muted-foreground">Verwalten Sie Live-Auktionen für Rechtsmandate</p>
+              <div className="mt-4">
+                <a 
+                  href="/auctions/auc-20250821-001/live" 
+                  className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                >
+                  🔴 Live Auktion Demo ansehen
+                </a>
+              </div>
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>

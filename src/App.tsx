@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import RFPCreation from "./pages/RFPCreation";
 import Auctions from "./pages/Auctions";
+import LiveAuction from "./pages/LiveAuction";
 import MATemplate from "./pages/MATemplate";
 import ProposalComparison from "./pages/ProposalComparison";
 import ProviderOverview from "./pages/ProviderOverview";
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/rfp" element={<RFPCreation />} />
           <Route path="/auctions" element={<Auctions />} />
+          <Route path="/auctions/:id/live" element={<LiveAuction />} />
           <Route path="/ma-template" element={<MATemplate />} />
           <Route path="/proposals" element={<ProposalComparison />} />
           <Route path="/providers" element={<ProviderOverview />} />
