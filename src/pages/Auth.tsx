@@ -32,16 +32,21 @@ export default function Auth() {
     setLoading(true);
     setError('');
 
+    console.log('Attempting sign up with:', { email, password: '***' });
+
     try {
       const redirectUrl = `${window.location.origin}/`;
+      console.log('Redirect URL:', redirectUrl);
       
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: redirectUrl
         }
       });
+
+      console.log('Sign up response:', { data, error });
 
       if (error) {
         if (error.message.includes('already been registered')) {
@@ -64,11 +69,15 @@ export default function Auth() {
     setLoading(true);
     setError('');
 
+    console.log('Attempting sign in with:', { email, password: '***' });
+
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
+
+      console.log('Sign in response:', { data, error });
 
       if (error) {
         if (error.message.includes('Invalid login credentials')) {
