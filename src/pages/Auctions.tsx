@@ -25,7 +25,7 @@ export default function Auctions() {
               <p className="text-muted-foreground">Verwalten Sie Live-Auktionen für Rechtsmandate</p>
               <div className="mt-4">
                 <a 
-                  href="/auctions/auc-20250821-001/live" 
+                  href="/auctions/9ffde2a0-2644-4f52-94f0-6b3922d95849/live" 
                   className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                 >
                   🔴 Live Auktion Demo ansehen
