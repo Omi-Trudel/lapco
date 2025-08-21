@@ -542,34 +542,31 @@ export type Database = {
       work_packages: {
         Row: {
           created_at: string
-          deadline: string | null
           description: string | null
           id: string
           owner_id: string | null
           phase_id: string
-          status: Database["public"]["Enums"]["work_package_status"]
+          pricing_type: Database["public"]["Enums"]["pricing_type"] | null
           title: string
           updated_at: string
         }
         Insert: {
           created_at?: string
-          deadline?: string | null
           description?: string | null
           id?: string
           owner_id?: string | null
           phase_id: string
-          status?: Database["public"]["Enums"]["work_package_status"]
+          pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           title: string
           updated_at?: string
         }
         Update: {
           created_at?: string
-          deadline?: string | null
           description?: string | null
           id?: string
           owner_id?: string | null
           phase_id?: string
-          status?: Database["public"]["Enums"]["work_package_status"]
+          pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           title?: string
           updated_at?: string
         }
@@ -608,6 +605,7 @@ export type Database = {
         | "signing"
         | "closing"
         | "post_closing"
+      pricing_type: "aufwand" | "festpreis" | "cap"
       work_package_status: "open" | "in_progress" | "done"
     }
     CompositeTypes: {
@@ -748,6 +746,7 @@ export const Constants = {
         "closing",
         "post_closing",
       ],
+      pricing_type: ["aufwand", "festpreis", "cap"],
       work_package_status: ["open", "in_progress", "done"],
     },
   },

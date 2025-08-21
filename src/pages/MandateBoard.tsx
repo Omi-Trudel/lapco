@@ -26,8 +26,7 @@ interface WorkPackage {
   title: string;
   description: string | null;
   owner_id: string | null;
-  status: "open" | "in_progress" | "done";
-  deadline: string | null;
+  pricing_type: "aufwand" | "festpreis" | "cap";
 }
 
 interface Activity {
@@ -121,7 +120,7 @@ export default function MandateBoard() {
     const phaseIds = ensuredPhases.map(p => p.id);
     const { data: pkgData, error: pkgErr } = await sb
       .from("work_packages")
-      .select("id,phase_id,title,description,owner_id,status,deadline")
+      .select("id,phase_id,title,description,owner_id,pricing_type")
       .in("phase_id", phaseIds);
     if (pkgErr) {
       toast({ title: "Pakete konnten nicht geladen werden", description: pkgErr.message, variant: "destructive" });
@@ -189,13 +188,14 @@ export default function MandateBoard() {
   };
 
   const exportCsv = () => {
-    const header = ["Phase","Arbeitspaket","Status","Deadline","Aktivitäten erledigt/gesamt"].join(",");
+    const header = ["Phase","Arbeitspaket","Preisgestaltung","Aktivitäten erledigt/gesamt"].join(",");
     const lines = packages.map(p => {
       const acts = activitiesByPackage[p.id] || [];
       const done = acts.filter(a => a.status === "done").length;
       const total = acts.length || 0;
       const phaseName = phaseLabels[phases.find(ph => ph.id === p.phase_id)?.name as Phase["name"]];
-      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
+      const pricing = p.pricing_type === 'aufwand' ? 'Aufwand' : p.pricing_type === 'festpreis' ? 'Festpreis' : 'Cap';
+      return [phaseName, p.title, pricing, `${done}/${total}`].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
     });
     const csv = [header, ...lines].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -280,7 +280,9 @@ export default function MandateBoard() {
                                      <CardContent className="p-3 space-y-2">
                                        <div className="flex items-center justify-between">
                                          <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                         <Badge variant="outline" className={`text-xs ${p.status === 'open' ? 'text-warning' : p.status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{p.status}</Badge>
+                                         <Badge variant="outline" className="text-xs">
+                                           {p.pricing_type === 'aufwand' ? 'Aufwand' : p.pricing_type === 'festpreis' ? 'Festpreis' : 'Cap'}
+                                         </Badge>
                                        </div>
                                        {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
                                        {p.owner_id && (
