@@ -137,19 +137,30 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 />
               </div>
 
-               <div className="space-y-2">
-                <Label htmlFor="description">Ausgangssituation</Label>
+              <div className="space-y-2">
+                <Label htmlFor="description">Zielsetzung</Label>
                 <Textarea
                   id="description"
                   value={summary.description}
                   onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Detaillierte Beschreibung des Mandats, Hintergrund und Kontext..."
+                  placeholder="Detaillierte Beschreibung der Zielsetzung des Mandats..."
                   rows={4}
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="description">Beschreibung</Label>
+                <Label htmlFor="description">Annahmen</Label>
+                <Textarea
+                  id="description"
+                  value={summary.description}
+                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Detaillierte Beschreibung der Annahmen..."
+                  rows={4}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Im Leistungsumfang enthalten</Label>
                 <Textarea
                   id="description"
                   value={summary.description}
@@ -159,6 +170,18 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="description">Nicht im Leistungsumfang enthalten</Label>
+                <Textarea
+                  id="description"
+                  value={summary.description}
+                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Detaillierte Beschreibung des Mandats, Hintergrund und Kontext..."
+                  rows={4}
+                />
+              </div>
+
+              
               <div className="space-y-2">
                 <Label>Ziele und Erwartungen</Label>
                 {summary.objectives.map((objective, index) => (
