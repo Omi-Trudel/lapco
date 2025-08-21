@@ -12,6 +12,7 @@ import ProposalComparison from "./pages/ProposalComparison";
 import ProviderOverview from "./pages/ProviderOverview";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
+import Admin from "./pages/Admin";
 import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/rfp" element={<RFPCreation />} />
             <Route path="/auctions" element={<Auctions />} />
             <Route path="/auctions/:id/live" element={<LiveAuction />} />

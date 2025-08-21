@@ -6,7 +6,8 @@ import {
   Receipt, 
   Users, 
   BarChart3,
-  Settings 
+  Settings,
+  Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,12 @@ const navigationItems = [
     title: "Analytics",
     icon: BarChart3,
     href: "/analytics",
+  },
+  {
+    title: "Admin Panel",
+    icon: Shield,
+    href: "/admin",
+    active: window.location.pathname === "/admin",
   },
   {
     title: "Einstellungen",
