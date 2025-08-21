@@ -362,6 +362,38 @@ export type Database = {
           },
         ]
       }
+      mandate_members: {
+        Row: {
+          created_at: string
+          id: string
+          mandate_id: string
+          role: Database["public"]["Enums"]["mandate_member_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mandate_id: string
+          role?: Database["public"]["Enums"]["mandate_member_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mandate_id?: string
+          role?: Database["public"]["Enums"]["mandate_member_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mandate_members_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mandates: {
         Row: {
           created_at: string
@@ -567,6 +599,7 @@ export type Database = {
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
+      mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived"
       phase_name:
         | "preparation"
@@ -705,6 +738,7 @@ export const Constants = {
     Enums: {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
+      mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived"],
       phase_name: [
         "preparation",
