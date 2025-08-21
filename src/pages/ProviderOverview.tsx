@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/layout/Header";
+import { Sidebar } from "@/components/layout/Sidebar";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { FilterControls } from "@/components/providers/FilterControls";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -163,8 +164,11 @@ const ProviderOverview = () => {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="flex items-center justify-center h-96">
-          <Loader2 className="h-8 w-8 animate-spin" />
+        <div className="flex">
+          <Sidebar />
+          <div className="flex-1 flex items-center justify-center h-96">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
         </div>
       </div>
     );
@@ -173,8 +177,9 @@ const ProviderOverview = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <main className="container mx-auto px-4 py-8">
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
           <p className="text-muted-foreground">
@@ -219,7 +224,8 @@ const ProviderOverview = () => {
             </p>
           </div>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 };
