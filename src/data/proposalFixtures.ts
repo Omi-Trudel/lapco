@@ -5,12 +5,12 @@ export const proposalData: {
   proposals: Proposal[];
 } = {
   "phases": [
-    {"id":"P1","name":"Vorbereitung"},
-    {"id":"P2","name":"Due Diligence"},
-    {"id":"P3","name":"Verhandlung"},
-    {"id":"P4","name":"Signing"},
-    {"id":"P5","name":"Closing"},
-    {"id":"P6","name":"Post-Closing"}
+    {"id":"P1","name":"Phase 1: Vorbereitung"},
+    {"id":"P2","name":"Phase 2: Due Diligence"},
+    {"id":"P3","name":"Phase 3: Verhandlung"},
+    {"id":"P4","name":"Phase 4: Signing"},
+    {"id":"P5","name":"Phase 5: Closing"},
+    {"id":"P6","name":"Phase 6: Post-Closing"}
   ],
   "proposals": [
     {
