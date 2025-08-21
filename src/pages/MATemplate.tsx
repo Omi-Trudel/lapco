@@ -39,7 +39,7 @@ const phases = [
   },
   {
     id: "due-diligence",
-    name: "Due Diligence",
+    name: "Phase 2: Due Diligence",
     assumptions: "VDR zugänglich; Zielunternehmen kooperiert; Cut-off-Dates definiert.",
     in_scope: [
       "Rechtliche DD inkl. Corporate, Commercial, IP/IT, Employment",
@@ -54,7 +54,7 @@ const phases = [
   },
   {
     id: "negotiation",
-    name: "Verhandlung",
+    name: "Phase 3: Verhandlung",
     assumptions: "DD-Findings liegen vor; Buyer/Seller Teams & Berater besetzt.",
     in_scope: [
       "Entwurf/Verhandlung Hauptvertrag (SPA/APA)",
@@ -67,7 +67,7 @@ const phases = [
   },
   {
     id: "signing",
-    name: "Signing",
+    name: "Phase 4: Signing",
     assumptions: "Vertragswerk final; Bedingungen zum Signing erfüllt (ggf. vorbehaltlich Conditions).",
     in_scope: [
       "Signaturorganisation",
@@ -80,7 +80,7 @@ const phases = [
   },
   {
     id: "closing",
-    name: "Closing",
+    name: "Phase 5: Closing",
     assumptions: "Conditions precedent erfüllt oder Waivers vorliegend; Funds-Flow abgestimmt.",
     in_scope: [
       "Closing Checklist, Deliverables",
@@ -92,7 +92,7 @@ const phases = [
   },
   {
     id: "post-closing",
-    name: "Post-Closing",
+    name: "Phase 6: Post-Closing",
     assumptions: "Transaktion vollzogen; Post-Completion-Pflichten starten.",
     in_scope: [
       "Price-Adjustments, Claims/Indemnities",
