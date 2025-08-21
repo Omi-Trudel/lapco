@@ -137,6 +137,17 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 />
               </div>
 
+               <div className="space-y-2">
+                <Label htmlFor="description">Ausgangssituation</Label>
+                <Textarea
+                  id="description"
+                  value={summary.description}
+                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Detaillierte Beschreibung des Mandats, Hintergrund und Kontext..."
+                  rows={4}
+                />
+              </div>
+              
               <div className="space-y-2">
                 <Label htmlFor="description">Beschreibung</Label>
                 <Textarea
