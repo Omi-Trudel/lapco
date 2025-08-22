@@ -31,6 +31,46 @@ const defaultPhases = [
   { name: "post_closing", position: 6 },
 ] as const;
 
+const defaultWorkPackageTemplates = {
+  preparation: [
+    { title: "Mandatsschreiben erstellen", description: "Entwurf und Finalisierung des Mandatsschreibens" },
+    { title: "Team zusammenstellen", description: "Interne und externe Berater identifizieren und beauftragen" },
+    { title: "Projektplan erstellen", description: "Zeitplan und Meilensteine definieren" },
+    { title: "Vertraulichkeitsvereinbarungen", description: "NDAs mit allen Beteiligten abschließen" },
+  ],
+  due_diligence: [
+    { title: "Datenraum aufsetzen", description: "Virtuellen Datenraum strukturieren und einrichten" },
+    { title: "Financial Due Diligence", description: "Finanzprüfung durch externe Berater" },
+    { title: "Legal Due Diligence", description: "Rechtsprüfung wichtiger Verträge und Compliance" },
+    { title: "Commercial Due Diligence", description: "Markt- und Wettbewerbsanalyse" },
+    { title: "Tax Due Diligence", description: "Steuerliche Prüfung und Strukturierung" },
+  ],
+  negotiation: [
+    { title: "Letter of Intent", description: "LOI verhandeln und unterzeichnen" },
+    { title: "Kaufvertragsverhandlung", description: "Share Purchase Agreement verhandeln" },
+    { title: "Garantien und Gewährleistungen", description: "W&I Versicherung prüfen und abschließen" },
+    { title: "Preisanpassung", description: "Locked Box oder Completion Accounts Mechanismus" },
+  ],
+  signing: [
+    { title: "Signing Conditions", description: "Erfüllung aller Vollzugsvoraussetzungen prüfen" },
+    { title: "Dokumente finalisieren", description: "Alle Vertragsdokumente final abstimmen" },
+    { title: "Signing Meeting", description: "Unterzeichnung des Kaufvertrags koordinieren" },
+    { title: "Announcement", description: "Kommunikation an Stakeholder vorbereiten" },
+  ],
+  closing: [
+    { title: "Closing Conditions", description: "Erfüllung aller Closing-Voraussetzungen" },
+    { title: "Behördliche Genehmigungen", description: "Kartellrechtliche und andere Freigaben" },
+    { title: "Closing Meeting", description: "Vollzug der Transaktion" },
+    { title: "Eigentumsübertragung", description: "Formelle Übertragung der Anteile" },
+  ],
+  post_closing: [
+    { title: "Integration Planning", description: "Detailplanung der Post-Merger Integration" },
+    { title: "Synergien realisieren", description: "Identifizierte Synergien umsetzen" },
+    { title: "Reporting Setup", description: "Neue Berichtsstrukturen implementieren" },
+    { title: "Erfolg messen", description: "KPIs definieren und Erfolg der Transaktion bewerten" },
+  ],
+};
+
 export default function Mandates() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -86,10 +126,31 @@ export default function Mandates() {
 
       // create default phases
       const phasesPayload = defaultPhases.map(p => ({ mandate_id: mandate.id, name: p.name, position: p.position }));
-      const { error: phaseErr } = await sb.from("phases").insert(phasesPayload);
+      const { data: phases, error: phaseErr } = await sb.from("phases").insert(phasesPayload).select();
       if (phaseErr) throw phaseErr;
 
-      toast({ title: "Mandat erstellt", description: `${mandate.title} wurde angelegt.` });
+      // create default work packages for each phase
+      const workPackagesPayload = [];
+      for (const phase of phases) {
+        const templates = defaultWorkPackageTemplates[phase.name as keyof typeof defaultWorkPackageTemplates];
+        if (templates) {
+          for (const template of templates) {
+            workPackagesPayload.push({
+              phase_id: phase.id,
+              title: template.title,
+              description: template.description,
+              pricing_type: 'aufwand'
+            });
+          }
+        }
+      }
+
+      if (workPackagesPayload.length > 0) {
+        const { error: wpErr } = await sb.from("work_packages").insert(workPackagesPayload);
+        if (wpErr) throw wpErr;
+      }
+
+      toast({ title: "Mandat erstellt", description: `${mandate.title} wurde mit ${workPackagesPayload.length} Arbeitspaketen angelegt.` });
       setTitle("");
       setDescription("");
       setShowForm(false);
