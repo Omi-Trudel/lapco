@@ -44,6 +44,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [newActivity, setNewActivity] = useState("");
+  const [tempActivities, setTempActivities] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setDescription(workPackage.description || "");
       setPricingType(workPackage.pricing_type || "aufwand");
       setOwnerId(workPackage.owner_id || user?.id || null);
+      setTempActivities([]);
       // load activities
       loadActivities(workPackage.id!);
     } else {
@@ -68,6 +70,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricingType("aufwand");
       setOwnerId(user?.id || null);
       setActivities([]);
+      setTempActivities([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workPackage, open]);
@@ -87,8 +90,16 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       } else {
         const { data, error } = await sb.from("work_packages").insert({ title, description, pricing_type: pricingType, owner_id: ownerId, phase_id: phaseId }).select().single();
         if (error) throw error;
-        // create a starter checklist item to show progress quickly
-        await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
+        
+        // create activities from temp list
+        if (tempActivities.length > 0) {
+          const activitiesPayload = tempActivities.map(desc => ({
+            work_package_id: data.id,
+            description: desc,
+            status: "open" as const
+          }));
+          await sb.from("activities").insert(activitiesPayload);
+        }
       }
       toast({ title: "Gespeichert" });
       onSaved();
@@ -100,11 +111,22 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const addActivity = async () => {
-    if (!workPackage?.id || !newActivity.trim()) return;
-    const { data, error } = await sb.from("activities").insert({ work_package_id: workPackage.id, description: newActivity.trim(), status: "open" }).select().single();
-    if (error) return toast({ title: "Hinzufügen fehlgeschlagen", description: error.message, variant: "destructive" });
-    setActivities(prev => [...prev, data]);
+    if (!newActivity.trim()) return;
+    
+    if (workPackage?.id) {
+      // For existing work packages, add directly to database
+      const { data, error } = await sb.from("activities").insert({ work_package_id: workPackage.id, description: newActivity.trim(), status: "open" }).select().single();
+      if (error) return toast({ title: "Hinzufügen fehlgeschlagen", description: error.message, variant: "destructive" });
+      setActivities(prev => [...prev, data]);
+    } else {
+      // For new work packages, add to temporary list
+      setTempActivities(prev => [...prev, newActivity.trim()]);
+    }
     setNewActivity("");
+  };
+
+  const removeTempActivity = (index: number) => {
+    setTempActivities(prev => prev.filter((_, i) => i !== index));
   };
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
@@ -164,24 +186,40 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
             )}
           </div>
 
-          {workPackage?.id && (
-            <div className="space-y-3">
-              <Label>Aktivitäten / Checkliste</Label>
-              <div className="space-y-2">
-                {activities.map(a => (
+          <div className="space-y-3">
+            <Label>Aktivitäten / Checkliste</Label>
+            <div className="space-y-2">
+              {workPackage?.id ? (
+                // Show existing activities for saved work packages
+                activities.map(a => (
                   <Card key={a.id} className="shadow-card">
                     <CardContent className="p-3">
                       <span className={`text-sm ${a.status === 'done' ? 'line-through text-muted-foreground' : 'text-legal-gray'}`}>{a.description}</span>
                     </CardContent>
                   </Card>
-                ))}
-                <div className="flex gap-2">
-                  <Input value={newActivity} onChange={(e) => setNewActivity(e.target.value)} placeholder="Neue Aktivität" />
-                  <Button onClick={addActivity} disabled={!newActivity.trim()}>Hinzufügen</Button>
-                </div>
+                ))
+              ) : (
+                // Show temporary activities for new work packages
+                tempActivities.map((activity, index) => (
+                  <Card key={index} className="shadow-card">
+                    <CardContent className="p-3 flex justify-between items-center">
+                      <span className="text-sm text-legal-gray">{activity}</span>
+                      <Button variant="ghost" size="sm" onClick={() => removeTempActivity(index)} className="h-6 w-6 p-0">×</Button>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+              <div className="flex gap-2">
+                <Input 
+                  value={newActivity} 
+                  onChange={(e) => setNewActivity(e.target.value)} 
+                  placeholder="Neue Aktivität hinzufügen"
+                  onKeyPress={(e) => e.key === 'Enter' && addActivity()}
+                />
+                <Button onClick={addActivity} disabled={!newActivity.trim()}>Hinzufügen</Button>
               </div>
             </div>
-          )}
+          </div>
         </div>
 
         <SheetFooter>
