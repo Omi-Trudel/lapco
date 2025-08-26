@@ -271,12 +271,13 @@ export default function Admin() {
             </div>
 
             <Tabs defaultValue="providers" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-5">
+              <TabsList className="grid w-full grid-cols-6">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
                 <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
                 <TabsTrigger value="size-categories">Größenkategorien</TabsTrigger>
+                <TabsTrigger value="templates">Vorlagen</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -494,6 +495,20 @@ export default function Admin() {
 
               <TabsContent value="size-categories" className="space-y-6">
                 <SizeCategoriesAdmin />
+              </TabsContent>
+
+              <TabsContent value="templates" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Vorlagen-Verwaltung</CardTitle>
+                    <CardDescription>
+                      Verwaltung von Auktions- und Mandate-Vorlagen
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Vorlagen-Management wird hier implementiert.</p>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
