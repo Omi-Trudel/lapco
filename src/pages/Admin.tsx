@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
+import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -271,7 +272,7 @@ export default function Admin() {
             <Tabs defaultValue="providers" className="space-y-6">
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
-                <TabsTrigger value="ratings">Bewertungen ({ratings.length})</TabsTrigger>
+                <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
                 <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
               </TabsList>
@@ -398,31 +399,8 @@ export default function Admin() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="ratings" className="space-y-6">
-                <div className="grid gap-4">
-                  {ratings.map((rating) => (
-                    <Card key={rating.id}>
-                      <CardContent className="pt-6">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Star className="h-4 w-4 fill-current text-yellow-500" />
-                              <span className="font-medium">{rating.stars}/5 Sterne</span>
-                              <Badge variant="outline">{rating.category}</Badge>
-                            </div>
-                            <p className="text-sm font-medium">{rating.anbieter?.name}</p>
-                            {rating.comment && (
-                              <p className="text-sm text-muted-foreground">{rating.comment}</p>
-                            )}
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(rating.created_at).toLocaleDateString('de-DE')}
-                            </p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+              <TabsContent value="criteria" className="space-y-6">
+                <CriteriaAdmin />
               </TabsContent>
 
               <TabsContent value="benchmarks" className="space-y-6">

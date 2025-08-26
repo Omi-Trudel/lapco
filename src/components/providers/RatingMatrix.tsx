@@ -1,20 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
-const RATING_CATEGORIES = [
-  'Operative Effizienz',
-  'Erreichbarkeit', 
-  'Reaktionsgeschwindigkeit',
-  'Problemlösungskompetenz',
-  'Rechtliche Kompetenz',
-  'Nutzung von Technologie',
-  'Projektmanagementkompetenz',
-  'Value for Money'
-];
+interface RatingCriteria {
+  id: string;
+  name: string;
+  description?: string;
+  weight: number;
+  display_order: number;
+  is_active: boolean;
+}
 
 interface Rating {
   category: string;
@@ -28,6 +27,30 @@ interface RatingMatrixProps {
 }
 
 export const RatingMatrix = ({ ratings, onChange }: RatingMatrixProps) => {
+  const [criteria, setCriteria] = useState<RatingCriteria[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadCriteria();
+  }, []);
+
+  const loadCriteria = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('rating_criteria')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order');
+
+      if (error) throw error;
+      setCriteria(data || []);
+    } catch (error) {
+      console.error('Error loading criteria:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getRating = (category: string) => {
     return ratings.find(r => r.category === category) || { category, stars: 0, comment: "" };
   };
@@ -78,23 +101,36 @@ export const RatingMatrix = ({ ratings, onChange }: RatingMatrixProps) => {
     );
   };
 
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Bewertungsmatrix</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-4">Lade Bewertungskriterien...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">Bewertungsmatrix</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {RATING_CATEGORIES.map((category) => {
-          const rating = getRating(category);
+        {criteria.map((criteriaItem) => {
+          const rating = getRating(criteriaItem.name);
           
           return (
-            <div key={category} className="space-y-2">
+            <div key={criteriaItem.id} className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">{category}</Label>
+                <Label className="text-sm font-medium">{criteriaItem.name}</Label>
                 <StarRating
-                  category={category}
+                  category={criteriaItem.name}
                   value={rating.stars}
-                  onChange={(stars) => updateRating(category, 'stars', stars)}
+                  onChange={(stars) => updateRating(criteriaItem.name, 'stars', stars)}
                 />
               </div>
               
@@ -102,7 +138,7 @@ export const RatingMatrix = ({ ratings, onChange }: RatingMatrixProps) => {
                 <Textarea
                   placeholder="Kommentar (optional)"
                   value={rating.comment || ""}
-                  onChange={(e) => updateRating(category, 'comment', e.target.value)}
+                  onChange={(e) => updateRating(criteriaItem.name, 'comment', e.target.value)}
                   className="text-sm"
                   rows={2}
                 />

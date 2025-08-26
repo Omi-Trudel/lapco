@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ProviderCrudDialog } from "./ProviderCrudDialog";
 import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Provider {
   id: string;
@@ -46,20 +47,37 @@ interface ProviderCardProps {
   onUpdate?: () => void;
 }
 
-const RATING_CATEGORIES = [
-  'Operative Effizienz',
-  'Erreichbarkeit', 
-  'Reaktionsgeschwindigkeit',
-  'Problemlösungskompetenz',
-  'Rechtliche Kompetenz',
-  'Nutzung von Technologie',
-  'Projektmanagementkompetenz',
-  'Value for Money'
-];
+interface RatingCriteria {
+  id: string;
+  name: string;
+  weight: number;
+  display_order: number;
+  is_active: boolean;
+}
 
 export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpdate }: ProviderCardProps) => {
   const [showRadar, setShowRadar] = useState(false);
   const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
+  const [criteria, setCriteria] = useState<RatingCriteria[]>([]);
+
+  useEffect(() => {
+    loadCriteria();
+  }, []);
+
+  const loadCriteria = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('rating_criteria')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order');
+
+      if (error) throw error;
+      setCriteria(data || []);
+    } catch (error) {
+      console.error('Error loading criteria:', error);
+    }
+  };
 
   const getRatingForCategory = (category: string) => {
     return ratings.find(r => r.category === category);
@@ -211,15 +229,15 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {RATING_CATEGORIES.map((category) => {
-                    const rating = getRatingForCategory(category);
-                    const benchmark = getBenchmarkForCategory(category);
+                  {criteria.map((criteriaItem) => {
+                    const rating = getRatingForCategory(criteriaItem.name);
+                    const benchmark = getBenchmarkForCategory(criteriaItem.name);
                     
                     return (
-                      <div key={category} className="space-y-1">
+                      <div key={criteriaItem.id} className="space-y-1">
                         <div className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground truncate flex-1">
-                            {category}
+                            {criteriaItem.name}
                           </span>
                           <div className="flex items-center gap-2">
                             {rating && (

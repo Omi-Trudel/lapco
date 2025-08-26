@@ -45,6 +45,7 @@ const ProviderOverview = () => {
   const [filterSize, setFilterSize] = useState<string>("");
   const [filterSpecialty, setFilterSpecialty] = useState<string>("");
   const [minAfa, setMinAfa] = useState<number>(0);
+  const [criteriaWeights, setCriteriaWeights] = useState<Record<string, number>>({});
 
   useEffect(() => {
     loadData();
@@ -75,6 +76,20 @@ const ProviderOverview = () => {
       
       if (benchmarksError) throw benchmarksError;
 
+      // Load criteria weights
+      const { data: criteriaData, error: criteriaError } = await supabase
+        .from('rating_criteria')
+        .select('name, weight')
+        .eq('is_active', true);
+      
+      if (criteriaError) throw criteriaError;
+
+      // Create weights map
+      const weightsMap: Record<string, number> = {};
+      (criteriaData || []).forEach(criteria => {
+        weightsMap[criteria.name] = criteria.weight;
+      });
+
       // Transform provider data to handle JSON specialties
       const transformedProviders = (providersData || []).map(provider => ({
         ...provider,
@@ -84,6 +99,7 @@ const ProviderOverview = () => {
       setProviders(transformedProviders);
       setRatings(ratingsData || []);
       setBenchmarks(benchmarksData || []);
+      setCriteriaWeights(weightsMap);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -96,28 +112,16 @@ const ProviderOverview = () => {
     }
   };
 
-  // Calculate scores for providers
+  // Calculate scores for providers using dynamic criteria weights
   const getProviderScore = (providerId: string) => {
     const providerRatings = ratings.filter(r => r.anbieter_id === providerId);
     if (providerRatings.length === 0) return 0;
-
-    // Weighted scoring based on categories
-    const weights = {
-      'Operative Effizienz': 0.10,
-      'Erreichbarkeit': 0.10,
-      'Reaktionsgeschwindigkeit': 0.15,
-      'Problemlösungskompetenz': 0.20,
-      'Rechtliche Kompetenz': 0.20,
-      'Nutzung von Technologie': 0.10,
-      'Projektmanagementkompetenz': 0.10,
-      'Value for Money': 0.05
-    };
 
     let totalScore = 0;
     let totalWeight = 0;
 
     providerRatings.forEach(rating => {
-      const weight = weights[rating.category as keyof typeof weights] || 0;
+      const weight = criteriaWeights[rating.category] || 0;
       totalScore += rating.stars * weight;
       totalWeight += weight;
     });
