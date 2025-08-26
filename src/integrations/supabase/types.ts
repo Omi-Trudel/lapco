@@ -495,6 +495,33 @@ export type Database = {
           },
         ]
       }
+      matter_types: {
+        Row: {
+          created_at: string
+          id: string
+          matter_description: string | null
+          matter_name: string
+          matter_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          matter_description?: string | null
+          matter_name: string
+          matter_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          matter_description?: string | null
+          matter_name?: string
+          matter_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       organization_users: {
         Row: {
           created_at: string
