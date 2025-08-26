@@ -180,8 +180,8 @@ const KanbanColumn = ({
         <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
           {templates.map((template) => (
             <div key={template.id} className="group relative">
-              {/* Use draggable version for system templates and company templates that users can copy */}
-              {(columnId === 'system' || (columnId === 'company' && !isArchive)) ? (
+              {/* Use draggable version for templates that can be copied */}
+              {!isArchive && (columnId === 'system' || columnId === 'company') ? (
                 <DraggableTemplateCard template={template} />
               ) : (
                 <TemplateCard template={template} />
@@ -207,7 +207,7 @@ const KanbanColumn = ({
                         className="h-6 w-6 p-0 text-orange-600 hover:text-orange-600"
                         title="Archivieren"
                       >
-                        <FileText className="h-3 w-3" />
+                        <Archive className="h-3 w-3" />
                       </Button>
                     )}
                     {onUnarchive && (
