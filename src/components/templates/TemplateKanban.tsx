@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FolderOpen, Copy } from 'lucide-react';
+import { FolderOpen, Copy, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Template {
@@ -109,18 +109,35 @@ export function TemplateKanban({
                   <FolderOpen className="h-4 w-4" />
                   {template.name}
                 </div>
-                {type === 'system' && isSystemAdmin && selectedOrganization && selectedOrganization !== 'all' && (
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      copySystemTemplate(template);
-                    }}
-                    className="h-6 px-2"
-                  >
-                    <Copy className="h-3 w-3" />
-                  </Button>
+                {type === 'system' && isSystemAdmin && (
+                  <div className="flex items-center gap-1">
+                    {selectedOrganization && selectedOrganization !== 'all' && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          copySystemTemplate(template);
+                        }}
+                        className="h-6 px-2"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    )}
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm('Sind Sie sicher, dass Sie diese Systemvorlage löschen möchten?')) {
+                          deleteSystemTemplate(template.id);
+                        }
+                      }}
+                      className="h-6 px-2 text-destructive hover:text-destructive-foreground hover:bg-destructive"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
                 )}
               </CardTitle>
             </CardHeader>
@@ -160,6 +177,26 @@ export function TemplateKanban({
       }
     } catch (error) {
       console.log('Fehler beim Kopieren der Vorlage');
+    }
+  };
+
+  const deleteSystemTemplate = async (templateId: string) => {
+    if (!isSystemAdmin) return;
+
+    try {
+      const { error } = await supabase
+        .from('system_templates')
+        .delete()
+        .eq('id', templateId);
+
+      if (!error) {
+        onRefresh();
+        console.log('Systemvorlage erfolgreich gelöscht');
+      } else {
+        console.log('Fehler beim Löschen der Systemvorlage');
+      }
+    } catch (error) {
+      console.log('Fehler beim Löschen der Systemvorlage');
     }
   };
 
