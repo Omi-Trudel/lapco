@@ -309,9 +309,6 @@ export default function MandateBoard() {
                 <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="destructive" onClick={deleteEmptyPhases}>
-                  <Trash2 className="h-4 w-4 mr-2" /> Leere Phasen löschen
-                </Button>
                 <Button onClick={saveAsTemplate}>
                   <Copy className="h-4 w-4 mr-2" /> Als Vorlage speichern
                 </Button>
