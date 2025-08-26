@@ -107,69 +107,6 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         </CardContent>
       </Card>
 
-      {/* Template Selection */}
-      {selectedOption === "template" && (
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="text-legal-gray">Template auswählen</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4">
-              {templates.map((template) => (
-                <Card
-                  key={template.id}
-                  className={`cursor-pointer transition-all hover:shadow-elevated border-2 ${
-                    selectedTemplate === template.id
-                      ? "border-primary shadow-professional"
-                      : "border-border hover:border-primary/50"
-                  }`}
-                  onClick={() => setSelectedTemplate(template.id)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-4">
-                      <div className="p-3 rounded-lg bg-primary-soft">
-                        <template.icon className="h-6 w-6 text-primary" />
-                      </div>
-                      
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3 className="font-semibold text-legal-gray">{template.title}</h3>
-                          <Badge className={`text-xs ${template.badgeColor}`}>
-                            {template.badge}
-                          </Badge>
-                        </div>
-                        
-                        <p className="text-sm text-muted-foreground mb-3">
-                          {template.description}
-                        </p>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                          <div>
-                            <span className="font-medium text-legal-gray">Enthaltene Abschnitte:</span>
-                            <ul className="mt-1 space-y-1">
-                              {template.sections.map((section) => (
-                                <li key={section} className="flex items-center gap-1">
-                                  <FileCheck className="h-3 w-3 text-accent" />
-                                  <span className="text-muted-foreground">{section}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                          
-                          <div>
-                            <span className="font-medium text-legal-gray">Preismodell:</span>
-                            <p className="mt-1 text-muted-foreground">{template.pricing}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Navigation */}
       <div className="flex justify-between">

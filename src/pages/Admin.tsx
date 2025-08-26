@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit } from 'lucide-react';
+import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit, Gavel, Users, Calendar, Check } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 
@@ -561,6 +561,107 @@ export default function Admin() {
               </TabsContent>
 
               <TabsContent value="templates" className="space-y-6">
+                {/* Template Selection */}
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-legal-gray">Template auswählen</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4">
+                      {[
+                        {
+                          id: "litigation",
+                          title: "Litigation",
+                          description: "Für Streitverfahren und gerichtliche Auseinandersetzungen",
+                          icon: "Gavel",
+                          badge: "Häufig verwendet",
+                          badgeColor: "bg-accent text-accent-foreground",
+                          sections: ["Case Summary", "Court Procedures", "Expert Witnesses", "Timeline"],
+                          pricing: "Phasenbasiert mit Success Fee",
+                        },
+                        {
+                          id: "ma",
+                          title: "M&A Transaktion",
+                          description: "Für Fusionen, Übernahmen und Unternehmenskäufe",
+                          icon: "Building2",
+                          badge: "Komplex",
+                          badgeColor: "bg-warning text-warning-foreground",
+                          sections: ["Deal Structure", "Due Diligence", "Regulatory", "Post-Closing"],
+                          pricing: "Transaktionswert-basiert",
+                        },
+                        {
+                          id: "panel",
+                          title: "Panel Review",
+                          description: "Für die Auswahl bevorzugter Kanzlei-Partner",
+                          icon: "Users",
+                          badge: "Strategisch",
+                          badgeColor: "bg-primary text-primary-foreground",
+                          sections: ["Firm Overview", "Practice Areas", "Diversity Metrics", "Rate Cards"],
+                          pricing: "Jahres-Pauschale",
+                        },
+                        {
+                          id: "secondment",
+                          title: "Secondment",
+                          description: "Für temporäre Anwaltsentsendu  ngen",
+                          icon: "Calendar",
+                          badge: "Flexibel",
+                          badgeColor: "bg-accent text-accent-foreground",
+                          sections: ["Role Description", "Duration", "Integration", "Handover"],
+                          pricing: "Tages- oder Monatssatz",
+                        },
+                      ].map((template) => (
+                        <Card
+                          key={template.id}
+                          className={`cursor-pointer transition-all hover:shadow-elevated border-2 border-border hover:border-primary/50`}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-4">
+                              <div className="p-3 rounded-lg bg-primary-soft">
+                                {template.icon === "Gavel" && <Gavel className="h-6 w-6 text-primary" />}
+                                {template.icon === "Building2" && <Building2 className="h-6 w-6 text-primary" />}
+                                {template.icon === "Users" && <Users className="h-6 w-6 text-primary" />}
+                                {template.icon === "Calendar" && <Calendar className="h-6 w-6 text-primary" />}
+                              </div>
+                              
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <h3 className="font-semibold text-legal-gray">{template.title}</h3>
+                                  <Badge className={`text-xs ${template.badgeColor}`}>
+                                    {template.badge}
+                                  </Badge>
+                                </div>
+                                
+                                <p className="text-sm text-muted-foreground mb-3">
+                                  {template.description}
+                                </p>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                  <div>
+                                    <span className="font-medium text-legal-gray">Enthaltene Abschnitte:</span>
+                                    <ul className="mt-1 space-y-1">
+                                      {template.sections.map((section) => (
+                                        <li key={section} className="flex items-center gap-1">
+                                          <Check className="h-3 w-3 text-accent" />
+                                          <span className="text-muted-foreground">{section}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                  
+                                  <div>
+                                    <span className="font-medium text-legal-gray">Preismodell:</span>
+                                    <p className="mt-1 text-muted-foreground">{template.pricing}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
                 <TemplateKanban
                   systemTemplates={systemTemplates}
                   companyTemplates={companyTemplates}
