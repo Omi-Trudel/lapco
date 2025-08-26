@@ -223,50 +223,6 @@ export function TemplateKanban({
   return (
     <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-[600px]">
-        {/* System Templates Column */}
-        <div className="flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-center flex-1">
-              Systemvorlagen ({systemTemplates.length})
-            </h3>
-            {isSystemAdmin && systemTemplates.length > 0 && (
-              <Button 
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  if (confirm('Sind Sie sicher, dass Sie ALLE Systemvorlagen löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.')) {
-                    deleteAllSystemTemplates();
-                  }
-                }}
-                className="ml-2"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Alle löschen
-              </Button>
-            )}
-          </div>
-          <Droppable droppableId="system-templates" isDropDisabled={true}>
-            {(provided, snapshot) => (
-              <div
-                ref={provided.innerRef}
-                {...provided.droppableProps}
-                className={`flex-1 p-4 rounded-lg border-2 border-dashed ${
-                  snapshot.isDraggingOver ? 'border-primary bg-primary/5' : 'border-border'
-                } overflow-y-auto`}
-              >
-                {systemTemplates.map((template, index) => 
-                  renderTemplate(template, index, 'system')
-                )}
-                {provided.placeholder}
-                {systemTemplates.length === 0 && (
-                  <div className="text-center text-muted-foreground py-8">
-                    Keine Systemvorlagen verfügbar
-                  </div>
-                )}
-              </div>
-            )}
-          </Droppable>
-        </div>
 
         {/* Company Templates Column */}
         <div className="flex flex-col">
