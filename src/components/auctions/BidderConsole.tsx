@@ -1,266 +1,286 @@
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertTriangle, Clock, TrendingDown, TrendingUp, Award } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { ProviderCard } from "@/components/providers/ProviderCard";
+import { FilterControls } from "@/components/providers/FilterControls";
+import { Loader2 } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+
+interface Provider {
+  id: string;
+  name: string;
+  logo_url?: string;
+  description?: string;
+  size_desc?: string;
+  specialties: any;
+  afa_rate: number;
+  experience_count: number;
+}
+
+interface Rating {
+  id: string;
+  anbieter_id: string;
+  category: string;
+  stars: number;
+  comment?: string;
+}
+
+interface Benchmark {
+  category: string;
+  average_stars: number;
+  peer_group_avg?: number;
+}
 
 interface BidderConsoleProps {
   auctionData: any;
 }
 
 export function BidderConsole({ auctionData }: BidderConsoleProps) {
-  const [currentRank, setCurrentRank] = useState(2);
-  const [totalPrice, setTotalPrice] = useState(95000);
-  const [phaseOffers, setPhaseOffers] = useState([
-    { name: "Untersuchung", amount: 24000, original: 25000 },
-    { name: "Schriftsätze", amount: 38000, original: 40000 },
-    { name: "Verhandlung", amount: 19000, original: 20000 },
-    { name: "Abschluss", amount: 14000, original: 15000 }
-  ]);
-  const [lowestBid, setLowestBid] = useState(92000);
-  const [timeRemaining, setTimeRemaining] = useState(1847); // seconds
-  const [lastUpdate, setLastUpdate] = useState("vor 23 Sekunden");
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<string>("score");
+  const [filterSize, setFilterSize] = useState<string>("all");
+  const [filterSpecialty, setFilterSpecialty] = useState<string[]>([]);
+  const [minAfa, setMinAfa] = useState<number>(0);
+  const [criteriaWeights, setCriteriaWeights] = useState<Record<string, number>>({});
+  const [selectedAnbieter, setSelectedAnbieter] = useState<string>("");
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeRemaining((prev) => prev > 0 ? prev - 1 : 0);
-    }, 1000);
-    return () => clearInterval(interval);
+    loadData();
   }, []);
 
-  const formatTime = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${minutes}:${secs.toString().padStart(2, '0')}`;
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load providers
+      const { data: providersData, error: providersError } = await supabase
+        .from('anbieter')
+        .select('*');
+      
+      if (providersError) throw providersError;
+
+      // Load ratings
+      const { data: ratingsData, error: ratingsError } = await supabase
+        .from('bewertungen')
+        .select('*');
+      
+      if (ratingsError) throw ratingsError;
+
+      // Load benchmarks
+      const { data: benchmarksData, error: benchmarksError } = await supabase
+        .from('benchmark')
+        .select('*');
+      
+      if (benchmarksError) throw benchmarksError;
+
+      // Load criteria weights
+      const { data: criteriaData, error: criteriaError } = await supabase
+        .from('rating_criteria')
+        .select('name, weight')
+        .eq('is_active', true);
+      
+      if (criteriaError) throw criteriaError;
+
+      // Create weights map
+      const weightsMap: Record<string, number> = {};
+      (criteriaData || []).forEach(criteria => {
+        weightsMap[criteria.name] = criteria.weight;
+      });
+
+      // Transform provider data to handle JSON specialties
+      const transformedProviders = (providersData || []).map(provider => ({
+        ...provider,
+        specialties: Array.isArray(provider.specialties) ? provider.specialties : []
+      }));
+      
+      setProviders(transformedProviders);
+      setRatings(ratingsData || []);
+      setBenchmarks(benchmarksData || []);
+      setCriteriaWeights(weightsMap);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast({
+        title: "Fehler beim Laden der Daten",
+        description: "Die Anbieterübersicht konnte nicht geladen werden.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getRankBadgeColor = (rank: number) => {
-    if (rank === 1) return "bg-accent text-accent-foreground";
-    if (rank === 2) return "bg-warning text-warning-foreground";
-    return "bg-destructive text-destructive-foreground";
+  // Calculate scores for providers using dynamic criteria weights
+  const getProviderScore = (providerId: string) => {
+    const providerRatings = ratings.filter(r => r.anbieter_id === providerId);
+    if (providerRatings.length === 0) return 0;
+
+    let totalScore = 0;
+    let totalWeight = 0;
+
+    providerRatings.forEach(rating => {
+      const weight = criteriaWeights[rating.category] || 0;
+      totalScore += rating.stars * weight;
+      totalWeight += weight;
+    });
+
+    return totalWeight > 0 ? totalScore / totalWeight : 0;
   };
 
-  const handleQuickRevision = (newPrice: number) => {
-    setTotalPrice(newPrice);
-    // Proportional adjustment of phases
-    const factor = newPrice / phaseOffers.reduce((sum, phase) => sum + phase.amount, 0);
-    setPhaseOffers(phases => phases.map(phase => ({
-      ...phase,
-      amount: Math.round(phase.amount * factor)
-    })));
+  // Filter and sort providers
+  const filteredProviders = providers
+    .filter(provider => {
+      if (filterSize && filterSize !== "all" && !provider.size_desc?.toLowerCase().includes(filterSize.toLowerCase())) {
+        return false;
+      }
+      if (filterSpecialty.length > 0 && !provider.specialties.some(s => 
+        filterSpecialty.some(filter => s.toLowerCase().includes(filter.toLowerCase()))
+      )) {
+        return false;
+      }
+      if (provider.afa_rate < minAfa) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "score") {
+        return getProviderScore(b.id) - getProviderScore(a.id);
+      }
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy === "afa_rate") {
+        return b.afa_rate - a.afa_rate;
+      }
+      return 0;
+    });
+
+  // Get ranking for provider
+  const getProviderRank = (providerId: string) => {
+    const sortedByScore = [...providers].sort((a, b) => 
+      getProviderScore(b.id) - getProviderScore(a.id)
+    );
+    return sortedByScore.findIndex(p => p.id === providerId) + 1;
   };
 
-  const handlePhaseUpdate = (index: number, newAmount: number) => {
-    const newPhases = [...phaseOffers];
-    newPhases[index].amount = newAmount;
-    setPhaseOffers(newPhases);
-    setTotalPrice(newPhases.reduce((sum, phase) => sum + phase.amount, 0));
+  const handleAnbieterSelection = (anbieterId: string) => {
+    setSelectedAnbieter(anbieterId);
+    toast({
+      title: "Anbieter ausgewählt",
+      description: `${providers.find(p => p.id === anbieterId)?.name} wurde für die Auktion ausgewählt.`,
+    });
   };
 
-  if (!auctionData) {
+  if (loading) {
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-center text-muted-foreground">
-            Keine aktive Auktion verfügbar
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Status Header */}
-      <Card className="border-primary">
-        <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center">
-              <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full text-2xl font-bold ${getRankBadgeColor(currentRank)}`}>
-                #{currentRank}
-              </div>
-              <p className="text-sm text-muted-foreground mt-2">Aktueller Rang</p>
-            </div>
-
-            <div className="text-center">
-              <div className="flex items-center justify-center space-x-2">
-                <Clock className="h-5 w-5 text-destructive" />
-                <span className="text-2xl font-bold text-destructive">{formatTime(timeRemaining)}</span>
-              </div>
-              <p className="text-sm text-muted-foreground">Verbleibende Zeit</p>
-            </div>
-
-            <div className="text-center">
-              <p className="text-2xl font-bold">€{totalPrice.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground">Ihr aktuelles Gebot</p>
-            </div>
-
-            <div className="text-center">
-              <p className="text-2xl font-bold text-accent">€{lowestBid.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground">Niedrigstes Gebot</p>
-            </div>
+      <div className="mb-8">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieter für Auktion auswählen</h1>
+            <p className="text-muted-foreground">
+              Wählen Sie einen Anbieter aus, der an dieser Auktion teilnehmen soll
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+        <div className="flex gap-2 mt-4">
+          <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
+          <Badge variant="outline">{ratings.length} Bewertungen</Badge>
+          {selectedAnbieter && (
+            <Badge variant="default">
+              Ausgewählt: {providers.find(p => p.id === selectedAnbieter)?.name}
+            </Badge>
+          )}
+        </div>
+      </div>
 
-      {/* Time Extension Warning */}
-      {timeRemaining < 300 && (
-        <Card className="border-warning bg-warning-soft">
-          <CardContent className="pt-6">
-            <div className="flex items-center space-x-2">
-              <AlertTriangle className="h-5 w-5 text-warning" />
-              <p className="text-warning font-medium">
-                Achtung: Jede Änderung in den letzten 5 Minuten verlängert die Auktion um weitere 5 Minuten
-              </p>
+      <FilterControls
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        filterSize={filterSize}
+        onFilterSizeChange={setFilterSize}
+        filterSpecialty={filterSpecialty}
+        onFilterSpecialtyChange={setFilterSpecialty}
+        minAfa={minAfa}
+        onMinAfaChange={setMinAfa}
+      />
+
+      <RadioGroup value={selectedAnbieter} onValueChange={handleAnbieterSelection}>
+        <ScrollArea className="w-full">
+          <div className="flex gap-6 pb-4" style={{ width: `${filteredProviders.length * 400}px` }}>
+            {filteredProviders.map((provider) => (
+              <div key={provider.id} className="relative">
+                <div className="absolute top-4 right-4 z-10">
+                  <RadioGroupItem
+                    value={provider.id}
+                    id={provider.id}
+                    className="h-6 w-6 border-2 border-primary bg-background"
+                  />
+                </div>
+                <Label htmlFor={provider.id} className="cursor-pointer block">
+                  <ProviderCard
+                    provider={provider}
+                    ratings={ratings.filter(r => r.anbieter_id === provider.id)}
+                    benchmarks={benchmarks}
+                    score={getProviderScore(provider.id)}
+                    rank={getProviderRank(provider.id)}
+                  />
+                </Label>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </RadioGroup>
+
+      {filteredProviders.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">
+            Keine Anbieter gefunden, die Ihren Filterkriterien entsprechen.
+          </p>
+        </div>
+      )}
+
+      {selectedAnbieter && (
+        <Card className="border-primary">
+          <CardHeader>
+            <CardTitle>Ausgewählter Anbieter bestätigen</CardTitle>
+            <CardDescription>
+              Bestätigen Sie die Auswahl für die Auktion
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">
+                  {providers.find(p => p.id === selectedAnbieter)?.name}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Score: {getProviderScore(selectedAnbieter).toFixed(1)} | 
+                  Rang: #{getProviderRank(selectedAnbieter)}
+                </p>
+              </div>
+              <Button variant="professional">
+                Anbieter zur Auktion hinzufügen
+              </Button>
             </div>
           </CardContent>
         </Card>
       )}
-
-      {/* Bidding Interface */}
-      <Tabs defaultValue="quick" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="quick">Schnellrevision</TabsTrigger>
-          <TabsTrigger value="detailed">Detailrevision</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="quick" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Schnellrevision - Gesamtpreis</CardTitle>
-              <CardDescription>
-                Passen Sie den Gesamtpreis an. Die Phasen werden proportional angepasst.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="totalPrice">Neuer Gesamtpreis (EUR)</Label>
-                <Input
-                  id="totalPrice"
-                  type="number"
-                  value={totalPrice}
-                  onChange={(e) => setTotalPrice(Number(e.target.value))}
-                  className="text-lg font-bold"
-                />
-              </div>
-
-              <div className="flex space-x-4">
-                <Button
-                  variant="outline"
-                  onClick={() => handleQuickRevision(lowestBid - 1000)}
-                  className="flex-1"
-                >
-                  <TrendingDown className="h-4 w-4 mr-2" />
-                  Unterbieten (-€1.000)
-                </Button>
-                <Button
-                  variant="professional"
-                  onClick={() => handleQuickRevision(totalPrice)}
-                  className="flex-1"
-                >
-                  Gebot abgeben
-                </Button>
-              </div>
-
-              <div className="text-sm text-muted-foreground space-y-1">
-                <p>Differenz zum niedrigsten Gebot: €{(totalPrice - lowestBid).toLocaleString()}</p>
-                <p>Letzte Aktualisierung: {lastUpdate}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="detailed" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Detailrevision - Phasenbasiert</CardTitle>
-              <CardDescription>
-                Passen Sie jede Phase individuell an
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {phaseOffers.map((phase, index) => (
-                <div key={index} className="border border-border rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <Label htmlFor={`phase-${index}`} className="font-medium">
-                      {phase.name}
-                    </Label>
-                    <Badge variant="outline">
-                      {phase.amount < phase.original ? (
-                        <span className="text-accent">-€{(phase.original - phase.amount).toLocaleString()}</span>
-                      ) : phase.amount > phase.original ? (
-                        <span className="text-destructive">+€{(phase.amount - phase.original).toLocaleString()}</span>
-                      ) : (
-                        "Unverändert"
-                      )}
-                    </Badge>
-                  </div>
-                  <Input
-                    id={`phase-${index}`}
-                    type="number"
-                    value={phase.amount}
-                    onChange={(e) => handlePhaseUpdate(index, Number(e.target.value))}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Original: €{phase.original.toLocaleString()}
-                  </p>
-                </div>
-              ))}
-
-              <div className="border-t pt-4">
-                <div className="flex justify-between items-center text-lg font-bold">
-                  <span>Gesamtsumme:</span>
-                  <span>€{phaseOffers.reduce((sum, phase) => sum + phase.amount, 0).toLocaleString()}</span>
-                </div>
-              </div>
-
-              <Button variant="professional" className="w-full">
-                Detailliertes Gebot abgeben
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Current Standings */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Aktuelle Rangliste</CardTitle>
-          <CardDescription>
-            Sichtbarkeit: Rank + Lowest (Ihr Rang + niedrigstes Gebot)
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 bg-accent-soft rounded-lg">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-accent text-accent-foreground rounded-full flex items-center justify-center font-bold">
-                  1
-                </div>
-                <span className="font-medium">Niedrigstes Gebot</span>
-              </div>
-              <span className="font-bold">€{lowestBid.toLocaleString()}</span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 bg-warning-soft rounded-lg">
-              <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-warning text-warning-foreground rounded-full flex items-center justify-center font-bold">
-                  {currentRank}
-                </div>
-                <span className="font-medium">Ihr Gebot</span>
-              </div>
-              <span className="font-bold">€{totalPrice.toLocaleString()}</span>
-            </div>
-
-            <div className="text-center text-sm text-muted-foreground">
-              Weitere Gebote sind für diesen Auktionstyp nicht sichtbar
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
