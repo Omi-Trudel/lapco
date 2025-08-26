@@ -100,6 +100,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     } else {
       // Reset state when closing
       setRatings([]);
+      setSelectedSpecialty("");
     }
   };
 
