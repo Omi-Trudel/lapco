@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { RFPStartpoint } from "@/components/rfp/RFPStartpoint";
+import { TemplateSelector } from "@/components/templates/TemplateSelector";
 import { AISmartScoping } from "@/components/rfp/AISmartScoping";
 import { RFPStructure } from "@/components/rfp/RFPStructure";
 import { RFPSettings } from "@/components/rfp/RFPSettings";
@@ -46,6 +47,20 @@ export default function RFPCreation() {
         <Sidebar />
         <main className="flex-1 p-6">
           <div className="max-w-4xl mx-auto">
+            <div className="mb-8">
+              <TemplateSelector 
+                onSelectTemplate={(template) => {
+                  console.log('Selected template:', template);
+                  // Here you would integrate the template data into your RFP creation flow
+                  setRFPData(prev => ({ 
+                    ...prev, 
+                    fromTemplate: template,
+                    templatePhases: template.phases 
+                  }));
+                }}
+              />
+            </div>
+            
             {/* Header */}
             <div className="mb-8">
               <h1 className="text-3xl font-bold text-legal-gray mb-2">RFP Erstellung</h1>

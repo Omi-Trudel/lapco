@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { supabase } from '@/integrations/supabase/client';
+import { TemplateKanban } from '@/components/templates/TemplateKanban';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit, FolderOpen, Copy } from 'lucide-react';
+import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 
@@ -560,69 +561,14 @@ export default function Admin() {
               </TabsContent>
 
               <TabsContent value="templates" className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* System Templates */}
-                  <div>
-                    <h2 className="text-xl font-semibold mb-4">Systemvorlagen</h2>
-                    <div className="space-y-4">
-                      {systemTemplates.map((template) => (
-                        <Card key={template.id}>
-                          <CardHeader>
-                            <CardTitle className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <FolderOpen className="h-5 w-5" />
-                                {template.name}
-                              </div>
-                              {isSystemAdmin && selectedOrganization && selectedOrganization !== 'all' && (
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  onClick={() => copySystemTemplate(template)}
-                                >
-                                  <Copy className="h-4 w-4 mr-2" />
-                                  Kopieren
-                                </Button>
-                              )}
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground mb-2">
-                              {template.description}
-                            </p>
-                            <p className="text-xs">
-                              {Array.isArray(template.phases) ? template.phases.length : 0} Phasen
-                            </p>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Company Templates */}
-                  <div>
-                    <h2 className="text-xl font-semibold mb-4">Firmenvorlagen</h2>
-                    <div className="space-y-4">
-                      {companyTemplates.map((template) => (
-                        <Card key={template.id}>
-                          <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                              <FolderOpen className="h-5 w-5" />
-                              {template.name}
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-sm text-muted-foreground mb-2">
-                              {template.description}
-                            </p>
-                            <p className="text-xs">
-                              {Array.isArray(template.phases) ? template.phases.length : 0} Phasen
-                            </p>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <TemplateKanban
+                  systemTemplates={systemTemplates}
+                  companyTemplates={companyTemplates}
+                  selectedOrganization={selectedOrganization}
+                  isSystemAdmin={isSystemAdmin}
+                  userId={user?.id}
+                  onRefresh={loadTemplates}
+                />
               </TabsContent>
             </Tabs>
           </div>
