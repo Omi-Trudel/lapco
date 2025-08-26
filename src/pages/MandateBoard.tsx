@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { Plus, Download, Trash2 } from "lucide-react";
+import { Plus, Download, Trash2, Copy } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface Phase {
@@ -68,6 +68,8 @@ export default function MandateBoard() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
+  const [mandateOrgId, setMandateOrgId] = useState<string | null>(null);
+  const [mandateTitle, setMandateTitle] = useState<string>("");
 
   useEffect(() => {
     document.title = "Kanban – Mandat";
@@ -91,6 +93,19 @@ export default function MandateBoard() {
       });
       setProfiles(profileMap);
     }
+    
+    // Load mandate meta (organization, title)
+    const { data: mandate, error: mandateErr } = await sb
+      .from("mandates")
+      .select("organization_id,title")
+      .eq("id", id)
+      .maybeSingle();
+    if (mandateErr) {
+      toast({ title: "Fehler beim Laden des Mandats", description: mandateErr.message, variant: "destructive" });
+      return;
+    }
+    setMandateOrgId(mandate?.organization_id ?? null);
+    setMandateTitle(mandate?.title ?? "");
     
     // Load phases
     const { data: phaseData, error: phaseErr } = await sb
@@ -233,6 +248,54 @@ export default function MandateBoard() {
 
   if (loading || !user) return null;
 
+  const saveAsTemplate = async () => {
+    if (!mandateOrgId) {
+      toast({ title: "Keine Organisation", description: "Dieses Mandat ist keiner Organisation zugeordnet.", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const phasesJson = phases
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .map((ph) => ({
+          name: ph.name,
+          position: ph.position,
+          items: packages
+            .filter((p) => p.phase_id === ph.id)
+            .map((p) => ({
+              title: p.title,
+              description: p.description,
+              pricing_type: p.pricing_type,
+              owner_id: p.owner_id,
+              activities: (activitiesByPackage[p.id] || []).map((a) => ({
+                description: a.description,
+                status: a.status,
+              })),
+            })),
+        }));
+
+      const { error } = await sb.from("company_templates").insert({
+        name: "M&A",
+        description: mandateTitle ? `Aus Mandat "${mandateTitle}" erzeugt` : "Automatisch aus Mandat erzeugt",
+        phases: phasesJson,
+        mandate_type: "corporate",
+        status: "active",
+        organization_id: mandateOrgId,
+        created_by: user!.id,
+      });
+
+      if (error) {
+        toast({ title: "Vorlage konnte nicht gespeichert werden", description: error.message, variant: "destructive" });
+        return;
+      }
+
+      toast({ title: "Vorlage gespeichert", description: "Die M&A Vorlage wurde unter Unternehmensvorlagen abgelegt." });
+    } catch (e: any) {
+      toast({ title: "Unerwarteter Fehler", description: e.message || String(e), variant: "destructive" });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -248,6 +311,9 @@ export default function MandateBoard() {
               <div className="flex items-center gap-2">
                 <Button variant="destructive" onClick={deleteEmptyPhases}>
                   <Trash2 className="h-4 w-4 mr-2" /> Leere Phasen löschen
+                </Button>
+                <Button onClick={saveAsTemplate}>
+                  <Copy className="h-4 w-4 mr-2" /> Als Vorlage speichern
                 </Button>
                 <Button variant="outline" onClick={exportCsv}>
                   <Download className="h-4 w-4 mr-2" /> CSV Export
