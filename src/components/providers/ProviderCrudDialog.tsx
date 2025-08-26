@@ -367,7 +367,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
               <div className="flex gap-2 mb-2">
                 <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
                   <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Spezialisierung auswählen" />
+                    <SelectValue placeholder="Bitte wählen" />
                   </SelectTrigger>
                   <SelectContent>
                     {availableSpecializations
