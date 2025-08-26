@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Filter, SortAsc, X } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Filter, SortAsc, X, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface FilterControlsProps {
@@ -13,8 +15,8 @@ interface FilterControlsProps {
   onSortChange: (value: string) => void;
   filterSize: string;
   onFilterSizeChange: (value: string) => void;
-  filterSpecialty: string;
-  onFilterSpecialtyChange: (value: string) => void;
+  filterSpecialty: string[];
+  onFilterSpecialtyChange: (value: string[]) => void;
   minAfa: number;
   onMinAfaChange: (value: number) => void;
 }
@@ -30,9 +32,11 @@ export const FilterControls = ({
   onMinAfaChange
 }: FilterControlsProps) => {
   const [sizeCategories, setSizeCategories] = useState<string[]>([]);
+  const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   
   useEffect(() => {
     loadSizeCategories();
+    loadSpecialties();
   }, []);
 
   const loadSizeCategories = async () => {
@@ -50,11 +54,37 @@ export const FilterControls = ({
     }
   };
 
-  const hasActiveFilters = (filterSize && filterSize !== "all") || filterSpecialty || minAfa > 0;
+  const loadSpecialties = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('anbieter')
+        .select('specialties');
+
+      if (error) throw error;
+      
+      // Extract unique specialties from all providers
+      const allSpecialties = new Set<string>();
+      (data || []).forEach(provider => {
+        if (Array.isArray(provider.specialties)) {
+          provider.specialties.forEach(specialty => {
+            if (specialty && typeof specialty === 'string') {
+              allSpecialties.add(specialty.trim());
+            }
+          });
+        }
+      });
+      
+      setAvailableSpecialties(Array.from(allSpecialties).sort());
+    } catch (error) {
+      console.error('Error loading specialties:', error);
+    }
+  };
+
+  const hasActiveFilters = (filterSize && filterSize !== "all") || filterSpecialty.length > 0 || minAfa > 0;
 
   const clearFilters = () => {
     onFilterSizeChange("all");
-    onFilterSpecialtyChange("");
+    onFilterSpecialtyChange([]);
     onMinAfaChange(0);
   };
 
@@ -103,14 +133,39 @@ export const FilterControls = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <Label htmlFor="specialty-filter" className="text-sm">Spezialisierung:</Label>
-            <Input
-              id="specialty-filter"
-              placeholder="z.B. M&A, Tech..."
-              value={filterSpecialty}
-              onChange={(e) => onFilterSpecialtyChange(e.target.value)}
-              className="w-48"
-            />
+            <Label className="text-sm">Spezialisierung:</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-48 justify-between">
+                  {filterSpecialty.length === 0 
+                    ? "Spezialisierungen auswählen" 
+                    : `${filterSpecialty.length} ausgewählt`}
+                  <ChevronDown className="h-4 w-4 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-0" align="start">
+                <div className="max-h-64 overflow-y-auto">
+                  {availableSpecialties.map((specialty) => (
+                    <div key={specialty} className="flex items-center space-x-2 p-3 hover:bg-muted cursor-pointer">
+                      <Checkbox
+                        id={specialty}
+                        checked={filterSpecialty.includes(specialty)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            onFilterSpecialtyChange([...filterSpecialty, specialty]);
+                          } else {
+                            onFilterSpecialtyChange(filterSpecialty.filter(s => s !== specialty));
+                          }
+                        }}
+                      />
+                      <Label htmlFor={specialty} className="text-sm cursor-pointer">
+                        {specialty}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="flex items-center gap-2">
@@ -149,10 +204,14 @@ export const FilterControls = ({
                 Größe: {filterSize}
               </Badge>
             )}
-            {filterSpecialty && (
-              <Badge variant="secondary" className="text-xs">
-                Spezialisierung: {filterSpecialty}
-              </Badge>
+            {filterSpecialty.length > 0 && (
+              <div className="flex gap-1 flex-wrap">
+                {filterSpecialty.map(specialty => (
+                  <Badge key={specialty} variant="secondary" className="text-xs">
+                    {specialty}
+                  </Badge>
+                ))}
+              </div>
             )}
             {minAfa > 0 && (
               <Badge variant="secondary" className="text-xs">
