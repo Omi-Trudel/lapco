@@ -42,7 +42,7 @@ const ProviderOverview = () => {
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<string>("score");
-  const [filterSize, setFilterSize] = useState<string>("");
+  const [filterSize, setFilterSize] = useState<string>("all");
   const [filterSpecialty, setFilterSpecialty] = useState<string>("");
   const [minAfa, setMinAfa] = useState<number>(0);
   const [criteriaWeights, setCriteriaWeights] = useState<Record<string, number>>({});
@@ -132,7 +132,7 @@ const ProviderOverview = () => {
   // Filter and sort providers
   const filteredProviders = providers
     .filter(provider => {
-      if (filterSize && !provider.size_desc?.toLowerCase().includes(filterSize.toLowerCase())) {
+      if (filterSize && filterSize !== "all" && !provider.size_desc?.toLowerCase().includes(filterSize.toLowerCase())) {
         return false;
       }
       if (filterSpecialty && !provider.specialties.some(s => 

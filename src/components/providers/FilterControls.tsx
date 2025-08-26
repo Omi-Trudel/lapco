@@ -50,10 +50,10 @@ export const FilterControls = ({
     }
   };
 
-  const hasActiveFilters = filterSize || filterSpecialty || minAfa > 0;
+  const hasActiveFilters = (filterSize && filterSize !== "all") || filterSpecialty || minAfa > 0;
 
   const clearFilters = () => {
-    onFilterSizeChange("");
+    onFilterSizeChange("all");
     onFilterSpecialtyChange("");
     onMinAfaChange(0);
   };
@@ -92,7 +92,7 @@ export const FilterControls = ({
                 <SelectValue placeholder="Größe auswählen" />
               </SelectTrigger>
               <SelectContent className="bg-background border shadow-lg z-50">
-                <SelectItem value="">Alle Größen</SelectItem>
+                <SelectItem value="all">Alle Größen</SelectItem>
                 {sizeCategories.map((category) => (
                   <SelectItem key={category} value={category}>
                     {category}
@@ -144,7 +144,7 @@ export const FilterControls = ({
         {hasActiveFilters && (
           <div className="flex gap-2 mt-3 pt-3 border-t">
             <span className="text-sm text-muted-foreground">Aktive Filter:</span>
-            {filterSize && (
+            {filterSize && filterSize !== "all" && (
               <Badge variant="secondary" className="text-xs">
                 Größe: {filterSize}
               </Badge>
