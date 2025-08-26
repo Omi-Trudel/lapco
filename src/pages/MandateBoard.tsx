@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { Plus, Download, Trash2, Copy } from "lucide-react";
+import { Plus, Download } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface Phase {
@@ -26,7 +26,8 @@ interface WorkPackage {
   title: string;
   description: string | null;
   owner_id: string | null;
-  pricing_type: "aufwand" | "festpreis" | "cap";
+  status: "open" | "in_progress" | "done";
+  deadline: string | null;
 }
 
 interface Activity {
@@ -64,12 +65,9 @@ export default function MandateBoard() {
   const [phases, setPhases] = useState<Phase[]>([]);
   const [packages, setPackages] = useState<WorkPackage[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
-  const [mandateOrgId, setMandateOrgId] = useState<string | null>(null);
-  const [mandateTitle, setMandateTitle] = useState<string>("");
 
   useEffect(() => {
     document.title = "Kanban – Mandat";
@@ -81,32 +79,6 @@ export default function MandateBoard() {
 
   const loadData = async () => {
     if (!id) return;
-    
-    // Load profiles first
-    const { data: profileData } = await sb
-      .from("profiles")
-      .select("user_id,display_name");
-    if (profileData) {
-      const profileMap: Record<string, string> = {};
-      profileData.forEach((p: any) => {
-        profileMap[p.user_id] = p.display_name || 'Unbekannter User';
-      });
-      setProfiles(profileMap);
-    }
-    
-    // Load mandate meta (organization, title)
-    const { data: mandate, error: mandateErr } = await sb
-      .from("mandates")
-      .select("organization_id,title")
-      .eq("id", id)
-      .maybeSingle();
-    if (mandateErr) {
-      toast({ title: "Fehler beim Laden des Mandats", description: mandateErr.message, variant: "destructive" });
-      return;
-    }
-    setMandateOrgId(mandate?.organization_id ?? null);
-    setMandateTitle(mandate?.title ?? "");
-    
     // Load phases
     const { data: phaseData, error: phaseErr } = await sb
       .from("phases")
@@ -135,7 +107,7 @@ export default function MandateBoard() {
     const phaseIds = ensuredPhases.map(p => p.id);
     const { data: pkgData, error: pkgErr } = await sb
       .from("work_packages")
-      .select("id,phase_id,title,description,owner_id,pricing_type")
+      .select("id,phase_id,title,description,owner_id,status,deadline")
       .in("phase_id", phaseIds);
     if (pkgErr) {
       toast({ title: "Pakete konnten nicht geladen werden", description: pkgErr.message, variant: "destructive" });
@@ -203,14 +175,13 @@ export default function MandateBoard() {
   };
 
   const exportCsv = () => {
-    const header = ["Phase","Arbeitspaket","Preisgestaltung","Aktivitäten erledigt/gesamt"].join(",");
+    const header = ["Phase","Arbeitspaket","Status","Deadline","Aktivitäten erledigt/gesamt"].join(",");
     const lines = packages.map(p => {
       const acts = activitiesByPackage[p.id] || [];
       const done = acts.filter(a => a.status === "done").length;
       const total = acts.length || 0;
       const phaseName = phaseLabels[phases.find(ph => ph.id === p.phase_id)?.name as Phase["name"]];
-      const pricing = p.pricing_type === 'aufwand' ? 'Aufwand' : p.pricing_type === 'festpreis' ? 'Festpreis' : 'Cap';
-      return [phaseName, p.title, pricing, `${done}/${total}`].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
+      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
     });
     const csv = [header, ...lines].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -222,79 +193,7 @@ export default function MandateBoard() {
     URL.revokeObjectURL(url);
   };
 
-  const deleteEmptyPhases = async () => {
-    if (!id) return;
-    try {
-      const empty = phases.filter(ph => !packages.some(p => p.phase_id === ph.id));
-      if (empty.length === 0) {
-        toast({ title: "Keine leeren Phasen", description: "Es gibt keine Phasen ohne Arbeitspakete." });
-        return;
-      }
-      const { error } = await sb
-        .from("phases")
-        .delete()
-        .in("id", empty.map(p => p.id))
-        .eq("mandate_id", id);
-      if (error) {
-        toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
-        return;
-      }
-      toast({ title: "Gelöscht", description: `${empty.length} leere Phase(n) entfernt.` });
-      await loadData();
-    } catch (e: any) {
-      toast({ title: "Unerwarteter Fehler", description: e.message || String(e), variant: "destructive" });
-    }
-  };
-
   if (loading || !user) return null;
-
-  const saveAsTemplate = async () => {
-    if (!mandateOrgId) {
-      toast({ title: "Keine Organisation", description: "Dieses Mandat ist keiner Organisation zugeordnet.", variant: "destructive" });
-      return;
-    }
-
-    try {
-      const phasesJson = phases
-        .slice()
-        .sort((a, b) => a.position - b.position)
-        .map((ph) => ({
-          name: ph.name,
-          position: ph.position,
-          items: packages
-            .filter((p) => p.phase_id === ph.id)
-            .map((p) => ({
-              title: p.title,
-              description: p.description,
-              pricing_type: p.pricing_type,
-              owner_id: p.owner_id,
-              activities: (activitiesByPackage[p.id] || []).map((a) => ({
-                description: a.description,
-                status: a.status,
-              })),
-            })),
-        }));
-
-      const { error } = await sb.from("company_templates").insert({
-        name: "M&A",
-        description: mandateTitle ? `Aus Mandat "${mandateTitle}" erzeugt` : "Automatisch aus Mandat erzeugt",
-        phases: phasesJson,
-        mandate_type: "corporate",
-        status: "active",
-        organization_id: mandateOrgId,
-        created_by: user!.id,
-      });
-
-      if (error) {
-        toast({ title: "Vorlage konnte nicht gespeichert werden", description: error.message, variant: "destructive" });
-        return;
-      }
-
-      toast({ title: "Vorlage gespeichert", description: "Die M&A Vorlage wurde unter Unternehmensvorlagen abgelegt." });
-    } catch (e: any) {
-      toast({ title: "Unerwarteter Fehler", description: e.message || String(e), variant: "destructive" });
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -308,14 +207,9 @@ export default function MandateBoard() {
                 <h1 className="text-3xl font-bold text-legal-gray">Kanban Board</h1>
                 <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
               </div>
-              <div className="flex items-center gap-2">
-                <Button onClick={saveAsTemplate}>
-                  <Copy className="h-4 w-4 mr-2" /> Als Vorlage speichern
-                </Button>
-                <Button variant="outline" onClick={exportCsv}>
-                  <Download className="h-4 w-4 mr-2" /> CSV Export
-                </Button>
-              </div>
+              <Button variant="outline" onClick={exportCsv}>
+                <Download className="h-4 w-4 mr-2" /> CSV Export
+              </Button>
             </div>
 
             <DragDropContext onDragEnd={onDragEnd}>
@@ -339,24 +233,16 @@ export default function MandateBoard() {
                             return (
                               <Draggable draggableId={p.id} index={index} key={p.id}>
                                 {(prov, snap) => (
-                                   <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
-                                     <CardContent className="p-3 space-y-2">
-                                       <div className="flex items-center justify-between">
-                                         <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                         <Badge variant="outline" className="text-xs">
-                                           {p.pricing_type === 'aufwand' ? 'Aufwand' : p.pricing_type === 'festpreis' ? 'Festpreis' : 'Cap'}
-                                         </Badge>
-                                       </div>
-                                       {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                       {p.owner_id && (
-                                         <div className="flex items-center gap-1">
-                                           <span className="text-xs text-muted-foreground">Owner:</span>
-                                           <span className="text-xs font-medium">{profiles[p.owner_id] || 'Unbekannter User'}</span>
-                                         </div>
-                                       )}
-                                       <Progress value={progress} />
-                                     </CardContent>
-                                   </Card>
+                                  <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
+                                    <CardContent className="p-3 space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
+                                        <Badge variant="outline" className={`text-xs ${p.status === 'open' ? 'text-warning' : p.status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{p.status}</Badge>
+                                      </div>
+                                      {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
+                                      <Progress value={progress} />
+                                    </CardContent>
+                                  </Card>
                                 )}
                               </Draggable>
                             );

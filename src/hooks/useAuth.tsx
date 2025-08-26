@@ -20,18 +20,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        console.log('Auth state change:', event, session?.user?.email);
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
-        
-        // Redirect to auth page after logout
-        if (event === 'SIGNED_OUT') {
-          console.log('User signed out, redirecting to auth...');
-          setTimeout(() => {
-            window.location.href = '/auth';
-          }, 100);
-        }
       }
     );
 
@@ -46,39 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = async () => {
-    try {
-      console.log('Starting logout...');
-      
-      // Check if session exists before trying to sign out
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        console.log('No active session found, clearing local state and redirecting...');
-        // Clear local state manually
-        setSession(null);
-        setUser(null);
-        // Force redirect to auth page
-        window.location.href = '/auth';
-        return;
-      }
-      
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Logout error:', error);
-        // Even if logout fails, clear local state and redirect
-        setSession(null);
-        setUser(null);
-        window.location.href = '/auth';
-        return;
-      }
-      console.log('Logout successful');
-    } catch (error) {
-      console.error('Sign out failed:', error);
-      // Force logout by clearing state and redirecting
-      setSession(null);
-      setUser(null);
-      window.location.href = '/auth';
-    }
+    await supabase.auth.signOut();
   };
 
   const value = {

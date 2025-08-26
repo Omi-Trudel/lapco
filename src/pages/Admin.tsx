@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { useAuth } from '@/hooks/useAuth';
-import { useOrganizations } from '@/hooks/useOrganizations';
 import { supabase } from '@/integrations/supabase/client';
-import { TemplateKanban } from '@/components/templates/TemplateKanban';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -13,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit, Gavel, Users, Calendar, Check } from 'lucide-react';
+import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 
@@ -49,15 +47,11 @@ interface Benchmark {
 
 export default function Admin() {
   const { user, loading } = useAuth();
-  const { selectedOrganization, isSystemAdmin } = useOrganizations();
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
-  const [systemTemplates, setSystemTemplates] = useState<any[]>([]);
-  const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [loadingData, setLoadingData] = useState(true);
 
   // Form states
@@ -86,7 +80,6 @@ export default function Admin() {
     if (user) {
       checkAdminStatus();
       loadData();
-      loadTemplates();
     }
   }, [user, loading, navigate]);
 
@@ -106,53 +99,6 @@ export default function Admin() {
     } catch (error) {
       console.error('Error checking admin status:', error);
       navigate('/');
-    }
-  };
-
-  const loadTemplates = async () => {
-    try {
-      // Load system templates
-      const { data: sysTemplates } = await supabase
-        .from('system_templates')
-        .select('*')
-        .order('name');
-      
-      setSystemTemplates(sysTemplates || []);
-
-      // Load company templates for selected organization
-      if (selectedOrganization && selectedOrganization !== 'all') {
-        const { data: compTemplates } = await supabase
-          .from('company_templates')
-          .select('*')
-          .eq('organization_id', selectedOrganization)
-          .order('name');
-        
-        setCompanyTemplates(compTemplates || []);
-      }
-    } catch (error) {
-      console.error('Error loading templates:', error);
-      toast('Fehler beim Laden der Vorlagen');
-    }
-  };
-
-  const copySystemTemplate = async (template: any) => {
-    if (!selectedOrganization || selectedOrganization === 'all') return;
-
-    const { error } = await supabase
-      .from('company_templates')
-      .insert({
-        organization_id: selectedOrganization,
-        name: template.name,
-        description: template.description,
-        phases: template.phases,
-        created_by: user?.id
-      });
-
-    if (!error) {
-      loadTemplates();
-      toast('Vorlage erfolgreich kopiert');
-    } else {
-      toast('Fehler beim Kopieren der Vorlage');
     }
   };
 
@@ -185,7 +131,7 @@ export default function Admin() {
       setBenchmarks(benchmarksData || []);
     } catch (error) {
       console.error('Error loading data:', error);
-      toast('Fehler beim Laden der Daten');
+      toast.error('Fehler beim Laden der Daten');
     } finally {
       setLoadingData(false);
     }
@@ -207,7 +153,7 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast('Anbieter erfolgreich erstellt');
+      toast.success('Anbieter erfolgreich erstellt');
       setNewProvider({
         name: '',
         description: '',
@@ -220,7 +166,7 @@ export default function Admin() {
       loadData();
     } catch (error) {
       console.error('Error creating provider:', error);
-      toast('Fehler beim Erstellen des Anbieters');
+      toast.error('Fehler beim Erstellen des Anbieters');
     }
   };
 
@@ -236,7 +182,7 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast('Benchmark erfolgreich erstellt');
+      toast.success('Benchmark erfolgreich erstellt');
       setNewBenchmark({
         category: '',
         average_stars: 0,
@@ -245,7 +191,7 @@ export default function Admin() {
       loadData();
     } catch (error) {
       console.error('Error creating benchmark:', error);
-      toast('Fehler beim Erstellen des Benchmarks');
+      toast.error('Fehler beim Erstellen des Benchmarks');
     }
   };
 
@@ -258,11 +204,11 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast('Anbieter gelöscht');
+      toast.success('Anbieter gelöscht');
       loadData();
     } catch (error) {
       console.error('Error deleting provider:', error);
-      toast('Fehler beim Löschen des Anbieters');
+      toast.error('Fehler beim Löschen des Anbieters');
     }
   };
 
@@ -275,19 +221,11 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast('Benchmark gelöscht');
+      toast.success('Benchmark gelöscht');
       loadData();
     } catch (error) {
       console.error('Error deleting benchmark:', error);
-      toast('Fehler beim Löschen des Benchmarks');
-    }
-  };
-
-  const handleOpenTemplate = () => {
-    if (selectedTemplate === "ma") {
-      navigate("/ma-template");
-    } else {
-      toast(`Template ${selectedTemplate} wird geöffnet`);
+      toast.error('Fehler beim Löschen des Benchmarks');
     }
   };
 
@@ -325,16 +263,15 @@ export default function Admin() {
             <div>
               <h1 className="text-3xl font-bold text-legal-gray">Admin Panel</h1>
               <p className="text-muted-foreground">
-                Verwaltung von Anbietern, Bewertungen, Benchmarks und Vorlagen
+                Verwaltung von Anbietern, Bewertungen und Benchmarks
               </p>
             </div>
 
             <Tabs defaultValue="providers" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="ratings">Bewertungen ({ratings.length})</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
-                <TabsTrigger value="templates">Vorlagen</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -567,17 +504,6 @@ export default function Admin() {
                     </Card>
                   ))}
                 </div>
-              </TabsContent>
-
-              <TabsContent value="templates" className="space-y-6">
-                <TemplateKanban 
-                  systemTemplates={[]}
-                  companyTemplates={[]}
-                  selectedOrganization={selectedOrganization}
-                  isSystemAdmin={isSystemAdmin}
-                  userId={user?.id || ''}
-                  onRefresh={() => {}}
-                />
               </TabsContent>
             </Tabs>
           </div>
