@@ -36,6 +36,7 @@ const App = () => (
             <Route path="/ma-template" element={<Mandates />} />
             <Route path="/mandates" element={<Mandates />} />
             <Route path="/mandates/:id" element={<MandateBoard />} />
+            <Route path="/templates" element={<Templates />} />
             <Route path="/proposals" element={<ProposalComparison />} />
             <Route path="/providers" element={<ProviderOverview />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
