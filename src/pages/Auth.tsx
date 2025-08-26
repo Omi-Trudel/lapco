@@ -35,12 +35,17 @@ export default function Auth() {
 
   const loadOrganizations = async () => {
     try {
+      console.log('Loading organizations...');
       const { data, error } = await supabase
         .from('organizations')
         .select('id, name')
         .order('name');
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading organizations:', error);
+        throw error;
+      }
+      console.log('Organizations loaded:', data);
       setOrganizations(data || []);
     } catch (error) {
       console.error('Error loading organizations:', error);
