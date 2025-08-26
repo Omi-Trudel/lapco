@@ -106,6 +106,9 @@ export default function MandateBoard() {
         return;
       }
       ensuredPhases = created as Phase[];
+      
+      // For M&A mandates, create default work packages
+      await createDefaultWorkPackages(ensuredPhases);
     }
     setPhases(ensuredPhases);
 
@@ -145,6 +148,105 @@ export default function MandateBoard() {
     } else {
       console.log("No work packages found, skipping activity load");
       setActivities([]);
+    }
+  };
+
+  const createDefaultWorkPackages = async (phases: Phase[]) => {
+    const mandateData = await sb.from("mandates").select("title").eq("id", id).single();
+    const isMA = mandateData?.data?.title?.toLowerCase().includes("m&a") || 
+                mandateData?.data?.title?.toLowerCase().includes("ma") ||
+                mandateData?.data?.title?.toLowerCase().includes("merger") ||
+                mandateData?.data?.title?.toLowerCase().includes("acquisition");
+    
+    if (!isMA) return;
+
+    console.log("Creating default M&A work packages");
+    
+    const defaultWorkPackages = [
+      // Preparation phase
+      {
+        phase_name: "preparation",
+        packages: [
+          { title: "Mandatsschreiben erstellen", description: "Entwurf und Finalisierung des Mandatsschreibens" },
+          { title: "Team zusammenstellen", description: "Interne und externe Berater identifizieren und beauftragen" },
+          { title: "Projektplan erstellen", description: "Zeitplan und Meilensteine definieren" },
+          { title: "Vertraulichkeitsvereinbarungen", description: "NDAs mit allen Beteiligten abschließen" }
+        ]
+      },
+      // Due Diligence phase
+      {
+        phase_name: "due_diligence",
+        packages: [
+          { title: "Datenraum aufsetzen", description: "Virtuellen Datenraum strukturieren und einrichten" },
+          { title: "Financial Due Diligence", description: "Finanzprüfung durch externe Berater" },
+          { title: "Legal Due Diligence", description: "Rechtsprüfung wichtiger Verträge und Compliance" },
+          { title: "Commercial Due Diligence", description: "Markt- und Wettbewerbsanalyse" },
+          { title: "Tax Due Diligence", description: "Steuerliche Prüfung und Strukturierung" }
+        ]
+      },
+      // Negotiation phase
+      {
+        phase_name: "negotiation",
+        packages: [
+          { title: "Letter of Intent", description: "LOI verhandeln und unterzeichnen" },
+          { title: "Kaufvertragsverhandlung", description: "Share Purchase Agreement aushandeln" },
+          { title: "Bewertung finalisieren", description: "Endgültige Unternehmensbewertung" }
+        ]
+      },
+      // Signing phase
+      {
+        phase_name: "signing",
+        packages: [
+          { title: "Signing vorbereiten", description: "Alle Dokumente für Signing zusammenstellen" },
+          { title: "Conditions Precedent", description: "Erfüllung der Vollzugsbedingungen überwachen" }
+        ]
+      },
+      // Closing phase
+      {
+        phase_name: "closing",
+        packages: [
+          { title: "Closing durchführen", description: "Vollzug der Transaktion" },
+          { title: "Kaufpreiszahlung", description: "Abwicklung der Zahlung" }
+        ]
+      },
+      // Post-Closing phase
+      {
+        phase_name: "post_closing",
+        packages: [
+          { title: "Integration planen", description: "Post-Merger Integration vorbereiten" },
+          { title: "Garantien überwachen", description: "Warranty-Claims verwalten" }
+        ]
+      }
+    ];
+
+    for (const phaseData of defaultWorkPackages) {
+      const phase = phases.find(p => p.name === phaseData.phase_name);
+      if (!phase) continue;
+
+      for (const pkg of phaseData.packages) {
+        const { data: wpData, error: wpError } = await sb
+          .from("work_packages")
+          .insert({
+            phase_id: phase.id,
+            title: pkg.title,
+            description: pkg.description,
+            status: "open"
+          })
+          .select()
+          .single();
+
+        if (wpError) {
+          console.error("Failed to create work package:", wpError);
+          continue;
+        }
+
+        // Create a default activity for each work package
+        await sb.from("activities").insert({
+          work_package_id: wpData.id,
+          description: "Aufgabe starten",
+          status: "open"
+        });
+      }
     }
   };
 
