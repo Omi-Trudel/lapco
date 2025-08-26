@@ -200,14 +200,51 @@ export function TemplateKanban({
     }
   };
 
+  const deleteAllSystemTemplates = async () => {
+    if (!isSystemAdmin) return;
+
+    try {
+      const { error } = await supabase
+        .from('system_templates')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all records
+
+      if (!error) {
+        onRefresh();
+        console.log('Alle Systemvorlagen erfolgreich gelöscht');
+      } else {
+        console.log('Fehler beim Löschen aller Systemvorlagen');
+      }
+    } catch (error) {
+      console.log('Fehler beim Löschen aller Systemvorlagen');
+    }
+  };
+
   return (
     <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-[600px]">
         {/* System Templates Column */}
         <div className="flex flex-col">
-          <h3 className="text-lg font-semibold mb-4 text-center">
-            Systemvorlagen ({systemTemplates.length})
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-center flex-1">
+              Systemvorlagen ({systemTemplates.length})
+            </h3>
+            {isSystemAdmin && systemTemplates.length > 0 && (
+              <Button 
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  if (confirm('Sind Sie sicher, dass Sie ALLE Systemvorlagen löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.')) {
+                    deleteAllSystemTemplates();
+                  }
+                }}
+                className="ml-2"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Alle löschen
+              </Button>
+            )}
+          </div>
           <Droppable droppableId="system-templates" isDropDisabled={true}>
             {(provided, snapshot) => (
               <div
