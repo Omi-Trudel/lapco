@@ -79,12 +79,18 @@ export default function MandateBoard() {
 
   const loadData = async () => {
     if (!id) return;
+    
+    console.log("Loading data for mandate:", id);
+    
     // Load phases
     const { data: phaseData, error: phaseErr } = await sb
       .from("phases")
       .select("id,mandate_id,name,position")
       .eq("mandate_id", id)
       .order("position");
+    
+    console.log("Phase data:", phaseData, "Error:", phaseErr);
+    
     if (phaseErr) {
       toast({ title: "Fehler beim Laden", description: phaseErr.message, variant: "destructive" });
       return;
@@ -105,10 +111,15 @@ export default function MandateBoard() {
 
     // Load work packages for these phases
     const phaseIds = ensuredPhases.map(p => p.id);
+    console.log("Looking for work packages in phases:", phaseIds);
+    
     const { data: pkgData, error: pkgErr } = await sb
       .from("work_packages")
       .select("id,phase_id,title,description,owner_id,status,deadline")
       .in("phase_id", phaseIds);
+      
+    console.log("Work package data:", pkgData, "Error:", pkgErr);
+    
     if (pkgErr) {
       toast({ title: "Pakete konnten nicht geladen werden", description: pkgErr.message, variant: "destructive" });
       return;
@@ -116,17 +127,23 @@ export default function MandateBoard() {
     setPackages(pkgData || []);
 
     const wpIds = (pkgData || []).map((p: any) => p.id);
+    console.log("Loading activities for work packages:", wpIds);
+    
     if (wpIds.length) {
       const { data: actData, error: actErr } = await sb
         .from("activities")
         .select("id,work_package_id,description,status")
         .in("work_package_id", wpIds);
+        
+      console.log("Activity data:", actData, "Error:", actErr);
+      
       if (actErr) {
         toast({ title: "Aktivitäten konnten nicht geladen werden", description: actErr.message, variant: "destructive" });
       } else {
         setActivities(actData || []);
       }
     } else {
+      console.log("No work packages found, skipping activity load");
       setActivities([]);
     }
   };
