@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -268,10 +269,11 @@ export default function Admin() {
             </div>
 
             <Tabs defaultValue="providers" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="ratings">Bewertungen ({ratings.length})</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
+                <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -504,6 +506,10 @@ export default function Admin() {
                     </Card>
                   ))}
                 </div>
+              </TabsContent>
+
+              <TabsContent value="specializations" className="space-y-6">
+                <SpecializationsAdmin />
               </TabsContent>
             </Tabs>
           </div>

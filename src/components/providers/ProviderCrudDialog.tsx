@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { X, Plus, Edit, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -48,7 +49,28 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     specialties: provider?.specialties || []
   });
   const [ratings, setRatings] = useState<Rating[]>([]);
-  const [newSpecialty, setNewSpecialty] = useState("");
+  const [availableSpecializations, setAvailableSpecializations] = useState<string[]>([]);
+  const [selectedSpecialty, setSelectedSpecialty] = useState("");
+
+  // Load available specializations
+  const loadSpecializations = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('specializations')
+        .select('name')
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+      setAvailableSpecializations(data?.map(s => s.name) || []);
+    } catch (error) {
+      console.error('Error loading specializations:', error);
+    }
+  };
+
+  useEffect(() => {
+    loadSpecializations();
+  }, []);
 
   // Load existing ratings when editing
   const loadRatings = async () => {
@@ -82,12 +104,12 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
   };
 
   const handleAddSpecialty = () => {
-    if (newSpecialty.trim() && !formData.specialties.includes(newSpecialty.trim())) {
+    if (selectedSpecialty && !formData.specialties.includes(selectedSpecialty)) {
       setFormData(prev => ({
         ...prev,
-        specialties: [...prev.specialties, newSpecialty.trim()]
+        specialties: [...prev.specialties, selectedSpecialty]
       }));
-      setNewSpecialty("");
+      setSelectedSpecialty("");
     }
   };
 
@@ -324,13 +346,26 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             <div className="space-y-2">
               <Label>Spezialisierungen</Label>
               <div className="flex gap-2 mb-2">
-                <Input
-                  value={newSpecialty}
-                  onChange={(e) => setNewSpecialty(e.target.value)}
-                  placeholder="Neue Spezialisierung"
-                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSpecialty())}
-                />
-                <Button type="button" onClick={handleAddSpecialty} size="sm">
+                <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue placeholder="Spezialisierung auswählen" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableSpecializations
+                      .filter(spec => !formData.specialties.includes(spec))
+                      .map((specialization) => (
+                        <SelectItem key={specialization} value={specialization}>
+                          {specialization}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  type="button" 
+                  onClick={handleAddSpecialty} 
+                  size="sm"
+                  disabled={!selectedSpecialty}
+                >
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
