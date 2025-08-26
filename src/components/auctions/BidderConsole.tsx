@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { FilterControls } from "@/components/providers/FilterControls";
@@ -50,7 +50,7 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
   const [filterSpecialty, setFilterSpecialty] = useState<string[]>([]);
   const [minAfa, setMinAfa] = useState<number>(0);
   const [criteriaWeights, setCriteriaWeights] = useState<Record<string, number>>({});
-  const [selectedAnbieter, setSelectedAnbieter] = useState<string>("");
+  const [selectedAnbieter, setSelectedAnbieter] = useState<string[]>([]);
 
   useEffect(() => {
     loadData();
@@ -171,11 +171,17 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
     return sortedByScore.findIndex(p => p.id === providerId) + 1;
   };
 
-  const handleAnbieterSelection = (anbieterId: string) => {
-    setSelectedAnbieter(anbieterId);
+  const handleAnbieterSelection = (anbieterId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedAnbieter(prev => [...prev, anbieterId]);
+    } else {
+      setSelectedAnbieter(prev => prev.filter(id => id !== anbieterId));
+    }
+    
+    const selectedProvider = providers.find(p => p.id === anbieterId);
     toast({
-      title: "Anbieter ausgewählt",
-      description: `${providers.find(p => p.id === anbieterId)?.name} wurde für die Auktion ausgewählt.`,
+      title: checked ? "Anbieter hinzugefügt" : "Anbieter entfernt",
+      description: `${selectedProvider?.name} wurde ${checked ? 'zur Auktion hinzugefügt' : 'von der Auktion entfernt'}.`,
     });
   };
 
@@ -194,16 +200,16 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
           <div>
             <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieter für Auktion auswählen</h1>
             <p className="text-muted-foreground">
-              Wählen Sie einen Anbieter aus, der an dieser Auktion teilnehmen soll
+              Wählen Sie mehrere Anbieter aus, die an dieser Auktion teilnehmen sollen
             </p>
           </div>
         </div>
         <div className="flex gap-2 mt-4">
           <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
           <Badge variant="outline">{ratings.length} Bewertungen</Badge>
-          {selectedAnbieter && (
+          {selectedAnbieter.length > 0 && (
             <Badge variant="default">
-              Ausgewählt: {providers.find(p => p.id === selectedAnbieter)?.name}
+              {selectedAnbieter.length} Anbieter ausgewählt
             </Badge>
           )}
         </div>
@@ -220,15 +226,16 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
         onMinAfaChange={setMinAfa}
       />
 
-      <RadioGroup value={selectedAnbieter} onValueChange={handleAnbieterSelection}>
+      <div className="space-y-4">
         <ScrollArea className="w-full">
           <div className="flex gap-6 pb-4" style={{ width: `${filteredProviders.length * 400}px` }}>
             {filteredProviders.map((provider) => (
               <div key={provider.id} className="relative">
                 <div className="absolute top-4 right-4 z-10">
-                  <RadioGroupItem
-                    value={provider.id}
+                  <Checkbox
                     id={provider.id}
+                    checked={selectedAnbieter.includes(provider.id)}
+                    onCheckedChange={(checked) => handleAnbieterSelection(provider.id, checked as boolean)}
                     className="h-6 w-6 border-2 border-primary bg-background"
                   />
                 </div>
@@ -245,7 +252,7 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
             ))}
           </div>
         </ScrollArea>
-      </RadioGroup>
+      </div>
 
       {filteredProviders.length === 0 && (
         <div className="text-center py-12">
@@ -255,27 +262,39 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
         </div>
       )}
 
-      {selectedAnbieter && (
+      {selectedAnbieter.length > 0 && (
         <Card className="border-primary">
           <CardHeader>
-            <CardTitle>Ausgewählter Anbieter bestätigen</CardTitle>
+            <CardTitle>Ausgewählte Anbieter bestätigen</CardTitle>
             <CardDescription>
-              Bestätigen Sie die Auswahl für die Auktion
+              Bestätigen Sie die Auswahl für die Auktion ({selectedAnbieter.length} Anbieter)
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">
-                  {providers.find(p => p.id === selectedAnbieter)?.name}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Score: {getProviderScore(selectedAnbieter).toFixed(1)} | 
-                  Rang: #{getProviderRank(selectedAnbieter)}
-                </p>
-              </div>
-              <Button variant="professional">
-                Anbieter zur Auktion hinzufügen
+            <div className="space-y-4">
+              {selectedAnbieter.map((anbieterId) => {
+                const provider = providers.find(p => p.id === anbieterId);
+                return (
+                  <div key={anbieterId} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                    <div>
+                      <p className="font-medium">{provider?.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Score: {getProviderScore(anbieterId).toFixed(1)} | 
+                        Rang: #{getProviderRank(anbieterId)}
+                      </p>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => handleAnbieterSelection(anbieterId, false)}
+                    >
+                      Entfernen
+                    </Button>
+                  </div>
+                );
+              })}
+              <Button variant="professional" className="w-full">
+                {selectedAnbieter.length} Anbieter zur Auktion hinzufügen
               </Button>
             </div>
           </CardContent>
