@@ -101,7 +101,7 @@ export default function Templates() {
                           {template.description}
                         </p>
                         <p className="text-xs">
-                          {JSON.parse(template.phases || '[]').length} Phasen
+                          {Array.isArray(template.phases) ? template.phases.length : 0} Phasen
                         </p>
                       </CardContent>
                     </Card>
@@ -123,7 +123,7 @@ export default function Templates() {
                           {template.description}
                         </p>
                         <p className="text-xs">
-                          {JSON.parse(template.phases || '[]').length} Phasen
+                          {Array.isArray(template.phases) ? template.phases.length : 0} Phasen
                         </p>
                       </CardContent>
                     </Card>
