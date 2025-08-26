@@ -15,6 +15,7 @@ import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import Mandates from "./pages/Mandates";
 import MandateBoard from "./pages/MandateBoard";
+import Templates from "./pages/Templates";
 import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
