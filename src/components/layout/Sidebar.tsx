@@ -26,7 +26,7 @@ const navigationItems = [
     active: window.location.pathname === "/rfp",
   },
   {
-    title: "Anbietersuche",
+    title: "Anbieter",
     icon: Building2,
     href: "/providers",
     active: window.location.pathname === "/providers",
