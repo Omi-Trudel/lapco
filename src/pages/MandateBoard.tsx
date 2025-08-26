@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { Plus, Download } from "lucide-react";
+import { Plus, Download, ArrowLeft } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface Phase {
@@ -339,9 +339,19 @@ export default function MandateBoard() {
         <main className="flex-1 p-6">
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-legal-gray">Kanban Board</h1>
-                <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
+              <div className="flex items-center gap-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate('/mandates')}
+                  className="flex items-center gap-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Zurück
+                </Button>
+                <div>
+                  <h1 className="text-3xl font-bold text-legal-gray">Kanban Board</h1>
+                  <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
+                </div>
               </div>
               <Button variant="outline" onClick={exportCsv}>
                 <Download className="h-4 w-4 mr-2" /> CSV Export
