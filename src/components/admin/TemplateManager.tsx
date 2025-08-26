@@ -419,7 +419,7 @@ export default function TemplateManager() {
     console.log('Drag operation:', { sourceColumn, targetColumn, userRole });
 
     // Only allow specific drag operations
-    if (sourceColumn === 'system' && targetColumn === 'company' && userRole === 'admin') {
+    if (sourceColumn === 'system' && targetColumn === 'company') {
       console.log('Duplicating system to company template');
       await duplicateSystemToCompany(draggedTemplate);
     } else if (sourceColumn === 'company' && targetColumn === 'personal') {
