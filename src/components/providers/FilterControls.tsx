@@ -138,7 +138,7 @@ export const FilterControls = ({
               <PopoverTrigger asChild>
                 <Button variant="outline" className="w-48 justify-between">
                   {filterSpecialty.length === 0 
-                    ? "Spezialisierungen auswählen" 
+                    ? "Bitte wählen" 
                     : `${filterSpecialty.length} ausgewählt`}
                   <ChevronDown className="h-4 w-4 opacity-50" />
                 </Button>
