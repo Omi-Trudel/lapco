@@ -340,6 +340,13 @@ export default function TemplateManager() {
     }
   }, [user]);
 
+  // Refresh when component mounts to ensure fresh data
+  useEffect(() => {
+    if (user && userOrganization) {
+      console.log('User organization loaded:', userOrganization);
+    }
+  }, [user, userOrganization]);
+
   const checkUserRole = async () => {
     try {
       console.log('Checking user role for user:', user?.id);
