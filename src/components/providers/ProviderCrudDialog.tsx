@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, Plus, Edit, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { RatingMatrix } from "./RatingMatrix";
 
 interface Provider {
   id: string;
@@ -20,6 +21,12 @@ interface Provider {
   experience_count: number;
 }
 
+interface Rating {
+  category: string;
+  stars: number;
+  comment?: string;
+}
+
 interface ProviderCrudDialogProps {
   provider?: Provider;
   onSuccess: () => void;
@@ -30,6 +37,7 @@ interface ProviderCrudDialogProps {
 export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: ProviderCrudDialogProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingRatings, setLoadingRatings] = useState(false);
   const [formData, setFormData] = useState({
     name: provider?.name || "",
     logo_url: provider?.logo_url || "",
@@ -39,7 +47,39 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     experience_count: provider?.experience_count || 0,
     specialties: provider?.specialties || []
   });
+  const [ratings, setRatings] = useState<Rating[]>([]);
   const [newSpecialty, setNewSpecialty] = useState("");
+
+  // Load existing ratings when editing
+  const loadRatings = async () => {
+    if (mode === "edit" && provider) {
+      setLoadingRatings(true);
+      try {
+        const { data: existingRatings, error } = await supabase
+          .from('bewertungen')
+          .select('category, stars, comment')
+          .eq('anbieter_id', provider.id);
+
+        if (error) throw error;
+        setRatings(existingRatings || []);
+      } catch (error) {
+        console.error('Error loading ratings:', error);
+      } finally {
+        setLoadingRatings(false);
+      }
+    }
+  };
+
+  // Load ratings when dialog opens
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (newOpen) {
+      loadRatings();
+    } else {
+      // Reset state when closing
+      setRatings([]);
+    }
+  };
 
   const handleAddSpecialty = () => {
     if (newSpecialty.trim() && !formData.specialties.includes(newSpecialty.trim())) {
@@ -58,13 +98,45 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     }));
   };
 
+  const saveRatings = async (providerId: string) => {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    // Delete existing ratings for this provider
+    await supabase
+      .from('bewertungen')
+      .delete()
+      .eq('anbieter_id', providerId);
+
+    // Insert new ratings
+    if (ratings.length > 0) {
+      const ratingsToInsert = ratings
+        .filter(rating => rating.stars > 0)
+        .map(rating => ({
+          anbieter_id: providerId,
+          category: rating.category,
+          stars: rating.stars,
+          comment: rating.comment || null,
+          user_id: user?.id
+        }));
+
+      if (ratingsToInsert.length > 0) {
+        const { error: ratingsError } = await supabase
+          .from('bewertungen')
+          .insert(ratingsToInsert);
+
+        if (ratingsError) throw ratingsError;
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
       if (mode === "create") {
-        const { error } = await supabase
+        const { data: newProvider, error } = await supabase
           .from('anbieter')
           .insert([{
             name: formData.name,
@@ -74,9 +146,14 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             afa_rate: formData.afa_rate,
             experience_count: formData.experience_count,
             specialties: formData.specialties
-          }]);
+          }])
+          .select()
+          .single();
 
         if (error) throw error;
+
+        // Save ratings for the new provider
+        await saveRatings(newProvider.id);
 
         toast({
           title: "Anbieter erstellt",
@@ -98,11 +175,20 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
         if (error) throw error;
 
+        // Save ratings for the existing provider
+        await saveRatings(provider.id);
+
         toast({
           title: "Anbieter aktualisiert",
           description: "Die Anbieterinformationen wurden erfolgreich aktualisiert."
         });
       } else if (mode === "delete" && provider) {
+        // Delete ratings first
+        await supabase
+          .from('bewertungen')
+          .delete()
+          .eq('anbieter_id', provider.id);
+
         const { error } = await supabase
           .from('anbieter')
           .delete()
@@ -139,7 +225,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
@@ -262,6 +348,20 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                   </Badge>
                 ))}
               </div>
+            </div>
+
+            {/* Rating Matrix Section */}
+            <div className="pt-4 border-t">
+              {loadingRatings ? (
+                <div className="text-center py-4">
+                  <div className="text-sm text-muted-foreground">Lade Bewertungen...</div>
+                </div>
+              ) : (
+                <RatingMatrix
+                  ratings={ratings}
+                  onChange={setRatings}
+                />
+              )}
             </div>
 
             <div className="flex gap-3 justify-end pt-4">
