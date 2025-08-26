@@ -57,6 +57,7 @@ export default function Admin() {
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
   const [systemTemplates, setSystemTemplates] = useState<any[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [loadingData, setLoadingData] = useState(true);
 
   // Form states
@@ -279,6 +280,14 @@ export default function Admin() {
     } catch (error) {
       console.error('Error deleting benchmark:', error);
       toast('Fehler beim Löschen des Benchmarks');
+    }
+  };
+
+  const handleOpenTemplate = () => {
+    if (selectedTemplate === "ma") {
+      navigate("/ma-template");
+    } else {
+      toast(`Template ${selectedTemplate} wird geöffnet`);
     }
   };
 
@@ -612,7 +621,12 @@ export default function Admin() {
                       ].map((template) => (
                         <Card
                           key={template.id}
-                          className={`cursor-pointer transition-all hover:shadow-elevated border-2 border-border hover:border-primary/50`}
+                          className={`cursor-pointer transition-all hover:shadow-elevated border-2 ${
+                            selectedTemplate === template.id
+                              ? "border-primary shadow-professional"
+                              : "border-border hover:border-primary/50"
+                          }`}
+                          onClick={() => setSelectedTemplate(template.id)}
                         >
                           <CardContent className="p-4">
                             <div className="flex items-start gap-4">
@@ -659,6 +673,18 @@ export default function Admin() {
                         </Card>
                       ))}
                     </div>
+                    
+                    {selectedTemplate && (
+                      <div className="flex justify-center pt-4 border-t">
+                        <Button 
+                          variant="professional" 
+                          onClick={handleOpenTemplate}
+                          className="min-w-[120px]"
+                        >
+                          Öffnen
+                        </Button>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
