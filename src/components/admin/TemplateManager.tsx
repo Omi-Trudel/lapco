@@ -17,7 +17,9 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  closestCenter
+  closestCenter,
+  useDroppable,
+  useDraggable
 } from '@dnd-kit/core';
 import { Copy, Plus, Edit, Trash2, FileText, Building2, User } from 'lucide-react';
 import { toast } from 'sonner';
@@ -49,8 +51,59 @@ interface KanbanColumnProps {
   onCreate?: () => void;
 }
 
+const DraggableTemplateCard = ({ template }: { template: Template }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: template.id,
+    data: { template }
+  });
+
+  const style = transform ? {
+    transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+  } : undefined;
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style} 
+      {...listeners} 
+      {...attributes}
+      className={isDragging ? 'opacity-50' : ''}
+    >
+      <Card className="mb-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow">
+        <CardContent className="p-4">
+          <div className="flex justify-between items-start mb-2">
+            <h4 className="font-medium text-sm">{template.name}</h4>
+            <Badge variant="secondary" className="text-xs">
+              {template.status}
+            </Badge>
+          </div>
+          {template.description && (
+            <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+              {template.description}
+            </p>
+          )}
+          <div className="flex justify-between items-center">
+            <Badge variant="outline" className="text-xs">
+              {template.mandate_type}
+            </Badge>
+            <span className="text-xs text-muted-foreground">
+              {new Date(template.created_at).toLocaleDateString()}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 const TemplateCard = ({ template }: { template: Template }) => (
-  <Card className="mb-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-shadow">
+  <Card className="mb-3 hover:shadow-md transition-shadow">
     <CardContent className="p-4">
       <div className="flex justify-between items-start mb-2">
         <h4 className="font-medium text-sm">{template.name}</h4>
@@ -85,71 +138,86 @@ const KanbanColumn = ({
   onEdit, 
   onDelete, 
   onCreate 
-}: KanbanColumnProps) => (
-  <div className="flex-1 min-h-[600px]">
-    <Card className="h-full">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="h-5 w-5" />
-          {title}
-          <Badge variant="secondary" className="ml-auto">
-            {templates.length}
-          </Badge>
-        </CardTitle>
-        {canCreate && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={onCreate}
-            className="w-full"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Neue Vorlage
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
-        {templates.map((template) => (
-          <div key={template.id} className="group relative">
-            <TemplateCard template={template} />
-            {(onEdit || onDelete) && (
-              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background border rounded p-1 shadow-sm">
-                <div className="flex gap-1">
-                  {onEdit && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => onEdit(template)}
-                      className="h-6 w-6 p-0"
-                    >
-                      <Edit className="h-3 w-3" />
-                    </Button>
-                  )}
-                  {onDelete && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => onDelete(template.id)}
-                      className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  )}
+}: KanbanColumnProps) => {
+  const { isOver, setNodeRef } = useDroppable({
+    id: columnId,
+  });
+
+  const style = {
+    backgroundColor: isOver ? 'rgba(59, 130, 246, 0.1)' : undefined,
+  };
+
+  return (
+    <div className="flex-1 min-h-[600px]" ref={setNodeRef} style={style}>
+      <Card className="h-full">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Icon className="h-5 w-5" />
+            {title}
+            <Badge variant="secondary" className="ml-auto">
+              {templates.length}
+            </Badge>
+          </CardTitle>
+          {canCreate && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={onCreate}
+              className="w-full"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Neue Vorlage
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
+          {templates.map((template) => (
+            <div key={template.id} className="group relative">
+              {/* Use draggable version for system templates and company templates that users can copy */}
+              {(columnId === 'system' || columnId === 'company') ? (
+                <DraggableTemplateCard template={template} />
+              ) : (
+                <TemplateCard template={template} />
+              )}
+              {(onEdit || onDelete) && (
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background border rounded p-1 shadow-sm">
+                  <div className="flex gap-1">
+                    {onEdit && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => onEdit(template)}
+                        className="h-6 w-6 p-0"
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                    )}
+                    {onDelete && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => onDelete(template.id)}
+                        className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
-        {templates.length === 0 && (
-          <div className="text-center py-8 text-muted-foreground">
-            <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Keine Vorlagen vorhanden</p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  </div>
-);
+              )}
+            </div>
+          ))}
+          {templates.length === 0 && (
+            <div className="text-center py-8 text-muted-foreground">
+              <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">Keine Vorlagen vorhanden</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
 const CreateTemplateDialog = ({ 
   open, 
@@ -338,17 +406,27 @@ export default function TemplateManager() {
     setActiveId(null);
     setDraggedTemplate(null);
 
-    if (!over || !draggedTemplate) return;
+    console.log('Drag end event:', { active: active.id, over: over?.id, userRole });
+
+    if (!over || !draggedTemplate) {
+      console.log('No drop target or no dragged template');
+      return;
+    }
 
     const sourceColumn = getTemplateColumn(active.id as string);
     const targetColumn = over.id as string;
 
+    console.log('Drag operation:', { sourceColumn, targetColumn, userRole });
+
     // Only allow specific drag operations
     if (sourceColumn === 'system' && targetColumn === 'company' && userRole === 'admin') {
+      console.log('Duplicating system to company template');
       await duplicateSystemToCompany(draggedTemplate);
     } else if (sourceColumn === 'company' && targetColumn === 'personal') {
+      console.log('Duplicating company to personal template');
       await duplicateCompanyToPersonal(draggedTemplate);
     } else {
+      console.log('Action not allowed:', { sourceColumn, targetColumn, userRole });
       toast.error('Diese Aktion ist nicht erlaubt');
     }
   };
