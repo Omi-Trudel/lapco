@@ -52,8 +52,17 @@ export default function RFPCreation() {
               <p className="text-muted-foreground">Erstellen Sie systematisch Ihre Request for Proposal</p>
             </div>
 
+            {/* Current Step Content */}
+            <CurrentStepComponent
+              data={rfpData}
+              onNext={handleNextStep}
+              onPrev={handlePrevStep}
+              isFirstStep={currentStep === 1}
+              isLastStep={currentStep === steps.length}
+            />
+
             {/* Progress Card */}
-            <Card className="p-6 mb-8 shadow-card">
+            <Card className="p-6 mt-8 shadow-card">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-legal-gray">
                   Schritt {currentStep} von {steps.length}: {steps[currentStep - 1]?.title}
@@ -81,15 +90,6 @@ export default function RFPCreation() {
                 ))}
               </div>
             </Card>
-
-            {/* Current Step Content */}
-            <CurrentStepComponent
-              data={rfpData}
-              onNext={handleNextStep}
-              onPrev={handlePrevStep}
-              isFirstStep={currentStep === 1}
-              isLastStep={currentStep === steps.length}
-            />
           </div>
         </main>
       </div>
