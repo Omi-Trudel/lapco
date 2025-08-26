@@ -224,36 +224,6 @@ export function TemplateKanban({
     <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-[600px]">
 
-        {/* Company Templates Column */}
-        <div className="flex flex-col">
-          <h3 className="text-lg font-semibold mb-4 text-center">
-            Firmenvorlagen ({companyTemplates.length})
-          </h3>
-          <Droppable droppableId="company-templates">
-            {(provided, snapshot) => (
-              <div
-                ref={provided.innerRef}
-                {...provided.droppableProps}
-                className={`flex-1 p-4 rounded-lg border-2 border-dashed ${
-                  snapshot.isDraggingOver ? 'border-primary bg-primary/5' : 'border-border'
-                } overflow-y-auto`}
-              >
-                {companyTemplates.map((template, index) => 
-                  renderTemplate(template, index, 'company')
-                )}
-                {provided.placeholder}
-                {companyTemplates.length === 0 && (
-                  <div className="text-center text-muted-foreground py-8">
-                    {selectedOrganization && selectedOrganization !== 'all' 
-                      ? 'Noch keine Firmenvorlagen vorhanden. Ziehen Sie Systemvorlagen hierher.'
-                      : 'Bitte wählen Sie eine Organisation aus'
-                    }
-                  </div>
-                )}
-              </div>
-            )}
-          </Droppable>
-        </div>
       </div>
       
       {isSystemAdmin && (
