@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -5,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Filter, SortAsc, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface FilterControlsProps {
   sortBy: string;
@@ -27,6 +29,27 @@ export const FilterControls = ({
   minAfa,
   onMinAfaChange
 }: FilterControlsProps) => {
+  const [sizeCategories, setSizeCategories] = useState<string[]>([]);
+  
+  useEffect(() => {
+    loadSizeCategories();
+  }, []);
+
+  const loadSizeCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('size_categories')
+        .select('name')
+        .eq('is_active', true)
+        .order('display_order');
+
+      if (error) throw error;
+      setSizeCategories(data?.map(s => s.name) || []);
+    } catch (error) {
+      console.error('Error loading size categories:', error);
+    }
+  };
+
   const hasActiveFilters = filterSize || filterSpecialty || minAfa > 0;
 
   const clearFilters = () => {
@@ -64,13 +87,19 @@ export const FilterControls = ({
 
           <div className="flex items-center gap-2">
             <Label htmlFor="size-filter" className="text-sm">Größe:</Label>
-            <Input
-              id="size-filter"
-              placeholder="z.B. Boutique, Global..."
-              value={filterSize}
-              onChange={(e) => onFilterSizeChange(e.target.value)}
-              className="w-48"
-            />
+            <Select value={filterSize} onValueChange={onFilterSizeChange}>
+              <SelectTrigger className="w-48" id="size-filter">
+                <SelectValue placeholder="Größe auswählen" />
+              </SelectTrigger>
+              <SelectContent className="bg-background border shadow-lg z-50">
+                <SelectItem value="">Alle Größen</SelectItem>
+                {sizeCategories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex items-center gap-2">
