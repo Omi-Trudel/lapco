@@ -50,26 +50,38 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
   });
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [availableSpecializations, setAvailableSpecializations] = useState<string[]>([]);
+  const [availableSizeCategories, setAvailableSizeCategories] = useState<string[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState("");
 
-  // Load available specializations
-  const loadSpecializations = async () => {
+  // Load available specializations and size categories
+  const loadDropdownData = async () => {
     try {
-      const { data, error } = await supabase
+      // Load specializations
+      const { data: specializationsData, error: specializationsError } = await supabase
         .from('specializations')
         .select('name')
         .eq('is_active', true)
         .order('name');
 
-      if (error) throw error;
-      setAvailableSpecializations(data?.map(s => s.name) || []);
+      if (specializationsError) throw specializationsError;
+      setAvailableSpecializations(specializationsData?.map(s => s.name) || []);
+
+      // Load size categories
+      const { data: sizeCategoriesData, error: sizeCategoriesError } = await supabase
+        .from('size_categories')
+        .select('name')
+        .eq('is_active', true)
+        .order('display_order');
+
+      if (sizeCategoriesError) throw sizeCategoriesError;
+      setAvailableSizeCategories(sizeCategoriesData?.map(s => s.name) || []);
     } catch (error) {
-      console.error('Error loading specializations:', error);
+      console.error('Error loading dropdown data:', error);
     }
   };
 
   useEffect(() => {
-    loadSpecializations();
+    loadDropdownData();
   }, []);
 
   // Load existing ratings when editing
@@ -290,12 +302,18 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
               </div>
               <div className="space-y-2">
                 <Label htmlFor="size_desc">Größe</Label>
-                <Input
-                  id="size_desc"
-                  value={formData.size_desc}
-                  onChange={(e) => setFormData(prev => ({ ...prev, size_desc: e.target.value }))}
-                  placeholder="z.B. Groß, Mittel, Klein"
-                />
+                <Select value={formData.size_desc} onValueChange={(value) => setFormData(prev => ({ ...prev, size_desc: value }))}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Größenkategorie auswählen" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableSizeCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

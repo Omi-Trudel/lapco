@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
 import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
+import { SizeCategoriesAdmin } from "@/components/admin/SizeCategoriesAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -270,11 +271,12 @@ export default function Admin() {
             </div>
 
             <Tabs defaultValue="providers" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
                 <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
+                <TabsTrigger value="size-categories">Größenkategorien</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -488,6 +490,10 @@ export default function Admin() {
 
               <TabsContent value="specializations" className="space-y-6">
                 <SpecializationsAdmin />
+              </TabsContent>
+
+              <TabsContent value="size-categories" className="space-y-6">
+                <SizeCategoriesAdmin />
               </TabsContent>
             </Tabs>
           </div>
