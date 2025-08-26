@@ -1,0 +1,280 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { X, Plus, Edit, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+
+interface Provider {
+  id: string;
+  name: string;
+  logo_url?: string;
+  description?: string;
+  size_desc?: string;
+  specialties: string[];
+  afa_rate: number;
+  experience_count: number;
+}
+
+interface ProviderCrudDialogProps {
+  provider?: Provider;
+  onSuccess: () => void;
+  mode: "create" | "edit" | "delete";
+  trigger: React.ReactNode;
+}
+
+export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: ProviderCrudDialogProps) => {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: provider?.name || "",
+    logo_url: provider?.logo_url || "",
+    description: provider?.description || "",
+    size_desc: provider?.size_desc || "",
+    afa_rate: provider?.afa_rate || 0,
+    experience_count: provider?.experience_count || 0,
+    specialties: provider?.specialties || []
+  });
+  const [newSpecialty, setNewSpecialty] = useState("");
+
+  const handleAddSpecialty = () => {
+    if (newSpecialty.trim() && !formData.specialties.includes(newSpecialty.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        specialties: [...prev.specialties, newSpecialty.trim()]
+      }));
+      setNewSpecialty("");
+    }
+  };
+
+  const handleRemoveSpecialty = (specialty: string) => {
+    setFormData(prev => ({
+      ...prev,
+      specialties: prev.specialties.filter(s => s !== specialty)
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      if (mode === "create") {
+        const { error } = await supabase
+          .from('anbieter')
+          .insert([{
+            name: formData.name,
+            logo_url: formData.logo_url || null,
+            description: formData.description || null,
+            size_desc: formData.size_desc || null,
+            afa_rate: formData.afa_rate,
+            experience_count: formData.experience_count,
+            specialties: formData.specialties
+          }]);
+
+        if (error) throw error;
+
+        toast({
+          title: "Anbieter erstellt",
+          description: "Der neue Anbieter wurde erfolgreich erstellt."
+        });
+      } else if (mode === "edit" && provider) {
+        const { error } = await supabase
+          .from('anbieter')
+          .update({
+            name: formData.name,
+            logo_url: formData.logo_url || null,
+            description: formData.description || null,
+            size_desc: formData.size_desc || null,
+            afa_rate: formData.afa_rate,
+            experience_count: formData.experience_count,
+            specialties: formData.specialties
+          })
+          .eq('id', provider.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Anbieter aktualisiert",
+          description: "Die Anbieterinformationen wurden erfolgreich aktualisiert."
+        });
+      } else if (mode === "delete" && provider) {
+        const { error } = await supabase
+          .from('anbieter')
+          .delete()
+          .eq('id', provider.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Anbieter gelöscht",
+          description: "Der Anbieter wurde erfolgreich gelöscht."
+        });
+      }
+
+      setOpen(false);
+      onSuccess();
+    } catch (error) {
+      console.error('Error:', error);
+      toast({
+        title: "Fehler",
+        description: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getDialogTitle = () => {
+    switch (mode) {
+      case "create": return "Neuen Anbieter erstellen";
+      case "edit": return "Anbieter bearbeiten";
+      case "delete": return "Anbieter löschen";
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger}
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{getDialogTitle()}</DialogTitle>
+        </DialogHeader>
+        
+        {mode === "delete" ? (
+          <div className="py-4">
+            <p className="text-muted-foreground mb-4">
+              Sind Sie sicher, dass Sie den Anbieter "{provider?.name}" löschen möchten? 
+              Diese Aktion kann nicht rückgängig gemacht werden.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Abbrechen
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                {loading ? "Lösche..." : "Löschen"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Name *</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="size_desc">Größe</Label>
+                <Input
+                  id="size_desc"
+                  value={formData.size_desc}
+                  onChange={(e) => setFormData(prev => ({ ...prev, size_desc: e.target.value }))}
+                  placeholder="z.B. Groß, Mittel, Klein"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="logo_url">Logo URL</Label>
+              <Input
+                id="logo_url"
+                type="url"
+                value={formData.logo_url}
+                onChange={(e) => setFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+                placeholder="https://example.com/logo.png"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Beschreibung</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                rows={3}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="afa_rate">AFA Rate</Label>
+                <Input
+                  id="afa_rate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.afa_rate}
+                  onChange={(e) => setFormData(prev => ({ ...prev, afa_rate: parseFloat(e.target.value) || 0 }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="experience_count">Erfahrungszahl</Label>
+                <Input
+                  id="experience_count"
+                  type="number"
+                  min="0"
+                  value={formData.experience_count}
+                  onChange={(e) => setFormData(prev => ({ ...prev, experience_count: parseInt(e.target.value) || 0 }))}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Spezialisierungen</Label>
+              <div className="flex gap-2 mb-2">
+                <Input
+                  value={newSpecialty}
+                  onChange={(e) => setNewSpecialty(e.target.value)}
+                  placeholder="Neue Spezialisierung"
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSpecialty())}
+                />
+                <Button type="button" onClick={handleAddSpecialty} size="sm">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {formData.specialties.map((specialty, index) => (
+                  <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                    {specialty}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSpecialty(specialty)}
+                      className="ml-1 hover:text-destructive"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? (mode === "create" ? "Erstelle..." : "Speichere...") : (mode === "create" ? "Erstellen" : "Speichern")}
+              </Button>
+            </div>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};

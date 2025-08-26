@@ -4,9 +4,11 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { FilterControls } from "@/components/providers/FilterControls";
+import { ProviderCrudDialog } from "@/components/providers/ProviderCrudDialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Plus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 interface Provider {
@@ -181,10 +183,24 @@ const ProviderOverview = () => {
         <Sidebar />
         <main className="flex-1 px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
-          <p className="text-muted-foreground">
-            Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
-          </p>
+          <div className="flex justify-between items-start">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
+              <p className="text-muted-foreground">
+                Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
+              </p>
+            </div>
+            <ProviderCrudDialog
+              mode="create"
+              onSuccess={loadData}
+              trigger={
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Neuer Anbieter
+                </Button>
+              }
+            />
+          </div>
           <div className="flex gap-2 mt-4">
             <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
             <Badge variant="outline">{ratings.length} Bewertungen</Badge>
@@ -212,6 +228,7 @@ const ProviderOverview = () => {
                 benchmarks={benchmarks}
                 score={getProviderScore(provider.id)}
                 rank={getProviderRank(provider.id)}
+                onUpdate={loadData}
               />
             ))}
           </div>

@@ -7,7 +7,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { StarRating } from "@/components/providers/StarRating";
 import { RadarChart } from "@/components/providers/RadarChart";
 import { ShortlistButton } from "@/components/providers/ShortlistButton";
-import { Heart, Building2, Users, TrendingUp, Award } from "lucide-react";
+import { ProviderCrudDialog } from "./ProviderCrudDialog";
+import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface Provider {
   id: string;
@@ -40,6 +42,7 @@ interface ProviderCardProps {
   benchmarks: Benchmark[];
   score: number;
   rank: number;
+  onUpdate?: () => void;
 }
 
 const RATING_CATEGORIES = [
@@ -53,7 +56,7 @@ const RATING_CATEGORIES = [
   'Value for Money'
 ];
 
-export const ProviderCard = ({ provider, ratings, benchmarks, score, rank }: ProviderCardProps) => {
+export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpdate }: ProviderCardProps) => {
   const [showRadar, setShowRadar] = useState(false);
 
   const getRatingForCategory = (category: string) => {
@@ -101,6 +104,39 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank }: Pro
               {rank}
             </Badge>
             <ShortlistButton providerId={provider.id} />
+            {onUpdate && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <ProviderCrudDialog
+                    mode="edit"
+                    provider={provider}
+                    onSuccess={onUpdate}
+                    trigger={
+                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Edit className="h-4 w-4 mr-2" />
+                        Bearbeiten
+                      </DropdownMenuItem>
+                    }
+                  />
+                  <ProviderCrudDialog
+                    mode="delete"
+                    provider={provider}
+                    onSuccess={onUpdate}
+                    trigger={
+                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Löschen
+                      </DropdownMenuItem>
+                    }
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
 

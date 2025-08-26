@@ -88,6 +88,45 @@ export type Database = {
         }
         Relationships: []
       }
+      auction_participants: {
+        Row: {
+          auction_id: string
+          bidder_id: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          auction_id: string
+          bidder_id?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          auction_id?: string
+          bidder_id?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_participants_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_participants_bidder_id_fkey"
+            columns: ["bidder_id"]
+            isOneToOne: false
+            referencedRelation: "bidders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auctions: {
         Row: {
           anti_sniping_extension_min: number | null
@@ -236,6 +275,7 @@ export type Database = {
       }
       bidders: {
         Row: {
+          anbieter_id: string | null
           auction_id: string
           color: string
           contact: Json | null
@@ -246,6 +286,7 @@ export type Database = {
           name: string
         }
         Insert: {
+          anbieter_id?: string | null
           auction_id: string
           color: string
           contact?: Json | null
@@ -256,6 +297,7 @@ export type Database = {
           name: string
         }
         Update: {
+          anbieter_id?: string | null
           auction_id?: string
           color?: string
           contact?: Json | null
@@ -266,6 +308,13 @@ export type Database = {
           name?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bidders_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bidders_auction_id_fkey"
             columns: ["auction_id"]
@@ -323,11 +372,94 @@ export type Database = {
           },
         ]
       }
+      company_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_favorite: boolean | null
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          phases: Json
+          status: Database["public"]["Enums"]["template_status"] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name?: string
+          organization_id?: string
+          phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mandate_members: {
+        Row: {
+          created_at: string
+          id: string
+          mandate_id: string
+          role: Database["public"]["Enums"]["mandate_member_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mandate_id: string
+          role?: Database["public"]["Enums"]["mandate_member_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mandate_id?: string
+          role?: Database["public"]["Enums"]["mandate_member_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mandate_members_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mandates: {
         Row: {
           created_at: string
           description: string | null
           id: string
+          organization_id: string | null
           owner_id: string
           status: Database["public"]["Enums"]["mandate_status"]
           title: string
@@ -337,6 +469,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string | null
           owner_id: string
           status?: Database["public"]["Enums"]["mandate_status"]
           title: string
@@ -346,9 +479,71 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string | null
           owner_id?: string
           status?: Database["public"]["Enums"]["mandate_status"]
           title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mandates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_users: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["organization_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["organization_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["organization_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []
@@ -447,6 +642,42 @@ export type Database = {
           },
         ]
       }
+      system_templates: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          owner_id: string | null
+          phases: Json
+          status: Database["public"]["Enums"]["template_status"] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          owner_id?: string | null
+          phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name?: string
+          owner_id?: string | null
+          phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -471,34 +702,31 @@ export type Database = {
       work_packages: {
         Row: {
           created_at: string
-          deadline: string | null
           description: string | null
           id: string
           owner_id: string | null
           phase_id: string
-          status: Database["public"]["Enums"]["work_package_status"]
+          pricing_type: Database["public"]["Enums"]["pricing_type"] | null
           title: string
           updated_at: string
         }
         Insert: {
           created_at?: string
-          deadline?: string | null
           description?: string | null
           id?: string
           owner_id?: string | null
           phase_id: string
-          status?: Database["public"]["Enums"]["work_package_status"]
+          pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           title: string
           updated_at?: string
         }
         Update: {
           created_at?: string
-          deadline?: string | null
           description?: string | null
           id?: string
           owner_id?: string | null
           phase_id?: string
-          status?: Database["public"]["Enums"]["work_package_status"]
+          pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           title?: string
           updated_at?: string
         }
@@ -517,6 +745,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_anbieter_for_auction: {
+        Args: { _auction_id: string }
+        Returns: {
+          afa_rate: number
+          description: string
+          experience_count: number
+          id: string
+          logo_url: string
+          name: string
+          size_desc: string
+          specialties: Json
+        }[]
+      }
+      get_mandate_id_for_phase: {
+        Args: { _phase_id: string }
+        Returns: string
+      }
+      get_mandate_id_for_work_package: {
+        Args: { _wp_id: string }
+        Returns: string
+      }
+      get_user_organizations: {
+        Args: { _user_id: string }
+        Returns: {
+          org_id: string
+          org_name: string
+          user_role: Database["public"]["Enums"]["organization_role"]
+        }[]
+      }
+      has_org_role: {
+        Args: {
+          _org_id: string
+          _role: Database["public"]["Enums"]["organization_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -524,11 +789,34 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_member_of_mandate: {
+        Args: { _mandate_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_owner_of_mandate: {
+        Args: { _mandate_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_systemadmin: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
+      mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived"
+      mandate_type:
+        | "litigation"
+        | "contract"
+        | "compliance"
+        | "corporate"
+        | "employment"
+        | "ip"
+        | "real_estate"
+        | "tax"
+      organization_role: "systemadmin" | "admin" | "user"
       phase_name:
         | "preparation"
         | "due_diligence"
@@ -536,6 +824,8 @@ export type Database = {
         | "signing"
         | "closing"
         | "post_closing"
+      pricing_type: "aufwand" | "festpreis" | "cap"
+      template_status: "draft" | "active" | "archived" | "under_review"
       work_package_status: "open" | "in_progress" | "done"
     }
     CompositeTypes: {
@@ -666,7 +956,19 @@ export const Constants = {
     Enums: {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
+      mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived"],
+      mandate_type: [
+        "litigation",
+        "contract",
+        "compliance",
+        "corporate",
+        "employment",
+        "ip",
+        "real_estate",
+        "tax",
+      ],
+      organization_role: ["systemadmin", "admin", "user"],
       phase_name: [
         "preparation",
         "due_diligence",
@@ -675,6 +977,8 @@ export const Constants = {
         "closing",
         "post_closing",
       ],
+      pricing_type: ["aufwand", "festpreis", "cap"],
+      template_status: ["draft", "active", "archived", "under_review"],
       work_package_status: ["open", "in_progress", "done"],
     },
   },
