@@ -90,12 +90,6 @@ export function TemplateSelector({ onSelectTemplate }: TemplateSelectorProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="w-full">
-          <FolderOpen className="h-4 w-4 mr-2" />
-          Aus Vorlage erstellen
-        </Button>
-      </DialogTrigger>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Vorlage auswählen</DialogTitle>
