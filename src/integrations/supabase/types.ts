@@ -369,9 +369,11 @@ export type Database = {
           description: string | null
           id: string
           is_favorite: boolean | null
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
           name: string
           organization_id: string
           phases: Json
+          status: Database["public"]["Enums"]["template_status"] | null
           updated_at: string
         }
         Insert: {
@@ -380,9 +382,11 @@ export type Database = {
           description?: string | null
           id?: string
           is_favorite?: boolean | null
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
           name: string
           organization_id: string
           phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
         Update: {
@@ -391,9 +395,11 @@ export type Database = {
           description?: string | null
           id?: string
           is_favorite?: boolean | null
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
           name?: string
           organization_id?: string
           phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
         Relationships: [
@@ -631,24 +637,33 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
           name: string
+          owner_id: string | null
           phases: Json
+          status: Database["public"]["Enums"]["template_status"] | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           description?: string | null
           id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
           name: string
+          owner_id?: string | null
           phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           description?: string | null
           id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
           name?: string
+          owner_id?: string | null
           phases?: Json
+          status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
         Relationships: []
@@ -769,6 +784,15 @@ export type Database = {
       app_role: "admin" | "moderator" | "user"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived"
+      mandate_type:
+        | "litigation"
+        | "contract"
+        | "compliance"
+        | "corporate"
+        | "employment"
+        | "ip"
+        | "real_estate"
+        | "tax"
       organization_role: "systemadmin" | "admin" | "user"
       phase_name:
         | "preparation"
@@ -778,6 +802,7 @@ export type Database = {
         | "closing"
         | "post_closing"
       pricing_type: "aufwand" | "festpreis" | "cap"
+      template_status: "draft" | "active" | "archived" | "under_review"
       work_package_status: "open" | "in_progress" | "done"
     }
     CompositeTypes: {
@@ -910,6 +935,16 @@ export const Constants = {
       app_role: ["admin", "moderator", "user"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived"],
+      mandate_type: [
+        "litigation",
+        "contract",
+        "compliance",
+        "corporate",
+        "employment",
+        "ip",
+        "real_estate",
+        "tax",
+      ],
       organization_role: ["systemadmin", "admin", "user"],
       phase_name: [
         "preparation",
@@ -920,6 +955,7 @@ export const Constants = {
         "post_closing",
       ],
       pricing_type: ["aufwand", "festpreis", "cap"],
+      template_status: ["draft", "active", "archived", "under_review"],
       work_package_status: ["open", "in_progress", "done"],
     },
   },
