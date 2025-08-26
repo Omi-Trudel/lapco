@@ -21,7 +21,7 @@ import {
   useDroppable,
   useDraggable
 } from '@dnd-kit/core';
-import { Copy, Plus, Edit, Trash2, FileText, Building2, User, Archive, ChevronDown, ChevronUp } from 'lucide-react';
+import { Copy, Plus, Edit, Trash2, FileText, Building2, User } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Template {
@@ -46,11 +46,8 @@ interface KanbanColumnProps {
   columnId: string;
   canDrop: boolean;
   canCreate: boolean;
-  isArchive?: boolean;
   onEdit?: (template: Template) => void;
   onDelete?: (templateId: string) => void;
-  onArchive?: (templateId: string) => void;
-  onUnarchive?: (templateId: string) => void;
   onCreate?: () => void;
 }
 
@@ -138,16 +135,12 @@ const KanbanColumn = ({
   columnId, 
   canDrop, 
   canCreate, 
-  isArchive = false,
   onEdit, 
   onDelete, 
-  onArchive,
-  onUnarchive,
   onCreate 
 }: KanbanColumnProps) => {
   const { isOver, setNodeRef } = useDroppable({
     id: columnId,
-    disabled: isArchive, // Disable dropping on archive columns
   });
 
   const style = {
@@ -181,12 +174,12 @@ const KanbanColumn = ({
           {templates.map((template) => (
             <div key={template.id} className="group relative">
               {/* Use draggable version for system templates and company templates that users can copy */}
-              {(columnId === 'system' || (columnId === 'company' && !isArchive)) ? (
+              {(columnId === 'system' || columnId === 'company') ? (
                 <DraggableTemplateCard template={template} />
               ) : (
                 <TemplateCard template={template} />
               )}
-              {(onEdit || onDelete || onArchive || onUnarchive) && (
+              {(onEdit || onDelete) && (
                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background border rounded p-1 shadow-sm">
                   <div className="flex gap-1">
                     {onEdit && (
@@ -199,35 +192,12 @@ const KanbanColumn = ({
                         <Edit className="h-3 w-3" />
                       </Button>
                     )}
-                    {onArchive && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => onArchive(template.id)}
-                        className="h-6 w-6 p-0 text-orange-600 hover:text-orange-600"
-                        title="Archivieren"
-                      >
-                        <FileText className="h-3 w-3" />
-                      </Button>
-                    )}
-                    {onUnarchive && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => onUnarchive(template.id)}
-                        className="h-6 w-6 p-0 text-green-600 hover:text-green-600"
-                        title="Wiederherstellen"
-                      >
-                        <Copy className="h-3 w-3" />
-                      </Button>
-                    )}
                     {onDelete && (
                       <Button 
                         variant="ghost" 
                         size="sm" 
                         onClick={() => onDelete(template.id)}
                         className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                        title="Endgültig löschen"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -240,7 +210,7 @@ const KanbanColumn = ({
           {templates.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">{isArchive ? 'Keine archivierten Vorlagen' : 'Keine Vorlagen vorhanden'}</p>
+              <p className="text-sm">Keine Vorlagen vorhanden</p>
             </div>
           )}
         </CardContent>
@@ -347,8 +317,6 @@ export default function TemplateManager() {
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
-  const [archivedCompanyTemplates, setArchivedCompanyTemplates] = useState<Template[]>([]);
-  const [archivedPersonalTemplates, setArchivedPersonalTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draggedTemplate, setDraggedTemplate] = useState<Template | null>(null);
@@ -356,7 +324,6 @@ export default function TemplateManager() {
   const [userOrganization, setUserOrganization] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createDialogType, setCreateDialogType] = useState<'company' | 'personal'>('company');
-  const [showArchive, setShowArchive] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -412,41 +379,22 @@ export default function TemplateManager() {
         .eq('status', 'active')
         .order('name');
 
-      // Load active company templates for user's organization
+      // Load company templates for user's organization
       const { data: companyData } = await supabase
         .from('company_templates')
         .select('*')
-        .eq('status', 'active')
         .order('name');
 
-      // Load active personal templates for current user
+      // Load personal templates for current user
       const { data: personalData } = await supabase
         .from('personal_templates')
         .select('*')
         .eq('owner_id', user?.id)
-        .eq('status', 'active')
-        .order('name');
-
-      // Load archived company templates
-      const { data: archivedCompanyData } = await supabase
-        .from('company_templates')
-        .select('*')
-        .eq('status', 'archived')
-        .order('name');
-
-      // Load archived personal templates
-      const { data: archivedPersonalData } = await supabase
-        .from('personal_templates')
-        .select('*')
-        .eq('owner_id', user?.id)
-        .eq('status', 'archived')
         .order('name');
 
       setSystemTemplates((systemData || []).map(item => ({ ...item, phases: item.phases || [] })));
       setCompanyTemplates((companyData || []).map(item => ({ ...item, phases: item.phases || [] })));
       setPersonalTemplates((personalData || []).map(item => ({ ...item, phases: item.phases || [] })));
-      setArchivedCompanyTemplates((archivedCompanyData || []).map(item => ({ ...item, phases: item.phases || [] })));
-      setArchivedPersonalTemplates((archivedPersonalData || []).map(item => ({ ...item, phases: item.phases || [] })));
     } catch (error) {
       console.error('Error loading templates:', error);
       toast.error('Fehler beim Laden der Vorlagen');
@@ -607,42 +555,6 @@ export default function TemplateManager() {
     }
   };
 
-  const handleArchiveTemplate = async (templateId: string, type: 'company' | 'personal') => {
-    try {
-      const table = type === 'company' ? 'company_templates' : 'personal_templates';
-      const { error } = await supabase
-        .from(table)
-        .update({ status: 'archived' })
-        .eq('id', templateId);
-
-      if (error) throw error;
-      
-      toast.success('Vorlage erfolgreich archiviert');
-      loadTemplates();
-    } catch (error) {
-      console.error('Error archiving template:', error);
-      toast.error('Fehler beim Archivieren der Vorlage');
-    }
-  };
-
-  const handleUnarchiveTemplate = async (templateId: string, type: 'company' | 'personal') => {
-    try {
-      const table = type === 'company' ? 'company_templates' : 'personal_templates';
-      const { error } = await supabase
-        .from(table)
-        .update({ status: 'active' })
-        .eq('id', templateId);
-
-      if (error) throw error;
-      
-      toast.success('Vorlage erfolgreich wiederhergestellt');
-      loadTemplates();
-    } catch (error) {
-      console.error('Error unarchiving template:', error);
-      toast.error('Fehler beim Wiederherstellen der Vorlage');
-    }
-  };
-
   const handleDeleteTemplate = async (templateId: string, type: 'company' | 'personal') => {
     try {
       const table = type === 'company' ? 'company_templates' : 'personal_templates';
@@ -653,7 +565,7 @@ export default function TemplateManager() {
 
       if (error) throw error;
       
-      toast.success('Vorlage endgültig gelöscht');
+      toast.success('Vorlage erfolgreich gelöscht');
       loadTemplates();
     } catch (error) {
       console.error('Error deleting template:', error);
@@ -702,7 +614,7 @@ export default function TemplateManager() {
             canDrop={true}
             canCreate={userRole === 'admin'}
             onEdit={userRole === 'admin' ? (template) => console.log('Edit company template:', template) : undefined}
-            onArchive={userRole === 'admin' ? (id) => handleArchiveTemplate(id, 'company') : undefined}
+            onDelete={userRole === 'admin' ? (id) => handleDeleteTemplate(id, 'company') : undefined}
             onCreate={() => {
               setCreateDialogType('company');
               setCreateDialogOpen(true);
@@ -717,68 +629,13 @@ export default function TemplateManager() {
             canDrop={true}
             canCreate={true}
             onEdit={(template) => console.log('Edit personal template:', template)}
-            onArchive={(id) => handleArchiveTemplate(id, 'personal')}
+            onDelete={(id) => handleDeleteTemplate(id, 'personal')}
             onCreate={() => {
               setCreateDialogType('personal');
               setCreateDialogOpen(true);
             }}
           />
         </div>
-
-        {/* Archive Section */}
-        {(archivedCompanyTemplates.length > 0 || archivedPersonalTemplates.length > 0) && (
-          <div className="mt-8">
-            <Card>
-              <CardHeader 
-                className="cursor-pointer"
-                onClick={() => setShowArchive(!showArchive)}
-              >
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Archive className="h-5 w-5" />
-                  Archivierte Vorlagen
-                  <Badge variant="secondary" className="ml-auto">
-                    {archivedCompanyTemplates.length + archivedPersonalTemplates.length}
-                  </Badge>
-                  {showArchive ? (
-                    <ChevronUp className="h-4 w-4 ml-2" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 ml-2" />
-                  )}
-                </CardTitle>
-              </CardHeader>
-              
-              {showArchive && (
-                <CardContent>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <KanbanColumn
-                      title="Archivierte Unternehmensvorlagen"
-                      icon={Building2}
-                      templates={archivedCompanyTemplates}
-                      columnId="archived-company"
-                      canDrop={false}
-                      canCreate={false}
-                      isArchive={true}
-                      onUnarchive={userRole === 'admin' ? (id) => handleUnarchiveTemplate(id, 'company') : undefined}
-                      onDelete={userRole === 'admin' ? (id) => handleDeleteTemplate(id, 'company') : undefined}
-                    />
-                    
-                    <KanbanColumn
-                      title="Archivierte persönliche Vorlagen"
-                      icon={User}
-                      templates={archivedPersonalTemplates}
-                      columnId="archived-personal"
-                      canDrop={false}
-                      canCreate={false}
-                      isArchive={true}
-                      onUnarchive={(id) => handleUnarchiveTemplate(id, 'personal')}
-                      onDelete={(id) => handleDeleteTemplate(id, 'personal')}
-                    />
-                  </div>
-                </CardContent>
-              )}
-            </Card>
-          </div>
-        )}
 
         <DragOverlay>
           {activeId && draggedTemplate ? (
