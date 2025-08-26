@@ -383,6 +383,7 @@ export type Database = {
           name: string
           organization_id: string
           phases: Json
+          source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
           updated_at: string
         }
@@ -396,6 +397,7 @@ export type Database = {
           name: string
           organization_id: string
           phases?: Json
+          source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
@@ -409,6 +411,7 @@ export type Database = {
           name?: string
           organization_id?: string
           phases?: Json
+          source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
           updated_at?: string
         }
@@ -418,6 +421,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_templates_source_system_template_id_fkey"
+            columns: ["source_system_template_id"]
+            isOneToOne: false
+            referencedRelation: "system_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -447,6 +457,38 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "mandate_members_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mandate_templates: {
+        Row: {
+          created_at: string
+          id: string
+          mandate_id: string
+          template_id: string
+          template_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mandate_id: string
+          template_id: string
+          template_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mandate_id?: string
+          template_id?: string
+          template_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mandate_templates_mandate_id_fkey"
             columns: ["mandate_id"]
             isOneToOne: false
             referencedRelation: "mandates"
@@ -574,6 +616,73 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      personal_templates: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          owner_id: string
+          phases: Json
+          source_company_template_id: string | null
+          source_system_template_id: string | null
+          status: Database["public"]["Enums"]["template_status"] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          owner_id: string
+          phases?: Json
+          source_company_template_id?: string | null
+          source_system_template_id?: string | null
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name?: string
+          organization_id?: string
+          owner_id?: string
+          phases?: Json
+          source_company_template_id?: string | null
+          source_system_template_id?: string | null
+          status?: Database["public"]["Enums"]["template_status"] | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_templates_source_company_template_id_fkey"
+            columns: ["source_company_template_id"]
+            isOneToOne: false
+            referencedRelation: "company_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personal_templates_source_system_template_id_fkey"
+            columns: ["source_system_template_id"]
+            isOneToOne: false
+            referencedRelation: "system_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       phases: {
         Row: {

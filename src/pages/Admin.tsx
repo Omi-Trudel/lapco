@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
 import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
 import { SizeCategoriesAdmin } from "@/components/admin/SizeCategoriesAdmin";
+import TemplateManager from "@/components/admin/TemplateManager";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -498,17 +499,7 @@ export default function Admin() {
               </TabsContent>
 
               <TabsContent value="templates" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Vorlagen-Verwaltung</CardTitle>
-                    <CardDescription>
-                      Verwaltung von Auktions- und Mandate-Vorlagen
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground">Vorlagen-Management wird hier implementiert.</p>
-                  </CardContent>
-                </Card>
+                <TemplateManager />
               </TabsContent>
             </Tabs>
           </div>
