@@ -614,7 +614,7 @@ export default function TemplateManager() {
             canDrop={true}
             canCreate={userRole === 'admin'}
             onEdit={userRole === 'admin' ? (template) => console.log('Edit company template:', template) : undefined}
-            onDelete={userRole === 'admin' ? (id) => handleDeleteTemplate(id, 'company') : undefined}
+            onDelete={(id) => handleDeleteTemplate(id, 'company')}
             onCreate={() => {
               setCreateDialogType('company');
               setCreateDialogOpen(true);
