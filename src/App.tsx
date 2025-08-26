@@ -15,6 +15,7 @@ import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import Mandates from "./pages/Mandates";
 import MandateBoard from "./pages/MandateBoard";
+import Vorlagen from "./pages/Vorlagen";
 import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/ma-template" element={<Mandates />} />
             <Route path="/mandates" element={<Mandates />} />
             <Route path="/mandates/:id" element={<MandateBoard />} />
+            <Route path="/vorlagen" element={<Vorlagen />} />
             <Route path="/proposals" element={<ProposalComparison />} />
             <Route path="/providers" element={<ProviderOverview />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

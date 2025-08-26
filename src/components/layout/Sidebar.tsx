@@ -7,7 +7,8 @@ import {
   Users, 
   BarChart3,
   Settings,
-  Shield
+  Shield,
+  Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,12 @@ const navigationItems = [
     icon: FileText,
     href: "/mandates",
     active: window.location.pathname.startsWith("/mandates"),
+  },
+  {
+    title: "Vorlagen",
+    icon: Layers,
+    href: "/vorlagen",
+    active: window.location.pathname === "/vorlagen",
   },
   {
     title: "Angebotsvergleich",
