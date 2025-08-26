@@ -120,16 +120,33 @@ export default function MandateBoard() {
       .from("work_packages")
       .select("id,phase_id,title,description,owner_id,status,deadline")
       .in("phase_id", phaseIds);
-      
+        
     console.log("Work package data:", pkgData, "Error:", pkgErr);
-    
+        
     if (pkgErr) {
       toast({ title: "Pakete konnten nicht geladen werden", description: pkgErr.message, variant: "destructive" });
       return;
     }
-    setPackages(pkgData || []);
 
-    const wpIds = (pkgData || []).map((p: any) => p.id);
+    let effectivePackages = pkgData || [];
+
+    // If this is an M&A mandate and no packages exist yet, create defaults now (even if phases already existed)
+    if (effectivePackages.length === 0) {
+      await createDefaultWorkPackages(ensuredPhases);
+      const { data: newPkgData, error: newPkgErr } = await sb
+        .from("work_packages")
+        .select("id,phase_id,title,description,owner_id,status,deadline")
+        .in("phase_id", phaseIds);
+      if (newPkgErr) {
+        toast({ title: "Pakete konnten nicht geladen werden", description: newPkgErr.message, variant: "destructive" });
+        return;
+      }
+      effectivePackages = newPkgData || [];
+    }
+
+    setPackages(effectivePackages);
+
+    const wpIds = (effectivePackages || []).map((p: any) => p.id);
     console.log("Loading activities for work packages:", wpIds);
     
     if (wpIds.length) {
