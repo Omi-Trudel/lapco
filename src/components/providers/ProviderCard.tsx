@@ -8,8 +8,9 @@ import { StarRating } from "@/components/providers/StarRating";
 import { RadarChart } from "@/components/providers/RadarChart";
 import { ShortlistButton } from "@/components/providers/ShortlistButton";
 import { ProviderCrudDialog } from "./ProviderCrudDialog";
-import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical } from "lucide-react";
+import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface Provider {
   id: string;
@@ -58,6 +59,7 @@ const RATING_CATEGORIES = [
 
 export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpdate }: ProviderCardProps) => {
   const [showRadar, setShowRadar] = useState(false);
+  const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
 
   const getRatingForCategory = (category: string) => {
     return ratings.find(r => r.category === category);
@@ -173,86 +175,104 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
         </div>
       </CardHeader>
 
-      <CardContent className="pt-0">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="font-medium text-sm">Bewertungsmatrix</h4>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowRadar(!showRadar)}
-              className="text-xs"
-            >
-              {showRadar ? "Tabelle" : "Radar"}
-            </Button>
-          </div>
+      <Collapsible open={isRatingMatrixOpen} onOpenChange={setIsRatingMatrixOpen}>
+        <CollapsibleTrigger asChild>
+          <Button 
+            variant="ghost" 
+            className="w-full justify-between p-3 h-auto bg-background border-t hover:bg-muted/50 rounded-none"
+          >
+            <span className="font-medium text-sm">Bewertungsmatrix</span>
+            {isRatingMatrixOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </Button>
+        </CollapsibleTrigger>
+        
+        <CollapsibleContent className="bg-background border-t">
+          <CardContent className="pt-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium text-sm">Bewertungsdetails</h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowRadar(!showRadar)}
+                  className="text-xs"
+                >
+                  {showRadar ? "Tabelle" : "Radar"}
+                </Button>
+              </div>
 
-          {showRadar ? (
-            <div className="h-48">
-              <RadarChart ratings={ratings} benchmarks={benchmarks} />
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {RATING_CATEGORIES.map((category) => {
-                const rating = getRatingForCategory(category);
-                const benchmark = getBenchmarkForCategory(category);
-                
-                return (
-                  <div key={category} className="space-y-1">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs text-muted-foreground truncate flex-1">
-                        {category}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {rating && (
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <StarRating 
-                                rating={rating.stars} 
-                                size="sm" 
-                                readonly 
+              {showRadar ? (
+                <div className="h-48">
+                  <RadarChart ratings={ratings} benchmarks={benchmarks} />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {RATING_CATEGORIES.map((category) => {
+                    const rating = getRatingForCategory(category);
+                    const benchmark = getBenchmarkForCategory(category);
+                    
+                    return (
+                      <div key={category} className="space-y-1">
+                        <div className="flex justify-between items-center">
+                          <span className="text-xs text-muted-foreground truncate flex-1">
+                            {category}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {rating && (
+                              <Tooltip>
+                                <TooltipTrigger>
+                                  <StarRating 
+                                    rating={rating.stars} 
+                                    size="sm" 
+                                    readonly 
+                                  />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <div className="text-xs">
+                                    <div>{rating.stars.toFixed(1)}/5.0</div>
+                                    {rating.comment && (
+                                      <div className="mt-1 text-muted-foreground">
+                                        {rating.comment}
+                                      </div>
+                                    )}
+                                    {benchmark && (
+                                      <div className="mt-1">
+                                        Ø {benchmark.average_stars.toFixed(1)}
+                                      </div>
+                                    )}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </div>
+                        </div>
+                        {benchmark && (
+                          <div className="h-1 bg-muted rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-muted-foreground/30"
+                              style={{ width: `${(benchmark.average_stars / 5) * 100}%` }}
+                            />
+                            {rating && (
+                              <div 
+                                className="h-full bg-primary -mt-1"
+                                style={{ width: `${(rating.stars / 5) * 100}%` }}
                               />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <div className="text-xs">
-                                <div>{rating.stars.toFixed(1)}/5.0</div>
-                                {rating.comment && (
-                                  <div className="mt-1 text-muted-foreground">
-                                    {rating.comment}
-                                  </div>
-                                )}
-                                {benchmark && (
-                                  <div className="mt-1">
-                                    Ø {benchmark.average_stars.toFixed(1)}
-                                  </div>
-                                )}
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
+                            )}
+                          </div>
                         )}
                       </div>
-                    </div>
-                    {benchmark && (
-                      <div className="h-1 bg-muted rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-muted-foreground/30"
-                          style={{ width: `${(benchmark.average_stars / 5) * 100}%` }}
-                        />
-                        {rating && (
-                          <div 
-                            className="h-full bg-primary -mt-1"
-                            style={{ width: `${(rating.stars / 5) * 100}%` }}
-                          />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </CardContent>
+          </CardContent>
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   );
 };
