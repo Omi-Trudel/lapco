@@ -362,6 +362,50 @@ export type Database = {
           },
         ]
       }
+      company_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_favorite: boolean | null
+          name: string
+          organization_id: string
+          phases: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          name: string
+          organization_id: string
+          phases?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          name?: string
+          organization_id?: string
+          phases?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mandate_members: {
         Row: {
           created_at: string
@@ -399,6 +443,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          organization_id: string | null
           owner_id: string
           status: Database["public"]["Enums"]["mandate_status"]
           title: string
@@ -408,6 +453,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string | null
           owner_id: string
           status?: Database["public"]["Enums"]["mandate_status"]
           title: string
@@ -417,9 +463,71 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          organization_id?: string | null
           owner_id?: string
           status?: Database["public"]["Enums"]["mandate_status"]
           title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mandates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_users: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["organization_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["organization_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["organization_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []
@@ -518,6 +626,33 @@ export type Database = {
           },
         ]
       }
+      system_templates: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          phases: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          phases?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          phases?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -593,6 +728,22 @@ export type Database = {
         Args: { _wp_id: string }
         Returns: string
       }
+      get_user_organizations: {
+        Args: { _user_id: string }
+        Returns: {
+          org_id: string
+          org_name: string
+          user_role: Database["public"]["Enums"]["organization_role"]
+        }[]
+      }
+      has_org_role: {
+        Args: {
+          _org_id: string
+          _role: Database["public"]["Enums"]["organization_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -608,12 +759,17 @@ export type Database = {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
       }
+      is_systemadmin: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived"
+      organization_role: "systemadmin" | "admin" | "user"
       phase_name:
         | "preparation"
         | "due_diligence"
@@ -754,6 +910,7 @@ export const Constants = {
       app_role: ["admin", "moderator", "user"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived"],
+      organization_role: ["systemadmin", "admin", "user"],
       phase_name: [
         "preparation",
         "due_diligence",
