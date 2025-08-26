@@ -342,15 +342,20 @@ export default function TemplateManager() {
 
   const checkUserRole = async () => {
     try {
+      console.log('Checking user role for user:', user?.id);
       const { data: orgUsers } = await supabase
         .from('organization_users')
         .select('organization_id, role')
         .eq('user_id', user?.id)
         .single();
 
+      console.log('User org data:', orgUsers);
       if (orgUsers) {
         setUserRole(orgUsers.role as 'admin' | 'user');
         setUserOrganization(orgUsers.organization_id);
+        console.log('Set user role:', orgUsers.role, 'org:', orgUsers.organization_id);
+      } else {
+        console.log('No organization found for user');
       }
     } catch (error) {
       console.error('Error checking user role:', error);
@@ -439,21 +444,38 @@ export default function TemplateManager() {
   };
 
   const duplicateSystemToCompany = async (template: Template) => {
-    if (!userOrganization) return;
+    console.log('duplicateSystemToCompany called with:', { 
+      template: template.name, 
+      userOrganization, 
+      userId: user?.id 
+    });
+    
+    if (!userOrganization) {
+      console.log('No user organization - cannot duplicate');
+      toast.error('Keine Organisation gefunden');
+      return;
+    }
 
     try {
-      const { error } = await supabase
+      const insertData = {
+        organization_id: userOrganization,
+        name: `${template.name} (Kopie)`,
+        description: template.description,
+        phases: template.phases || [],
+        mandate_type: template.mandate_type as any,
+        status: 'draft' as any,
+        created_by: user?.id,
+        source_system_template_id: template.id
+      };
+      
+      console.log('Inserting template data:', insertData);
+      
+      const { error, data } = await supabase
         .from('company_templates')
-        .insert({
-          organization_id: userOrganization,
-          name: `${template.name} (Kopie)`,
-          description: template.description,
-          phases: template.phases || [],
-          mandate_type: template.mandate_type as any,
-          status: 'draft' as any,
-          created_by: user?.id,
-          source_system_template_id: template.id
-        } as any);
+        .insert(insertData)
+        .select();
+
+      console.log('Insert result:', { data, error });
 
       if (error) throw error;
       
@@ -461,7 +483,7 @@ export default function TemplateManager() {
       loadTemplates();
     } catch (error) {
       console.error('Error duplicating template:', error);
-      toast.error('Fehler beim Kopieren der Vorlage');
+      toast.error('Fehler beim Kopieren der Vorlage: ' + (error as any)?.message);
     }
   };
 
