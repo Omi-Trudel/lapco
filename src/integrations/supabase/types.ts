@@ -938,6 +938,7 @@ export type Database = {
           out_of_scope: string[]
           owner_id: string | null
           phase_id: string
+          pricing: string | null
           pricing_type: Database["public"]["Enums"]["pricing_type"] | null
           status: string | null
           title: string
@@ -952,6 +953,7 @@ export type Database = {
           out_of_scope?: string[]
           owner_id?: string | null
           phase_id: string
+          pricing?: string | null
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           status?: string | null
           title: string
@@ -966,6 +968,7 @@ export type Database = {
           out_of_scope?: string[]
           owner_id?: string | null
           phase_id?: string
+          pricing?: string | null
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           status?: string | null
           title?: string

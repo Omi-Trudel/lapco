@@ -22,6 +22,7 @@ interface WorkPackage {
   deadline: string | null;
   in_scope: string[];
   out_of_scope: string[];
+  pricing?: string;
 }
 
 interface Activity { id: string; work_package_id: string; description: string; status: "open" | "done"; }
@@ -46,6 +47,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [status, setStatus] = useState<WorkPackage["status"]>("open");
   const [deadline, setDeadline] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
+  const [pricing, setPricing] = useState<string>("Aufwand");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [newActivity, setNewActivity] = useState("");
@@ -74,6 +76,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setStatus(workPackage.status || "open");
       setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
+      setPricing(workPackage.pricing || "Aufwand");
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
       // load activities
@@ -84,6 +87,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setStatus("open");
       setDeadline(null);
       setOwnerId(user?.id || null);
+      setPricing("Aufwand");
       setInScope([]);
       setOutOfScope([]);
       setActivities([]);
@@ -108,7 +112,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           deadline, 
           owner_id: ownerId, 
           in_scope: inScope,
-          out_of_scope: outOfScope
+          out_of_scope: outOfScope,
+          pricing: pricing
         }).eq("id", workPackage.id);
         if (error) throw error;
       } else {
@@ -120,7 +125,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           owner_id: ownerId, 
           phase_id: phaseId,
           in_scope: inScope,
-          out_of_scope: outOfScope
+          out_of_scope: outOfScope,
+          pricing: pricing
         }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
@@ -324,7 +330,19 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
             </div>
           </div>
 
-
+          <div className="space-y-2">
+            <Label>Pricing</Label>
+            <Select value={pricing} onValueChange={setPricing}>
+              <SelectTrigger>
+                <SelectValue placeholder="Pricing-Modell wählen" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Aufwand">Aufwand</SelectItem>
+                <SelectItem value="Festpreis">Festpreis</SelectItem>
+                <SelectItem value="Cap">Cap</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           {workPackage?.id && (
             <div className="space-y-3">
