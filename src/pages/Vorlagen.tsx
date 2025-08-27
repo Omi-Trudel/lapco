@@ -21,8 +21,7 @@ import {
   Settings,
   Edit,
   Trash2,
-  Copy,
-  User
+  Copy
 } from "lucide-react";
 
 interface MatterType {
@@ -41,7 +40,6 @@ interface Template {
   status: string;
   created_at: string;
   organization_id: string | null;
-  owner_name?: string | null;
 }
 
 const matterTypeIcons: Record<string, any> = {
@@ -101,59 +99,38 @@ export default function Vorlagen() {
     // Load system templates
     const { data: systemData, error: systemErr } = await sb
       .from("system_templates")
-      .select(`
-        *,
-        profiles!system_templates_owner_id_fkey(display_name)
-      `)
+      .select("*")
       .order("name");
     
     if (systemErr) {
       console.error("Error loading system templates:", systemErr);
     } else {
-      const templatesWithOwner = (systemData || []).map(template => ({
-        ...template,
-        owner_name: template.profiles?.display_name || null
-      }));
-      setSystemTemplates(templatesWithOwner);
+      setSystemTemplates(systemData || []);
     }
 
     // Load company templates
     const { data: companyData, error: companyErr } = await sb
       .from("company_templates")
-      .select(`
-        *,
-        profiles!company_templates_created_by_fkey(display_name)
-      `)
+      .select("*")
       .order("name");
     
     if (companyErr) {
       console.error("Error loading company templates:", companyErr);
     } else {
-      const templatesWithOwner = (companyData || []).map(template => ({
-        ...template,
-        owner_name: template.profiles?.display_name || null
-      }));
-      setCompanyTemplates(templatesWithOwner);
+      setCompanyTemplates(companyData || []);
     }
 
     // Load personal templates
     const { data: personalData, error: personalErr } = await sb
       .from("personal_templates")
-      .select(`
-        *,
-        profiles!personal_templates_owner_id_fkey(display_name)
-      `)
+      .select("*")
       .eq("owner_id", user?.id)
       .order("name");
     
     if (personalErr) {
       console.error("Error loading personal templates:", personalErr);
     } else {
-      const templatesWithOwner = (personalData || []).map(template => ({
-        ...template,
-        owner_name: template.profiles?.display_name || null
-      }));
-      setPersonalTemplates(templatesWithOwner);
+      setPersonalTemplates(personalData || []);
     }
   };
 
@@ -478,17 +455,9 @@ function TemplateCard({ template, type }: { template: Template; type: string }) 
             </Badge>
           </div>
           
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Typ: {template.mandate_type}</span>
-              <span>{template.phases?.length || 0} Phasen</span>
-            </div>
-            {template.owner_name && (
-              <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <User className="h-3 w-3" />
-                <span>Owner: {template.owner_name}</span>
-              </div>
-            )}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Typ: {template.mandate_type}</span>
+            <span>{template.phases?.length || 0} Phasen</span>
           </div>
 
           <div className="flex items-center gap-1 pt-2">
