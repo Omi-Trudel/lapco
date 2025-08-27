@@ -54,6 +54,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [newInScopeItem, setNewInScopeItem] = useState("");
   const [editingInScope, setEditingInScope] = useState<number | null>(null);
   const [editInScopeValue, setEditInScopeValue] = useState("");
+  const [outOfScope, setOutOfScope] = useState<string[]>([]);
+  const [newOutOfScopeItem, setNewOutOfScopeItem] = useState("");
+  const [editingOutOfScope, setEditingOutOfScope] = useState<number | null>(null);
+  const [editOutOfScopeValue, setEditOutOfScopeValue] = useState("");
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -71,6 +75,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
       setInScope(workPackage.in_scope || []);
+      setOutOfScope(workPackage.out_of_scope || []);
       // load activities
       loadActivities(workPackage.id!);
     } else {
@@ -80,6 +85,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setDeadline(null);
       setOwnerId(user?.id || null);
       setInScope([]);
+      setOutOfScope([]);
       setActivities([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,7 +108,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           deadline, 
           owner_id: ownerId, 
           in_scope: inScope,
-          out_of_scope: []
+          out_of_scope: outOfScope
         }).eq("id", workPackage.id);
         if (error) throw error;
       } else {
@@ -114,7 +120,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           owner_id: ownerId, 
           phase_id: phaseId,
           in_scope: inScope,
-          out_of_scope: []
+          out_of_scope: outOfScope
         }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
@@ -170,6 +176,34 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const deleteInScopeItem = (index: number) => {
     setInScope(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const addOutOfScopeItem = () => {
+    if (!newOutOfScopeItem.trim()) return;
+    setOutOfScope(prev => [...prev, newOutOfScopeItem.trim()]);
+    setNewOutOfScopeItem("");
+  };
+
+  const startEditOutOfScope = (index: number) => {
+    setEditingOutOfScope(index);
+    setEditOutOfScopeValue(outOfScope[index]);
+  };
+
+  const saveEditOutOfScope = () => {
+    if (editingOutOfScope !== null && editOutOfScopeValue.trim()) {
+      setOutOfScope(prev => prev.map((item, i) => i === editingOutOfScope ? editOutOfScopeValue.trim() : item));
+      setEditingOutOfScope(null);
+      setEditOutOfScopeValue("");
+    }
+  };
+
+  const cancelEditOutOfScope = () => {
+    setEditingOutOfScope(null);
+    setEditOutOfScopeValue("");
+  };
+
+  const deleteOutOfScopeItem = (index: number) => {
+    setOutOfScope(prev => prev.filter((_, i) => i !== index));
   };
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
@@ -240,6 +274,55 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                   placeholder="Neuen Scope-Punkt hinzufügen" 
                 />
                 <Button onClick={addInScopeItem} disabled={!newInScopeItem.trim()}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Out of Scope</Label>
+            <div className="space-y-2">
+              {outOfScope.map((item, index) => (
+                <Card key={index} className="shadow-card">
+                  <CardContent className="p-3 flex items-center justify-between">
+                    {editingOutOfScope === index ? (
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input 
+                          value={editOutOfScopeValue} 
+                          onChange={(e) => setEditOutOfScopeValue(e.target.value)}
+                          className="flex-1"
+                        />
+                        <Button size="sm" onClick={saveEditOutOfScope}>
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={cancelEditOutOfScope}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="text-sm text-legal-gray">{item}</span>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="outline" onClick={() => startEditOutOfScope(index)}>
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => deleteOutOfScopeItem(index)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+              <div className="flex gap-2">
+                <Input 
+                  value={newOutOfScopeItem} 
+                  onChange={(e) => setNewOutOfScopeItem(e.target.value)} 
+                  placeholder="Neuen Out-of-Scope-Punkt hinzufügen" 
+                />
+                <Button onClick={addOutOfScopeItem} disabled={!newOutOfScopeItem.trim()}>
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
