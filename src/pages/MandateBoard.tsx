@@ -28,6 +28,10 @@ interface WorkPackage {
   deadline: string | null;
   in_scope: string[];
   out_of_scope: string[];
+  pricing?: string;
+  currency?: string;
+  total_amount?: number | null;
+  cap_amount?: number | null;
 }
 interface Activity {
   id: string;
@@ -138,7 +142,7 @@ export default function MandateBoard() {
     const {
       data: pkgData,
       error: pkgErr
-    } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details").in("phase_id", phaseIds);
+    } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,currency,total_amount,cap_amount,pricing_details").in("phase_id", phaseIds);
     console.log("Work package data:", pkgData, "Error:", pkgErr);
     if (pkgErr) {
       toast({
@@ -156,7 +160,7 @@ export default function MandateBoard() {
       const {
         data: newPkgData,
         error: newPkgErr
-      } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details").in("phase_id", phaseIds);
+      } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,currency,total_amount,cap_amount,pricing_details").in("phase_id", phaseIds);
       if (newPkgErr) {
         toast({
           title: "Pakete konnten nicht geladen werden",
@@ -359,38 +363,62 @@ export default function MandateBoard() {
     setNewPhaseId(pkg.phase_id);
     setDrawerOpen(true);
   };
-  const exportCsv = () => {
-    const seniorityLevels = [{
-      key: 'equity_partner',
-      label: 'Equity Partner'
-    }, {
-      key: 'partner',
-      label: 'Partner'
-    }, {
-      key: 'associate_8',
-      label: 'Associate 8'
-    }, {
-      key: 'associate_7',
-      label: 'Associate 7'
-    }, {
-      key: 'associate_6',
-      label: 'Associate 6'
-    }, {
-      key: 'associate_5',
-      label: 'Associate 5'
-    }, {
-      key: 'associate_4',
-      label: 'Associate 4'
-    }, {
-      key: 'associate_3',
-      label: 'Associate 3'
-    }, {
-      key: 'associate_2',
-      label: 'Associate 2'
-    }, {
-      key: 'associate_1',
-      label: 'Associate 1'
-    }];
+
+  const formatCurrency = (value: number | string | null | undefined): string => {
+    if (!value) return "";
+    
+    if (typeof value === 'string') {
+      if (value.match(/^\d{1,3}(\.\d{3})*,\d{2}$/)) {
+        return value;
+      }
+      const parsed = parseFloat(value.replace(/\./g, '').replace(',', '.'));
+      if (!isNaN(parsed)) {
+        return new Intl.NumberFormat('de-DE', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+          useGrouping: true
+        }).format(parsed);
+      }
+      return value;
+    }
+    
+    if (typeof value === 'number') {
+      return new Intl.NumberFormat('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        useGrouping: true
+      }).format(value);
+    }
+    
+    return "";
+  };
+
+  const getHourlyRatesForPackage = async (packageId: string): Promise<string[]> => {
+    const seniorityLevels = [
+      { key: 'equity_partner', label: 'Equity Partner' },
+      { key: 'partner', label: 'Partner' },
+      { key: 'associate_8', label: 'Associate 8' },
+      { key: 'associate_7', label: 'Associate 7' },
+      { key: 'associate_6', label: 'Associate 6' },
+      { key: 'associate_5', label: 'Associate 5' },
+      { key: 'associate_4', label: 'Associate 4' },
+      { key: 'associate_3', label: 'Associate 3' },
+      { key: 'associate_2', label: 'Associate 2' },
+      { key: 'associate_1', label: 'Associate 1' },
+    ] as const;
+    
+    const { data, error } = await sb.from("work_package_hourly_rates").select("role,rate").eq("work_package_id", packageId);
+    if (error || !data) return seniorityLevels.map(() => "");
+    
+    const rateMap = data.reduce((acc, { role, rate }) => {
+      acc[role] = formatCurrency(rate);
+      return acc;
+    }, {} as Record<string, string>);
+    
+    return seniorityLevels.map(level => rateMap[level.key] || "");
+  };
+  
+  const exportCsv = async () => {
     const parseGerman = (val: string) => {
       if (!val) return null;
       let cleaned = val.replace(/[^\d.,]/g, '');
@@ -416,19 +444,25 @@ export default function MandateBoard() {
         maximumFractionDigits: 2
       }).format(num as number);
     };
-    const header = ["Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", "Preisart", "Festpreis", "Cap", ...seniorityLevels.map(level => level.label)].join(",");
-    const lines = packages.map(p => {
+    const header = ["Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", "Preisart", "Festpreis", "Cap", ...['Equity Partner', 'Partner', 'Associate 8', 'Associate 7', 'Associate 6', 'Associate 5', 'Associate 4', 'Associate 3', 'Associate 2', 'Associate 1']].join(",");
+    
+    const lines = await Promise.all(packages.map(async (p) => {
       const acts = activitiesByPackage[p.id] || [];
       const done = acts.filter(a => a.status === "done").length;
       const total = acts.length || 0;
       const phaseName = phaseLabels[phases.find(ph => ph.id === p.phase_id)?.name as Phase["name"]];
       const pricing = (p as any).pricing || "";
-      const pricingDetails = (p as any).pricing_details || {};
-      const totalAmount = pricing === "Festpreis" ? formatCurrency(pricingDetails.total_amount) : "";
-      const capAmount = pricing === "Cap" ? formatCurrency(pricingDetails.cap_amount) : "";
-      const hourlyRates = seniorityLevels.map(level => pricing === "Aufwand" || pricing === "Cap" ? formatCurrency(pricingDetails.hourly_rates?.[level.key]) : "");
-      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`, pricing, totalAmount, capAmount, ...hourlyRates].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
-    });
+      const currency = (p as any).currency || "EUR";
+      const totalAmount = (p as any).total_amount || (p as any).pricing_details?.total_amount;
+      const capAmount = (p as any).cap_amount || (p as any).pricing_details?.cap_amount;
+      
+      const formattedTotal = pricing === "Festpreis" ? formatCurrency(totalAmount) : "";
+      const formattedCap = pricing === "Cap" ? formatCurrency(capAmount) : "";
+      
+      // Load hourly rates from normalized table
+      const hourlyRates = await getHourlyRatesForPackage((p as any).id);
+      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`, pricing, formattedTotal, formattedCap, ...hourlyRates].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
+    }));
     const csv = [header, ...lines].join("\n");
     const blob = new Blob([csv], {
       type: "text/csv;charset=utf-8;"

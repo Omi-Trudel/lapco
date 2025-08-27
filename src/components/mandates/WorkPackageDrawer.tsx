@@ -23,6 +23,9 @@ interface WorkPackage {
   in_scope: string[];
   out_of_scope: string[];
   pricing?: string;
+  currency?: string;
+  total_amount?: number | null;
+  cap_amount?: number | null;
   pricing_details?: {
     currency?: string;
     hourly_rates?: {
@@ -40,6 +43,7 @@ interface WorkPackage {
     total_amount?: number | null;
     cap_amount?: number | null;
   };
+  hourly_rates?: Array<{ role: string; rate: number }>;
 }
 
 interface Activity { id: string; work_package_id: string; description: string; status: "open" | "done"; }
@@ -95,6 +99,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     cap_amount: null as number | null,
   });
 
+  const [hourlyRatesData, setHourlyRatesData] = useState<Array<{ role: string; rate: number }>>([]);
+
   useEffect(() => {
     const loadProfiles = async () => {
       const { data } = await sb.from("profiles").select("user_id,display_name");
@@ -113,23 +119,34 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricing(workPackage.pricing || "Aufwand");
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
+
+      // Use normalized columns if available, fall back to JSONB
+      const currency = workPackage.currency || workPackage.pricing_details?.currency || "EUR";
+      const totalAmount = workPackage.total_amount || workPackage.pricing_details?.total_amount || null;
+      const capAmount = workPackage.cap_amount || workPackage.pricing_details?.cap_amount || null;
+
       setPricingDetails({
-        currency: workPackage.pricing_details?.currency || "EUR",
+        currency,
         hourly_rates: {
-          equity_partner: typeof workPackage.pricing_details?.hourly_rates?.equity_partner === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.equity_partner as string) : (workPackage.pricing_details?.hourly_rates?.equity_partner || null),
-          partner: typeof workPackage.pricing_details?.hourly_rates?.partner === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.partner as string) : (workPackage.pricing_details?.hourly_rates?.partner || null),
-          associate_8: typeof workPackage.pricing_details?.hourly_rates?.associate_8 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_8 as string) : (workPackage.pricing_details?.hourly_rates?.associate_8 || null),
-          associate_7: typeof workPackage.pricing_details?.hourly_rates?.associate_7 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_7 as string) : (workPackage.pricing_details?.hourly_rates?.associate_7 || null),
-          associate_6: typeof workPackage.pricing_details?.hourly_rates?.associate_6 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_6 as string) : (workPackage.pricing_details?.hourly_rates?.associate_6 || null),
-          associate_5: typeof workPackage.pricing_details?.hourly_rates?.associate_5 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_5 as string) : (workPackage.pricing_details?.hourly_rates?.associate_5 || null),
-          associate_4: typeof workPackage.pricing_details?.hourly_rates?.associate_4 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_4 as string) : (workPackage.pricing_details?.hourly_rates?.associate_4 || null),
-          associate_3: typeof workPackage.pricing_details?.hourly_rates?.associate_3 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_3 as string) : (workPackage.pricing_details?.hourly_rates?.associate_3 || null),
-          associate_2: typeof workPackage.pricing_details?.hourly_rates?.associate_2 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_2 as string) : (workPackage.pricing_details?.hourly_rates?.associate_2 || null),
-          associate_1: typeof workPackage.pricing_details?.hourly_rates?.associate_1 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_1 as string) : (workPackage.pricing_details?.hourly_rates?.associate_1 || null),
+          equity_partner: null,
+          partner: null,
+          associate_8: null,
+          associate_7: null,
+          associate_6: null,
+          associate_5: null,
+          associate_4: null,
+          associate_3: null,
+          associate_2: null,
+          associate_1: null,
         },
-        total_amount: workPackage.pricing_details?.total_amount || null,
-        cap_amount: workPackage.pricing_details?.cap_amount || null,
+        total_amount: totalAmount,
+        cap_amount: capAmount,
       });
+
+      // Load hourly rates from normalized table
+      if (workPackage.id) {
+        loadHourlyRates(workPackage.id);
+      }
       // load activities
       loadActivities(workPackage.id!);
     } else {
@@ -166,6 +183,21 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const loadActivities = async (wpId: string) => {
     const { data, error } = await sb.from("activities").select("id,work_package_id,description,status").eq("work_package_id", wpId);
     if (!error) setActivities(data || []);
+  };
+
+  const loadHourlyRates = async (wpId: string) => {
+    const { data, error } = await sb.from("work_package_hourly_rates").select("role,rate").eq("work_package_id", wpId);
+    if (!error && data) {
+      setHourlyRatesData(data);
+      // Update pricingDetails.hourly_rates from normalized data
+      const rates = { ...pricingDetails.hourly_rates };
+      data.forEach(({ role, rate }) => {
+        if (role in rates) {
+          (rates as any)[role] = rate;
+        }
+      });
+      setPricingDetails(prev => ({ ...prev, hourly_rates: rates }));
+    }
   };
 
   const save = async () => {
@@ -233,13 +265,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           pricing_details: detailsToStore
         }).eq("id", workPackage.id);
         if (error) throw error;
-        // Upsert hourly rates into normalized table
+        // Delete old hourly rates and upsert new ones
+        await sb.from("work_package_hourly_rates").delete().eq("work_package_id", workPackage.id);
         if (pricing === "Aufwand" || pricing === "Cap") {
           const rates = Object.entries(pricingDetails.hourly_rates)
             .map(([role, rate]) => ({ work_package_id: workPackage.id, role, rate: (rate ?? 0) as number }))
             .filter((r) => r.rate !== null && r.rate > 0);
           if (rates.length) {
-            await sb.from("work_package_hourly_rates").upsert(rates, { onConflict: "work_package_id,role" });
+            await sb.from("work_package_hourly_rates").insert(rates);
           }
         }
       } else {
@@ -261,13 +294,13 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
-        // Upsert hourly rates into normalized table
+        // Insert hourly rates into normalized table
         if (pricing === "Aufwand" || pricing === "Cap") {
           const rates = Object.entries(pricingDetails.hourly_rates)
             .map(([role, rate]) => ({ work_package_id: data.id, role, rate: (rate ?? 0) as number }))
             .filter((r) => r.rate !== null && r.rate > 0);
           if (rates.length) {
-            await sb.from("work_package_hourly_rates").upsert(rates, { onConflict: "work_package_id,role" });
+            await sb.from("work_package_hourly_rates").insert(rates);
           }
         }
       }
