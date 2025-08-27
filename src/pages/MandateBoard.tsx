@@ -426,7 +426,7 @@ export default function MandateBoard() {
                                     <CardContent className="p-3 space-y-2">
                                       <div className="flex items-center justify-between">
                                         <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                        <Badge variant="outline" className={`text-xs ${p.status === 'open' ? 'text-warning' : p.status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{p.status}</Badge>
+                                        <Badge variant="outline" className="text-xs">{(p as any).pricing || 'Aufwand'}</Badge>
                                       </div>
                                       {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
                                       <Progress value={progress} />
