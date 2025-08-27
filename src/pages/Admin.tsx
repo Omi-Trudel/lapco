@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
@@ -56,6 +57,7 @@ export default function Admin() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
+  const [availableSizes, setAvailableSizes] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   // Form states
@@ -130,9 +132,18 @@ export default function Admin() {
         .select('*')
         .order('created_at', { ascending: false });
 
+      // Load unique size descriptions
+      const { data: sizeData } = await supabase
+        .from('anbieter')
+        .select('size_desc')
+        .not('size_desc', 'is', null);
+
+      const uniqueSizes = [...new Set(sizeData?.map(item => item.size_desc).filter(Boolean))].sort();
+
       setProviders(providersData || []);
       setRatings(ratingsData || []);
       setBenchmarks(benchmarksData || []);
+      setAvailableSizes(uniqueSizes);
     } catch (error) {
       console.error('Error loading data:', error);
       toast.error('Fehler beim Laden der Daten');
@@ -320,12 +331,21 @@ export default function Admin() {
                       </div>
                       <div>
                         <Label htmlFor="size_desc">Größe</Label>
-                        <Input
-                          id="size_desc"
+                        <Select
                           value={newProvider.size_desc}
-                          onChange={(e) => setNewProvider({...newProvider, size_desc: e.target.value})}
-                          placeholder="z.B. Boutique, Mittelständisch, Big Law"
-                        />
+                          onValueChange={(value) => setNewProvider({...newProvider, size_desc: value})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Größe auswählen" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableSizes.map((size) => (
+                              <SelectItem key={size} value={size}>
+                                {size}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                       <div>
                         <Label htmlFor="experience_count">Anzahl Erfahrungen</Label>
