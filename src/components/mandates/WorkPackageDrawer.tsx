@@ -563,7 +563,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           {pricing === "Festpreis" && (
             <div className="space-y-2">
               <Label>Gesamtbetrag *</Label>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-7">
                 <Input
                   type="text"
                   placeholder="0,00"
