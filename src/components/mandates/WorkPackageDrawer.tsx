@@ -573,7 +573,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                     const formatted = formatCurrency(pricingDetails.total_amount);
                     e.target.value = formatted;
                   }}
-                  className="w-32"
+                  className="w-40"
                 />
                 <span className="text-sm text-muted-foreground">EUR</span>
               </div>
@@ -617,7 +617,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                       const formatted = formatCurrency(pricingDetails.cap_amount);
                       e.target.value = formatted;
                     }}
-                    className="w-32"
+                    className="w-40"
                   />
                   <span className="text-sm text-muted-foreground">EUR</span>
                 </div>
