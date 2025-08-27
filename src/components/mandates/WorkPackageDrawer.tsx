@@ -317,6 +317,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const formatCurrency = (value: number | null) => {
     if (!value) return "";
     return new Intl.NumberFormat('de-DE', {
+      minimumIntegerDigits: 1,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(value);
