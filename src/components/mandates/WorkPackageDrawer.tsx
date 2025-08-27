@@ -325,22 +325,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           </div>
 
 
-          <div className="space-y-2">
-            <Label>Owner</Label>
-            <Select value={ownerId || ''} onValueChange={(v: any) => setOwnerId(v)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Owner wählen" />
-              </SelectTrigger>
-              <SelectContent>
-                {profiles.map(p => (
-                  <SelectItem key={p.user_id} value={p.user_id}>{p.display_name || p.user_id}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!ownerId && user && (
-              <Button variant="secondary" size="sm" onClick={() => setOwnerId(user.id)}>Mir zuweisen</Button>
-            )}
-          </div>
 
           {workPackage?.id && (
             <div className="space-y-3">
