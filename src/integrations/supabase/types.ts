@@ -928,9 +928,46 @@ export type Database = {
         }
         Relationships: []
       }
-      work_packages: {
+      work_package_hourly_rates: {
         Row: {
           created_at: string
+          id: string
+          rate: number
+          role: string
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          rate: number
+          role: string
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          rate?: number
+          role?: string
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_package_hourly_rates_work_package_id_fkey"
+            columns: ["work_package_id"]
+            isOneToOne: false
+            referencedRelation: "work_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_packages: {
+        Row: {
+          cap_amount: number | null
+          created_at: string
+          currency: string | null
           deadline: string | null
           description: string | null
           id: string
@@ -943,10 +980,13 @@ export type Database = {
           pricing_type: Database["public"]["Enums"]["pricing_type"] | null
           status: string | null
           title: string
+          total_amount: number | null
           updated_at: string
         }
         Insert: {
+          cap_amount?: number | null
           created_at?: string
+          currency?: string | null
           deadline?: string | null
           description?: string | null
           id?: string
@@ -959,10 +999,13 @@ export type Database = {
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           status?: string | null
           title: string
+          total_amount?: number | null
           updated_at?: string
         }
         Update: {
+          cap_amount?: number | null
           created_at?: string
+          currency?: string | null
           deadline?: string | null
           description?: string | null
           id?: string
@@ -975,6 +1018,7 @@ export type Database = {
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
           status?: string | null
           title?: string
+          total_amount?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1047,6 +1091,10 @@ export type Database = {
       is_systemadmin: {
         Args: { _user_id: string }
         Returns: boolean
+      }
+      parse_de_number: {
+        Args: { txt: string }
+        Returns: number
       }
     }
     Enums: {
