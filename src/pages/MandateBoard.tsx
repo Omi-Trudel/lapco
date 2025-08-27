@@ -120,7 +120,7 @@ export default function MandateBoard() {
     
     const { data: pkgData, error: pkgErr } = await sb
       .from("work_packages")
-      .select("id,phase_id,title,description,owner_id,status,deadline")
+      .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope")
       .in("phase_id", phaseIds);
         
     console.log("Work package data:", pkgData, "Error:", pkgErr);
@@ -137,7 +137,7 @@ export default function MandateBoard() {
       await createDefaultWorkPackages(ensuredPhases);
       const { data: newPkgData, error: newPkgErr } = await sb
         .from("work_packages")
-        .select("id,phase_id,title,description,owner_id,status,deadline")
+        .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope")
         .in("phase_id", phaseIds);
       if (newPkgErr) {
         toast({ title: "Pakete konnten nicht geladen werden", description: newPkgErr.message, variant: "destructive" });
