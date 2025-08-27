@@ -26,16 +26,16 @@ interface WorkPackage {
   pricing_details?: {
     currency?: string;
     hourly_rates?: {
-      equity_partner?: number | null;
-      partner?: number | null;
-      associate_8?: number | null;
-      associate_7?: number | null;
-      associate_6?: number | null;
-      associate_5?: number | null;
-      associate_4?: number | null;
-      associate_3?: number | null;
-      associate_2?: number | null;
-      associate_1?: number | null;
+      equity_partner?: number | string | null;
+      partner?: number | string | null;
+      associate_8?: number | string | null;
+      associate_7?: number | string | null;
+      associate_6?: number | string | null;
+      associate_5?: number | string | null;
+      associate_4?: number | string | null;
+      associate_3?: number | string | null;
+      associate_2?: number | string | null;
+      associate_1?: number | string | null;
     };
     total_amount?: number | null;
     cap_amount?: number | null;
@@ -116,16 +116,16 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricingDetails({
         currency: workPackage.pricing_details?.currency || "EUR",
         hourly_rates: {
-          equity_partner: workPackage.pricing_details?.hourly_rates?.equity_partner || null,
-          partner: workPackage.pricing_details?.hourly_rates?.partner || null,
-          associate_8: workPackage.pricing_details?.hourly_rates?.associate_8 || null,
-          associate_7: workPackage.pricing_details?.hourly_rates?.associate_7 || null,
-          associate_6: workPackage.pricing_details?.hourly_rates?.associate_6 || null,
-          associate_5: workPackage.pricing_details?.hourly_rates?.associate_5 || null,
-          associate_4: workPackage.pricing_details?.hourly_rates?.associate_4 || null,
-          associate_3: workPackage.pricing_details?.hourly_rates?.associate_3 || null,
-          associate_2: workPackage.pricing_details?.hourly_rates?.associate_2 || null,
-          associate_1: workPackage.pricing_details?.hourly_rates?.associate_1 || null,
+          equity_partner: typeof workPackage.pricing_details?.hourly_rates?.equity_partner === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.equity_partner as string) : (workPackage.pricing_details?.hourly_rates?.equity_partner || null),
+          partner: typeof workPackage.pricing_details?.hourly_rates?.partner === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.partner as string) : (workPackage.pricing_details?.hourly_rates?.partner || null),
+          associate_8: typeof workPackage.pricing_details?.hourly_rates?.associate_8 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_8 as string) : (workPackage.pricing_details?.hourly_rates?.associate_8 || null),
+          associate_7: typeof workPackage.pricing_details?.hourly_rates?.associate_7 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_7 as string) : (workPackage.pricing_details?.hourly_rates?.associate_7 || null),
+          associate_6: typeof workPackage.pricing_details?.hourly_rates?.associate_6 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_6 as string) : (workPackage.pricing_details?.hourly_rates?.associate_6 || null),
+          associate_5: typeof workPackage.pricing_details?.hourly_rates?.associate_5 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_5 as string) : (workPackage.pricing_details?.hourly_rates?.associate_5 || null),
+          associate_4: typeof workPackage.pricing_details?.hourly_rates?.associate_4 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_4 as string) : (workPackage.pricing_details?.hourly_rates?.associate_4 || null),
+          associate_3: typeof workPackage.pricing_details?.hourly_rates?.associate_3 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_3 as string) : (workPackage.pricing_details?.hourly_rates?.associate_3 || null),
+          associate_2: typeof workPackage.pricing_details?.hourly_rates?.associate_2 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_2 as string) : (workPackage.pricing_details?.hourly_rates?.associate_2 || null),
+          associate_1: typeof workPackage.pricing_details?.hourly_rates?.associate_1 === 'string' ? parseCurrency(workPackage.pricing_details?.hourly_rates?.associate_1 as string) : (workPackage.pricing_details?.hourly_rates?.associate_1 || null),
         },
         total_amount: workPackage.pricing_details?.total_amount || null,
         cap_amount: workPackage.pricing_details?.cap_amount || null,
@@ -195,9 +195,24 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setSaving(true);
     try {
       // Prepare pricing details for storage
+      const formattedHourlyRates = (pricing === "Aufwand" || pricing === "Cap")
+        ? Object.fromEntries(
+            Object.entries(pricingDetails.hourly_rates).map(([k, v]) => [
+              k,
+              v != null
+                ? new Intl.NumberFormat('de-DE', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                    useGrouping: true,
+                  }).format(v as number)
+                : null,
+            ])
+          )
+        : {};
+
       const detailsToStore = {
         currency: pricingDetails.currency,
-        hourly_rates: pricing === "Aufwand" || pricing === "Cap" ? pricingDetails.hourly_rates : {},
+        hourly_rates: formattedHourlyRates,
         total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
         cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
       };

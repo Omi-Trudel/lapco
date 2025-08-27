@@ -391,12 +391,30 @@ export default function MandateBoard() {
       key: 'associate_1',
       label: 'Associate 1'
     }];
-    const formatCurrency = (value: number | null) => {
-      if (!value) return "";
+    const parseGerman = (val: string) => {
+      if (!val) return null;
+      let cleaned = val.replace(/[^\d.,]/g, '');
+      if (cleaned.includes(',')) {
+        const parts = cleaned.split(',');
+        if (parts.length === 2) {
+          const integerPart = parts[0].replace(/\./g, '');
+          const decimalPart = parts[1];
+          cleaned = integerPart + '.' + decimalPart;
+        }
+      } else {
+        cleaned = cleaned.replace(/\./g, '');
+      }
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? null : num;
+    };
+    const formatCurrency = (value: number | string | null) => {
+      if (value === null || value === undefined) return "";
+      const num = typeof value === 'string' ? parseGerman(value) : value;
+      if (num === null || isNaN(num as number)) return "";
       return new Intl.NumberFormat('de-DE', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
-      }).format(value);
+      }).format(num as number);
     };
     const header = ["Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", "Preisart", "Festpreis", "Cap", ...seniorityLevels.map(level => level.label)].join(",");
     const lines = packages.map(p => {
