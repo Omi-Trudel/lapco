@@ -23,6 +23,23 @@ interface WorkPackage {
   in_scope: string[];
   out_of_scope: string[];
   pricing?: string;
+  pricing_details?: {
+    currency?: string;
+    hourly_rates?: {
+      equity_partner?: number | null;
+      partner?: number | null;
+      associate_8?: number | null;
+      associate_7?: number | null;
+      associate_6?: number | null;
+      associate_5?: number | null;
+      associate_4?: number | null;
+      associate_3?: number | null;
+      associate_2?: number | null;
+      associate_1?: number | null;
+    };
+    total_amount?: number | null;
+    cap_amount?: number | null;
+  };
 }
 
 interface Activity { id: string; work_package_id: string; description: string; status: "open" | "done"; }
@@ -60,6 +77,23 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [newOutOfScopeItem, setNewOutOfScopeItem] = useState("");
   const [editingOutOfScope, setEditingOutOfScope] = useState<number | null>(null);
   const [editOutOfScopeValue, setEditOutOfScopeValue] = useState("");
+  const [pricingDetails, setPricingDetails] = useState({
+    currency: "EUR",
+    hourly_rates: {
+      equity_partner: null as number | null,
+      partner: null as number | null,
+      associate_8: null as number | null,
+      associate_7: null as number | null,
+      associate_6: null as number | null,
+      associate_5: null as number | null,
+      associate_4: null as number | null,
+      associate_3: null as number | null,
+      associate_2: null as number | null,
+      associate_1: null as number | null,
+    },
+    total_amount: null as number | null,
+    cap_amount: null as number | null,
+  });
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -79,6 +113,23 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricing(workPackage.pricing || "Aufwand");
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
+      setPricingDetails({
+        currency: workPackage.pricing_details?.currency || "EUR",
+        hourly_rates: {
+          equity_partner: workPackage.pricing_details?.hourly_rates?.equity_partner || null,
+          partner: workPackage.pricing_details?.hourly_rates?.partner || null,
+          associate_8: workPackage.pricing_details?.hourly_rates?.associate_8 || null,
+          associate_7: workPackage.pricing_details?.hourly_rates?.associate_7 || null,
+          associate_6: workPackage.pricing_details?.hourly_rates?.associate_6 || null,
+          associate_5: workPackage.pricing_details?.hourly_rates?.associate_5 || null,
+          associate_4: workPackage.pricing_details?.hourly_rates?.associate_4 || null,
+          associate_3: workPackage.pricing_details?.hourly_rates?.associate_3 || null,
+          associate_2: workPackage.pricing_details?.hourly_rates?.associate_2 || null,
+          associate_1: workPackage.pricing_details?.hourly_rates?.associate_1 || null,
+        },
+        total_amount: workPackage.pricing_details?.total_amount || null,
+        cap_amount: workPackage.pricing_details?.cap_amount || null,
+      });
       // load activities
       loadActivities(workPackage.id!);
     } else {
@@ -91,6 +142,23 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setInScope([]);
       setOutOfScope([]);
       setActivities([]);
+      setPricingDetails({
+        currency: "EUR",
+        hourly_rates: {
+          equity_partner: null,
+          partner: null,
+          associate_8: null,
+          associate_7: null,
+          associate_6: null,
+          associate_5: null,
+          associate_4: null,
+          associate_3: null,
+          associate_2: null,
+          associate_1: null,
+        },
+        total_amount: null,
+        cap_amount: null,
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workPackage, open]);
@@ -102,8 +170,38 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const save = async () => {
     if (!phaseId) return;
+    
+    // Validate pricing details based on pricing model
+    let validationError = "";
+    if (pricing === "Festpreis" && (!pricingDetails.total_amount || pricingDetails.total_amount <= 0)) {
+      validationError = "Bei Festpreis muss ein Gesamtbetrag > 0 eingegeben werden.";
+    } else if (pricing === "Cap") {
+      if (!pricingDetails.cap_amount || pricingDetails.cap_amount <= 0) {
+        validationError = "Bei Cap muss ein Cap-Betrag > 0 eingegeben werden.";
+      } else {
+        const hasPositiveRate = Object.values(pricingDetails.hourly_rates || {}).some(rate => rate && rate > 0);
+        if (!hasPositiveRate) {
+          validationError = "Bei Cap muss mindestens ein Stundensatz > 0 eingegeben werden.";
+        }
+      }
+    }
+
+    if (validationError) {
+      toast({ title: "Eingabe unvollständig", description: validationError, variant: "destructive" });
+      setSaving(false);
+      return;
+    }
+
     setSaving(true);
     try {
+      // Prepare pricing details for storage
+      const detailsToStore = {
+        currency: pricingDetails.currency,
+        hourly_rates: pricing === "Aufwand" || pricing === "Cap" ? pricingDetails.hourly_rates : {},
+        total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
+        cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
+      };
+
       if (workPackage && workPackage.id) {
         const { error } = await sb.from("work_packages").update({ 
           title, 
@@ -113,7 +211,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           owner_id: ownerId, 
           in_scope: inScope,
           out_of_scope: outOfScope,
-          pricing: pricing
+          pricing: pricing,
+          pricing_details: detailsToStore
         }).eq("id", workPackage.id);
         if (error) throw error;
       } else {
@@ -126,7 +225,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           phase_id: phaseId,
           in_scope: inScope,
           out_of_scope: outOfScope,
-          pricing: pricing
+          pricing: pricing,
+          pricing_details: detailsToStore
         }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
@@ -213,6 +313,61 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
+
+  const formatCurrency = (value: number | null) => {
+    if (!value) return "";
+    return new Intl.NumberFormat('de-DE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(value);
+  };
+
+  const parseCurrency = (value: string) => {
+    if (!value) return null;
+    const cleaned = value.replace(/[^0-9,]/g, '').replace(',', '.');
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? null : num;
+  };
+
+  const updateHourlyRate = (level: keyof typeof pricingDetails.hourly_rates, value: string) => {
+    const numValue = parseCurrency(value);
+    setPricingDetails(prev => ({
+      ...prev,
+      hourly_rates: {
+        ...prev.hourly_rates,
+        [level]: numValue
+      }
+    }));
+  };
+
+  const updateTotalAmount = (value: string) => {
+    const numValue = parseCurrency(value);
+    setPricingDetails(prev => ({
+      ...prev,
+      total_amount: numValue
+    }));
+  };
+
+  const updateCapAmount = (value: string) => {
+    const numValue = parseCurrency(value);
+    setPricingDetails(prev => ({
+      ...prev,
+      cap_amount: numValue
+    }));
+  };
+
+  const seniorityLevels = [
+    { key: 'equity_partner', label: 'Equity Partner' },
+    { key: 'partner', label: 'Partner' },
+    { key: 'associate_8', label: 'Associate 8' },
+    { key: 'associate_7', label: 'Associate 7' },
+    { key: 'associate_6', label: 'Associate 6' },
+    { key: 'associate_5', label: 'Associate 5' },
+    { key: 'associate_4', label: 'Associate 4' },
+    { key: 'associate_3', label: 'Associate 3' },
+    { key: 'associate_2', label: 'Associate 2' },
+    { key: 'associate_1', label: 'Associate 1' },
+  ] as const;
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
@@ -343,6 +498,97 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
               </SelectContent>
             </Select>
           </div>
+
+          {/* Dynamic pricing fields */}
+          {pricing === "Aufwand" && (
+            <div className="space-y-4">
+              <Label>Stundensätze</Label>
+              <div className="grid grid-cols-1 gap-3">
+                {seniorityLevels.map(level => (
+                  <div key={level.key} className="flex items-center gap-3">
+                    <Label className="w-32 text-sm">{level.label}</Label>
+                    <Input
+                      type="text"
+                      placeholder="0,00"
+                      value={pricingDetails.hourly_rates[level.key] ? formatCurrency(pricingDetails.hourly_rates[level.key]!) : ""}
+                      onChange={(e) => updateHourlyRate(level.key, e.target.value)}
+                      onBlur={(e) => {
+                        const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
+                        e.target.value = formatted;
+                      }}
+                      className="w-24"
+                    />
+                    <span className="text-sm text-muted-foreground">EUR</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {pricing === "Festpreis" && (
+            <div className="space-y-2">
+              <Label>Gesamtbetrag *</Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  type="text"
+                  placeholder="0,00"
+                  value={pricingDetails.total_amount ? formatCurrency(pricingDetails.total_amount) : ""}
+                  onChange={(e) => updateTotalAmount(e.target.value)}
+                  onBlur={(e) => {
+                    const formatted = formatCurrency(pricingDetails.total_amount);
+                    e.target.value = formatted;
+                  }}
+                  className="w-32"
+                />
+                <span className="text-sm text-muted-foreground">EUR</span>
+              </div>
+            </div>
+          )}
+
+          {pricing === "Cap" && (
+            <div className="space-y-4">
+              <div className="space-y-4">
+                <Label>Stundensätze *</Label>
+                <div className="grid grid-cols-1 gap-3">
+                  {seniorityLevels.map(level => (
+                    <div key={level.key} className="flex items-center gap-3">
+                      <Label className="w-32 text-sm">{level.label}</Label>
+                      <Input
+                        type="text"
+                        placeholder="0,00"
+                        value={pricingDetails.hourly_rates[level.key] ? formatCurrency(pricingDetails.hourly_rates[level.key]!) : ""}
+                        onChange={(e) => updateHourlyRate(level.key, e.target.value)}
+                        onBlur={(e) => {
+                          const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
+                          e.target.value = formatted;
+                        }}
+                        className="w-24"
+                      />
+                      <span className="text-sm text-muted-foreground">EUR</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Cap *</Label>
+                <div className="flex items-center gap-3">
+                  <Input
+                    type="text"
+                    placeholder="0,00"
+                    value={pricingDetails.cap_amount ? formatCurrency(pricingDetails.cap_amount) : ""}
+                    onChange={(e) => updateCapAmount(e.target.value)}
+                    onBlur={(e) => {
+                      const formatted = formatCurrency(pricingDetails.cap_amount);
+                      e.target.value = formatted;
+                    }}
+                    className="w-32"
+                  />
+                  <span className="text-sm text-muted-foreground">EUR</span>
+                </div>
+              </div>
+            </div>
+          )}
 
         </div>
 

@@ -120,7 +120,7 @@ export default function MandateBoard() {
     
     const { data: pkgData, error: pkgErr } = await sb
       .from("work_packages")
-      .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope")
+      .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details")
       .in("phase_id", phaseIds);
         
     console.log("Work package data:", pkgData, "Error:", pkgErr);
@@ -137,7 +137,7 @@ export default function MandateBoard() {
       await createDefaultWorkPackages(ensuredPhases);
       const { data: newPkgData, error: newPkgErr } = await sb
         .from("work_packages")
-        .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope")
+        .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details")
         .in("phase_id", phaseIds);
       if (newPkgErr) {
         toast({ title: "Pakete konnten nicht geladen werden", description: newPkgErr.message, variant: "destructive" });
@@ -313,14 +313,55 @@ export default function MandateBoard() {
   };
 
   const exportCsv = () => {
-    const header = ["Phase","Arbeitspaket","Status","Deadline","Aktivitäten erledigt/gesamt"].join(",");
+    const seniorityLevels = [
+      { key: 'equity_partner', label: 'Equity Partner' },
+      { key: 'partner', label: 'Partner' },
+      { key: 'associate_8', label: 'Associate 8' },
+      { key: 'associate_7', label: 'Associate 7' },
+      { key: 'associate_6', label: 'Associate 6' },
+      { key: 'associate_5', label: 'Associate 5' },
+      { key: 'associate_4', label: 'Associate 4' },
+      { key: 'associate_3', label: 'Associate 3' },
+      { key: 'associate_2', label: 'Associate 2' },
+      { key: 'associate_1', label: 'Associate 1' },
+    ];
+
+    const formatCurrency = (value: number | null) => {
+      if (!value) return "";
+      return new Intl.NumberFormat('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value);
+    };
+
+    const header = [
+      "Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", 
+      "Preisart", "Festpreis", "Cap",
+      ...seniorityLevels.map(level => level.label)
+    ].join(",");
+
     const lines = packages.map(p => {
       const acts = activitiesByPackage[p.id] || [];
       const done = acts.filter(a => a.status === "done").length;
       const total = acts.length || 0;
       const phaseName = phaseLabels[phases.find(ph => ph.id === p.phase_id)?.name as Phase["name"]];
-      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
+      
+      const pricing = (p as any).pricing || "";
+      const pricingDetails = (p as any).pricing_details || {};
+      const totalAmount = pricing === "Festpreis" ? formatCurrency(pricingDetails.total_amount) : "";
+      const capAmount = pricing === "Cap" ? formatCurrency(pricingDetails.cap_amount) : "";
+      const hourlyRates = seniorityLevels.map(level => 
+        (pricing === "Aufwand" || pricing === "Cap") ? 
+        formatCurrency(pricingDetails.hourly_rates?.[level.key]) : ""
+      );
+
+      return [
+        phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`,
+        pricing, totalAmount, capAmount,
+        ...hourlyRates
+      ].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
     });
+
     const csv = [header, ...lines].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
