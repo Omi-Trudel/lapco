@@ -319,7 +319,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     return new Intl.NumberFormat('de-DE', {
       minimumIntegerDigits: 1,
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
+      useGrouping: true
     }).format(value);
   };
 
@@ -517,7 +518,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                         const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
                         e.target.value = formatted;
                       }}
-                      className="w-24"
+                       className="w-32"
                     />
                     <span className="text-sm text-muted-foreground">EUR</span>
                   </div>
@@ -563,7 +564,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                           const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
                           e.target.value = formatted;
                         }}
-                        className="w-24"
+                        className="w-32"
                       />
                       <span className="text-sm text-muted-foreground">EUR</span>
                     </div>
