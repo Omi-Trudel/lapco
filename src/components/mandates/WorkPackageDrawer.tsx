@@ -563,9 +563,9 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           {pricing === "Festpreis" && (
             <div className="space-y-2">
               <Label>Gesamtbetrag *</Label>
-              <div className="flex items-center gap-7">
+              <div className="flex items-center gap-3">
                 <Input
-                  type="text"
+                  type="number"
                   placeholder="0,00"
                   value={pricingDetails.total_amount ? formatCurrency(pricingDetails.total_amount) : ""}
                   onChange={(e) => updateTotalAmount(e.target.value)}
