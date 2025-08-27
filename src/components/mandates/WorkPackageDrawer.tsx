@@ -326,7 +326,25 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const parseCurrency = (value: string) => {
     if (!value) return null;
-    const cleaned = value.replace(/[^0-9,]/g, '').replace(',', '.');
+    // Handle German number format: thousands separator (.) and decimal separator (,)
+    // Remove all non-numeric characters except periods and commas
+    let cleaned = value.replace(/[^\d.,]/g, '');
+    
+    // If there's a comma, it's the decimal separator
+    if (cleaned.includes(',')) {
+      // Split by comma to separate integer and decimal parts
+      const parts = cleaned.split(',');
+      if (parts.length === 2) {
+        // Remove periods from integer part (thousands separators)
+        const integerPart = parts[0].replace(/\./g, '');
+        const decimalPart = parts[1];
+        cleaned = integerPart + '.' + decimalPart;
+      }
+    } else {
+      // No comma means no decimal part, just remove periods (thousands separators)
+      cleaned = cleaned.replace(/\./g, '');
+    }
+    
     const num = parseFloat(cleaned);
     return isNaN(num) ? null : num;
   };
