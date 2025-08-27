@@ -227,9 +227,21 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           in_scope: inScope,
           out_of_scope: outOfScope,
           pricing: pricing,
+          currency: pricingDetails.currency,
+          total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
+          cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).eq("id", workPackage.id);
         if (error) throw error;
+        // Upsert hourly rates into normalized table
+        if (pricing === "Aufwand" || pricing === "Cap") {
+          const rates = Object.entries(pricingDetails.hourly_rates)
+            .map(([role, rate]) => ({ work_package_id: workPackage.id, role, rate: (rate ?? 0) as number }))
+            .filter((r) => r.rate !== null && r.rate > 0);
+          if (rates.length) {
+            await sb.from("work_package_hourly_rates").upsert(rates, { onConflict: "work_package_id,role" });
+          }
+        }
       } else {
         const { data, error } = await sb.from("work_packages").insert({ 
           title, 
@@ -241,11 +253,23 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           in_scope: inScope,
           out_of_scope: outOfScope,
           pricing: pricing,
+          currency: pricingDetails.currency,
+          total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
+          cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
+        // Upsert hourly rates into normalized table
+        if (pricing === "Aufwand" || pricing === "Cap") {
+          const rates = Object.entries(pricingDetails.hourly_rates)
+            .map(([role, rate]) => ({ work_package_id: data.id, role, rate: (rate ?? 0) as number }))
+            .filter((r) => r.rate !== null && r.rate > 0);
+          if (rates.length) {
+            await sb.from("work_package_hourly_rates").upsert(rates, { onConflict: "work_package_id,role" });
+          }
+        }
       }
       toast({ title: "Gespeichert" });
       onSaved();
