@@ -146,10 +146,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Fälligkeitsdatum</Label>
-              <Input type="date" value={deadline || ''} onChange={(e) => setDeadline(e.target.value || null)} />
-            </div>
           </div>
 
           <div className="space-y-2">
