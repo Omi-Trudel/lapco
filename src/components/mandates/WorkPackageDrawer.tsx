@@ -213,11 +213,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       <SheetContent className="w-[560px] sm:max-w-[560px] overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="text-legal-gray">{workPackage ? "Arbeitspaket bearbeiten" : "Arbeitspaket anlegen"}</SheetTitle>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className={`text-xs ${status === 'open' ? 'text-warning' : status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{status}</Badge>
-            {deadline && <Badge variant="outline" className="text-xs">Fällig bis {deadline}</Badge>}
-            <Badge variant="outline" className="text-xs">Owner: {ownerName}</Badge>
-          </div>
         </SheetHeader>
 
         <div className="py-6 space-y-6">
