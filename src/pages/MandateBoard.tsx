@@ -429,7 +429,9 @@ export default function MandateBoard() {
                                         <Badge variant="outline" className="text-xs">{(p as any).pricing || 'Aufwand'}</Badge>
                                       </div>
                                       {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                      <Progress value={progress} />
+                                       <div className="text-xs text-muted-foreground">
+                                         {(p as any).pricing || 'Aufwand'}
+                                       </div>
                                     </CardContent>
                                   </Card>
                                 )}
