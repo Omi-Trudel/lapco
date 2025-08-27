@@ -17,8 +17,6 @@ interface WorkPackage {
   title: string;
   description: string | null;
   owner_id: string | null;
-  status: "open" | "in_progress" | "done";
-  deadline: string | null;
   in_scope: string[];
   out_of_scope: string[];
 }
@@ -42,8 +40,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState<string | null>("");
-  const [status, setStatus] = useState<WorkPackage["status"]>("open");
-  const [deadline, setDeadline] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -62,16 +58,12 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     if (workPackage) {
       setTitle(workPackage.title || "");
       setDescription(workPackage.description || "");
-      setStatus(workPackage.status || "open");
-      setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
       // load activities
       loadActivities(workPackage.id!);
     } else {
       setTitle("");
       setDescription("");
-      setStatus("open");
-      setDeadline(null);
       setOwnerId(user?.id || null);
       setActivities([]);
     }
@@ -88,10 +80,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setSaving(true);
     try {
       if (workPackage && workPackage.id) {
-        const { error } = await sb.from("work_packages").update({ title, description, status, deadline, owner_id: ownerId }).eq("id", workPackage.id);
+        const { error } = await sb.from("work_packages").update({ title, description, owner_id: ownerId }).eq("id", workPackage.id);
         if (error) throw error;
       } else {
-        const { data, error } = await sb.from("work_packages").insert({ title, description, status, deadline, owner_id: ownerId, phase_id: phaseId }).select().single();
+        const { data, error } = await sb.from("work_packages").insert({ title, description, owner_id: ownerId, phase_id: phaseId }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
@@ -128,8 +120,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         <SheetHeader>
           <SheetTitle className="text-legal-gray">{workPackage ? "Arbeitspaket bearbeiten" : "Arbeitspaket anlegen"}</SheetTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className={`text-xs ${status === 'open' ? 'text-warning' : status === 'in_progress' ? 'text-primary' : 'text-success'}`}>{status}</Badge>
-            {deadline && <Badge variant="outline" className="text-xs">Fällig bis {deadline}</Badge>}
             <Badge variant="outline" className="text-xs">Owner: {ownerName}</Badge>
           </div>
         </SheetHeader>
@@ -145,25 +135,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
             <Textarea value={description || ''} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Kurzbeschreibung" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select value={status} onValueChange={(v: any) => setStatus(v)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Fälligkeitsdatum</Label>
-              <Input type="date" value={deadline || ''} onChange={(e) => setDeadline(e.target.value || null)} />
-            </div>
-          </div>
 
           <div className="space-y-2">
             <Label>Owner</Label>
