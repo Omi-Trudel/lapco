@@ -344,27 +344,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
             </Select>
           </div>
 
-          {workPackage?.id && (
-            <div className="space-y-3">
-              <Label>Aktivitäten / Checkliste</Label>
-              <div className="space-y-2">
-                {activities.map(a => (
-                  <Card key={a.id} className="shadow-card">
-                    <CardContent className="p-3 flex items-center justify-between">
-                      <span className={`text-sm ${a.status === 'done' ? 'line-through text-muted-foreground' : 'text-legal-gray'}`}>{a.description}</span>
-                      <Button size="sm" variant={a.status === 'done' ? 'secondary' : 'outline'} onClick={() => toggleActivity(a)}>
-                        {a.status === 'done' ? 'Rückgängig' : 'Erledigt'}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-                <div className="flex gap-2">
-                  <Input value={newActivity} onChange={(e) => setNewActivity(e.target.value)} placeholder="Neue Aktivität" />
-                  <Button onClick={addActivity} disabled={!newActivity.trim()}>Hinzufügen</Button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         <SheetFooter>
