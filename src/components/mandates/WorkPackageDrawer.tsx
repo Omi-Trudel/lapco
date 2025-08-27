@@ -19,6 +19,8 @@ interface WorkPackage {
   owner_id: string | null;
   status: "open" | "in_progress" | "done";
   deadline: string | null;
+  in_scope: string[];
+  out_of_scope: string[];
 }
 
 interface Activity { id: string; work_package_id: string; description: string; status: "open" | "done"; }
