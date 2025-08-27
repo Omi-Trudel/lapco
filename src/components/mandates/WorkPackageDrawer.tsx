@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { Edit2, Trash2, Plus, Check, X } from "lucide-react";
 
 interface WorkPackage {
   id?: string;
@@ -49,6 +50,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [activities, setActivities] = useState<Activity[]>([]);
   const [newActivity, setNewActivity] = useState("");
   const [saving, setSaving] = useState(false);
+  const [inScope, setInScope] = useState<string[]>([]);
+  const [newInScopeItem, setNewInScopeItem] = useState("");
+  const [editingInScope, setEditingInScope] = useState<number | null>(null);
+  const [editInScopeValue, setEditInScopeValue] = useState("");
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -65,6 +70,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setStatus(workPackage.status || "open");
       setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
+      setInScope(workPackage.in_scope || []);
       // load activities
       loadActivities(workPackage.id!);
     } else {
@@ -73,6 +79,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setStatus("open");
       setDeadline(null);
       setOwnerId(user?.id || null);
+      setInScope([]);
       setActivities([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,10 +95,27 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setSaving(true);
     try {
       if (workPackage && workPackage.id) {
-        const { error } = await sb.from("work_packages").update({ title, description, status, deadline, owner_id: ownerId }).eq("id", workPackage.id);
+        const { error } = await sb.from("work_packages").update({ 
+          title, 
+          description, 
+          status, 
+          deadline, 
+          owner_id: ownerId, 
+          in_scope: inScope,
+          out_of_scope: []
+        }).eq("id", workPackage.id);
         if (error) throw error;
       } else {
-        const { data, error } = await sb.from("work_packages").insert({ title, description, status, deadline, owner_id: ownerId, phase_id: phaseId }).select().single();
+        const { data, error } = await sb.from("work_packages").insert({ 
+          title, 
+          description, 
+          status, 
+          deadline, 
+          owner_id: ownerId, 
+          phase_id: phaseId,
+          in_scope: inScope,
+          out_of_scope: []
+        }).select().single();
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
@@ -120,6 +144,34 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setNewActivity("");
   };
 
+  const addInScopeItem = () => {
+    if (!newInScopeItem.trim()) return;
+    setInScope(prev => [...prev, newInScopeItem.trim()]);
+    setNewInScopeItem("");
+  };
+
+  const startEditInScope = (index: number) => {
+    setEditingInScope(index);
+    setEditInScopeValue(inScope[index]);
+  };
+
+  const saveEditInScope = () => {
+    if (editingInScope !== null && editInScopeValue.trim()) {
+      setInScope(prev => prev.map((item, i) => i === editingInScope ? editInScopeValue.trim() : item));
+      setEditingInScope(null);
+      setEditInScopeValue("");
+    }
+  };
+
+  const cancelEditInScope = () => {
+    setEditingInScope(null);
+    setEditInScopeValue("");
+  };
+
+  const deleteInScopeItem = (index: number) => {
+    setInScope(prev => prev.filter((_, i) => i !== index));
+  };
+
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
 
   return (
@@ -143,6 +195,55 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           <div className="space-y-2">
             <Label>Beschreibung</Label>
             <Textarea value={description || ''} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Kurzbeschreibung" />
+          </div>
+
+          <div className="space-y-2">
+            <Label>In Scope</Label>
+            <div className="space-y-2">
+              {inScope.map((item, index) => (
+                <Card key={index} className="shadow-card">
+                  <CardContent className="p-3 flex items-center justify-between">
+                    {editingInScope === index ? (
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input 
+                          value={editInScopeValue} 
+                          onChange={(e) => setEditInScopeValue(e.target.value)}
+                          className="flex-1"
+                        />
+                        <Button size="sm" onClick={saveEditInScope}>
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={cancelEditInScope}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="text-sm text-legal-gray">{item}</span>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="outline" onClick={() => startEditInScope(index)}>
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => deleteInScopeItem(index)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+              <div className="flex gap-2">
+                <Input 
+                  value={newInScopeItem} 
+                  onChange={(e) => setNewInScopeItem(e.target.value)} 
+                  placeholder="Neuen Scope-Punkt hinzufügen" 
+                />
+                <Button onClick={addInScopeItem} disabled={!newInScopeItem.trim()}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
