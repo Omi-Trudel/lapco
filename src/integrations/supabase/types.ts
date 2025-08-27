@@ -52,6 +52,7 @@ export type Database = {
       anbieter: {
         Row: {
           afa_rate: number | null
+          ansprechpartner: string | null
           created_at: string
           description: string | null
           experience_count: number | null
@@ -64,6 +65,7 @@ export type Database = {
         }
         Insert: {
           afa_rate?: number | null
+          ansprechpartner?: string | null
           created_at?: string
           description?: string | null
           experience_count?: number | null
@@ -76,6 +78,7 @@ export type Database = {
         }
         Update: {
           afa_rate?: number | null
+          ansprechpartner?: string | null
           created_at?: string
           description?: string | null
           experience_count?: number | null

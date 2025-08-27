@@ -29,6 +29,7 @@ interface Provider {
   size_desc: string | null;
   experience_count: number;
   afa_rate: number;
+  ansprechpartner?: string | null;
   created_at: string;
 }
 
@@ -68,7 +69,8 @@ export default function Admin() {
     specialties: '',
     size_desc: '',
     experience_count: 0,
-    afa_rate: 0
+    afa_rate: 0,
+    ansprechpartner: ''
   });
 
   const [newBenchmark, setNewBenchmark] = useState({
@@ -163,7 +165,8 @@ export default function Admin() {
           specialties: newProvider.specialties.split(',').map(s => s.trim()).filter(s => s),
           size_desc: newProvider.size_desc || null,
           experience_count: newProvider.experience_count,
-          afa_rate: newProvider.afa_rate
+          afa_rate: newProvider.afa_rate,
+          ansprechpartner: newProvider.ansprechpartner || null
         });
 
       if (error) throw error;
@@ -176,7 +179,8 @@ export default function Admin() {
         specialties: '',
         size_desc: '',
         experience_count: 0,
-        afa_rate: 0
+        afa_rate: 0,
+        ansprechpartner: ''
       });
       loadData();
     } catch (error) {
@@ -348,7 +352,7 @@ export default function Admin() {
                         </Select>
                       </div>
                       <div>
-                        <Label htmlFor="experience_count">Anzahl Erfahrungen</Label>
+                        <Label htmlFor="experience_count">Mandatierungen</Label>
                         <Input
                           id="experience_count"
                           type="number"
@@ -364,6 +368,15 @@ export default function Admin() {
                           step="0.01"
                           value={newProvider.afa_rate}
                           onChange={(e) => setNewProvider({...newProvider, afa_rate: parseFloat(e.target.value) || 0})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="ansprechpartner">Ansprechpartner</Label>
+                        <Input
+                          id="ansprechpartner"
+                          value={newProvider.ansprechpartner}
+                          onChange={(e) => setNewProvider({...newProvider, ansprechpartner: e.target.value})}
+                          placeholder="Name des Ansprechpartners"
                         />
                       </div>
                     </div>
@@ -413,8 +426,9 @@ export default function Admin() {
                           </div>
                           <div className="flex gap-4 text-sm text-muted-foreground">
                             <span>Größe: {provider.size_desc || 'Nicht angegeben'}</span>
-                            <span>Erfahrungen: {provider.experience_count}</span>
+                            <span>Mandatierungen: {provider.experience_count}</span>
                             <span>AFA Rate: {provider.afa_rate}</span>
+                            {provider.ansprechpartner && <span>Ansprechpartner: {provider.ansprechpartner}</span>}
                           </div>
                         </div>
                       </CardContent>
