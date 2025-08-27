@@ -12,14 +12,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { Plus, Download, ArrowLeft } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
-
 interface Phase {
   id: string;
   mandate_id: string;
   name: "preparation" | "due_diligence" | "negotiation" | "signing" | "closing" | "post_closing";
   position: number;
 }
-
 interface WorkPackage {
   id: string;
   phase_id: string;
@@ -31,84 +29,104 @@ interface WorkPackage {
   in_scope: string[];
   out_of_scope: string[];
 }
-
 interface Activity {
   id: string;
   work_package_id: string;
   description: string;
   status: "open" | "done";
 }
-
 const phaseLabels: Record<Phase["name"], string> = {
   preparation: "Vorbereitung",
   due_diligence: "Due Diligence",
   negotiation: "Verhandlung",
   signing: "Signing",
   closing: "Closing",
-  post_closing: "Post-Closing",
+  post_closing: "Post-Closing"
 };
-
-const defaultPhases = [
-  { name: "preparation", position: 1 },
-  { name: "due_diligence", position: 2 },
-  { name: "negotiation", position: 3 },
-  { name: "signing", position: 4 },
-  { name: "closing", position: 5 },
-  { name: "post_closing", position: 6 },
-] as const;
-
+const defaultPhases = [{
+  name: "preparation",
+  position: 1
+}, {
+  name: "due_diligence",
+  position: 2
+}, {
+  name: "negotiation",
+  position: 3
+}, {
+  name: "signing",
+  position: 4
+}, {
+  name: "closing",
+  position: 5
+}, {
+  name: "post_closing",
+  position: 6
+}] as const;
 export default function MandateBoard() {
-  const { id } = useParams();
-  const { user, loading } = useAuth();
+  const {
+    id
+  } = useParams();
+  const {
+    user,
+    loading
+  } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const sb: any = supabase;
-
   const [phases, setPhases] = useState<Phase[]>([]);
   const [packages, setPackages] = useState<WorkPackage[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
-
   useEffect(() => {
     document.title = "Kanban – Mandat";
   }, []);
-
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
-
   const loadData = async () => {
     if (!id) return;
-    
     console.log("Loading data for mandate:", id);
-    
+
     // Load phases
-    const { data: phaseData, error: phaseErr } = await sb
-      .from("phases")
-      .select("id,mandate_id,name,position")
-      .eq("mandate_id", id)
-      .order("position");
-    
+    const {
+      data: phaseData,
+      error: phaseErr
+    } = await sb.from("phases").select("id,mandate_id,name,position").eq("mandate_id", id).order("position");
     console.log("Phase data:", phaseData, "Error:", phaseErr);
-    
     if (phaseErr) {
-      toast({ title: "Fehler beim Laden", description: phaseErr.message, variant: "destructive" });
+      toast({
+        title: "Fehler beim Laden",
+        description: phaseErr.message,
+        variant: "destructive"
+      });
       return;
     }
-
     let ensuredPhases = phaseData as Phase[] | null;
     if (!ensuredPhases || ensuredPhases.length === 0) {
       // create default phases
-      const payload = defaultPhases.map(p => ({ mandate_id: id, name: p.name, position: p.position }));
-      const { data: created, error: createErr } = await sb.from("phases").insert(payload).select();
+      const payload = defaultPhases.map(p => ({
+        mandate_id: id,
+        name: p.name,
+        position: p.position
+      }));
+      const {
+        data: created,
+        error: createErr
+      } = await sb.from("phases").insert(payload).select();
       if (createErr) {
-        toast({ title: "Phasen konnten nicht erstellt werden", description: createErr.message, variant: "destructive" });
+        toast({
+          title: "Phasen konnten nicht erstellt werden",
+          description: createErr.message,
+          variant: "destructive"
+        });
         return;
       }
       ensuredPhases = created as Phase[];
-      
+
       // For M&A mandates, create default work packages
       await createDefaultWorkPackages(ensuredPhases);
     }
@@ -117,50 +135,53 @@ export default function MandateBoard() {
     // Load work packages for these phases
     const phaseIds = ensuredPhases.map(p => p.id);
     console.log("Looking for work packages in phases:", phaseIds);
-    
-    const { data: pkgData, error: pkgErr } = await sb
-      .from("work_packages")
-      .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details")
-      .in("phase_id", phaseIds);
-        
+    const {
+      data: pkgData,
+      error: pkgErr
+    } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details").in("phase_id", phaseIds);
     console.log("Work package data:", pkgData, "Error:", pkgErr);
-        
     if (pkgErr) {
-      toast({ title: "Pakete konnten nicht geladen werden", description: pkgErr.message, variant: "destructive" });
+      toast({
+        title: "Pakete konnten nicht geladen werden",
+        description: pkgErr.message,
+        variant: "destructive"
+      });
       return;
     }
-
     let effectivePackages = pkgData || [];
 
     // If this is an M&A mandate and no packages exist yet, create defaults now (even if phases already existed)
     if (effectivePackages.length === 0) {
       await createDefaultWorkPackages(ensuredPhases);
-      const { data: newPkgData, error: newPkgErr } = await sb
-        .from("work_packages")
-        .select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details")
-        .in("phase_id", phaseIds);
+      const {
+        data: newPkgData,
+        error: newPkgErr
+      } = await sb.from("work_packages").select("id,phase_id,title,description,owner_id,status,deadline,in_scope,out_of_scope,pricing,pricing_details").in("phase_id", phaseIds);
       if (newPkgErr) {
-        toast({ title: "Pakete konnten nicht geladen werden", description: newPkgErr.message, variant: "destructive" });
+        toast({
+          title: "Pakete konnten nicht geladen werden",
+          description: newPkgErr.message,
+          variant: "destructive"
+        });
         return;
       }
       effectivePackages = newPkgData || [];
     }
-
     setPackages(effectivePackages);
-
     const wpIds = (effectivePackages || []).map((p: any) => p.id);
     console.log("Loading activities for work packages:", wpIds);
-    
     if (wpIds.length) {
-      const { data: actData, error: actErr } = await sb
-        .from("activities")
-        .select("id,work_package_id,description,status")
-        .in("work_package_id", wpIds);
-        
+      const {
+        data: actData,
+        error: actErr
+      } = await sb.from("activities").select("id,work_package_id,description,status").in("work_package_id", wpIds);
       console.log("Activity data:", actData, "Error:", actErr);
-      
       if (actErr) {
-        toast({ title: "Aktivitäten konnten nicht geladen werden", description: actErr.message, variant: "destructive" });
+        toast({
+          title: "Aktivitäten konnten nicht geladen werden",
+          description: actErr.message,
+          variant: "destructive"
+        });
       } else {
         setActivities(actData || []);
       }
@@ -169,91 +190,109 @@ export default function MandateBoard() {
       setActivities([]);
     }
   };
-
   const createDefaultWorkPackages = async (phases: Phase[]) => {
     const mandateData = await sb.from("mandates").select("title").eq("id", id).single();
-    const isMA = mandateData?.data?.title?.toLowerCase().includes("m&a") || 
-                mandateData?.data?.title?.toLowerCase().includes("ma") ||
-                mandateData?.data?.title?.toLowerCase().includes("merger") ||
-                mandateData?.data?.title?.toLowerCase().includes("acquisition");
-    
+    const isMA = mandateData?.data?.title?.toLowerCase().includes("m&a") || mandateData?.data?.title?.toLowerCase().includes("ma") || mandateData?.data?.title?.toLowerCase().includes("merger") || mandateData?.data?.title?.toLowerCase().includes("acquisition");
     if (!isMA) return;
-
     console.log("Creating default M&A work packages");
-    
     const defaultWorkPackages = [
-      // Preparation phase
-      {
-        phase_name: "preparation",
-        packages: [
-          { title: "Mandatsschreiben erstellen", description: "Entwurf und Finalisierung des Mandatsschreibens" },
-          { title: "Team zusammenstellen", description: "Interne und externe Berater identifizieren und beauftragen" },
-          { title: "Projektplan erstellen", description: "Zeitplan und Meilensteine definieren" },
-          { title: "Vertraulichkeitsvereinbarungen", description: "NDAs mit allen Beteiligten abschließen" }
-        ]
-      },
-      // Due Diligence phase
-      {
-        phase_name: "due_diligence",
-        packages: [
-          { title: "Datenraum aufsetzen", description: "Virtuellen Datenraum strukturieren und einrichten" },
-          { title: "Financial Due Diligence", description: "Finanzprüfung durch externe Berater" },
-          { title: "Legal Due Diligence", description: "Rechtsprüfung wichtiger Verträge und Compliance" },
-          { title: "Commercial Due Diligence", description: "Markt- und Wettbewerbsanalyse" },
-          { title: "Tax Due Diligence", description: "Steuerliche Prüfung und Strukturierung" }
-        ]
-      },
-      // Negotiation phase
-      {
-        phase_name: "negotiation",
-        packages: [
-          { title: "Letter of Intent", description: "LOI verhandeln und unterzeichnen" },
-          { title: "Kaufvertragsverhandlung", description: "Share Purchase Agreement aushandeln" },
-          { title: "Bewertung finalisieren", description: "Endgültige Unternehmensbewertung" }
-        ]
-      },
-      // Signing phase
-      {
-        phase_name: "signing",
-        packages: [
-          { title: "Signing vorbereiten", description: "Alle Dokumente für Signing zusammenstellen" },
-          { title: "Conditions Precedent", description: "Erfüllung der Vollzugsbedingungen überwachen" }
-        ]
-      },
-      // Closing phase
-      {
-        phase_name: "closing",
-        packages: [
-          { title: "Closing durchführen", description: "Vollzug der Transaktion" },
-          { title: "Kaufpreiszahlung", description: "Abwicklung der Zahlung" }
-        ]
-      },
-      // Post-Closing phase
-      {
-        phase_name: "post_closing",
-        packages: [
-          { title: "Integration planen", description: "Post-Merger Integration vorbereiten" },
-          { title: "Garantien überwachen", description: "Warranty-Claims verwalten" }
-        ]
-      }
-    ];
-
+    // Preparation phase
+    {
+      phase_name: "preparation",
+      packages: [{
+        title: "Mandatsschreiben erstellen",
+        description: "Entwurf und Finalisierung des Mandatsschreibens"
+      }, {
+        title: "Team zusammenstellen",
+        description: "Interne und externe Berater identifizieren und beauftragen"
+      }, {
+        title: "Projektplan erstellen",
+        description: "Zeitplan und Meilensteine definieren"
+      }, {
+        title: "Vertraulichkeitsvereinbarungen",
+        description: "NDAs mit allen Beteiligten abschließen"
+      }]
+    },
+    // Due Diligence phase
+    {
+      phase_name: "due_diligence",
+      packages: [{
+        title: "Datenraum aufsetzen",
+        description: "Virtuellen Datenraum strukturieren und einrichten"
+      }, {
+        title: "Financial Due Diligence",
+        description: "Finanzprüfung durch externe Berater"
+      }, {
+        title: "Legal Due Diligence",
+        description: "Rechtsprüfung wichtiger Verträge und Compliance"
+      }, {
+        title: "Commercial Due Diligence",
+        description: "Markt- und Wettbewerbsanalyse"
+      }, {
+        title: "Tax Due Diligence",
+        description: "Steuerliche Prüfung und Strukturierung"
+      }]
+    },
+    // Negotiation phase
+    {
+      phase_name: "negotiation",
+      packages: [{
+        title: "Letter of Intent",
+        description: "LOI verhandeln und unterzeichnen"
+      }, {
+        title: "Kaufvertragsverhandlung",
+        description: "Share Purchase Agreement aushandeln"
+      }, {
+        title: "Bewertung finalisieren",
+        description: "Endgültige Unternehmensbewertung"
+      }]
+    },
+    // Signing phase
+    {
+      phase_name: "signing",
+      packages: [{
+        title: "Signing vorbereiten",
+        description: "Alle Dokumente für Signing zusammenstellen"
+      }, {
+        title: "Conditions Precedent",
+        description: "Erfüllung der Vollzugsbedingungen überwachen"
+      }]
+    },
+    // Closing phase
+    {
+      phase_name: "closing",
+      packages: [{
+        title: "Closing durchführen",
+        description: "Vollzug der Transaktion"
+      }, {
+        title: "Kaufpreiszahlung",
+        description: "Abwicklung der Zahlung"
+      }]
+    },
+    // Post-Closing phase
+    {
+      phase_name: "post_closing",
+      packages: [{
+        title: "Integration planen",
+        description: "Post-Merger Integration vorbereiten"
+      }, {
+        title: "Garantien überwachen",
+        description: "Warranty-Claims verwalten"
+      }]
+    }];
     for (const phaseData of defaultWorkPackages) {
       const phase = phases.find(p => p.name === phaseData.phase_name);
       if (!phase) continue;
-
       for (const pkg of phaseData.packages) {
-        const { data: wpData, error: wpError } = await sb
-          .from("work_packages")
-          .insert({
-            phase_id: phase.id,
-            title: pkg.title,
-            description: pkg.description,
-            status: "open"
-          })
-          .select()
-          .single();
-
+        const {
+          data: wpData,
+          error: wpError
+        } = await sb.from("work_packages").insert({
+          phase_id: phase.id,
+          title: pkg.title,
+          description: pkg.description,
+          status: "open"
+        }).select().single();
         if (wpError) {
           console.error("Failed to create work package:", wpError);
           continue;
@@ -268,12 +307,10 @@ export default function MandateBoard() {
       }
     }
   };
-
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-
   const activitiesByPackage = useMemo(() => {
     const map: Record<string, Activity[]> = {};
     for (const a of activities) {
@@ -282,7 +319,6 @@ export default function MandateBoard() {
     }
     return map;
   }, [activities]);
-
   const onDragEnd = async (result: any) => {
     if (!result.destination) return;
     const pkgId = result.draggableId;
@@ -291,41 +327,70 @@ export default function MandateBoard() {
     if (toPhaseId === fromPhaseId) return;
 
     // optimistic update
-    setPackages(prev => prev.map(p => (p.id === pkgId ? { ...p, phase_id: toPhaseId } : p)));
-    const { error } = await sb.from("work_packages").update({ phase_id: toPhaseId }).eq("id", pkgId);
+    setPackages(prev => prev.map(p => p.id === pkgId ? {
+      ...p,
+      phase_id: toPhaseId
+    } : p));
+    const {
+      error
+    } = await sb.from("work_packages").update({
+      phase_id: toPhaseId
+    }).eq("id", pkgId);
     if (error) {
-      toast({ title: "Verschieben fehlgeschlagen", description: error.message, variant: "destructive" });
+      toast({
+        title: "Verschieben fehlgeschlagen",
+        description: error.message,
+        variant: "destructive"
+      });
       // revert
-      setPackages(prev => prev.map(p => (p.id === pkgId ? { ...p, phase_id: fromPhaseId } : p)));
+      setPackages(prev => prev.map(p => p.id === pkgId ? {
+        ...p,
+        phase_id: fromPhaseId
+      } : p));
     }
   };
-
   const openCreateDrawer = (phaseId: string) => {
     setEditingPackage(null);
     setNewPhaseId(phaseId);
     setDrawerOpen(true);
   };
-
   const openEditDrawer = (pkg: WorkPackage) => {
     setEditingPackage(pkg);
     setNewPhaseId(pkg.phase_id);
     setDrawerOpen(true);
   };
-
   const exportCsv = () => {
-    const seniorityLevels = [
-      { key: 'equity_partner', label: 'Equity Partner' },
-      { key: 'partner', label: 'Partner' },
-      { key: 'associate_8', label: 'Associate 8' },
-      { key: 'associate_7', label: 'Associate 7' },
-      { key: 'associate_6', label: 'Associate 6' },
-      { key: 'associate_5', label: 'Associate 5' },
-      { key: 'associate_4', label: 'Associate 4' },
-      { key: 'associate_3', label: 'Associate 3' },
-      { key: 'associate_2', label: 'Associate 2' },
-      { key: 'associate_1', label: 'Associate 1' },
-    ];
-
+    const seniorityLevels = [{
+      key: 'equity_partner',
+      label: 'Equity Partner'
+    }, {
+      key: 'partner',
+      label: 'Partner'
+    }, {
+      key: 'associate_8',
+      label: 'Associate 8'
+    }, {
+      key: 'associate_7',
+      label: 'Associate 7'
+    }, {
+      key: 'associate_6',
+      label: 'Associate 6'
+    }, {
+      key: 'associate_5',
+      label: 'Associate 5'
+    }, {
+      key: 'associate_4',
+      label: 'Associate 4'
+    }, {
+      key: 'associate_3',
+      label: 'Associate 3'
+    }, {
+      key: 'associate_2',
+      label: 'Associate 2'
+    }, {
+      key: 'associate_1',
+      label: 'Associate 1'
+    }];
     const formatCurrency = (value: number | null) => {
       if (!value) return "";
       return new Intl.NumberFormat('de-DE', {
@@ -333,37 +398,23 @@ export default function MandateBoard() {
         maximumFractionDigits: 2
       }).format(value);
     };
-
-    const header = [
-      "Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", 
-      "Preisart", "Festpreis", "Cap",
-      ...seniorityLevels.map(level => level.label)
-    ].join(",");
-
+    const header = ["Phase", "Arbeitspaket", "Status", "Deadline", "Aktivitäten erledigt/gesamt", "Preisart", "Festpreis", "Cap", ...seniorityLevels.map(level => level.label)].join(",");
     const lines = packages.map(p => {
       const acts = activitiesByPackage[p.id] || [];
       const done = acts.filter(a => a.status === "done").length;
       const total = acts.length || 0;
       const phaseName = phaseLabels[phases.find(ph => ph.id === p.phase_id)?.name as Phase["name"]];
-      
       const pricing = (p as any).pricing || "";
       const pricingDetails = (p as any).pricing_details || {};
       const totalAmount = pricing === "Festpreis" ? formatCurrency(pricingDetails.total_amount) : "";
       const capAmount = pricing === "Cap" ? formatCurrency(pricingDetails.cap_amount) : "";
-      const hourlyRates = seniorityLevels.map(level => 
-        (pricing === "Aufwand" || pricing === "Cap") ? 
-        formatCurrency(pricingDetails.hourly_rates?.[level.key]) : ""
-      );
-
-      return [
-        phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`,
-        pricing, totalAmount, capAmount,
-        ...hourlyRates
-      ].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
+      const hourlyRates = seniorityLevels.map(level => pricing === "Aufwand" || pricing === "Cap" ? formatCurrency(pricingDetails.hourly_rates?.[level.key]) : "");
+      return [phaseName, p.title, p.status, p.deadline || "", `${done}/${total}`, pricing, totalAmount, capAmount, ...hourlyRates].map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",");
     });
-
     const csv = [header, ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;"
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -371,11 +422,8 @@ export default function MandateBoard() {
     a.click();
     URL.revokeObjectURL(url);
   };
-
   if (loading || !user) return null;
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <Header />
       <div className="flex">
         <Sidebar />
@@ -383,11 +431,7 @@ export default function MandateBoard() {
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <Button 
-                  variant="outline" 
-                  onClick={() => navigate('/mandates')}
-                  className="flex items-center gap-2"
-                >
+                <Button variant="outline" onClick={() => navigate('/mandates')} className="flex items-center gap-2">
                   <ArrowLeft className="h-4 w-4" />
                   Zurück
                 </Button>
@@ -403,10 +447,8 @@ export default function MandateBoard() {
 
             <DragDropContext onDragEnd={onDragEnd}>
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                {phases.sort((a,b) => a.position - b.position).map((phase) => (
-                  <Droppable droppableId={phase.id} key={phase.id}>
-                    {(provided, snapshot) => (
-                      <div ref={provided.innerRef} {...provided.droppableProps} className={`rounded-lg border bg-card shadow-card p-3 ${snapshot.isDraggingOver ? 'bg-primary/5' : ''}`}>
+                {phases.sort((a, b) => a.position - b.position).map(phase => <Droppable droppableId={phase.id} key={phase.id}>
+                    {(provided, snapshot) => <div ref={provided.innerRef} {...provided.droppableProps} className={`rounded-lg border bg-card shadow-card p-3 ${snapshot.isDraggingOver ? 'bg-primary/5' : ''}`}>
                         <div className="flex items-center justify-between mb-3">
                           <CardTitle className="text-base text-legal-gray">{phaseLabels[phase.name]}</CardTitle>
                           <Button size="sm" variant="secondary" onClick={() => openCreateDrawer(phase.id)}>
@@ -415,46 +457,35 @@ export default function MandateBoard() {
                         </div>
                         <div className="space-y-2 min-h-[200px]">
                           {packages.filter(p => p.phase_id === phase.id).map((p, index) => {
-                            const acts = activitiesByPackage[p.id] || [];
-                            const done = acts.filter(a => a.status === 'done').length;
-                            const total = acts.length;
-                            const progress = total ? Math.round((done/total)*100) : 0;
-                            return (
-                              <Draggable draggableId={p.id} index={index} key={p.id}>
-                                {(prov, snap) => (
-                                  <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
+                      const acts = activitiesByPackage[p.id] || [];
+                      const done = acts.filter(a => a.status === 'done').length;
+                      const total = acts.length;
+                      const progress = total ? Math.round(done / total * 100) : 0;
+                      return <Draggable draggableId={p.id} index={index} key={p.id}>
+                                {(prov, snap) => <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
                                     <CardContent className="p-3 space-y-2">
                                       <div className="flex items-center justify-between">
                                         <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                        <Badge variant="outline" className="text-xs">{(p as any).pricing || 'Aufwand'}</Badge>
+                                        
                                       </div>
                                       {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                       <Badge variant="outline" className="text-xs">{(p as any).pricing || 'Aufwand'}</Badge>
                                     </CardContent>
-                                  </Card>
-                                )}
-                              </Draggable>
-                            );
-                          })}
+                                  </Card>}
+                              </Draggable>;
+                    })}
                           {provided.placeholder}
                         </div>
-                      </div>
-                    )}
-                  </Droppable>
-                ))}
+                      </div>}
+                  </Droppable>)}
               </div>
             </DragDropContext>
 
-            <WorkPackageDrawer
-              open={drawerOpen}
-              onClose={() => setDrawerOpen(false)}
-              phaseId={newPhaseId}
-              workPackage={editingPackage}
-              onSaved={() => { setDrawerOpen(false); loadData(); }}
-            />
+            <WorkPackageDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} phaseId={newPhaseId} workPackage={editingPackage} onSaved={() => {
+            setDrawerOpen(false);
+            loadData();
+          }} />
           </div>
         </main>
       </div>
-    </div>
-  );
+    </div>;
 }
