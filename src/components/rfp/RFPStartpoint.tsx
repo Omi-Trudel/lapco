@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle } from "lucide-react";
+import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, User } from "lucide-react";
 
 const templates = [
   {
@@ -106,6 +106,56 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Kanban Template Management - appears after Use Template is selected */}
+      {selectedOption === "template" && (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold">Vorlagen-Verwaltung</h2>
+            <p className="text-muted-foreground">
+              Kanban-Board zur Verwaltung von System-, Unternehmens- und persönlichen Vorlagen
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="shadow-card">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  <CardTitle className="text-lg">Systemvorlagen</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">System-definierte Vorlagen</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="shadow-card">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  <CardTitle className="text-lg">Unternehmensvorlagen</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">Unternehmens-spezifische Vorlagen</p>
+              </CardContent>
+            </Card>
+            
+            <Card className="shadow-card">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  <CardTitle className="text-lg">Meine Vorlagen</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">Persönliche Vorlagen</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
 
       {/* Template Selection */}
       {selectedOption === "template" && (
