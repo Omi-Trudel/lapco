@@ -17,6 +17,7 @@ interface WorkPackage {
   phase_id: string;
   title: string;
   description: string | null;
+  annahme?: string | null;
   owner_id: string | null;
   status: "open" | "in_progress" | "done";
   deadline: string | null;
@@ -65,6 +66,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState<string | null>("");
+  const [annahme, setAnnahme] = useState<string>("");
   const [status, setStatus] = useState<WorkPackage["status"]>("open");
   const [deadline, setDeadline] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -113,6 +115,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     if (workPackage) {
       setTitle(workPackage.title || "");
       setDescription(workPackage.description || "");
+      setAnnahme(workPackage.annahme || "");
       setStatus(workPackage.status || "open");
       setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
@@ -152,6 +155,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     } else {
       setTitle("");
       setDescription("");
+      setAnnahme("");
       setStatus("open");
       setDeadline(null);
       setOwnerId(user?.id || null);
@@ -253,6 +257,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         const { error } = await sb.from("work_packages").update({ 
           title, 
           description, 
+          annahme,
           status, 
           deadline, 
           owner_id: ownerId, 
@@ -279,6 +284,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         const { data, error } = await sb.from("work_packages").insert({ 
           title, 
           description, 
+          annahme,
           status, 
           deadline, 
           owner_id: ownerId, 
@@ -477,6 +483,11 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           <div className="space-y-2">
             <Label>Beschreibung</Label>
             <Textarea value={description || ''} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Kurzbeschreibung" />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Annahme</Label>
+            <Textarea value={annahme || ''} onChange={(e) => setAnnahme(e.target.value)} rows={4} placeholder="Annahmen für dieses Arbeitspaket" />
           </div>
 
           <div className="space-y-2">

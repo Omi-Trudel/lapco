@@ -965,6 +965,7 @@ export type Database = {
       }
       work_packages: {
         Row: {
+          annahme: string | null
           cap_amount: number | null
           created_at: string
           currency: string | null
@@ -984,6 +985,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          annahme?: string | null
           cap_amount?: number | null
           created_at?: string
           currency?: string | null
@@ -1003,6 +1005,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          annahme?: string | null
           cap_amount?: number | null
           created_at?: string
           currency?: string | null
