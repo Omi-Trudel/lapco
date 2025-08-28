@@ -110,7 +110,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
       {/* Template Kanban Board - appears after Use Template is selected */}
       {selectedOption === "template" && (
-        <TemplateKanbanBoard showHeader={false} />
+        <TemplateKanbanBoard showHeader={false} hideSystemTemplates={true} />
       )}
 
       {/* Template Selection */}

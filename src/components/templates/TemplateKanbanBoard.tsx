@@ -314,9 +314,10 @@ const CreateTemplateDialog = ({
 
 interface TemplateKanbanBoardProps {
   showHeader?: boolean;
+  hideSystemTemplates?: boolean;
 }
 
-export function TemplateKanbanBoard({ showHeader = true }: TemplateKanbanBoardProps) {
+export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = false }: TemplateKanbanBoardProps) {
   const { user } = useAuth();
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
@@ -602,15 +603,17 @@ export function TemplateKanbanBoard({ showHeader = true }: TemplateKanbanBoardPr
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <KanbanColumn
-            title="Systemvorlagen"
-            icon={FileText}
-            templates={systemTemplates}
-            columnId="system"
-            canDrop={false}
-            canCreate={false}
-          />
+        <div className={`grid gap-6 ${hideSystemTemplates ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'}`}>
+          {!hideSystemTemplates && (
+            <KanbanColumn
+              title="Systemvorlagen"
+              icon={FileText}
+              templates={systemTemplates}
+              columnId="system"
+              canDrop={false}
+              canCreate={false}
+            />
+          )}
           
           <KanbanColumn
             title="Unternehmensvorlagen"
