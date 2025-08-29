@@ -388,8 +388,8 @@ const CreateTemplateDialog = ({
                 type="button" 
                 variant="secondary" 
                 onClick={() => {
-                  // Destination will be provided later
-                  console.log('Create Template clicked for new template');
+                  // Navigate to template workflow board for new template
+                  window.open(`/template-workflow/new`, '_blank');
                 }}
               >
                 Create Template
@@ -400,8 +400,10 @@ const CreateTemplateDialog = ({
                 type="button" 
                 variant="secondary" 
                 onClick={() => {
-                  // Destination will be provided later
-                  console.log('Go to Template clicked for:', editingTemplate);
+                  // Navigate to template workflow board for existing template
+                  if (editingTemplate?.id) {
+                    window.open(`/template-workflow/${editingTemplate.id}`, '_blank');
+                  }
                 }}
               >
                 Go to Template

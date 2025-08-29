@@ -1,0 +1,574 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { Plus, MoreHorizontal, Calendar, User, DollarSign, Edit2, Trash2, Save, GripVertical } from "lucide-react";
+
+interface WorkPackageTemplate {
+  id: string;
+  title: string;
+  description: string;
+  fee_model: "Aufwand" | "Festpreis" | "Cap";
+  bucket_id: string;
+  position: number;
+  in_scope: string[];
+  out_of_scope: string[];
+  assumptions: string;
+}
+
+interface BucketTemplate {
+  id: string;
+  title: string;
+  position: number;
+  color: string;
+}
+
+interface TemplateWorkflowBoardProps {
+  templateId: string;
+  templateData?: {
+    buckets: BucketTemplate[];
+    workPackages: WorkPackageTemplate[];
+  };
+  onSave: (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => void;
+  readOnly?: boolean;
+}
+
+const defaultBucketColors = [
+  "bg-blue-100 border-blue-200",
+  "bg-green-100 border-green-200", 
+  "bg-yellow-100 border-yellow-200",
+  "bg-purple-100 border-purple-200",
+  "bg-pink-100 border-pink-200",
+  "bg-indigo-100 border-indigo-200"
+];
+
+const getFeeModelColor = (feeModel: string) => {
+  switch (feeModel) {
+    case "Aufwand":
+      return "bg-primary/10 text-primary border-primary/20";
+    case "Festpreis":
+      return "bg-accent/10 text-accent border-accent/20";
+    case "Cap":
+      return "bg-warning/10 text-warning border-warning/20";
+    default:
+      return "bg-gray-100 text-gray-600";
+  }
+};
+
+export function TemplateWorkflowBoard({ 
+  templateId, 
+  templateData, 
+  onSave, 
+  readOnly = false 
+}: TemplateWorkflowBoardProps) {
+  const { toast } = useToast();
+  
+  // Initialize with one bucket and one work package if no data provided
+  const [buckets, setBuckets] = useState<BucketTemplate[]>(() => {
+    if (templateData?.buckets?.length) {
+      return templateData.buckets;
+    }
+    return [{
+      id: `bucket-${Date.now()}`,
+      title: "Bucket 1",
+      position: 0,
+      color: defaultBucketColors[0]
+    }];
+  });
+
+  const [workPackages, setWorkPackages] = useState<WorkPackageTemplate[]>(() => {
+    if (templateData?.workPackages?.length) {
+      return templateData.workPackages;
+    }
+    const defaultBucketId = `bucket-${Date.now()}`;
+    return [{
+      id: `wp-${Date.now()}`,
+      title: "Neues Arbeitspaket",
+      description: "Beschreibung des Arbeitspakets",
+      fee_model: "Aufwand",
+      bucket_id: defaultBucketId,
+      position: 0,
+      in_scope: [],
+      out_of_scope: [],
+      assumptions: ""
+    }];
+  });
+
+  const [hasChanges, setHasChanges] = useState(false);
+  const [editingWorkPackage, setEditingWorkPackage] = useState<WorkPackageTemplate | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingBucket, setEditingBucket] = useState<BucketTemplate | null>(null);
+  const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
+
+  // Track changes
+  useEffect(() => {
+    setHasChanges(true);
+  }, [buckets, workPackages]);
+
+  const handleDragEnd = (result: any) => {
+    if (!result.destination || readOnly) return;
+
+    const { source, destination, draggableId } = result;
+    
+    if (source.droppableId === destination.droppableId && source.index === destination.index) {
+      return;
+    }
+
+    const workPackage = workPackages.find(wp => wp.id === draggableId);
+    if (!workPackage) return;
+
+    setWorkPackages(prev => {
+      const updated = prev.map(wp => {
+        if (wp.id === draggableId) {
+          return {
+            ...wp,
+            bucket_id: destination.droppableId,
+            position: destination.index
+          };
+        }
+        return wp;
+      });
+
+      // Reorder positions within the bucket
+      const bucketsWorkPackages = updated.filter(wp => wp.bucket_id === destination.droppableId);
+      bucketsWorkPackages.sort((a, b) => a.position - b.position);
+      bucketsWorkPackages.forEach((wp, index) => {
+        wp.position = index;
+      });
+
+      return updated;
+    });
+    setHasChanges(true);
+  };
+
+  const getWorkPackagesByBucket = (bucketId: string) => {
+    return workPackages
+      .filter(wp => wp.bucket_id === bucketId)
+      .sort((a, b) => a.position - b.position);
+  };
+
+  const addNewBucket = () => {
+    if (readOnly) return;
+    
+    const newBucket: BucketTemplate = {
+      id: `bucket-${Date.now()}`,
+      title: `Bucket ${buckets.length + 1}`,
+      position: buckets.length,
+      color: defaultBucketColors[buckets.length % defaultBucketColors.length]
+    };
+    setBuckets(prev => [...prev, newBucket]);
+    setHasChanges(true);
+  };
+
+  const addNewWorkPackage = (bucketId: string) => {
+    if (readOnly) return;
+    
+    const bucketWorkPackages = getWorkPackagesByBucket(bucketId);
+    const newWorkPackage: WorkPackageTemplate = {
+      id: `wp-${Date.now()}`,
+      title: "Neues Arbeitspaket",
+      description: "Beschreibung des Arbeitspakets",
+      fee_model: "Aufwand",
+      bucket_id: bucketId,
+      position: bucketWorkPackages.length,
+      in_scope: [],
+      out_of_scope: [],
+      assumptions: ""
+    };
+    setWorkPackages(prev => [...prev, newWorkPackage]);
+    setHasChanges(true);
+  };
+
+  const deleteWorkPackage = (workPackageId: string) => {
+    if (readOnly) return;
+    
+    setWorkPackages(prev => prev.filter(wp => wp.id !== workPackageId));
+    setHasChanges(true);
+    toast({
+      title: "Arbeitspaket gelöscht",
+      description: "Das Arbeitspaket wurde erfolgreich entfernt."
+    });
+  };
+
+  const deleteBucket = (bucketId: string) => {
+    if (readOnly) return;
+    
+    // Move work packages to first remaining bucket
+    const remainingBuckets = buckets.filter(b => b.id !== bucketId);
+    if (remainingBuckets.length === 0) {
+      toast({
+        title: "Fehler",
+        description: "Mindestens ein Bucket muss vorhanden bleiben",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const firstBucketId = remainingBuckets[0].id;
+    setWorkPackages(prev => 
+      prev.map(wp => wp.bucket_id === bucketId ? { ...wp, bucket_id: firstBucketId } : wp)
+    );
+    setBuckets(prev => prev.filter(b => b.id !== bucketId));
+    setHasChanges(true);
+    toast({
+      title: "Bucket gelöscht",
+      description: "Bucket wurde gelöscht und Arbeitspakete verschoben"
+    });
+  };
+
+  const handleSave = () => {
+    onSave({ buckets, workPackages });
+    setHasChanges(false);
+    toast({
+      title: "Template gespeichert",
+      description: "Alle Änderungen wurden erfolgreich gespeichert."
+    });
+  };
+
+  const openEditWorkPackage = (workPackage: WorkPackageTemplate) => {
+    setEditingWorkPackage({ ...workPackage });
+    setIsEditDialogOpen(true);
+  };
+
+  const saveWorkPackage = () => {
+    if (!editingWorkPackage) return;
+    
+    setWorkPackages(prev => 
+      prev.map(wp => wp.id === editingWorkPackage.id ? editingWorkPackage : wp)
+    );
+    setIsEditDialogOpen(false);
+    setEditingWorkPackage(null);
+    setHasChanges(true);
+    toast({
+      title: "Arbeitspaket aktualisiert",
+      description: "Die Änderungen wurden erfolgreich gespeichert."
+    });
+  };
+
+  const openEditBucket = (bucket: BucketTemplate) => {
+    setEditingBucket({ ...bucket });
+    setIsBucketDialogOpen(true);
+  };
+
+  const saveBucket = () => {
+    if (!editingBucket) return;
+    
+    setBuckets(prev => 
+      prev.map(b => b.id === editingBucket.id ? editingBucket : b)
+    );
+    setIsBucketDialogOpen(false);
+    setEditingBucket(null);
+    setHasChanges(true);
+    toast({
+      title: "Bucket aktualisiert", 
+      description: "Die Änderungen wurden erfolgreich gespeichert."
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header with Save Button */}
+      {!readOnly && (
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-legal-gray">Template Workflow Board</h2>
+            <p className="text-muted-foreground">
+              Drag & Drop Arbeitspakete zwischen Buckets und bearbeite Template-Struktur
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {hasChanges && (
+              <Badge variant="outline" className="text-orange-600 border-orange-200">
+                Ungespeicherte Änderungen
+              </Badge>
+            )}
+            <Button onClick={handleSave} disabled={!hasChanges}>
+              <Save className="h-4 w-4 mr-2" />
+              Speichern
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Kanban Board */}
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <div className="flex gap-6 overflow-x-auto min-h-[600px] pb-4">
+          {buckets.map((bucket) => (
+            <div key={bucket.id} className="flex-shrink-0 w-80">
+              <Card className={`h-full ${bucket.color} border-2`}>
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle 
+                      className="text-lg text-legal-gray cursor-pointer hover:text-primary"
+                      onClick={() => !readOnly && openEditBucket(bucket)}
+                    >
+                      {bucket.title}
+                    </CardTitle>
+                    <div className="flex items-center gap-1">
+                      <Badge variant="outline">
+                        {getWorkPackagesByBucket(bucket.id).length}
+                      </Badge>
+                      {!readOnly && buckets.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                          onClick={() => deleteBucket(bucket.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  {!readOnly && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => addNewWorkPackage(bucket.id)}
+                      className="w-full"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Arbeitspaket hinzufügen
+                    </Button>
+                  )}
+                </CardHeader>
+                
+                <CardContent className="pt-0">
+                  <Droppable droppableId={bucket.id}>
+                    {(provided, snapshot) => (
+                      <div
+                        ref={provided.innerRef}
+                        {...provided.droppableProps}
+                        className={`min-h-[400px] space-y-3 transition-colors rounded-lg p-2 ${
+                          snapshot.isDraggingOver ? 'bg-primary/5 border-2 border-primary/20 border-dashed' : ''
+                        }`}
+                      >
+                        {getWorkPackagesByBucket(bucket.id).map((workPackage, index) => (
+                          <Draggable 
+                            key={workPackage.id} 
+                            draggableId={workPackage.id} 
+                            index={index}
+                            isDragDisabled={readOnly}
+                          >
+                            {(provided, snapshot) => (
+                              <Card
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                className={`cursor-pointer transition-all hover:shadow-lg ${
+                                  snapshot.isDragging ? 'shadow-xl rotate-2 scale-105' : ''
+                                } ${readOnly ? 'cursor-default' : ''}`}
+                                onClick={() => !readOnly && openEditWorkPackage(workPackage)}
+                              >
+                                <CardContent className="p-4">
+                                  <div className="space-y-3">
+                                    <div className="flex items-start justify-between">
+                                      <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
+                                        {workPackage.title}
+                                      </h5>
+                                      <div className="flex items-center gap-1">
+                                        {!readOnly && (
+                                          <div {...provided.dragHandleProps}>
+                                            <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                                          </div>
+                                        )}
+                                        {!readOnly && (
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              deleteWorkPackage(workPackage.id);
+                                            }}
+                                          >
+                                            <Trash2 className="h-3 w-3" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                    </div>
+                                    
+                                    <p className="text-xs text-muted-foreground line-clamp-2">
+                                      {workPackage.description}
+                                    </p>
+                                    
+                                    <div className="flex items-center gap-2">
+                                      <Badge 
+                                        variant="outline" 
+                                        className={`text-xs ${getFeeModelColor(workPackage.fee_model)}`}
+                                      >
+                                        <DollarSign className="h-3 w-3 mr-1" />
+                                        {workPackage.fee_model}
+                                      </Badge>
+                                    </div>
+                                    
+                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                      <span>In Scope: {workPackage.in_scope.length}</span>
+                                      <span>Out of Scope: {workPackage.out_of_scope.length}</span>
+                                    </div>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
+                      </div>
+                    )}
+                  </Droppable>
+                </CardContent>
+              </Card>
+            </div>
+          ))}
+          
+          {/* Add New Bucket */}
+          {!readOnly && (
+            <div className="flex-shrink-0 w-80">
+              <Card className="h-full border-2 border-dashed border-gray-300 hover:border-primary transition-colors">
+                <CardContent className="flex items-center justify-center h-full">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={addNewBucket}
+                    className="flex-col gap-2 h-auto py-8"
+                  >
+                    <Plus className="h-8 w-8" />
+                    <span>Neuen Bucket hinzufügen</span>
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </DragDropContext>
+
+      {/* Edit Work Package Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Arbeitspaket bearbeiten</DialogTitle>
+          </DialogHeader>
+          
+          {editingWorkPackage && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Titel</label>
+                <Input
+                  value={editingWorkPackage.title}
+                  onChange={(e) => setEditingWorkPackage({
+                    ...editingWorkPackage,
+                    title: e.target.value
+                  })}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Beschreibung</label>
+                <Textarea
+                  value={editingWorkPackage.description}
+                  onChange={(e) => setEditingWorkPackage({
+                    ...editingWorkPackage,
+                    description: e.target.value
+                  })}
+                  rows={3}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Vergütungsmodell</label>
+                <select
+                  value={editingWorkPackage.fee_model}
+                  onChange={(e) => setEditingWorkPackage({
+                    ...editingWorkPackage,
+                    fee_model: e.target.value as "Aufwand" | "Festpreis" | "Cap"
+                  })}
+                  className="w-full p-2 border border-gray-300 rounded-md"
+                >
+                  <option value="Aufwand">Aufwand</option>
+                  <option value="Festpreis">Festpreis</option>
+                  <option value="Cap">Cap</option>
+                </select>
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Annahmen</label>
+                <Textarea
+                  value={editingWorkPackage.assumptions}
+                  onChange={(e) => setEditingWorkPackage({
+                    ...editingWorkPackage,
+                    assumptions: e.target.value
+                  })}
+                  rows={3}
+                />
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button onClick={saveWorkPackage}>
+              Speichern
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Bucket Dialog */}
+      <Dialog open={isBucketDialogOpen} onOpenChange={setIsBucketDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bucket bearbeiten</DialogTitle>
+          </DialogHeader>
+          
+          {editingBucket && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Bucket Name</label>
+                <Input
+                  value={editingBucket.title}
+                  onChange={(e) => setEditingBucket({
+                    ...editingBucket,
+                    title: e.target.value
+                  })}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Farbe</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {defaultBucketColors.map((color, index) => (
+                    <div
+                      key={index}
+                      className={`h-12 border-2 cursor-pointer rounded-lg ${color} ${
+                        editingBucket.color === color ? 'ring-2 ring-primary' : ''
+                      }`}
+                      onClick={() => setEditingBucket({
+                        ...editingBucket,
+                        color
+                      })}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBucketDialogOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button onClick={saveBucket}>
+              Speichern
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
