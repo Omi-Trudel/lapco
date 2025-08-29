@@ -117,7 +117,6 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
             </Avatar>
             <div>
               <h3 className="text-lg font-semibold">{provider.name}</h3>
-              <p className="text-sm text-muted-foreground">{provider.size_desc}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -161,13 +160,18 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           </div>
         </div>
 
-        {provider.category && (
-          <div className="mt-2">
+        <div className="mt-2 flex gap-2">
+          {provider.size_desc && (
+            <Badge variant="outline" className="text-xs">
+              Größe: {provider.size_desc}
+            </Badge>
+          )}
+          {provider.category && (
             <Badge variant="outline" className="text-xs">
               Kategorie: {provider.category === 'panel_1st_tier' ? 'Panel 1st Tier' : 'Panel 2nd Tier'}
             </Badge>
-          </div>
-        )}
+          )}
+        </div>
 
         <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
           {provider.description}
