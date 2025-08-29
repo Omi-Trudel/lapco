@@ -104,12 +104,11 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
       toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
       
-      // Reset form
+      // Reset form but keep form visible
       setTitle("");
       setDescription("");
       setLeadCounsel("");
       setMandateType("contract");
-      setShowForm(false);
       
     } catch (error) {
       console.error("Error creating mandate:", error);
@@ -132,6 +131,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   };
 
   const isFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
+  const hasFormData = title.trim() || description.trim() || leadCounsel || mandateType !== "contract";
 
   return (
     <div className="space-y-6">
@@ -193,7 +193,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                 disabled={!isFormValid || isSaving}
                 onClick={handleCreateMandate}
               >
-                {isSaving ? "Erstelle..." : "Erstellen"}
+                {isSaving ? "Erstelle..." : (hasFormData ? "Aktualisieren" : "Erstellen")}
               </Button>
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
