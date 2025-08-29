@@ -72,6 +72,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [leadCounsel, setLeadCounsel] = useState("");
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -81,7 +82,16 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     loadProfiles();
   }, []);
 
+  // Track when form fields change to show "Aktualisieren"
+  useEffect(() => {
+    const hasContent = !!(title.trim() || description.trim() || leadCounsel || mandateType !== "contract");
+    setHasUnsavedChanges(hasContent);
+    console.log("Form state changed:", { title, description, leadCounsel, mandateType, hasContent });
+  }, [title, description, leadCounsel, mandateType]);
+
   const handleCreateMandate = async () => {
+    const currentIsFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
+    console.log("Button clicked! Form state:", { title, description, leadCounsel, mandateType, currentIsFormValid, isSaving });
     if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
       toast.error("Bitte füllen Sie alle Felder aus");
       return;
@@ -199,7 +209,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                 disabled={!isFormValid || isSaving}
                 onClick={handleCreateMandate}
               >
-                {isSaving ? "Speichere..." : "Speichern"}
+                {isSaving ? "Speichere..." : (hasUnsavedChanges ? "Aktualisieren" : "Speichern")}
               </Button>
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
