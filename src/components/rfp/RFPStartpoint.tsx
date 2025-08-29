@@ -74,6 +74,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
+  const [selectedKanbanTemplate, setSelectedKanbanTemplate] = useState<any>(null);
+  const [selectedKanbanTemplateId, setSelectedKanbanTemplateId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -173,6 +175,12 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     console.log("Form reset for new mandate");
   };
 
+  const handleTemplateSelect = (template: any) => {
+    setSelectedKanbanTemplate(template);
+    setSelectedKanbanTemplateId(template.id);
+    toast.success(`Template "${template.name}" ausgewählt`);
+  };
+
   const handleNext = () => {
     if (selectedOption === "template" && selectedTemplate) {
       if (selectedTemplate === "ma") {
@@ -180,6 +188,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         return;
       }
       onNext({ startOption: selectedOption, template: selectedTemplate });
+    } else if (selectedOption === "template" && selectedKanbanTemplate) {
+      onNext({ startOption: selectedOption, kanbanTemplate: selectedKanbanTemplate });
     } else if (selectedOption === "scratch") {
       onNext({ startOption: selectedOption });
     }
@@ -296,7 +306,13 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
       {/* Template Kanban Board - appears after Use Template is selected */}
       {selectedOption === "template" && (
-        <TemplateKanbanBoard showHeader={false} hideSystemTemplates={true} />
+        <TemplateKanbanBoard 
+          showHeader={false} 
+          hideSystemTemplates={true}
+          mode="rfp-creation"
+          onTemplateSelect={handleTemplateSelect}
+          selectedTemplateId={selectedKanbanTemplateId}
+        />
       )}
 
       {/* Template Selection */}
@@ -369,7 +385,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         <Button
           variant="professional"
           onClick={handleNext}
-          disabled={!selectedOption || (selectedOption === "template" && !selectedTemplate)}
+          disabled={!selectedOption || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate)}
         >
           Weiter
         </Button>
