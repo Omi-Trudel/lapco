@@ -168,7 +168,7 @@ export const FilterControls = ({
             </Popover>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 hidden">
             <Label htmlFor="afa-filter" className="text-sm">Min. AFA-Quote:</Label>
             <Input
               id="afa-filter"
