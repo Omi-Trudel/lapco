@@ -73,6 +73,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -89,9 +90,9 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     console.log("Form state changed:", { title, description, leadCounsel, mandateType, hasContent });
   }, [title, description, leadCounsel, mandateType]);
 
-  const handleCreateMandate = async () => {
+  const handleCreateOrUpdateMandate = async () => {
     const currentIsFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
-    console.log("Button clicked! Form state:", { title, description, leadCounsel, mandateType, currentIsFormValid, isSaving });
+    console.log("Button clicked! Form state:", { title, description, leadCounsel, mandateType, currentIsFormValid, isSaving, currentMandateId });
     if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
       toast.error("Bitte füllen Sie alle Felder aus");
       return;
@@ -106,33 +107,70 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("mandates")
-        .insert({
-          title: title.trim(),
-          description: description.trim(),
-          owner_id: user.id, // Use authenticated user's ID as owner
-          status: "active"
-        })
-        .select()
-        .single();
+      let data, error;
+
+      if (currentMandateId) {
+        // Update existing mandate
+        const result = await supabase
+          .from("mandates")
+          .update({
+            title: title.trim(),
+            description: description.trim(),
+            // Note: We don't update owner_id when updating
+          })
+          .eq('id', currentMandateId)
+          .select()
+          .single();
+        
+        data = result.data;
+        error = result.error;
+      } else {
+        // Create new mandate
+        const result = await supabase
+          .from("mandates")
+          .insert({
+            title: title.trim(),
+            description: description.trim(),
+            owner_id: user.id, // Use authenticated user's ID as owner
+            status: "active"
+          })
+          .select()
+          .single();
+        
+        data = result.data;
+        error = result.error;
+      }
 
       if (error) throw error;
 
-      toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
+      if (currentMandateId) {
+        toast.success(`Mandat erfolgreich aktualisiert! ID: ${data.id}`);
+      } else {
+        toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
+        // Set the current mandate ID for future updates
+        setCurrentMandateId(data.id);
+      }
       
-      // Reset form but keep form visible
-      setTitle("");
-      setDescription("");
-      setLeadCounsel("");
-      setMandateType("contract");
+      // Keep form data - do not reset
+      console.log("Mandate saved successfully, keeping form data");
       
     } catch (error) {
-      console.error("Error creating mandate:", error);
-      toast.error("Fehler beim Erstellen des Mandats");
+      console.error("Error saving mandate:", error);
+      toast.error("Fehler beim Speichern des Mandats");
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleNewMandate = () => {
+    // Reset form for creating a new mandate
+    setTitle("");
+    setDescription("");
+    setLeadCounsel("");
+    setMandateType("contract");
+    setCurrentMandateId(null);
+    setHasUnsavedChanges(false);
+    console.log("Form reset for new mandate");
   };
 
   const handleNext = () => {
@@ -207,10 +245,15 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
             <div className="flex gap-3">
               <Button 
                 disabled={!isFormValid || isSaving}
-                onClick={handleCreateMandate}
+                onClick={handleCreateOrUpdateMandate}
               >
-                {isSaving ? "Speichere..." : (hasUnsavedChanges ? "Aktualisieren" : "Speichern")}
+                {isSaving ? "Speichere..." : (currentMandateId ? "Aktualisieren" : "Speichern")}
               </Button>
+              {currentMandateId && (
+                <Button variant="secondary" onClick={handleNewMandate}>
+                  Neues Mandat
+                </Button>
+              )}
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
           </CardContent>
