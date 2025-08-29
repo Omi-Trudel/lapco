@@ -239,12 +239,16 @@ const CreateTemplateDialog = ({
   open, 
   onOpenChange, 
   onSubmit, 
-  type 
+  type,
+  editingTemplate,
+  isEditMode 
 }: { 
   open: boolean; 
   onOpenChange: (open: boolean) => void; 
   onSubmit: (data: any) => void;
   type: 'system' | 'company' | 'personal';
+  editingTemplate?: Template | null;
+  isEditMode?: boolean;
 }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -255,6 +259,21 @@ const CreateTemplateDialog = ({
   });
   const [users, setUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (isEditMode && editingTemplate) {
+      setFormData({
+        name: editingTemplate.name || '',
+        description: editingTemplate.description || '',
+        mandate_type: editingTemplate.mandate_type || 'contract',
+        status: editingTemplate.status || 'active',
+        owner_id: editingTemplate.owner_id || editingTemplate.created_by || ''
+      });
+    } else {
+      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', owner_id: '' });
+    }
+  }, [isEditMode, editingTemplate, open]);
 
   // Fetch users when dialog opens
   useEffect(() => {
@@ -291,9 +310,9 @@ const CreateTemplateDialog = ({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Neue Vorlage erstellen</DialogTitle>
+            <DialogTitle>{isEditMode ? 'Vorlage bearbeiten' : 'Neue Vorlage erstellen'}</DialogTitle>
             <DialogDescription>
-              Erstellen Sie eine neue {type === 'company' ? 'Unternehmens' : 'persönliche'} Vorlage
+              {isEditMode ? 'Bearbeiten Sie die' : 'Erstellen Sie eine neue'} {type === 'company' ? 'Unternehmens' : 'persönliche'} Vorlage
             </DialogDescription>
           </DialogHeader>
           
@@ -361,7 +380,7 @@ const CreateTemplateDialog = ({
               Abbrechen
             </Button>
             <Button type="submit" disabled={!formData.name}>
-              Erstellen
+              {isEditMode ? 'Aktualisieren' : 'Erstellen'}
             </Button>
           </DialogFooter>
         </form>
@@ -387,6 +406,8 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
   const [userOrganization, setUserOrganization] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createDialogType, setCreateDialogType] = useState<'company' | 'personal'>('company');
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -617,40 +638,69 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
     if (!userOrganization) return;
 
     try {
-      if (createDialogType === 'company') {
+      if (isEditMode && editingTemplate) {
+        // Update existing template
+        const table = createDialogType === 'company' ? 'company_templates' : 'personal_templates';
         const { error } = await supabase
-          .from('company_templates')
-          .insert({
-            organization_id: userOrganization,
-            created_by: data.owner_id || user?.id, // Use selected owner or current user
-            phases: [],
+          .from(table)
+          .update({
             name: data.name,
             description: data.description,
             mandate_type: data.mandate_type,
-            status: data.status
-          } as any);
+            status: data.status,
+            ...(createDialogType === 'company' ? { created_by: data.owner_id } : { owner_id: data.owner_id })
+          })
+          .eq('id', editingTemplate.id);
+        
         if (error) throw error;
+        toast.success('Vorlage erfolgreich aktualisiert');
       } else {
-        const { error } = await supabase
-          .from('personal_templates')
-          .insert({
-            organization_id: userOrganization,
-            owner_id: data.owner_id || user?.id, // Use selected owner or current user
-            phases: [],
-            name: data.name,
-            description: data.description,
-            mandate_type: data.mandate_type,
-            status: data.status
-          } as any);
-        if (error) throw error;
+        // Create new template
+        if (createDialogType === 'company') {
+          const { error } = await supabase
+            .from('company_templates')
+            .insert({
+              organization_id: userOrganization,
+              created_by: data.owner_id || user?.id,
+              phases: [],
+              name: data.name,
+              description: data.description,
+              mandate_type: data.mandate_type,
+              status: data.status
+            } as any);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase
+            .from('personal_templates')
+            .insert({
+              organization_id: userOrganization,
+              owner_id: data.owner_id || user?.id,
+              phases: [],
+              name: data.name,
+              description: data.description,
+              mandate_type: data.mandate_type,
+              status: data.status
+            } as any);
+          if (error) throw error;
+        }
+        toast.success('Vorlage erfolgreich erstellt');
       }
       
-      toast.success('Vorlage erfolgreich erstellt');
+      // Reset edit state
+      setIsEditMode(false);
+      setEditingTemplate(null);
       loadTemplates();
     } catch (error) {
-      console.error('Error creating template:', error);
-      toast.error('Fehler beim Erstellen der Vorlage');
+      console.error('Error creating/updating template:', error);
+      toast.error(isEditMode ? 'Fehler beim Aktualisieren der Vorlage' : 'Fehler beim Erstellen der Vorlage');
     }
+  };
+
+  const handleEditTemplate = (template: Template) => {
+    setEditingTemplate(template);
+    setIsEditMode(true);
+    setCreateDialogType(template.organization_id ? 'company' : 'personal');
+    setCreateDialogOpen(true);
   };
 
   const handleDeleteTemplate = async (templateId: string, type: 'company' | 'personal') => {
@@ -715,9 +765,11 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
             columnId="company"
             canDrop={true}
             canCreate={userRole === 'admin'}
-            onEdit={userRole === 'admin' ? (template) => console.log('Edit company template:', template) : undefined}
+            onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
             onDelete={(id) => handleDeleteTemplate(id, 'company')}
             onCreate={() => {
+              setIsEditMode(false);
+              setEditingTemplate(null);
               setCreateDialogType('company');
               setCreateDialogOpen(true);
             }}
@@ -730,9 +782,11 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
             columnId="personal"
             canDrop={true}
             canCreate={true}
-            onEdit={(template) => console.log('Edit personal template:', template)}
+            onEdit={handleEditTemplate}
             onDelete={(id) => handleDeleteTemplate(id, 'personal')}
             onCreate={() => {
+              setIsEditMode(false);
+              setEditingTemplate(null);
               setCreateDialogType('personal');
               setCreateDialogOpen(true);
             }}
@@ -748,9 +802,17 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
 
       <CreateTemplateDialog
         open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+        onOpenChange={(open) => {
+          setCreateDialogOpen(open);
+          if (!open) {
+            setIsEditMode(false);
+            setEditingTemplate(null);
+          }
+        }}
         onSubmit={handleCreateTemplate}
         type={createDialogType}
+        editingTemplate={editingTemplate}
+        isEditMode={isEditMode}
       />
     </div>
   );
