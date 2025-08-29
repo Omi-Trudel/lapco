@@ -59,24 +59,38 @@ export default function Mandates() {
 
   const loadMandates = async () => {
     if (!user) return;
-    const { data, error } = await sb
-      .from("mandates")
-      .select(`
-        id,
-        title,
-        description,
-        status,
-        owner_id,
-        created_at,
-        owner:profiles!mandates_owner_id_fkey(display_name)
-      `)
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: false });
-    if (error) {
+    
+    try {
+      // Load mandates without join to avoid foreign key issues
+      const { data: mandatesData, error } = await sb
+        .from("mandates")
+        .select("*")
+        .eq("owner_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Load owner display names separately to avoid join issues
+      const mandatesWithOwners = await Promise.all(
+        (mandatesData || []).map(async (mandate) => {
+          const { data: profile } = await sb
+            .from("profiles")
+            .select("display_name")
+            .eq("user_id", mandate.owner_id)
+            .single();
+          
+          return {
+            ...mandate,
+            owner: { display_name: profile?.display_name || "Unknown" }
+          };
+        })
+      );
+
+      setMandates(mandatesWithOwners);
+    } catch (error: any) {
+      console.error("Error loading mandates:", error);
       toast({ title: "Laden fehlgeschlagen", description: error.message, variant: "destructive" });
-      return;
     }
-    setMandates(data || []);
   };
 
   // Helper function to determine matter type based on title

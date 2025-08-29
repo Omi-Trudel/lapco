@@ -127,6 +127,13 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         data = result.data;
         error = result.error;
       } else {
+        // Get user's organization_id
+        const { data: orgData } = await supabase
+          .from("organization_users")
+          .select("organization_id")
+          .eq("user_id", user.id)
+          .single();
+
         // Create new mandate
         const result = await supabase
           .from("mandates")
@@ -134,6 +141,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
             title: title.trim(),
             description: description.trim(),
             owner_id: user.id, // Use authenticated user's ID as owner
+            organization_id: orgData?.organization_id || null,
             status: "active"
           })
           .select()
