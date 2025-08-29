@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/components/ui/use-toast";
+import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, FolderKanban, Archive, Trash2, ExternalLink } from "lucide-react";
@@ -42,6 +43,8 @@ export default function Mandates() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [mandateToDelete, setMandateToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -207,10 +210,23 @@ export default function Mandates() {
     loadMandates();
   };
 
-  const removeMandate = async (id: string) => {
-    const { error } = await sb.from("mandates").delete().eq("id", id);
-    if (error) return toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
+  const handleDeleteClick = (id: string) => {
+    setMandateToDelete(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!mandateToDelete) return;
+    
+    const { error } = await sb.from("mandates").delete().eq("id", mandateToDelete);
+    if (error) {
+      toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
+      return;
+    }
+    
+    toast({ title: "Mandat gelöscht", description: "Das Mandat wurde erfolgreich gelöscht." });
     loadMandates();
+    setMandateToDelete(null);
   };
 
   if (loading || !user) {
@@ -279,7 +295,7 @@ export default function Mandates() {
                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
                           <Archive className="h-4 w-4 mr-2" /> Archivieren
                         </Button>
-                        <Button size="sm" variant="destructive" onClick={() => removeMandate(m.id)}>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
                           <Trash2 className="h-4 w-4 mr-2" /> Löschen
                         </Button>
                       </div>
@@ -320,7 +336,7 @@ export default function Mandates() {
                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "active")}>
                           Wiederherstellen
                         </Button>
-                        <Button size="sm" variant="destructive" onClick={() => removeMandate(m.id)}>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
                           <Trash2 className="h-4 w-4 mr-2" /> Löschen
                         </Button>
                       </div>
@@ -339,6 +355,14 @@ export default function Mandates() {
           </div>
         </main>
       </div>
+      
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={confirmDelete}
+        title="Do you really want to delete the matter?"
+        description="This action cannot be undone. This will permanently delete the mandate and all associated data."
+      />
     </div>
   );
 }
