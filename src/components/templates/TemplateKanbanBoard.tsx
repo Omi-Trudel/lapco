@@ -22,7 +22,8 @@ import {
   useDroppable,
   useDraggable
 } from '@dnd-kit/core';
-import { Copy, Plus, Edit, Trash2, FileText, Building2, User } from 'lucide-react';
+import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 
 interface Template {
@@ -54,6 +55,9 @@ interface KanbanColumnProps {
   onEdit?: (template: Template) => void;
   onDelete?: (templateId: string) => void;
   onCreate?: () => void;
+  mode?: 'admin' | 'rfp-creation';
+  onTemplateSelect?: (template: Template) => void;
+  selectedTemplateId?: string;
 }
 
 const DraggableTemplateCard = ({ template }: { template: Template }) => {
@@ -154,7 +158,10 @@ const KanbanColumn = ({
   canCreate, 
   onEdit, 
   onDelete, 
-  onCreate 
+  onCreate,
+  mode,
+  onTemplateSelect,
+  selectedTemplateId
 }: KanbanColumnProps) => {
   const { isOver, setNodeRef } = useDroppable({
     id: columnId,
@@ -192,11 +199,17 @@ const KanbanColumn = ({
             <div key={template.id} className="group relative">
               {/* Use draggable version for system templates and company templates that users can copy */}
               {(columnId === 'system' || columnId === 'company') ? (
-                <DraggableTemplateCard template={template} />
+                <div className={`relative ${selectedTemplateId === template.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
+                  <DraggableTemplateCard template={template} />
+                </div>
               ) : (
-                <TemplateCard template={template} />
+                <div className={`relative ${selectedTemplateId === template.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
+                  <TemplateCard template={template} />
+                </div>
               )}
-              {(onEdit || onDelete) && (
+              
+              {/* Show admin buttons in admin mode or Select button in RFP creation mode */}
+              {mode === 'admin' && (onEdit || onDelete) && (
                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background border rounded p-1 shadow-sm">
                   <div className="flex gap-1">
                     {onEdit && (
@@ -221,6 +234,27 @@ const KanbanColumn = ({
                     )}
                   </div>
                 </div>
+              )}
+              
+              {/* Show Select button only in RFP creation mode for company and personal templates */}
+              {mode === 'rfp-creation' && (columnId === 'company' || columnId === 'personal') && onTemplateSelect && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => onTemplateSelect(template)}
+                        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 bg-background border shadow-sm"
+                      >
+                        <CheckCircle className="h-3 w-3" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Select</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
           ))}
@@ -425,9 +459,18 @@ const CreateTemplateDialog = ({
 interface TemplateKanbanBoardProps {
   showHeader?: boolean;
   hideSystemTemplates?: boolean;
+  mode?: 'admin' | 'rfp-creation';
+  onTemplateSelect?: (template: Template) => void;
+  selectedTemplateId?: string;
 }
 
-export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = false }: TemplateKanbanBoardProps) {
+export function TemplateKanbanBoard({ 
+  showHeader = true, 
+  hideSystemTemplates = false,
+  mode = 'admin',
+  onTemplateSelect,
+  selectedTemplateId
+}: TemplateKanbanBoardProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
@@ -863,6 +906,9 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
               columnId="system"
               canDrop={false}
               canCreate={false}
+              mode={mode}
+              onTemplateSelect={onTemplateSelect}
+              selectedTemplateId={selectedTemplateId}
             />
           )}
           
@@ -881,6 +927,9 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
               setCreateDialogType('company');
               setCreateDialogOpen(true);
             }}
+            mode={mode}
+            onTemplateSelect={onTemplateSelect}
+            selectedTemplateId={selectedTemplateId}
           />
           
           <KanbanColumn
@@ -898,6 +947,9 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
               setCreateDialogType('personal');
               setCreateDialogOpen(true);
             }}
+            mode={mode}
+            onTemplateSelect={onTemplateSelect}
+            selectedTemplateId={selectedTemplateId}
           />
         </div>
 
