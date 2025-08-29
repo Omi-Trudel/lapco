@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -241,7 +242,8 @@ const CreateTemplateDialog = ({
   onSubmit, 
   type,
   editingTemplate,
-  isEditMode 
+  isEditMode,
+  navigate 
 }: { 
   open: boolean; 
   onOpenChange: (open: boolean) => void; 
@@ -249,6 +251,7 @@ const CreateTemplateDialog = ({
   type: 'system' | 'company' | 'personal';
   editingTemplate?: Template | null;
   isEditMode?: boolean;
+  navigate: (path: string) => void;
 }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -389,7 +392,7 @@ const CreateTemplateDialog = ({
                 variant="secondary" 
                 onClick={() => {
                   // Navigate to template workflow board for new template
-                  window.open(`/template-workflow/new`, '_blank');
+                  navigate(`/template-workflow/new`);
                 }}
               >
                 Create Template
@@ -402,7 +405,7 @@ const CreateTemplateDialog = ({
                 onClick={() => {
                   // Navigate to template workflow board for existing template
                   if (editingTemplate?.id) {
-                    window.open(`/template-workflow/${editingTemplate.id}`, '_blank');
+                    navigate(`/template-workflow/${editingTemplate.id}`);
                   }
                 }}
               >
@@ -426,6 +429,7 @@ interface TemplateKanbanBoardProps {
 
 export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = false }: TemplateKanbanBoardProps) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
@@ -917,6 +921,7 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
         type={createDialogType}
         editingTemplate={editingTemplate}
         isEditMode={isEditMode}
+        navigate={navigate}
       />
     </div>
   );
