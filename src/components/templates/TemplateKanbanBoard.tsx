@@ -22,7 +22,7 @@ import {
   useDroppable,
   useDraggable
 } from '@dnd-kit/core';
-import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle, CheckCircle2, XCircle } from 'lucide-react';
+import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 
@@ -503,8 +503,6 @@ export function TemplateKanbanBoard({
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
-  const [activeTemplates, setActiveTemplates] = useState<Template[]>([]);
-  const [closedTemplates, setClosedTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draggedTemplate, setDraggedTemplate] = useState<Template | null>(null);
@@ -614,24 +612,6 @@ export function TemplateKanbanBoard({
         phases: item.phases || [],
         owner_name: item.owner_id ? userProfiles[item.owner_id] || 'Unbekannt' : undefined
       })));
-
-      // Organize templates by status_supplier
-      const allTemplates = [
-        ...(systemData || []).map(item => ({ ...item, phases: item.phases || [] })),
-        ...(companyData || []).map(item => ({ 
-          ...item, 
-          phases: item.phases || [],
-          owner_name: item.created_by ? userProfiles[item.created_by] || 'Unbekannt' : undefined
-        })),
-        ...(personalData || []).map(item => ({ 
-          ...item, 
-          phases: item.phases || [],
-          owner_name: item.owner_id ? userProfiles[item.owner_id] || 'Unbekannt' : undefined
-        }))
-      ];
-
-      setActiveTemplates(allTemplates.filter(template => template.status_supplier === 'active'));
-      setClosedTemplates(allTemplates.filter(template => template.status_supplier === 'closed'));
     } catch (error) {
       console.error('Error loading templates:', error);
       toast.error('Fehler beim Laden der Vorlagen');
@@ -956,7 +936,7 @@ export function TemplateKanbanBoard({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className={`grid gap-6 ${hideSystemTemplates ? 'grid-cols-1 lg:grid-cols-4' : 'grid-cols-1 lg:grid-cols-5'}`}>
+        <div className={`grid gap-6 ${hideSystemTemplates ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'}`}>
           {!hideSystemTemplates && (
             <KanbanColumn
               title="Systemvorlagen"
@@ -1006,30 +986,6 @@ export function TemplateKanbanBoard({
               setCreateDialogType('personal');
               setCreateDialogOpen(true);
             }}
-            mode={mode}
-            onTemplateSelect={onTemplateSelect}
-            selectedTemplateId={selectedTemplateId}
-          />
-          
-          <KanbanColumn
-            title="Active"
-            icon={CheckCircle2}
-            templates={activeTemplates}
-            columnId="active"
-            canDrop={false}
-            canCreate={false}
-            mode={mode}
-            onTemplateSelect={onTemplateSelect}
-            selectedTemplateId={selectedTemplateId}
-          />
-          
-          <KanbanColumn
-            title="Closed"
-            icon={XCircle}
-            templates={closedTemplates}
-            columnId="closed"
-            canDrop={false}
-            canCreate={false}
             mode={mode}
             onTemplateSelect={onTemplateSelect}
             selectedTemplateId={selectedTemplateId}
