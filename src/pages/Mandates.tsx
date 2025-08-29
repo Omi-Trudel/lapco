@@ -292,7 +292,7 @@ export default function Mandates() {
           <div className="max-w-6xl mx-auto space-y-6">
             <header>
               <h1 className="text-3xl font-bold text-legal-gray">Mandate</h1>
-              <p className="text-muted-foreground">Verwalten Sie Ihre aktuellen und öffnen Sie das Kanban-Board.</p>
+              <p className="text-muted-foreground">Verwalten Sie Ihre aktuellen Mandate und öffnen Sie das Kanban-Board.</p>
             </header>
 
             <Card className="shadow-card">
