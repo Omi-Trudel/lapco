@@ -22,6 +22,7 @@ interface Provider {
   specialties: string[];
   afa_rate: number;
   experience_count: number;
+  category?: "panel_1st_tier" | "panel_2nd_tier";
 }
 
 interface Rating {
@@ -116,7 +117,15 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
             </Avatar>
             <div>
               <h3 className="text-lg font-semibold">{provider.name}</h3>
-              <p className="text-sm text-muted-foreground">{provider.size_desc}</p>
+              <div className="flex gap-2 text-sm text-muted-foreground">
+                <span>{provider.size_desc}</span>
+                {provider.category && (
+                  <>
+                    <span>•</span>
+                    <span>{provider.category === 'panel_1st_tier' ? 'Panel 1st Tier' : 'Panel 2nd Tier'}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
