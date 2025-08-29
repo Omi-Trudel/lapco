@@ -108,6 +108,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [hourlyRatesData, setHourlyRatesData] = useState<Array<{ role: string; rate: number }>>([]);
   const [totalAmountDisplay, setTotalAmountDisplay] = useState("");
   const [capAmountDisplay, setCapAmountDisplay] = useState("");
+  const [hourlyRatesDisplay, setHourlyRatesDisplay] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -155,6 +156,13 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       // Initialize display states
       setTotalAmountDisplay(totalAmount ? formatCurrency(totalAmount) : "");
       setCapAmountDisplay(capAmount ? formatCurrency(capAmount) : "");
+      
+      // Initialize hourly rates display
+      const initialHourlyDisplay: Record<string, string> = {};
+      Object.keys(pricingDetails.hourly_rates).forEach(key => {
+        initialHourlyDisplay[key] = "";
+      });
+      setHourlyRatesDisplay(initialHourlyDisplay);
 
       // Load related data only when we have a real UUID (DB-backed WP)
       if (workPackage.id && isValidUuid(workPackage.id)) {
@@ -194,6 +202,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       });
       setTotalAmountDisplay("");
       setCapAmountDisplay("");
+      setHourlyRatesDisplay({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workPackage, open]);
@@ -461,6 +470,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const updateHourlyRate = (level: keyof typeof pricingDetails.hourly_rates, value: string) => {
     const numValue = parseCurrency(value);
+    setHourlyRatesDisplay(prev => ({
+      ...prev,
+      [level]: value
+    }));
     setPricingDetails(prev => ({
       ...prev,
       hourly_rates: {
@@ -483,6 +496,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const updateCapAmount = (value: string) => {
     const numValue = parseCurrency(value);
+    setCapAmountDisplay(value);
     setPricingDetails(prev => ({
       ...prev,
       cap_amount: numValue
@@ -645,17 +659,17 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                 {seniorityLevels.map(level => (
                   <div key={level.key} className="flex items-center gap-3">
                     <Label className="w-32 text-sm">{level.label}</Label>
-                    <Input
-                      type="text"
-                      placeholder="0,00"
-                      value={pricingDetails.hourly_rates[level.key] ? formatCurrency(pricingDetails.hourly_rates[level.key]!) : ""}
-                      onChange={(e) => updateHourlyRate(level.key, e.target.value)}
-                      onBlur={(e) => {
-                        const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
-                        e.target.value = formatted;
-                      }}
+                     <Input
+                       type="text"
+                       placeholder="0,00"
+                       value={hourlyRatesDisplay[level.key] || ""}
+                       onChange={(e) => updateHourlyRate(level.key, e.target.value)}
+                       onBlur={() => {
+                         const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
+                         setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
+                       }}
                        className="w-40"
-                    />
+                     />
                     <span className="text-sm text-muted-foreground">EUR</span>
                   </div>
                 ))}
@@ -694,17 +708,17 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                   {seniorityLevels.map(level => (
                     <div key={level.key} className="flex items-center gap-3">
                       <Label className="w-32 text-sm">{level.label}</Label>
-                      <Input
-                        type="text"
-                        placeholder="0,00"
-                        value={pricingDetails.hourly_rates[level.key] ? formatCurrency(pricingDetails.hourly_rates[level.key]!) : ""}
-                        onChange={(e) => updateHourlyRate(level.key, e.target.value)}
-                        onBlur={(e) => {
-                          const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
-                          e.target.value = formatted;
-                        }}
-                        className="w-40"
-                      />
+                       <Input
+                         type="text"
+                         placeholder="0,00"
+                         value={hourlyRatesDisplay[level.key] || ""}
+                         onChange={(e) => updateHourlyRate(level.key, e.target.value)}
+                         onBlur={() => {
+                           const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
+                           setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
+                         }}
+                         className="w-40"
+                       />
                       <span className="text-sm text-muted-foreground">EUR</span>
                     </div>
                   ))}
@@ -714,17 +728,17 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
               <div className="space-y-2">
                 <Label>Cap *</Label>
                 <div className="flex items-center gap-3">
-                  <Input
-                    type="text"
-                    placeholder="0,00"
-                    value={pricingDetails.cap_amount ? formatCurrency(pricingDetails.cap_amount) : ""}
-                    onChange={(e) => updateCapAmount(e.target.value)}
-                    onBlur={(e) => {
-                      const formatted = formatCurrency(pricingDetails.cap_amount);
-                      e.target.value = formatted;
-                    }}
-                    className="w-40"
-                  />
+                   <Input
+                     type="text"
+                     placeholder="0,00"
+                     value={capAmountDisplay}
+                     onChange={(e) => updateCapAmount(e.target.value)}
+                     onBlur={() => {
+                       const formatted = formatCurrency(pricingDetails.cap_amount);
+                       setCapAmountDisplay(formatted);
+                     }}
+                     className="w-40"
+                   />
                   <span className="text-sm text-muted-foreground">EUR</span>
                 </div>
               </div>
