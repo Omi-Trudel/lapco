@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
+import { toast } from "sonner";
 
 const templates = [
   {
@@ -70,6 +71,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [mandateType, setMandateType] = useState("contract");
   const [leadCounsel, setLeadCounsel] = useState("");
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -78,6 +80,44 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     };
     loadProfiles();
   }, []);
+
+  const handleCreateMandate = async () => {
+    if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
+      toast.error("Bitte füllen Sie alle Felder aus");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { data, error } = await supabase
+        .from("mandates")
+        .insert({
+          title: title.trim(),
+          description: description.trim(),
+          owner_id: leadCounsel,
+          status: "active"
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
+      
+      // Reset form
+      setTitle("");
+      setDescription("");
+      setLeadCounsel("");
+      setMandateType("contract");
+      setShowForm(false);
+      
+    } catch (error) {
+      console.error("Error creating mandate:", error);
+      toast.error("Fehler beim Erstellen des Mandats");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleNext = () => {
     if (selectedOption === "template" && selectedTemplate) {
@@ -90,6 +130,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
       onNext({ startOption: selectedOption });
     }
   };
+
+  const isFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
 
   return (
     <div className="space-y-6">
@@ -147,8 +189,11 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button disabled={!title.trim()}>
-                Erstellen
+              <Button 
+                disabled={!isFormValid || isSaving}
+                onClick={handleCreateMandate}
+              >
+                {isSaving ? "Erstelle..." : "Erstellen"}
               </Button>
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
