@@ -89,12 +89,19 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
     setIsSaving(true);
     try {
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Sie müssen angemeldet sein, um ein Mandat zu erstellen");
+        return;
+      }
+
       const { data, error } = await supabase
         .from("mandates")
         .insert({
           title: title.trim(),
           description: description.trim(),
-          owner_id: leadCounsel,
+          owner_id: user.id, // Use authenticated user's ID as owner
           status: "active"
         })
         .select()
@@ -131,7 +138,6 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   };
 
   const isFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
-  const hasFormData = title.trim() || description.trim() || leadCounsel || mandateType !== "contract";
 
   return (
     <div className="space-y-6">
@@ -193,7 +199,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                 disabled={!isFormValid || isSaving}
                 onClick={handleCreateMandate}
               >
-                {isSaving ? "Erstelle..." : (hasFormData ? "Aktualisieren" : "Erstellen")}
+                {isSaving ? "Speichere..." : "Speichern"}
               </Button>
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
