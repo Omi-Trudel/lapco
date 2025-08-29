@@ -660,10 +660,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                   placeholder="0,00"
                   value={pricingDetails.total_amount ? formatCurrency(pricingDetails.total_amount) : ""}
                   onChange={(e) => updateTotalAmount(e.target.value)}
-                  onBlur={(e) => {
-                    const formatted = formatCurrency(pricingDetails.total_amount);
-                    e.target.value = formatted;
-                  }}
                   className="w-40"
                 />
                 <span className="text-sm text-muted-foreground">EUR</span>
