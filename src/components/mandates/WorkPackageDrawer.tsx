@@ -59,6 +59,8 @@ interface Props {
   onSaved: () => void;
 }
 
+const isValidUuid = (v?: string | null) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
+
 export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -146,12 +148,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         cap_amount: capAmount,
       });
 
-      // Load hourly rates from normalized table
-      if (workPackage.id) {
+      // Load related data only when we have a real UUID (DB-backed WP)
+      if (workPackage.id && isValidUuid(workPackage.id)) {
         loadHourlyRates(workPackage.id);
+        loadActivities(workPackage.id);
+      } else {
+        setHourlyRatesData([]);
+        setActivities([]);
       }
-      // load activities
-      loadActivities(workPackage.id!);
     } else {
       setTitle("");
       setDescription("");

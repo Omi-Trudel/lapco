@@ -244,7 +244,7 @@ export function TemplateWorkflowBoard({
   const openWorkPackageDrawer = (workPackage: WorkPackageTemplate) => {
     // Convert template work package to the format expected by WorkPackageDrawer
     const drawerWorkPackage = {
-      id: workPackage.id,
+      id: undefined,
       phase_id: 'template', // Templates don't have real phases
       title: workPackage.title,
       description: workPackage.description,
@@ -613,7 +613,7 @@ export function TemplateWorkflowBoard({
           setIsWorkPackageDrawerOpen(false);
           setSelectedWorkPackageForDrawer(null);
         }}
-        phaseId="template"
+        phaseId={null}
         workPackage={selectedWorkPackageForDrawer}
         onSaved={() => {
           setIsWorkPackageDrawerOpen(false);
