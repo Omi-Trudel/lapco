@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plus } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 
 const templates = [
@@ -64,6 +67,17 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [mandateType, setMandateType] = useState("contract");
+  const [leadCounsel, setLeadCounsel] = useState("");
+  const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
+
+  useEffect(() => {
+    const loadProfiles = async () => {
+      const { data } = await supabase.from("profiles").select("user_id,display_name");
+      setProfiles(data || []);
+    };
+    loadProfiles();
+  }, []);
 
   const handleNext = () => {
     if (selectedOption === "template" && selectedTemplate) {
@@ -91,12 +105,45 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium">Titel</label>
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
+                <Label htmlFor="title">Titel</Label>
+                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
               </div>
               <div>
-                <label className="text-sm font-medium">Beschreibung</label>
-                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+                <Label htmlFor="mandate_type">Mandatstyp</Label>
+                <Select value={mandateType} onValueChange={setMandateType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="contract">Contract</SelectItem>
+                    <SelectItem value="litigation">Litigation</SelectItem>
+                    <SelectItem value="compliance">Compliance</SelectItem>
+                    <SelectItem value="corporate">Corporate</SelectItem>
+                    <SelectItem value="employment">Employment</SelectItem>
+                    <SelectItem value="ip">IP</SelectItem>
+                    <SelectItem value="real_estate">Real Estate</SelectItem>
+                    <SelectItem value="tax">Tax</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="lead_counsel">Lead Counsel</Label>
+                <Select value={leadCounsel} onValueChange={setLeadCounsel}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Lead Counsel auswählen" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {profiles.map((profile) => (
+                      <SelectItem key={profile.user_id} value={profile.user_id}>
+                        {profile.display_name || 'Unbenannter Benutzer'}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="description">Beschreibung</Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
               </div>
             </div>
             <div className="flex gap-3">
