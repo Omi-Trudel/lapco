@@ -470,8 +470,8 @@ export function TemplateWorkflowBoard({
                                     </div>
                                     
                                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                      <span>In Scope: {workPackage.in_scope.filter(item => item.trim()).length}</span>
-                                      <span>Out of Scope: {workPackage.out_of_scope.filter(item => item.trim()).length}</span>
+                                      <span>In Scope: {workPackage.in_scope.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length + 1 : 0}</span>
+                                      <span>Out of Scope: {workPackage.out_of_scope.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length + 1 : 0}</span>
                                     </div>
                                   </div>
                                 </CardContent>
