@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink } from "lucide-react";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase } from "lucide-react";
 
 interface Mandate {
   id: string;
@@ -21,6 +21,9 @@ interface Mandate {
   status: "active" | "archived";
   owner_id: string;
   created_at: string;
+  owner?: {
+    display_name: string | null;
+  } | null;
 }
 
 const defaultPhases = [
@@ -58,7 +61,15 @@ export default function Mandates() {
     if (!user) return;
     const { data, error } = await sb
       .from("mandates")
-      .select("id,title,description,status,owner_id,created_at")
+      .select(`
+        id,
+        title,
+        description,
+        status,
+        owner_id,
+        created_at,
+        owner:profiles!mandates_owner_id_fkey(display_name)
+      `)
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false });
     if (error) {
@@ -66,6 +77,31 @@ export default function Mandates() {
       return;
     }
     setMandates(data || []);
+  };
+
+  // Helper function to determine matter type based on title
+  const getMatterType = (title: string): string => {
+    const titleLower = title.toLowerCase();
+    if (titleLower.includes("m&a") || titleLower.includes("merger") || titleLower.includes("acquisition") || titleLower.includes("übernahme")) {
+      return "M&A";
+    } else if (titleLower.includes("litigation") || titleLower.includes("dispute") || titleLower.includes("streit") || titleLower.includes("prozess")) {
+      return "Litigation";
+    } else if (titleLower.includes("contract") || titleLower.includes("vertrag")) {
+      return "Contract";
+    } else if (titleLower.includes("compliance") || titleLower.includes("regulatory")) {
+      return "Compliance";
+    } else if (titleLower.includes("employment") || titleLower.includes("arbeitsrecht")) {
+      return "Employment";
+    } else if (titleLower.includes("corporate") || titleLower.includes("gesellschaftsrecht")) {
+      return "Corporate";
+    } else if (titleLower.includes("real estate") || titleLower.includes("immobilien")) {
+      return "Real Estate";
+    } else if (titleLower.includes("tax") || titleLower.includes("steuer")) {
+      return "Tax";
+    } else if (titleLower.includes("ip") || titleLower.includes("intellectual property") || titleLower.includes("patent")) {
+      return "IP";
+    }
+    return "General";
   };
 
   useEffect(() => {
@@ -288,6 +324,18 @@ export default function Mandates() {
                         <Badge variant="outline">Aktiv</Badge>
                       </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      
+                      {/* Owner and Matter Type fields */}
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Briefcase className="h-3 w-3" />
+                          <span>Type: {getMatterType(m.title)}</span>
+                        </div>
+                      </div>
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
@@ -329,6 +377,18 @@ export default function Mandates() {
                         <Badge variant="outline" className="text-xs">Archiviert</Badge>
                       </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      
+                      {/* Owner and Matter Type fields */}
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Briefcase className="h-3 w-3" />
+                          <span>Type: {getMatterType(m.title)}</span>
+                        </div>
+                      </div>
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
