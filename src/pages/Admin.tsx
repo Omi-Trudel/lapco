@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
@@ -54,6 +54,7 @@ interface Benchmark {
 export default function Admin() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [isAdmin, setIsAdmin] = useState(false);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -286,7 +287,7 @@ export default function Admin() {
               </p>
             </div>
 
-            <Tabs defaultValue="providers" className="space-y-6">
+            <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
               <TabsList className="grid w-full grid-cols-6">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
