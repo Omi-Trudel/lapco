@@ -17,6 +17,7 @@ interface Provider {
   logo_url?: string;
   description?: string;
   size_desc?: string;
+  category?: any;
   specialties: any;
   afa_rate: number;
   experience_count: number;
@@ -47,6 +48,7 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<string>("score");
   const [filterSize, setFilterSize] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterSpecialty, setFilterSpecialty] = useState<string[]>([]);
   const [minAfa, setMinAfa] = useState<number>(0);
   const [criteriaWeights, setCriteriaWeights] = useState<Record<string, number>>({});
@@ -63,7 +65,7 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
       // Load providers
       const { data: providersData, error: providersError } = await supabase
         .from('anbieter')
-        .select('*');
+        .select('id, name, logo_url, description, size_desc, category, specialties, afa_rate, experience_count');
       
       if (providersError) throw providersError;
 
@@ -138,6 +140,9 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
   const filteredProviders = providers
     .filter(provider => {
       if (filterSize && filterSize !== "all" && !provider.size_desc?.toLowerCase().includes(filterSize.toLowerCase())) {
+        return false;
+      }
+      if (filterCategory && filterCategory !== "all" && provider.category !== filterCategory) {
         return false;
       }
       if (filterSpecialty.length > 0 && !provider.specialties.some(s => 
@@ -220,6 +225,8 @@ export function BidderConsole({ auctionData }: BidderConsoleProps) {
         onSortChange={setSortBy}
         filterSize={filterSize}
         onFilterSizeChange={setFilterSize}
+        filterCategory={filterCategory}
+        onFilterCategoryChange={setFilterCategory}
         filterSpecialty={filterSpecialty}
         onFilterSpecialtyChange={setFilterSpecialty}
         minAfa={minAfa}

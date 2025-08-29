@@ -15,6 +15,8 @@ interface FilterControlsProps {
   onSortChange: (value: string) => void;
   filterSize: string;
   onFilterSizeChange: (value: string) => void;
+  filterCategory: string;
+  onFilterCategoryChange: (value: string) => void;
   filterSpecialty: string[];
   onFilterSpecialtyChange: (value: string[]) => void;
   minAfa: number;
@@ -26,16 +28,20 @@ export const FilterControls = ({
   onSortChange,
   filterSize,
   onFilterSizeChange,
+  filterCategory,
+  onFilterCategoryChange,
   filterSpecialty,
   onFilterSpecialtyChange,
   minAfa,
   onMinAfaChange
 }: FilterControlsProps) => {
   const [sizeCategories, setSizeCategories] = useState<string[]>([]);
+  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
   
   useEffect(() => {
     loadSizeCategories();
+    loadCategories();
     loadSpecialties();
   }, []);
 
@@ -51,6 +57,28 @@ export const FilterControls = ({
       setSizeCategories(data?.map(s => s.name) || []);
     } catch (error) {
       console.error('Error loading size categories:', error);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('anbieter')
+        .select('category');
+
+      if (error) throw error;
+      
+      // Extract unique categories from all providers
+      const allCategories = new Set<string>();
+      (data || []).forEach(provider => {
+        if (provider.category && typeof provider.category === 'string') {
+          allCategories.add(provider.category.trim());
+        }
+      });
+      
+      setAvailableCategories(Array.from(allCategories).sort());
+    } catch (error) {
+      console.error('Error loading categories:', error);
     }
   };
 
@@ -80,10 +108,11 @@ export const FilterControls = ({
     }
   };
 
-  const hasActiveFilters = (filterSize && filterSize !== "all") || filterSpecialty.length > 0 || minAfa > 0;
+  const hasActiveFilters = (filterSize && filterSize !== "all") || (filterCategory && filterCategory !== "all") || filterSpecialty.length > 0 || minAfa > 0;
 
   const clearFilters = () => {
     onFilterSizeChange("all");
+    onFilterCategoryChange("all");
     onFilterSpecialtyChange([]);
     onMinAfaChange(0);
   };
@@ -111,6 +140,23 @@ export const FilterControls = ({
                 <SelectItem value="Operative Effizienz">Operative Effizienz</SelectItem>
                 <SelectItem value="Rechtliche Kompetenz">Rechtliche Kompetenz</SelectItem>
                 <SelectItem value="Value for Money">Value for Money</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label htmlFor="category-filter" className="text-sm">Kategorie:</Label>
+            <Select value={filterCategory} onValueChange={onFilterCategoryChange}>
+              <SelectTrigger className="w-48" id="category-filter">
+                <SelectValue placeholder="Kategorie auswählen" />
+              </SelectTrigger>
+              <SelectContent className="bg-background border shadow-lg z-50">
+                <SelectItem value="all">Alle Kategorien</SelectItem>
+                {availableCategories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -199,6 +245,11 @@ export const FilterControls = ({
         {hasActiveFilters && (
           <div className="flex gap-2 mt-3 pt-3 border-t">
             <span className="text-sm text-muted-foreground">Aktive Filter:</span>
+            {filterCategory && filterCategory !== "all" && (
+              <Badge variant="secondary" className="text-xs">
+                Kategorie: {filterCategory}
+              </Badge>
+            )}
             {filterSize && filterSize !== "all" && (
               <Badge variant="secondary" className="text-xs">
                 Größe: {filterSize}
