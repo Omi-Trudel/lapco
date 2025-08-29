@@ -391,6 +391,7 @@ export type Database = {
           phases: Json
           source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
+          status_supplier: string
           updated_at: string
         }
         Insert: {
@@ -405,6 +406,7 @@ export type Database = {
           phases?: Json
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Update: {
@@ -419,6 +421,7 @@ export type Database = {
           phases?: Json
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Relationships: [
@@ -643,6 +646,7 @@ export type Database = {
           source_company_template_id: string | null
           source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
+          status_supplier: string
           updated_at: string
         }
         Insert: {
@@ -657,6 +661,7 @@ export type Database = {
           source_company_template_id?: string | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Update: {
@@ -671,6 +676,7 @@ export type Database = {
           source_company_template_id?: string | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Relationships: [
@@ -891,6 +897,7 @@ export type Database = {
           owner_id: string | null
           phases: Json
           status: Database["public"]["Enums"]["template_status"] | null
+          status_supplier: string
           updated_at: string
         }
         Insert: {
@@ -902,6 +909,7 @@ export type Database = {
           owner_id?: string | null
           phases?: Json
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Update: {
@@ -913,6 +921,7 @@ export type Database = {
           owner_id?: string | null
           phases?: Json
           status?: Database["public"]["Enums"]["template_status"] | null
+          status_supplier?: string
           updated_at?: string
         }
         Relationships: []
