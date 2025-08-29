@@ -240,6 +240,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     
     // Validate pricing details based on pricing model
     let validationError = "";
+    console.log("Save function - current pricingDetails:", pricingDetails);
     if (pricing === "Festpreis" && (!pricingDetails.total_amount || pricingDetails.total_amount <= 0)) {
       validationError = "Bei Festpreis muss ein Gesamtbetrag > 0 eingegeben werden.";
     } else if (pricing === "Cap") {
@@ -470,11 +471,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const updateTotalAmount = (value: string) => {
+    console.log("updateTotalAmount called with:", value);
     const numValue = parseCurrency(value);
-    setPricingDetails(prev => ({
-      ...prev,
-      total_amount: numValue
-    }));
+    console.log("parsed number value:", numValue);
+    setPricingDetails(prev => {
+      const updated = { ...prev, total_amount: numValue };
+      console.log("updating pricingDetails.total_amount to:", updated.total_amount);
+      return updated;
+    });
   };
 
   const updateCapAmount = (value: string) => {
