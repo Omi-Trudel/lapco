@@ -300,6 +300,10 @@ const CreateTemplateDialog = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('=== FORM SUBMIT DEBUG ===');
+    console.log('Form data being submitted:', formData);
+    console.log('Is edit mode:', isEditMode);
+    console.log('Editing template:', editingTemplate);
     onSubmit(formData);
     setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', owner_id: '' });
     onOpenChange(false);
@@ -635,43 +639,63 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
   };
 
   const handleCreateTemplate = async (data: any) => {
-    if (!userOrganization) return;
+    console.log('=== CREATE/UPDATE TEMPLATE DEBUG ===');
+    console.log('User organization:', userOrganization);
+    console.log('Is edit mode:', isEditMode);
+    console.log('Editing template:', editingTemplate);
+    console.log('Dialog type:', createDialogType);
+    console.log('Form data received:', data);
+    
+    if (!userOrganization) {
+      console.error('No user organization found');
+      toast.error('Keine Organisation gefunden');
+      return;
+    }
 
     try {
       if (isEditMode && editingTemplate) {
-        // Update existing template
-        console.log('Updating template:', editingTemplate.id, 'with data:', data);
+        console.log('=== UPDATING EXISTING TEMPLATE ===');
+        console.log('Template ID to update:', editingTemplate.id);
+        
+        const updateData = {
+          name: data.name,
+          description: data.description,
+          mandate_type: data.mandate_type,
+          status: data.status
+        };
+        
+        console.log('Update data:', updateData);
         
         if (createDialogType === 'company') {
-          const { error } = await supabase
+          console.log('Updating company template...');
+          
+          const { data: result, error } = await supabase
             .from('company_templates')
-            .update({
-              name: data.name,
-              description: data.description,
-              mandate_type: data.mandate_type,
-              status: data.status,
-              created_by: data.owner_id || editingTemplate.created_by
-            })
-            .eq('id', editingTemplate.id);
+            .update(updateData)
+            .eq('id', editingTemplate.id)
+            .select();
+          
+          console.log('Company template update result:', result);
+          console.log('Company template update error:', error);
           
           if (error) {
-            console.error('Company template update error:', error);
+            console.error('Company template update error details:', error);
             throw error;
           }
         } else {
-          const { error } = await supabase
+          console.log('Updating personal template...');
+          
+          const { data: result, error } = await supabase
             .from('personal_templates')
-            .update({
-              name: data.name,
-              description: data.description,
-              mandate_type: data.mandate_type,
-              status: data.status,
-              owner_id: data.owner_id || editingTemplate.owner_id
-            })
-            .eq('id', editingTemplate.id);
+            .update(updateData)
+            .eq('id', editingTemplate.id)
+            .select();
+          
+          console.log('Personal template update result:', result);
+          console.log('Personal template update error:', error);
           
           if (error) {
-            console.error('Personal template update error:', error);
+            console.error('Personal template update error details:', error);
             throw error;
           }
         }
@@ -679,7 +703,8 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
         console.log('Template updated successfully');
         toast.success('Vorlage erfolgreich aktualisiert');
       } else {
-        // Create new template
+        console.log('=== CREATING NEW TEMPLATE ===');
+        // Create new template logic remains the same
         if (createDialogType === 'company') {
           const { error } = await supabase
             .from('company_templates')
@@ -711,21 +736,48 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
       }
       
       // Reset edit state and reload
+      console.log('Resetting state and reloading templates...');
       setIsEditMode(false);
       setEditingTemplate(null);
       setCreateDialogOpen(false);
-      loadTemplates();
+      await loadTemplates();
+      console.log('Templates reloaded');
+      
     } catch (error: any) {
-      console.error('Error creating/updating template:', error);
+      console.error('=== ERROR DETAILS ===');
+      console.error('Full error object:', error);
+      console.error('Error message:', error.message);
+      console.error('Error details:', error.details);
+      console.error('Error hint:', error.hint);
+      console.error('Error code:', error.code);
+      
       const errorMessage = error.message || error.details || 'Unbekannter Fehler';
       toast.error(isEditMode ? `Fehler beim Aktualisieren: ${errorMessage}` : `Fehler beim Erstellen: ${errorMessage}`);
     }
   };
 
   const handleEditTemplate = (template: Template) => {
+    console.log('=== EDIT TEMPLATE DEBUG ===');
+    console.log('Template to edit:', template);
+    console.log('User role:', userRole);
+    console.log('User organization:', userOrganization);
+    console.log('User ID:', user?.id);
+    
     setEditingTemplate(template);
     setIsEditMode(true);
-    setCreateDialogType(template.organization_id ? 'company' : 'personal');
+    
+    // Determine template type based on table structure
+    if (template.created_by && !template.owner_id) {
+      setCreateDialogType('company');
+      console.log('Setting dialog type to: company');
+    } else if (template.owner_id) {
+      setCreateDialogType('personal');
+      console.log('Setting dialog type to: personal');
+    } else {
+      setCreateDialogType('company'); // fallback
+      console.log('Setting dialog type to: company (fallback)');
+    }
+    
     setCreateDialogOpen(true);
   };
 
