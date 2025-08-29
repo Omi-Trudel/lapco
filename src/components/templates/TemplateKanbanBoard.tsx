@@ -31,7 +31,7 @@ interface Template {
   name: string;
   description: string | null;
   status: string;
-  status_supplier: string;
+  status_template: string;
   mandate_type: string;
   created_at: string;
   created_by?: string;
@@ -71,7 +71,7 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
   } = useDraggable({
     id: template.id,
     data: { template },
-    disabled: template.status_supplier === 'closed' // Disable dragging for closed status
+    disabled: template.status_template === 'closed' // Disable dragging for closed status
   });
 
   const style = transform ? {
@@ -82,11 +82,11 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
     <div 
       ref={setNodeRef} 
       style={style} 
-      {...(template.status_supplier === 'active' ? listeners : {})} 
-      {...(template.status_supplier === 'active' ? attributes : {})}
-      className={`${isDragging ? 'opacity-50' : ''} ${template.status_supplier === 'closed' ? 'cursor-not-allowed' : ''}`}
+      {...(template.status_template === 'active' ? listeners : {})} 
+      {...(template.status_template === 'active' ? attributes : {})}
+      className={`${isDragging ? 'opacity-50' : ''} ${template.status_template === 'closed' ? 'cursor-not-allowed' : ''}`}
     >
-      <Card className={`mb-3 hover:shadow-md transition-shadow ${template.status_supplier === 'closed' ? 'opacity-60 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}>
+      <Card className={`mb-3 hover:shadow-md transition-shadow ${template.status_template === 'closed' ? 'opacity-60 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}>
         <CardContent className="p-4">
           <div className="flex justify-between items-start mb-2">
             <h4 className="font-medium text-sm">{template.name}</h4>
@@ -94,8 +94,8 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
               <Badge variant="secondary" className="text-xs">
                 {template.status}
               </Badge>
-              <Badge variant={template.status_supplier === 'active' ? 'default' : 'destructive'} className="text-xs">
-                {template.status_supplier}
+              <Badge variant={template.status_template === 'active' ? 'default' : 'destructive'} className="text-xs">
+                {template.status_template}
               </Badge>
             </div>
           </div>
@@ -125,7 +125,7 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
 };
 
 const TemplateCard = ({ template }: { template: Template }) => (
-  <Card className={`mb-3 hover:shadow-md transition-shadow ${template.status_supplier === 'closed' ? 'opacity-60' : ''}`}>
+  <Card className={`mb-3 hover:shadow-md transition-shadow ${template.status_template === 'closed' ? 'opacity-60' : ''}`}>
     <CardContent className="p-4">
       <div className="flex justify-between items-start mb-2">
         <h4 className="font-medium text-sm">{template.name}</h4>
@@ -133,8 +133,8 @@ const TemplateCard = ({ template }: { template: Template }) => (
           <Badge variant="secondary" className="text-xs">
             {template.status}
           </Badge>
-          <Badge variant={template.status_supplier === 'active' ? 'default' : 'destructive'} className="text-xs">
-            {template.status_supplier}
+          <Badge variant={template.status_template === 'active' ? 'default' : 'destructive'} className="text-xs">
+            {template.status_template}
           </Badge>
         </div>
       </div>
@@ -304,7 +304,7 @@ const CreateTemplateDialog = ({
     description: '',
     mandate_type: 'contract',
     status: 'active',
-    status_supplier: 'active',
+    status_template: 'active',
     owner_id: ''
   });
   const [users, setUsers] = useState<any[]>([]);
@@ -318,11 +318,11 @@ const CreateTemplateDialog = ({
         description: editingTemplate.description || '',
         mandate_type: editingTemplate.mandate_type || 'contract',
         status: editingTemplate.status || 'active',
-        status_supplier: editingTemplate.status_supplier || 'active',
+        status_template: editingTemplate.status_template || 'active',
         owner_id: editingTemplate.owner_id || editingTemplate.created_by || ''
       });
     } else {
-      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_supplier: 'active', owner_id: '' });
+      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
     }
   }, [isEditMode, editingTemplate, open]);
 
@@ -356,7 +356,7 @@ const CreateTemplateDialog = ({
     console.log('Is edit mode:', isEditMode);
     console.log('Editing template:', editingTemplate);
     onSubmit(formData);
-    setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_supplier: 'active', owner_id: '' });
+    setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
     onOpenChange(false);
   };
 
@@ -414,8 +414,8 @@ const CreateTemplateDialog = ({
             </div>
             
             <div>
-              <Label htmlFor="status_supplier">Status Supplier</Label>
-              <Select value={formData.status_supplier} onValueChange={(value) => setFormData({ ...formData, status_supplier: value })}>
+              <Label htmlFor="status_template">Status Template</Label>
+              <Select value={formData.status_template} onValueChange={(value) => setFormData({ ...formData, status_template: value })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -643,7 +643,7 @@ export function TemplateKanbanBoard({
     }
 
     // Check if template is closed
-    if (draggedTemplate.status_supplier === 'closed') {
+    if (draggedTemplate.status_template === 'closed') {
       console.log('Cannot move closed template');
       toast.error('Geschlossene Vorlagen können nicht bewegt werden');
       return;
@@ -695,7 +695,7 @@ export function TemplateKanbanBoard({
         phases: template.phases || [],
         mandate_type: template.mandate_type as any,
         status: 'draft' as any,
-        status_supplier: 'active',
+        status_template: 'active',
         created_by: user?.id,
         source_system_template_id: template.id
       };
@@ -733,7 +733,7 @@ export function TemplateKanbanBoard({
           phases: template.phases || [],
           mandate_type: template.mandate_type as any,
           status: 'active' as any,
-          status_supplier: 'active',
+          status_template: 'active',
           source_company_template_id: template.id
         } as any);
 
@@ -771,7 +771,7 @@ export function TemplateKanbanBoard({
           description: data.description,
           mandate_type: data.mandate_type,
           status: data.status,
-          status_supplier: data.status_supplier
+          status_template: data.status_template
         };
         
         console.log('Update data:', updateData);
@@ -826,7 +826,7 @@ export function TemplateKanbanBoard({
               description: data.description,
               mandate_type: data.mandate_type,
               status: data.status,
-              status_supplier: data.status_supplier
+              status_template: data.status_template
             } as any);
           if (error) throw error;
         } else {
@@ -840,7 +840,7 @@ export function TemplateKanbanBoard({
               description: data.description,
               mandate_type: data.mandate_type,
               status: data.status,
-              status_supplier: data.status_supplier
+              status_template: data.status_template
             } as any);
           if (error) throw error;
         }
