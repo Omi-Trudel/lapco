@@ -640,19 +640,43 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
     try {
       if (isEditMode && editingTemplate) {
         // Update existing template
-        const table = createDialogType === 'company' ? 'company_templates' : 'personal_templates';
-        const { error } = await supabase
-          .from(table)
-          .update({
-            name: data.name,
-            description: data.description,
-            mandate_type: data.mandate_type,
-            status: data.status,
-            ...(createDialogType === 'company' ? { created_by: data.owner_id } : { owner_id: data.owner_id })
-          })
-          .eq('id', editingTemplate.id);
+        console.log('Updating template:', editingTemplate.id, 'with data:', data);
         
-        if (error) throw error;
+        if (createDialogType === 'company') {
+          const { error } = await supabase
+            .from('company_templates')
+            .update({
+              name: data.name,
+              description: data.description,
+              mandate_type: data.mandate_type,
+              status: data.status,
+              created_by: data.owner_id || editingTemplate.created_by
+            })
+            .eq('id', editingTemplate.id);
+          
+          if (error) {
+            console.error('Company template update error:', error);
+            throw error;
+          }
+        } else {
+          const { error } = await supabase
+            .from('personal_templates')
+            .update({
+              name: data.name,
+              description: data.description,
+              mandate_type: data.mandate_type,
+              status: data.status,
+              owner_id: data.owner_id || editingTemplate.owner_id
+            })
+            .eq('id', editingTemplate.id);
+          
+          if (error) {
+            console.error('Personal template update error:', error);
+            throw error;
+          }
+        }
+        
+        console.log('Template updated successfully');
         toast.success('Vorlage erfolgreich aktualisiert');
       } else {
         // Create new template
@@ -686,13 +710,15 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
         toast.success('Vorlage erfolgreich erstellt');
       }
       
-      // Reset edit state
+      // Reset edit state and reload
       setIsEditMode(false);
       setEditingTemplate(null);
+      setCreateDialogOpen(false);
       loadTemplates();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating/updating template:', error);
-      toast.error(isEditMode ? 'Fehler beim Aktualisieren der Vorlage' : 'Fehler beim Erstellen der Vorlage');
+      const errorMessage = error.message || error.details || 'Unbekannter Fehler';
+      toast.error(isEditMode ? `Fehler beim Aktualisieren: ${errorMessage}` : `Fehler beim Erstellen: ${errorMessage}`);
     }
   };
 
