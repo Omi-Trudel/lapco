@@ -37,6 +37,9 @@ interface Template {
   source_system_template_id?: string;
   source_company_template_id?: string;
   phases: any;
+  owner?: {
+    display_name: string;
+  } | null;
 }
 
 interface KanbanColumnProps {
@@ -88,7 +91,7 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
               {template.description}
             </p>
           )}
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center mb-2">
             <Badge variant="outline" className="text-xs">
               {template.mandate_type}
             </Badge>
@@ -96,6 +99,12 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
               {new Date(template.created_at).toLocaleDateString()}
             </span>
           </div>
+          {(template.owner_id || template.created_by) && (
+            <div className="text-xs text-muted-foreground">
+              <User className="h-3 w-3 inline mr-1" />
+              Owner ID: {template.owner_id || template.created_by || 'System'}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -116,7 +125,7 @@ const TemplateCard = ({ template }: { template: Template }) => (
           {template.description}
         </p>
       )}
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center mb-2">
         <Badge variant="outline" className="text-xs">
           {template.mandate_type}
         </Badge>
@@ -124,6 +133,12 @@ const TemplateCard = ({ template }: { template: Template }) => (
           {new Date(template.created_at).toLocaleDateString()}
         </span>
       </div>
+      {(template.owner_id || template.created_by) && (
+        <div className="text-xs text-muted-foreground">
+          <User className="h-3 w-3 inline mr-1" />
+          Owner ID: {template.owner_id || template.created_by || 'System'}
+        </div>
+      )}
     </CardContent>
   </Card>
 );
@@ -419,20 +434,20 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      // Load system templates
+      // Load system templates 
       const { data: systemData } = await supabase
         .from('system_templates')
         .select('*')
         .eq('status', 'active')
         .order('name');
 
-      // Load company templates for user's organization
+      // Load company templates 
       const { data: companyData } = await supabase
         .from('company_templates')
         .select('*')
         .order('name');
 
-      // Load personal templates for current user
+      // Load personal templates 
       const { data: personalData } = await supabase
         .from('personal_templates')
         .select('*')
@@ -577,9 +592,12 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
           .from('company_templates')
           .insert({
             organization_id: userOrganization,
-            created_by: user?.id,
+            created_by: data.owner_id || user?.id, // Use selected owner or current user
             phases: [],
-            ...data
+            name: data.name,
+            description: data.description,
+            mandate_type: data.mandate_type,
+            status: data.status
           } as any);
         if (error) throw error;
       } else {
@@ -587,9 +605,12 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
           .from('personal_templates')
           .insert({
             organization_id: userOrganization,
-            owner_id: user?.id,
+            owner_id: data.owner_id || user?.id, // Use selected owner or current user
             phases: [],
-            ...data
+            name: data.name,
+            description: data.description,
+            mandate_type: data.mandate_type,
+            status: data.status
           } as any);
         if (error) throw error;
       }
