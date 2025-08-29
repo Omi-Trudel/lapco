@@ -109,6 +109,7 @@ export function TemplateWorkflowBoard({
   // For the existing WorkPackageDrawer
   const [isWorkPackageDrawerOpen, setIsWorkPackageDrawerOpen] = useState(false);
   const [selectedWorkPackageForDrawer, setSelectedWorkPackageForDrawer] = useState<any>(null);
+  const [editingWorkPackageId, setEditingWorkPackageId] = useState<string | null>(null);
 
   // Track changes
   useEffect(() => {
@@ -242,6 +243,8 @@ export function TemplateWorkflowBoard({
 
   // Open the existing WorkPackageDrawer for detailed editing
   const openWorkPackageDrawer = (workPackage: WorkPackageTemplate) => {
+    setEditingWorkPackageId(workPackage.id);
+    
     // Convert template work package to the format expected by WorkPackageDrawer
     const drawerWorkPackage = {
       id: undefined,
@@ -269,6 +272,30 @@ export function TemplateWorkflowBoard({
     
     setSelectedWorkPackageForDrawer(drawerWorkPackage);
     setIsWorkPackageDrawerOpen(true);
+  };
+
+  // Handle saving changes from the WorkPackageDrawer back to template
+  const handleTemplateSave = (updatedData: any) => {
+    if (!editingWorkPackageId) return;
+    
+    setWorkPackages(prev => 
+      prev.map(wp => {
+        if (wp.id === editingWorkPackageId) {
+          return {
+            ...wp,
+            title: updatedData.title || wp.title,
+            description: updatedData.description || wp.description,
+            assumptions: updatedData.annahme || wp.assumptions,
+            in_scope: updatedData.in_scope || wp.in_scope,
+            out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
+            fee_model: updatedData.pricing || wp.fee_model,
+          };
+        }
+        return wp;
+      })
+    );
+    setHasChanges(true);
+    setEditingWorkPackageId(null);
   };
 
   const saveWorkPackage = () => {
@@ -612,17 +639,16 @@ export function TemplateWorkflowBoard({
         onClose={() => {
           setIsWorkPackageDrawerOpen(false);
           setSelectedWorkPackageForDrawer(null);
+          setEditingWorkPackageId(null);
         }}
         phaseId={null}
         workPackage={selectedWorkPackageForDrawer}
+        isTemplateMode={true}
+        onTemplateSave={handleTemplateSave}
         onSaved={() => {
           setIsWorkPackageDrawerOpen(false);
           setSelectedWorkPackageForDrawer(null);
-          // Note: In a real implementation, you'd update the template here
-          toast({
-            title: "Work Package Updated",
-            description: "The work package has been updated successfully."
-          });
+          setEditingWorkPackageId(null);
         }}
       />
     </div>

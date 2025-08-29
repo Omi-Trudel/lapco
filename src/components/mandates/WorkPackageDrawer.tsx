@@ -57,11 +57,13 @@ interface Props {
   phaseId: string | null;
   workPackage: WorkPackage | null;
   onSaved: () => void;
+  isTemplateMode?: boolean;
+  onTemplateSave?: (updatedWorkPackage: Partial<WorkPackage>) => void;
 }
 
 const isValidUuid = (v?: string | null) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
 
-export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved }: Props) {
+export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved, isTemplateMode = false, onTemplateSave }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const sb: any = supabase;
@@ -209,6 +211,23 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const save = async () => {
+    // Handle template mode separately
+    if (isTemplateMode && onTemplateSave) {
+      const updatedWorkPackage = {
+        title,
+        description,
+        annahme,
+        in_scope: inScope,
+        out_of_scope: outOfScope,
+        pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
+        pricing_details: pricingDetails,
+      };
+      onTemplateSave(updatedWorkPackage);
+      toast({ title: "Template gespeichert" });
+      onSaved();
+      return;
+    }
+
     if (!phaseId) return;
     
     // Validate pricing details based on pricing model
