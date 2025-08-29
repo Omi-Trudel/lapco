@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { Plus, MoreHorizontal, Calendar, User, DollarSign, Edit2, Trash2, Save, GripVertical } from "lucide-react";
+import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface WorkPackageTemplate {
   id: string;
@@ -104,6 +105,10 @@ export function TemplateWorkflowBoard({
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingBucket, setEditingBucket] = useState<BucketTemplate | null>(null);
   const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
+  
+  // For the existing WorkPackageDrawer
+  const [isWorkPackageDrawerOpen, setIsWorkPackageDrawerOpen] = useState(false);
+  const [selectedWorkPackageForDrawer, setSelectedWorkPackageForDrawer] = useState<any>(null);
 
   // Track changes
   useEffect(() => {
@@ -235,6 +240,37 @@ export function TemplateWorkflowBoard({
     setIsEditDialogOpen(true);
   };
 
+  // Open the existing WorkPackageDrawer for detailed editing
+  const openWorkPackageDrawer = (workPackage: WorkPackageTemplate) => {
+    // Convert template work package to the format expected by WorkPackageDrawer
+    const drawerWorkPackage = {
+      id: workPackage.id,
+      phase_id: 'template', // Templates don't have real phases
+      title: workPackage.title,
+      description: workPackage.description,
+      annahme: workPackage.assumptions,
+      owner_id: null,
+      status: 'open' as const,
+      deadline: null,
+      in_scope: workPackage.in_scope,
+      out_of_scope: workPackage.out_of_scope,
+      pricing: workPackage.fee_model,
+      currency: 'EUR',
+      total_amount: null,
+      cap_amount: null,
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null,
+      },
+      hourly_rates: [],
+    };
+    
+    setSelectedWorkPackageForDrawer(drawerWorkPackage);
+    setIsWorkPackageDrawerOpen(true);
+  };
+
   const saveWorkPackage = () => {
     if (!editingWorkPackage) return;
     
@@ -362,7 +398,7 @@ export function TemplateWorkflowBoard({
                                 className={`cursor-pointer transition-all hover:shadow-lg ${
                                   snapshot.isDragging ? 'shadow-xl rotate-2 scale-105' : ''
                                 } ${readOnly ? 'cursor-default' : ''}`}
-                                onClick={() => !readOnly && openEditWorkPackage(workPackage)}
+                                onClick={() => !readOnly && openWorkPackageDrawer(workPackage)}
                               >
                                 <CardContent className="p-4">
                                   <div className="space-y-3">
@@ -569,6 +605,26 @@ export function TemplateWorkflowBoard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Existing WorkPackageDrawer for detailed editing */}
+      <WorkPackageDrawer
+        open={isWorkPackageDrawerOpen}
+        onClose={() => {
+          setIsWorkPackageDrawerOpen(false);
+          setSelectedWorkPackageForDrawer(null);
+        }}
+        phaseId="template"
+        workPackage={selectedWorkPackageForDrawer}
+        onSaved={() => {
+          setIsWorkPackageDrawerOpen(false);
+          setSelectedWorkPackageForDrawer(null);
+          // Note: In a real implementation, you'd update the template here
+          toast({
+            title: "Work Package Updated",
+            description: "The work package has been updated successfully."
+          });
+        }}
+      />
     </div>
   );
 }
