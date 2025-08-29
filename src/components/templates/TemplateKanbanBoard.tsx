@@ -40,6 +40,7 @@ interface Template {
   owner?: {
     display_name: string;
   } | null;
+  owner_name?: string;
 }
 
 interface KanbanColumnProps {
@@ -99,10 +100,10 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
               {new Date(template.created_at).toLocaleDateString()}
             </span>
           </div>
-          {(template.owner_id || template.created_by) && (
+          {(template.owner_name || template.owner?.display_name) && (
             <div className="text-xs text-muted-foreground">
               <User className="h-3 w-3 inline mr-1" />
-              Owner ID: {template.owner_id || template.created_by || 'System'}
+              Owner: {template.owner_name || template.owner?.display_name}
             </div>
           )}
         </CardContent>
@@ -133,10 +134,10 @@ const TemplateCard = ({ template }: { template: Template }) => (
           {new Date(template.created_at).toLocaleDateString()}
         </span>
       </div>
-      {(template.owner_id || template.created_by) && (
+      {(template.owner_name || template.owner?.display_name) && (
         <div className="text-xs text-muted-foreground">
           <User className="h-3 w-3 inline mr-1" />
-          Owner ID: {template.owner_id || template.created_by || 'System'}
+          Owner: {template.owner_name || template.owner?.display_name}
         </div>
       )}
     </CardContent>
@@ -454,9 +455,38 @@ export function TemplateKanbanBoard({ showHeader = true, hideSystemTemplates = f
         .eq('owner_id', user?.id)
         .order('name');
 
+      // Get all unique user IDs from templates to fetch owner names
+      const allUserIds = new Set<string>();
+      companyData?.forEach(t => t.created_by && allUserIds.add(t.created_by));
+      personalData?.forEach(t => t.owner_id && allUserIds.add(t.owner_id));
+
+      // Fetch user profiles for owner names
+      let userProfiles: Record<string, string> = {};
+      if (allUserIds.size > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, display_name')
+          .in('user_id', Array.from(allUserIds));
+        
+        if (profiles) {
+          userProfiles = profiles.reduce((acc, profile) => {
+            acc[profile.user_id] = profile.display_name || 'Unbekannt';
+            return acc;
+          }, {} as Record<string, string>);
+        }
+      }
+
       setSystemTemplates((systemData || []).map(item => ({ ...item, phases: item.phases || [] })));
-      setCompanyTemplates((companyData || []).map(item => ({ ...item, phases: item.phases || [] })));
-      setPersonalTemplates((personalData || []).map(item => ({ ...item, phases: item.phases || [] })));
+      setCompanyTemplates((companyData || []).map(item => ({ 
+        ...item, 
+        phases: item.phases || [],
+        owner_name: item.created_by ? userProfiles[item.created_by] || 'Unbekannt' : undefined
+      })));
+      setPersonalTemplates((personalData || []).map(item => ({ 
+        ...item, 
+        phases: item.phases || [],
+        owner_name: item.owner_id ? userProfiles[item.owner_id] || 'Unbekannt' : undefined
+      })));
     } catch (error) {
       console.error('Error loading templates:', error);
       toast.error('Fehler beim Laden der Vorlagen');
