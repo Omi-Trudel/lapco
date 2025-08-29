@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plus } from "lucide-react";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 
 const templates = [
@@ -59,6 +61,9 @@ interface RFPStartpointProps {
 export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
 
   const handleNext = () => {
     if (selectedOption === "template" && selectedTemplate) {
@@ -74,6 +79,36 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
   return (
     <div className="space-y-6">
+      {/* Neues Mandat */}
+      <Card className="shadow-card">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-legal-gray">Neues Mandat</CardTitle>
+          <Button variant="professional" onClick={() => setShowForm(v => !v)}>
+            <Plus className="h-4 w-4 mr-2" /> {showForm ? "Schließen" : "Anlegen"}
+          </Button>
+        </CardHeader>
+        {showForm && (
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium">Titel</label>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Beschreibung</label>
+                <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button disabled={!title.trim()}>
+                Erstellen
+              </Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
       {/* Option Selection */}
       <Card className="shadow-card">
         <CardHeader>
