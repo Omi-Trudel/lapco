@@ -383,6 +383,18 @@ const CreateTemplateDialog = ({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Abbrechen
             </Button>
+            {!isEditMode && (
+              <Button 
+                type="button" 
+                variant="secondary" 
+                onClick={() => {
+                  // Destination will be provided later
+                  console.log('Create Template clicked for new template');
+                }}
+              >
+                Create Template
+              </Button>
+            )}
             {isEditMode && (
               <Button 
                 type="button" 
