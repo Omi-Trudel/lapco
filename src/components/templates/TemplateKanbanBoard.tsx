@@ -90,7 +90,7 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
         <CardContent className="p-4">
           <div className="flex justify-between items-start mb-2">
             <h4 className="font-medium text-sm">{template.name}</h4>
-            <div className="flex gap-1">
+            <div className="flex gap-1 hidden">
               <Badge variant="secondary" className="text-xs">
                 {template.status}
               </Badge>
