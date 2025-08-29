@@ -4,7 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { RFPQuickStart } from "@/components/dashboard/RFPQuickStart";
-import { RecentActivity } from "@/components/dashboard/RecentActivity";
+import { ActiveMandates } from "@/components/dashboard/ActiveMandates";
 import { BudgetOverview } from "@/components/dashboard/BudgetOverview";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,7 @@ const Index = () => {
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                <RecentActivity />
+                <ActiveMandates />
                 <BudgetOverview />
               </div>
               <div className="space-y-6">
