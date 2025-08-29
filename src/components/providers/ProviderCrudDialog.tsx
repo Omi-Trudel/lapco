@@ -20,6 +20,7 @@ interface Provider {
   specialties: string[];
   afa_rate: number;
   experience_count: number;
+  category?: "panel_1st_tier" | "panel_2nd_tier";
 }
 
 interface Rating {
@@ -46,7 +47,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     size_desc: provider?.size_desc || "",
     afa_rate: provider?.afa_rate || 0,
     experience_count: provider?.experience_count || 0,
-    specialties: provider?.specialties || []
+    specialties: provider?.specialties || [],
+    category: provider?.category || "" as "panel_1st_tier" | "panel_2nd_tier" | ""
   });
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [availableSpecializations, setAvailableSpecializations] = useState<string[]>([]);
@@ -180,7 +182,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             size_desc: formData.size_desc || null,
             afa_rate: formData.afa_rate,
             experience_count: formData.experience_count,
-            specialties: formData.specialties
+            specialties: formData.specialties,
+            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
           }])
           .select()
           .single();
@@ -204,7 +207,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             size_desc: formData.size_desc || null,
             afa_rate: formData.afa_rate,
             experience_count: formData.experience_count,
-            specialties: formData.specialties
+            specialties: formData.specialties,
+            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
           })
           .eq('id', provider.id);
 
@@ -315,6 +319,22 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="category">Kategorie</Label>
+              <Select 
+                value={formData.category} 
+                onValueChange={(value) => setFormData(prev => ({ ...prev, category: value as "panel_1st_tier" | "panel_2nd_tier" }))}
+              >
+                <SelectTrigger className="bg-background border-border">
+                  <SelectValue placeholder="Kategorie auswählen..." />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-border z-50">
+                  <SelectItem value="panel_1st_tier">Panel 1st Tier</SelectItem>
+                  <SelectItem value="panel_2nd_tier">Panel 2nd Tier</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

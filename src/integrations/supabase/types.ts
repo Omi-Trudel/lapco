@@ -53,6 +53,7 @@ export type Database = {
         Row: {
           afa_rate: number | null
           ansprechpartner: string | null
+          category: Database["public"]["Enums"]["panel_category"] | null
           created_at: string
           description: string | null
           experience_count: number | null
@@ -66,6 +67,7 @@ export type Database = {
         Insert: {
           afa_rate?: number | null
           ansprechpartner?: string | null
+          category?: Database["public"]["Enums"]["panel_category"] | null
           created_at?: string
           description?: string | null
           experience_count?: number | null
@@ -79,6 +81,7 @@ export type Database = {
         Update: {
           afa_rate?: number | null
           ansprechpartner?: string | null
+          category?: Database["public"]["Enums"]["panel_category"] | null
           created_at?: string
           description?: string | null
           experience_count?: number | null
@@ -1122,6 +1125,7 @@ export type Database = {
         | "real_estate"
         | "tax"
       organization_role: "systemadmin" | "admin" | "user"
+      panel_category: "panel_1st_tier" | "panel_2nd_tier"
       phase_name:
         | "preparation"
         | "due_diligence"
@@ -1274,6 +1278,7 @@ export const Constants = {
         "tax",
       ],
       organization_role: ["systemadmin", "admin", "user"],
+      panel_category: ["panel_1st_tier", "panel_2nd_tier"],
       phase_name: [
         "preparation",
         "due_diligence",
