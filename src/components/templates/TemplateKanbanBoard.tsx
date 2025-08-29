@@ -234,13 +234,39 @@ const CreateTemplateDialog = ({
     name: '',
     description: '',
     mandate_type: 'contract',
-    status: 'active'
+    status: 'active',
+    owner_id: ''
   });
+  const [users, setUsers] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+
+  // Fetch users when dialog opens
+  useEffect(() => {
+    if (open) {
+      const fetchUsers = async () => {
+        setLoadingUsers(true);
+        try {
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('user_id, display_name')
+            .order('display_name', { ascending: true });
+          
+          if (error) throw error;
+          setUsers(data || []);
+        } catch (error) {
+          console.error('Error fetching users:', error);
+        } finally {
+          setLoadingUsers(false);
+        }
+      };
+      fetchUsers();
+    }
+  }, [open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
-    setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active' });
+    setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', owner_id: '' });
     onOpenChange(false);
   };
 
@@ -293,6 +319,22 @@ const CreateTemplateDialog = ({
                   <SelectItem value="ip">IP</SelectItem>
                   <SelectItem value="real_estate">Real Estate</SelectItem>
                   <SelectItem value="tax">Tax</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="owner">Owner</Label>
+              <Select value={formData.owner_id} onValueChange={(value) => setFormData({ ...formData, owner_id: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder={loadingUsers ? "Lade Benutzer..." : "Owner auswählen"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((user) => (
+                    <SelectItem key={user.user_id} value={user.user_id}>
+                      {user.display_name || 'Unbenannter Benutzer'}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
