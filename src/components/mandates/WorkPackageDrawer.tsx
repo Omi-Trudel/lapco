@@ -106,6 +106,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   });
 
   const [hourlyRatesData, setHourlyRatesData] = useState<Array<{ role: string; rate: number }>>([]);
+  const [totalAmountDisplay, setTotalAmountDisplay] = useState("");
+  const [capAmountDisplay, setCapAmountDisplay] = useState("");
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -150,6 +152,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         cap_amount: capAmount,
       });
 
+      // Initialize display states
+      setTotalAmountDisplay(totalAmount ? formatCurrency(totalAmount) : "");
+      setCapAmountDisplay(capAmount ? formatCurrency(capAmount) : "");
+
       // Load related data only when we have a real UUID (DB-backed WP)
       if (workPackage.id && isValidUuid(workPackage.id)) {
         loadHourlyRates(workPackage.id);
@@ -186,6 +192,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         total_amount: null,
         cap_amount: null,
       });
+      setTotalAmountDisplay("");
+      setCapAmountDisplay("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workPackage, open]);
@@ -658,8 +666,15 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={pricingDetails.total_amount ? formatCurrency(pricingDetails.total_amount) : ""}
-                  onChange={(e) => updateTotalAmount(e.target.value)}
+                  value={totalAmountDisplay}
+                  onChange={(e) => {
+                    setTotalAmountDisplay(e.target.value);
+                    updateTotalAmount(e.target.value);
+                  }}
+                  onBlur={() => {
+                    const formatted = formatCurrency(pricingDetails.total_amount);
+                    setTotalAmountDisplay(formatted);
+                  }}
                   className="w-40"
                 />
                 <span className="text-sm text-muted-foreground">EUR</span>
