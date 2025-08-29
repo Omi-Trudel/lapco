@@ -20,7 +20,7 @@ interface Provider {
   category?: any;
   specialties: any; // JSON from Supabase
   afa_rate: number;
-  experience_count: number;
+  mandate_count: number;
 }
 
 interface Rating {
@@ -60,7 +60,7 @@ const ProviderOverview = () => {
       // Load providers
       const { data: providersData, error: providersError } = await supabase
         .from('anbieter')
-        .select('id, name, logo_url, description, size_desc, category, specialties, afa_rate, experience_count');
+        .select('id, name, logo_url, description, size_desc, category, specialties, afa_rate, mandate_count');
       
       if (providersError) throw providersError;
 

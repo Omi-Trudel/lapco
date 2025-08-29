@@ -27,7 +27,7 @@ interface Provider {
   logo_url: string | null;
   specialties: any; // JSON array from database
   size_desc: string | null;
-  experience_count: number;
+  mandate_count: number;
   afa_rate: number;
   ansprechpartner?: string | null;
   created_at: string;
@@ -69,7 +69,7 @@ export default function Admin() {
     logo_url: '',
     specialties: '',
     size_desc: '',
-    experience_count: 0,
+    mandate_count: 0,
     afa_rate: 0,
     ansprechpartner: ''
   });
@@ -165,7 +165,7 @@ export default function Admin() {
           logo_url: newProvider.logo_url || null,
           specialties: newProvider.specialties.split(',').map(s => s.trim()).filter(s => s),
           size_desc: newProvider.size_desc || null,
-          experience_count: newProvider.experience_count,
+          mandate_count: newProvider.mandate_count,
           afa_rate: newProvider.afa_rate,
           ansprechpartner: newProvider.ansprechpartner || null
         });
@@ -179,7 +179,7 @@ export default function Admin() {
         logo_url: '',
         specialties: '',
         size_desc: '',
-        experience_count: 0,
+        mandate_count: 0,
         afa_rate: 0,
         ansprechpartner: ''
       });
@@ -353,12 +353,12 @@ export default function Admin() {
                         </Select>
                       </div>
                       <div>
-                        <Label htmlFor="experience_count">Mandatierungen</Label>
+                        <Label htmlFor="mandate_count">Mandatierungen</Label>
                         <Input
-                          id="experience_count"
+                          id="mandate_count"
                           type="number"
-                          value={newProvider.experience_count}
-                          onChange={(e) => setNewProvider({...newProvider, experience_count: parseInt(e.target.value) || 0})}
+                          value={newProvider.mandate_count}
+                          onChange={(e) => setNewProvider({...newProvider, mandate_count: parseInt(e.target.value) || 0})}
                         />
                       </div>
                       <div>
@@ -427,7 +427,7 @@ export default function Admin() {
                           </div>
                           <div className="flex gap-4 text-sm text-muted-foreground">
                             <span>Größe: {provider.size_desc || 'Nicht angegeben'}</span>
-                            <span>Mandatierungen: {provider.experience_count}</span>
+                            <span>Mandatierungen: {provider.mandate_count}</span>
                             <span>AFA Rate: {provider.afa_rate}</span>
                             {provider.ansprechpartner && <span>Ansprechpartner: {provider.ansprechpartner}</span>}
                           </div>

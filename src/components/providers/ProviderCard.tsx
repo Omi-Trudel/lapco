@@ -21,7 +21,7 @@ interface Provider {
   size_desc?: string;
   specialties: string[];
   afa_rate: number;
-  experience_count: number;
+  mandate_count: number;
   category?: "panel_1st_tier" | "panel_2nd_tier";
 }
 
@@ -200,7 +200,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
             </div>
             <div className="flex items-center gap-2 text-sm">
               <Award className="h-4 w-4 text-muted-foreground" />
-              <span>{provider.experience_count} Projekte</span>
+              <span>{provider.mandate_count} Projekte</span>
             </div>
           </div>
         </div>

@@ -56,9 +56,9 @@ export type Database = {
           category: Database["public"]["Enums"]["panel_category"] | null
           created_at: string
           description: string | null
-          experience_count: number | null
           id: string
           logo_url: string | null
+          mandate_count: number | null
           name: string
           size_desc: string | null
           specialties: Json | null
@@ -70,9 +70,9 @@ export type Database = {
           category?: Database["public"]["Enums"]["panel_category"] | null
           created_at?: string
           description?: string | null
-          experience_count?: number | null
           id?: string
           logo_url?: string | null
+          mandate_count?: number | null
           name: string
           size_desc?: string | null
           specialties?: Json | null
@@ -84,9 +84,9 @@ export type Database = {
           category?: Database["public"]["Enums"]["panel_category"] | null
           created_at?: string
           description?: string | null
-          experience_count?: number | null
           id?: string
           logo_url?: string | null
+          mandate_count?: number | null
           name?: string
           size_desc?: string | null
           specialties?: Json | null

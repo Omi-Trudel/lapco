@@ -19,7 +19,7 @@ interface Provider {
   size_desc?: string;
   specialties: string[];
   afa_rate: number;
-  experience_count: number;
+  mandate_count: number;
   category?: "panel_1st_tier" | "panel_2nd_tier";
 }
 
@@ -46,7 +46,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     description: provider?.description || "",
     size_desc: provider?.size_desc || "",
     afa_rate: provider?.afa_rate || 0,
-    experience_count: provider?.experience_count || 0,
+    mandate_count: provider?.mandate_count || 0,
     specialties: provider?.specialties || [],
     category: provider?.category || "" as "panel_1st_tier" | "panel_2nd_tier" | ""
   });
@@ -181,7 +181,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             description: formData.description || null,
             size_desc: formData.size_desc || null,
             afa_rate: formData.afa_rate,
-            experience_count: formData.experience_count,
+            mandate_count: formData.mandate_count,
             specialties: formData.specialties,
             category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
           }])
@@ -206,7 +206,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             description: formData.description || null,
             size_desc: formData.size_desc || null,
             afa_rate: formData.afa_rate,
-            experience_count: formData.experience_count,
+            mandate_count: formData.mandate_count,
             specialties: formData.specialties,
             category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
           })
@@ -371,13 +371,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="experience_count">Erfahrungszahl</Label>
+                <Label htmlFor="mandate_count">Anzahl Mandatierungen</Label>
                 <Input
-                  id="experience_count"
+                  id="mandate_count"
                   type="number"
                   min="0"
-                  value={formData.experience_count}
-                  onChange={(e) => setFormData(prev => ({ ...prev, experience_count: parseInt(e.target.value) || 0 }))}
+                  value={formData.mandate_count}
+                  onChange={(e) => setFormData(prev => ({ ...prev, mandate_count: parseInt(e.target.value) || 0 }))}
                 />
               </div>
             </div>
