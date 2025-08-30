@@ -409,7 +409,7 @@ const CreateTemplateDialog = ({
                   <SelectItem value="ip">IP</SelectItem>
                   <SelectItem value="real_estate">Real Estate</SelectItem>
                   <SelectItem value="tax">Tax</SelectItem>
-                  <SelectItem value="M&A">Tax</SelectItem>
+                  <SelectItem value="M&A">M&A</SelectItem>
                 </SelectContent>
               </Select>
             </div>
