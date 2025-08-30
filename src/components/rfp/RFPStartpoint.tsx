@@ -237,7 +237,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                     <SelectItem value="ip">IP</SelectItem>
                     <SelectItem value="real_estate">Real Estate</SelectItem>
                     <SelectItem value="tax">Tax</SelectItem>
-                    <SelectItem value="M&A">M&A</SelectItem>
+                    <SelectItem value="ma">M&A</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

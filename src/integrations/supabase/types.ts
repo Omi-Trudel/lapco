@@ -1133,6 +1133,7 @@ export type Database = {
         | "ip"
         | "real_estate"
         | "tax"
+        | "ma"
       organization_role: "systemadmin" | "admin" | "user"
       panel_category: "panel_1st_tier" | "panel_2nd_tier"
       phase_name:
@@ -1285,6 +1286,7 @@ export const Constants = {
         "ip",
         "real_estate",
         "tax",
+        "ma",
       ],
       organization_role: ["systemadmin", "admin", "user"],
       panel_category: ["panel_1st_tier", "panel_2nd_tier"],
