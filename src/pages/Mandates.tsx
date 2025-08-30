@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, Edit2, Check, X } from "lucide-react";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase } from "lucide-react";
 
 interface Mandate {
   id: string;
@@ -48,9 +48,6 @@ export default function Mandates() {
   const [saving, setSaving] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [mandateToDelete, setMandateToDelete] = useState<string | null>(null);
-  const [editingMandate, setEditingMandate] = useState<string | null>(null);
-  const [editingTitle, setEditingTitle] = useState("");
-  const [editingDescription, setEditingDescription] = useState("");
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -282,41 +279,6 @@ export default function Mandates() {
     setMandateToDelete(null);
   };
 
-  const startEditingMandate = (mandate: Mandate) => {
-    setEditingMandate(mandate.id);
-    setEditingTitle(mandate.title);
-    setEditingDescription(mandate.description || "");
-  };
-
-  const saveEditingMandate = async () => {
-    if (!editingMandate || !editingTitle.trim()) return;
-    
-    const { error } = await sb
-      .from("mandates")
-      .update({ 
-        title: editingTitle.trim(), 
-        description: editingDescription.trim() || null 
-      })
-      .eq("id", editingMandate);
-    
-    if (error) {
-      toast({ title: "Speichern fehlgeschlagen", description: error.message, variant: "destructive" });
-      return;
-    }
-    
-    toast({ title: "Mandat aktualisiert" });
-    setEditingMandate(null);
-    setEditingTitle("");
-    setEditingDescription("");
-    loadMandates();
-  };
-
-  const cancelEditingMandate = () => {
-    setEditingMandate(null);
-    setEditingTitle("");
-    setEditingDescription("");
-  };
-
   if (loading || !user) {
     return null;
   }
@@ -369,83 +331,37 @@ export default function Mandates() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {activeMandates.map((m) => (
-                   <Card key={m.id} className="shadow-card group">
-                     <CardContent className="p-4 space-y-3">
-                       {editingMandate === m.id ? (
-                         /* Edit Mode */
-                         <div className="space-y-3">
-                           <div className="flex items-center justify-between">
-                             <Input 
-                               value={editingTitle} 
-                               onChange={(e) => setEditingTitle(e.target.value)}
-                               className="font-medium"
-                               placeholder="Titel eingeben..."
-                             />
-                             <div className="flex gap-1 ml-2">
-                               <Button size="sm" onClick={saveEditingMandate} disabled={!editingTitle.trim()}>
-                                 <Check className="h-4 w-4" />
-                               </Button>
-                               <Button size="sm" variant="outline" onClick={cancelEditingMandate}>
-                                 <X className="h-4 w-4" />
-                               </Button>
-                             </div>
-                           </div>
-                           <Textarea 
-                             value={editingDescription} 
-                             onChange={(e) => setEditingDescription(e.target.value)}
-                             placeholder="Beschreibung eingeben..."
-                             rows={3}
-                             className="text-sm"
-                           />
-                         </div>
-                       ) : (
-                         /* Display Mode */
-                         <>
-                           <div className="flex items-center justify-between">
-                             <div className="flex items-center gap-2 flex-1">
-                               <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                               <Button 
-                                 size="sm" 
-                                 variant="ghost" 
-                                 onClick={() => startEditingMandate(m)}
-                                 className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                               >
-                                 <Edit2 className="h-3 w-3" />
-                               </Button>
-                             </div>
-                             <Badge variant="outline">Aktiv</Badge>
-                           </div>
-                           {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
-                         </>
-                       )}
-                       
-                       {/* Owner and Matter Type fields - always shown */}
-                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                         <div className="flex items-center gap-1">
-                           <User className="h-3 w-3" />
-                           <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
-                         </div>
-                         <div className="flex items-center gap-1">
-                           <Briefcase className="h-3 w-3" />
-                           <span>Type: {getMatterType(m.title)}</span>
-                         </div>
-                       </div>
-                       
-                       {/* Action buttons - hidden in edit mode */}
-                       {editingMandate !== m.id && (
-                         <div className="flex gap-2">
-                           <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
-                             <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
-                           </Button>
-                           <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
-                             <Archive className="h-4 w-4 mr-2" /> Archivieren
-                           </Button>
-                           <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
-                             <Trash2 className="h-4 w-4 mr-2" /> Löschen
-                           </Button>
-                         </div>
-                       )}
-                     </CardContent>
+                  <Card key={m.id} className="shadow-card">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                        <Badge variant="outline">Aktiv</Badge>
+                      </div>
+                      {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      
+                      {/* Owner and Matter Type fields */}
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Briefcase className="h-3 w-3" />
+                          <span>Type: {getMatterType(m.title)}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
+                          <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
+                          <Archive className="h-4 w-4 mr-2" /> Archivieren
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
+                          <Trash2 className="h-4 w-4 mr-2" /> Löschen
+                        </Button>
+                      </div>
+                    </CardContent>
                   </Card>
                 ))}
                 {activeMandates.length === 0 && (
