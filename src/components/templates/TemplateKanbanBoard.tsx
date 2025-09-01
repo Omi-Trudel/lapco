@@ -59,7 +59,6 @@ interface KanbanColumnProps {
   mode?: 'admin' | 'rfp-creation';
   onTemplateSelect?: (template: Template) => void;
   selectedTemplateId?: string;
-  navigate: (path: string) => void;
 }
 
 const DraggableTemplateCard = ({ template }: { template: Template }) => {
@@ -174,8 +173,7 @@ const KanbanColumn = ({
   onCreate,
   mode,
   onTemplateSelect,
-  selectedTemplateId,
-  navigate
+  selectedTemplateId
 }: KanbanColumnProps) => {
   const { isOver, setNodeRef } = useDroppable({
     id: columnId,
@@ -266,33 +264,6 @@ const KanbanColumn = ({
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>Select</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
-
-              {/* Show Open Kanban button for all templates in admin mode */}
-              {mode === 'admin' && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => {
-                          if (template.mandate_type === 'ma') {
-                            navigate(`/ma-template/${template.id}`);
-                          } else {
-                            navigate(`/template-workflow/${template.id}`);
-                          }
-                        }}
-                        className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 bg-background border shadow-sm"
-                      >
-                        <FileText className="h-3 w-3" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Open Kanban</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -510,15 +481,15 @@ const CreateTemplateDialog = ({
                 {editingTemplate?.mandate_type === 'ma' && (
                   <Button 
                     type="button" 
-                    variant="secondary" 
+                    variant="professional" 
                     onClick={() => {
-                      // Navigate to M&A template kanban board
+                      // Populate M&A template with default phases and workpackages
                       if (editingTemplate?.id) {
-                        navigate(`/ma-template/${editingTemplate.id}`);
+                        populateMATemplate(editingTemplate.id);
                       }
                     }}
                   >
-                    Open M&A Kanban
+                    Populate M&A Template
                   </Button>
                 )}
               </>
@@ -1389,7 +1360,6 @@ export function TemplateKanbanBoard({
             mode={mode}
             onTemplateSelect={onTemplateSelect}
             selectedTemplateId={selectedTemplateId}
-            navigate={navigate}
           />
           )}
           
@@ -1411,7 +1381,6 @@ export function TemplateKanbanBoard({
             mode={mode}
             onTemplateSelect={onTemplateSelect}
             selectedTemplateId={selectedTemplateId}
-            navigate={navigate}
           />
           
           <KanbanColumn
@@ -1432,7 +1401,6 @@ export function TemplateKanbanBoard({
             mode={mode}
             onTemplateSelect={onTemplateSelect}
             selectedTemplateId={selectedTemplateId}
-            navigate={navigate}
           />
         </div>
 
