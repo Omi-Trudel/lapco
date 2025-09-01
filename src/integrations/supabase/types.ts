@@ -859,6 +859,42 @@ export type Database = {
         }
         Relationships: []
       }
+      rfp_email_templates: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          is_default: boolean | null
+          name: string
+          placeholders: Json | null
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by: string
+          id?: string
+          is_default?: boolean | null
+          name: string
+          placeholders?: Json | null
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_default?: boolean | null
+          name?: string
+          placeholders?: Json | null
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       rfps: {
         Row: {
           created_at: string

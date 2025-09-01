@@ -6,6 +6,7 @@ import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
 import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
 import { SizeCategoriesAdmin } from "@/components/admin/SizeCategoriesAdmin";
 import TemplateManager from "@/components/admin/TemplateManager";
+import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -288,13 +289,14 @@ export default function Admin() {
             </div>
 
             <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-6">
+              <TabsList className="grid w-full grid-cols-7">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
                 <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
                 <TabsTrigger value="size-categories">Größenkategorien</TabsTrigger>
                 <TabsTrigger value="templates">Vorlagen</TabsTrigger>
+                <TabsTrigger value="email">E-Mail</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -535,6 +537,10 @@ export default function Admin() {
 
               <TabsContent value="templates" className="space-y-6">
                 <TemplateManager />
+              </TabsContent>
+
+              <TabsContent value="email" className="space-y-6">
+                <EmailTemplateAdmin />
               </TabsContent>
             </Tabs>
           </div>
