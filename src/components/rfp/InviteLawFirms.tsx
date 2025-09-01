@@ -37,6 +37,23 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
   const [anbieter, setAnbieter] = useState<Anbieter[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into InviteLawFirms:', data);
+      
+      if (data.selectedFirms) {
+        setSelectedFirms(data.selectedFirms);
+      }
+      if (data.manualEmails) {
+        setManualEmails(data.manualEmails);
+      }
+      if (data.searchTerm) {
+        setSearchTerm(data.searchTerm);
+      }
+    }
+  }, [data]);
+
   useEffect(() => {
     loadAnbieter();
   }, []);

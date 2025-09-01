@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,15 @@ export function RFPReviewSend({ data, onNext, onPrev }: RFPReviewSendProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
+
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into RFPReviewSend:', data);
+      // RFPReviewSend is mainly a read-only component that displays all collected data
+      // No specific state needs to be restored here as it displays data from props
+    }
+  }, [data]);
 
   const handlePreview = () => {
     setIsPreviewMode(true);

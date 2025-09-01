@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,14 +21,14 @@ interface RFPStructureProps {
 
 export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   const [summary, setSummary] = useState({
-    title: data.generatedStructure?.summary?.title || "",
-    description: data.generatedStructure?.summary?.description || "",
-    objectives: data.generatedStructure?.summary?.objectives || [""],
+    title: "",
+    description: "",
+    objectives: [""],
     specialRequirements: ""
   });
 
   const [pricingModel, setPricingModel] = useState("phasenbasiert");
-  const [phases, setPhases] = useState(data.generatedStructure?.phases || [
+  const [phases, setPhases] = useState([
     { name: "", description: "", budget: "", duration: "" }
   ]);
 
@@ -37,6 +37,48 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   ]);
 
   const [enableDEI, setEnableDEI] = useState(false);
+
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into RFPStructure:', data);
+      
+      // Load summary data
+      if (data.summary) {
+        setSummary(data.summary);
+      } else if (data.generatedStructure?.summary) {
+        setSummary({
+          title: data.generatedStructure.summary.title || "",
+          description: data.generatedStructure.summary.description || "",
+          objectives: data.generatedStructure.summary.objectives || [""],
+          specialRequirements: ""
+        });
+      }
+      
+      // Load pricing model
+      if (data.pricingModel) {
+        setPricingModel(data.pricingModel);
+      }
+      
+      // Load phases
+      if (data.phases) {
+        setPhases(data.phases);
+      } else if (data.generatedStructure?.phases) {
+        setPhases(data.generatedStructure.phases);
+      }
+      
+      // Load questions
+      if (data.questions) {
+        setQuestions(data.questions);
+      }
+      
+      // Load DEI setting
+      if (data.enableDEI !== undefined) {
+        setEnableDEI(data.enableDEI);
+      }
+    }
+  }, [data]);
+
   const deiQuestions = [
     "Wie setzt sich Ihr Projektteam bezüglich Diversität zusammen?",
     "Welche konkreten DEI-Initiativen verfolgt Ihre Kanzlei?",

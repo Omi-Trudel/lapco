@@ -162,9 +162,11 @@ export default function RFPCreation() {
   const handleNextStep = async (data: any) => {
     console.log('handleNextStep called with data:', data);
     console.log('Current mandateId from URL:', mandateId);
+    console.log('Current rfpData state:', rfpData);
     
     // Merge new data with existing data
     const updatedData = { ...rfpData, ...data };
+    console.log('Updated data after merge:', updatedData);
     setRFPData(updatedData);
     
     // Always save data including mandate info

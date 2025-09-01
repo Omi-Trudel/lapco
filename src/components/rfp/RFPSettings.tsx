@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,32 @@ export function RFPSettings({ data, onNext, onPrev }: RFPSettingsProps) {
     { criterion: "Referenzen/Erfahrung", weight: 15, description: "" },
     { criterion: "DEI-Kriterien", weight: 10, description: "" }
   ]);
+
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into RFPSettings:', data);
+      
+      if (data.deadline) {
+        setDeadline(new Date(data.deadline));
+      }
+      if (data.auctionEnabled !== undefined) {
+        setAuctionEnabled(data.auctionEnabled);
+      }
+      if (data.auctionStart) {
+        setAuctionStart(new Date(data.auctionStart));
+      }
+      if (data.conflictCheck !== undefined) {
+        setConflictCheck(data.conflictCheck);
+      }
+      if (data.tracking) {
+        setTracking(data.tracking);
+      }
+      if (data.scorecard) {
+        setScorecard(data.scorecard);
+      }
+    }
+  }, [data]);
 
   const updateScorecard = (index: number, field: string, value: any) => {
     setScorecard(prev => prev.map((item, i) => 
