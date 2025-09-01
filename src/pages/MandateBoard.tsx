@@ -85,6 +85,7 @@ export default function MandateBoard() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
+  const [mandateData, setMandateData] = useState<any>(null);
   useEffect(() => {
     document.title = "Kanban – Mandat";
   }, []);
@@ -94,6 +95,18 @@ export default function MandateBoard() {
   const loadData = async () => {
     if (!id) return;
     console.log("Loading data for mandate:", id);
+
+    // Load mandate data first
+    const { data: mandate, error: mandateError } = await sb.from("mandates").select("*").eq("id", id).single();
+    if (mandateError) {
+      toast({
+        title: "Fehler beim Laden",
+        description: mandateError.message,
+        variant: "destructive"
+      });
+      return;
+    }
+    setMandateData(mandate);
 
     // Load phases
     const {
@@ -196,7 +209,7 @@ export default function MandateBoard() {
   };
   const createDefaultWorkPackages = async (phases: Phase[]) => {
     const mandateData = await sb.from("mandates").select("title").eq("id", id).single();
-    const isMA = mandateData?.data?.title?.toLowerCase().includes("m&a") || mandateData?.data?.title?.toLowerCase().includes("ma") || mandateData?.data?.title?.toLowerCase().includes("merger") || mandateData?.data?.title?.toLowerCase().includes("acquisition");
+    const isMA = mandateData?.data?.title?.toLowerCase() === "ma" || mandateData?.data?.title?.toLowerCase().includes("m&a") || mandateData?.data?.title?.toLowerCase().includes("ma") || mandateData?.data?.title?.toLowerCase().includes("merger") || mandateData?.data?.title?.toLowerCase().includes("acquisition");
     if (!isMA) return;
     console.log("Creating default M&A work packages");
     const defaultWorkPackages = [
@@ -498,38 +511,153 @@ export default function MandateBoard() {
             </div>
 
             <DragDropContext onDragEnd={onDragEnd}>
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                {phases.sort((a, b) => a.position - b.position).map(phase => <Droppable droppableId={phase.id} key={phase.id}>
-                    {(provided, snapshot) => <div ref={provided.innerRef} {...provided.droppableProps} className={`rounded-lg border bg-card shadow-card p-3 ${snapshot.isDraggingOver ? 'bg-primary/5' : ''}`}>
-                        <div className="flex items-center justify-between mb-3">
-                          <CardTitle className="text-base text-legal-gray">{phaseLabels[phase.name]}</CardTitle>
-                          <Button size="sm" variant="secondary" onClick={() => openCreateDrawer(phase.id)}>
-                            <Plus className="h-4 w-4 mr-1" /> Neu
+              {mandateData?.title?.toLowerCase() === "ma" || mandateData?.title?.toLowerCase().includes("m&a") ? (
+                // M&A Template Workflow Board Design
+                <div className="flex gap-6 overflow-x-auto min-h-[600px] pb-4">
+                  {phases.sort((a, b) => a.position - b.position).map((phase) => (
+                    <div key={phase.id} className="flex-shrink-0 w-80">
+                      <Card className={`h-full bg-blue-50 border-blue-200 border-2`}>
+                        <CardHeader className="pb-4">
+                          <div className="flex items-center justify-between">
+                            <CardTitle className="text-lg text-legal-gray">
+                              {phaseLabels[phase.name]}
+                            </CardTitle>
+                            <div className="flex items-center gap-1">
+                              <Badge variant="outline">
+                                {packages.filter(p => p.phase_id === phase.id).length}
+                              </Badge>
+                            </div>
+                          </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => openCreateDrawer(phase.id)}
+                            className="w-full"
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Arbeitspaket hinzufügen
                           </Button>
+                        </CardHeader>
+                        
+                        <CardContent className="pt-0">
+                          <Droppable droppableId={phase.id}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.droppableProps}
+                                className={`min-h-[400px] space-y-3 transition-colors rounded-lg p-2 ${
+                                  snapshot.isDraggingOver ? 'bg-primary/5 border-2 border-primary/20 border-dashed' : ''
+                                }`}
+                              >
+                                {packages
+                                  .filter(p => p.phase_id === phase.id)
+                                  .map((workPackage, index) => {
+                                    const acts = activitiesByPackage[workPackage.id] || [];
+                                    const done = acts.filter(a => a.status === 'done').length;
+                                    const total = acts.length;
+                                    return (
+                                      <Draggable 
+                                        key={workPackage.id} 
+                                        draggableId={workPackage.id} 
+                                        index={index}
+                                      >
+                                        {(provided, snapshot) => (
+                                          <Card
+                                            ref={provided.innerRef}
+                                            {...provided.draggableProps}
+                                            {...provided.dragHandleProps}
+                                            className={`cursor-pointer transition-all hover:shadow-lg ${
+                                              snapshot.isDragging ? 'shadow-xl rotate-2 scale-105' : ''
+                                            }`}
+                                            onClick={() => openEditDrawer(workPackage)}
+                                          >
+                                            <CardContent className="p-4">
+                                              <div className="space-y-3">
+                                                <div className="flex items-start justify-between">
+                                                  <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
+                                                    {workPackage.title}
+                                                  </h5>
+                                                </div>
+                                                
+                                                {workPackage.description && (
+                                                  <p className="text-xs text-muted-foreground line-clamp-2">
+                                                    {workPackage.description}
+                                                  </p>
+                                                )}
+                                                
+                                                <div className="flex items-center gap-2">
+                                                  <Badge 
+                                                    variant="outline" 
+                                                    className="text-xs bg-primary/10 text-primary border-primary/20"
+                                                  >
+                                                    {workPackage.status}
+                                                  </Badge>
+                                                </div>
+                                                
+                                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                                  <span>Aktivitäten: {done}/{total}</span>
+                                                  {workPackage.deadline && (
+                                                    <span>{new Date(workPackage.deadline).toLocaleDateString('de-DE')}</span>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            </CardContent>
+                                          </Card>
+                                        )}
+                                      </Draggable>
+                                    );
+                                  })}
+                                {provided.placeholder}
+                              </div>
+                            )}
+                          </Droppable>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                // Original Grid Design for non-M&A mandates
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                  {phases.sort((a, b) => a.position - b.position).map(phase => 
+                    <Droppable droppableId={phase.id} key={phase.id}>
+                      {(provided, snapshot) => 
+                        <div ref={provided.innerRef} {...provided.droppableProps} className={`rounded-lg border bg-card shadow-card p-3 ${snapshot.isDraggingOver ? 'bg-primary/5' : ''}`}>
+                          <div className="flex items-center justify-between mb-3">
+                            <CardTitle className="text-base text-legal-gray">{phaseLabels[phase.name]}</CardTitle>
+                            <Button size="sm" variant="secondary" onClick={() => openCreateDrawer(phase.id)}>
+                              <Plus className="h-4 w-4 mr-1" /> Neu
+                            </Button>
+                          </div>
+                          <div className="space-y-2 min-h-[200px]">
+                            {packages.filter(p => p.phase_id === phase.id).map((p, index) => {
+                              const acts = activitiesByPackage[p.id] || [];
+                              const done = acts.filter(a => a.status === 'done').length;
+                              const total = acts.length;
+                              const progress = total ? Math.round(done / total * 100) : 0;
+                              return (
+                                <Draggable draggableId={p.id} index={index} key={p.id}>
+                                  {(prov, snap) => 
+                                    <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
+                                      <CardContent className="p-3 space-y-2">
+                                        <div className="flex items-center justify-between">
+                                          <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
+                                        </div>
+                                        {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
+                                      </CardContent>
+                                    </Card>
+                                  }
+                                </Draggable>
+                              );
+                            })}
+                            {provided.placeholder}
+                          </div>
                         </div>
-                        <div className="space-y-2 min-h-[200px]">
-                          {packages.filter(p => p.phase_id === phase.id).map((p, index) => {
-                      const acts = activitiesByPackage[p.id] || [];
-                      const done = acts.filter(a => a.status === 'done').length;
-                      const total = acts.length;
-                      const progress = total ? Math.round(done / total * 100) : 0;
-                      return <Draggable draggableId={p.id} index={index} key={p.id}>
-                                {(prov, snap) => <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
-                                    <CardContent className="p-3 space-y-2">
-                                      <div className="flex items-center justify-between">
-                                        <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                        
-                                      </div>
-                                      {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                    </CardContent>
-                                  </Card>}
-                              </Draggable>;
-                    })}
-                          {provided.placeholder}
-                        </div>
-                      </div>}
-                  </Droppable>)}
-              </div>
+                      }
+                    </Droppable>
+                  )}
+                </div>
+              )}
             </DragDropContext>
 
             <WorkPackageDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} phaseId={newPhaseId} workPackage={editingPackage} onSaved={() => {
