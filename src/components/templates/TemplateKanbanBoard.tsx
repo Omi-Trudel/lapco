@@ -367,7 +367,11 @@ const CreateTemplateDialog = ({
           <DialogHeader>
             <DialogTitle>{isEditMode ? 'Vorlage bearbeiten' : 'Neue Vorlage erstellen'}</DialogTitle>
             <DialogDescription>
-              {isEditMode ? 'Bearbeiten Sie die' : 'Erstellen Sie eine neue'} {type === 'company' ? 'Unternehmens' : 'persönliche'} Vorlage
+              {isEditMode ? 'Bearbeiten Sie die' : 'Erstellen Sie eine neue'} {
+                type === 'system' ? 'System' : 
+                type === 'company' ? 'Unternehmens' : 
+                'persönliche'
+              } Vorlage
             </DialogDescription>
           </DialogHeader>
           
@@ -510,7 +514,7 @@ export function TemplateKanbanBoard({
   const [userRole, setUserRole] = useState<'admin' | 'user'>('user');
   const [userOrganization, setUserOrganization] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [createDialogType, setCreateDialogType] = useState<'company' | 'personal'>('company');
+  const [createDialogType, setCreateDialogType] = useState<'system' | 'company' | 'personal'>('company');
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
 
@@ -777,7 +781,23 @@ export function TemplateKanbanBoard({
         
         console.log('Update data:', updateData);
         
-        if (createDialogType === 'company') {
+        if (createDialogType === 'system') {
+          console.log('Updating system template...');
+          
+          const { data: result, error } = await supabase
+            .from('system_templates')
+            .update(updateData)
+            .eq('id', editingTemplate.id)
+            .select();
+          
+          console.log('System template update result:', result);
+          console.log('System template update error:', error);
+          
+          if (error) {
+            console.error('System template update error details:', error);
+            throw error;
+          }
+        } else if (createDialogType === 'company') {
           console.log('Updating company template...');
           
           const { data: result, error } = await supabase
@@ -894,6 +914,17 @@ export function TemplateKanbanBoard({
     setCreateDialogOpen(true);
   };
 
+  const handleEditSystemTemplate = (template: Template) => {
+    console.log('=== EDIT SYSTEM TEMPLATE DEBUG ===');
+    console.log('System template to edit:', template);
+    console.log('User role:', userRole);
+    
+    setEditingTemplate(template);
+    setIsEditMode(true);
+    setCreateDialogType('system');
+    setCreateDialogOpen(true);
+  };
+
   const handleDeleteTemplate = async (templateId: string, type: 'company' | 'personal') => {
     try {
       const table = type === 'company' ? 'company_templates' : 'personal_templates';
@@ -939,17 +970,18 @@ export function TemplateKanbanBoard({
       >
         <div className={`grid gap-6 ${hideSystemTemplates ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'}`}>
           {!hideSystemTemplates && (
-            <KanbanColumn
-              title="Systemvorlagen"
-              icon={FileText}
-              templates={systemTemplates}
-              columnId="system"
-              canDrop={false}
-              canCreate={false}
-              mode={mode}
-              onTemplateSelect={onTemplateSelect}
-              selectedTemplateId={selectedTemplateId}
-            />
+          <KanbanColumn
+            title="Systemvorlagen"
+            icon={FileText}
+            templates={systemTemplates}
+            columnId="system"
+            canDrop={false}
+            canCreate={false}
+            onEdit={userRole === 'admin' ? handleEditSystemTemplate : undefined}
+            mode={mode}
+            onTemplateSelect={onTemplateSelect}
+            selectedTemplateId={selectedTemplateId}
+          />
           )}
           
           <KanbanColumn
@@ -959,7 +991,7 @@ export function TemplateKanbanBoard({
             columnId="company"
             canDrop={true}
             canCreate={userRole === 'admin'}
-            onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
+            onEdit={handleEditTemplate}
             onDelete={(id) => handleDeleteTemplate(id, 'company')}
             onCreate={() => {
               setIsEditMode(false);
