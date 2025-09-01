@@ -71,6 +71,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [mandateType, setMandateType] = useState("contract");
   const [leadCounsel, setLeadCounsel] = useState("");
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
+  const [matterTypes, setMatterTypes] = useState<Array<{ id: string; matter_name: string }>>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
@@ -78,11 +79,16 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [selectedKanbanTemplateId, setSelectedKanbanTemplateId] = useState<string | null>(null);
 
   useEffect(() => {
-    const loadProfiles = async () => {
-      const { data } = await supabase.from("profiles").select("user_id,display_name");
-      setProfiles(data || []);
+    const loadData = async () => {
+      // Load profiles
+      const { data: profilesData } = await supabase.from("profiles").select("user_id,display_name");
+      setProfiles(profilesData || []);
+      
+      // Load matter types
+      const { data: matterTypesData } = await supabase.from("matter_types").select("id,matter_name");
+      setMatterTypes(matterTypesData || []);
     };
-    loadProfiles();
+    loadData();
   }, []);
 
   // Track when form fields change to show "Aktualisieren"
@@ -284,18 +290,14 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                 <Label htmlFor="mandate_type">Mandatstyp</Label>
                 <Select value={mandateType} onValueChange={setMandateType}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Mandatstyp auswählen" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="contract">Contract</SelectItem>
-                    <SelectItem value="litigation">Litigation</SelectItem>
-                    <SelectItem value="compliance">Compliance</SelectItem>
-                    <SelectItem value="corporate">Corporate</SelectItem>
-                    <SelectItem value="employment">Employment</SelectItem>
-                    <SelectItem value="ip">IP</SelectItem>
-                    <SelectItem value="real_estate">Real Estate</SelectItem>
-                    <SelectItem value="tax">Tax</SelectItem>
-                    <SelectItem value="ma">M&A</SelectItem>
+                    {matterTypes.map((matterType) => (
+                      <SelectItem key={matterType.id} value={matterType.id}>
+                        {matterType.matter_name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
