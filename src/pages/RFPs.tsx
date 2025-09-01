@@ -308,7 +308,7 @@ export default function RFPs() {
 
   const handleOpenKanban = (mandateId: string | undefined) => {
     if (!mandateId) return;
-    window.location.href = `/template-workflow/${mandateId}?templateType=matter`;
+    window.location.href = `/mandate-board/${mandateId}`;
   };
 
   const handleCreateRFP = (mandateId: string | undefined) => {
