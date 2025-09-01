@@ -58,20 +58,30 @@ export default function RFPCreation() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      console.log('Loading RFP for mandate:', mandateId);
+
       const { data: existingRFP, error } = await supabase
         .from('rfps')
         .select('*')
         .eq('mandate_id', mandateId)
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (existingRFP && !error) {
+      if (error) {
+        console.error('Error loading RFP:', error);
+        return;
+      }
+
+      if (existingRFP) {
+        console.log('Found existing RFP:', existingRFP);
         setRFPId(existingRFP.id);
         setRFPData(existingRFP.step_data || {});
         // Only set step from database if no step parameter in URL
         if (!stepParam) {
           setCurrentStep(existingRFP.current_step || 1);
         }
+      } else {
+        console.log('No existing RFP found for mandate:', mandateId);
       }
     } catch (error) {
       console.error('Error loading existing RFP:', error);
@@ -79,14 +89,27 @@ export default function RFPCreation() {
   };
 
   const saveRFPData = async (newData: any, step?: number) => {
-    if (!mandateId) return;
+    if (!mandateId) {
+      console.log('No mandateId, cannot save');
+      return;
+    }
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        console.log('No user, cannot save');
+        return;
+      }
 
       const updatedData = { ...rfpData, ...newData };
       const currentStepToSave = step || currentStep;
+
+      console.log('Saving RFP data:', {
+        updatedData,
+        currentStepToSave,
+        rfpId,
+        mandateId
+      });
 
       if (rfpId) {
         // Update existing RFP
@@ -100,6 +123,7 @@ export default function RFPCreation() {
           .eq('id', rfpId);
 
         if (error) throw error;
+        console.log('Successfully updated RFP');
       } else {
         // Create new RFP
         const { data: newRFP, error } = await supabase
@@ -112,11 +136,17 @@ export default function RFPCreation() {
             status: 'draft'
           })
           .select()
-          .single();
+          .maybeSingle();
 
         if (error) throw error;
-        if (newRFP) setRFPId(newRFP.id);
+        if (newRFP) {
+          setRFPId(newRFP.id);
+          console.log('Successfully created new RFP:', newRFP.id);
+        }
       }
+      
+      // Update local state to ensure UI reflects saved data
+      setRFPData(updatedData);
     } catch (error) {
       console.error('Error saving RFP data:', error);
       toast({
