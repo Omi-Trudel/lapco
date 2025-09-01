@@ -376,6 +376,120 @@ const CreateTemplateDialog = ({
     }
   };
 
+  const handleGoToTemplate = async (templateData: any) => {
+    try {
+      // First create the template if it doesn't exist
+      if (!isEditMode) {
+        await onSubmit(templateData);
+      }
+      
+      // Navigate to MA Template page
+      navigate('/ma-template');
+      toast.success('Navigating to M&A Template Board');
+    } catch (error) {
+      console.error('Error creating template:', error);
+      toast.error('Error creating template');
+    }
+  };
+
+  const handlePopulateMATemplate = async (templateId: string) => {
+    try {
+      // Create standard M&A workflow data structure
+      const maWorkflowData = {
+        phases: [
+          {
+            id: 'preparation',
+            title: 'Phase 1: Vorbereitung',
+            position: 0,
+            color: 'bg-blue-100 border-blue-200'
+          },
+          {
+            id: 'due-diligence',
+            title: 'Phase 2: Due Diligence',
+            position: 1,
+            color: 'bg-green-100 border-green-200'
+          },
+          {
+            id: 'negotiation',
+            title: 'Phase 3: Verhandlung',
+            position: 2,
+            color: 'bg-yellow-100 border-yellow-200'
+          },
+          {
+            id: 'signing',
+            title: 'Phase 4: Signing',
+            position: 3,
+            color: 'bg-orange-100 border-orange-200'
+          },
+          {
+            id: 'closing',
+            title: 'Phase 5: Closing',
+            position: 4,
+            color: 'bg-purple-100 border-purple-200'
+          },
+          {
+            id: 'post-closing',
+            title: 'Phase 6: Post-Closing',
+            position: 5,
+            color: 'bg-gray-100 border-gray-200'
+          }
+        ],
+        workPackages: [
+          {
+            id: 'prep-1',
+            title: 'Mandats-Kickoff & Governance',
+            description: 'Projektplan, Kommunikationsregeln, Risiko-Register',
+            fee_model: 'Aufwand',
+            bucket_id: 'preparation',
+            position: 0
+          },
+          {
+            id: 'prep-2',
+            title: 'Mandats-Scoping & Budget/AFA-Rahmen',
+            description: 'Leistungsrahmen, Phasen-Budget, AFA-Design',
+            fee_model: 'Festpreis',
+            bucket_id: 'preparation',
+            position: 1
+          },
+          {
+            id: 'dd-1',
+            title: 'DD-Planung & Checklisten',
+            description: 'Scopes pro Werkstrom, Materialitäts-Schwellen',
+            fee_model: 'Festpreis',
+            bucket_id: 'due-diligence',
+            position: 0
+          },
+          {
+            id: 'dd-2',
+            title: 'Corporate & Cap Table Review',
+            description: 'Satzung, Beteiligungen, Optionen',
+            fee_model: 'Aufwand',
+            bucket_id: 'due-diligence',
+            position: 1
+          }
+        ]
+      };
+
+      // Update template with M&A workflow data
+      const { error: updateError } = await supabase
+        .from('company_templates')
+        .update({ 
+          phases: maWorkflowData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', templateId);
+
+      if (updateError) throw updateError;
+
+      // Navigate to template workflow board
+      navigate(`/ma-template`);
+      toast.success('M&A Template populated with standard workflow');
+    } catch (error) {
+      console.error('Error populating M&A template:', error);
+      toast.error('Error populating M&A template');
+    }
+  };
+  
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -491,7 +605,7 @@ const CreateTemplateDialog = ({
                   if (editingTemplate?.id) {
                     // Check if template needs to be populated with M&A workflow data
                     if (editingTemplate.mandate_type === 'ma' && (!editingTemplate.phases || editingTemplate.phases.length === 0 || !editingTemplate.phases[0]?.workflow)) {
-                      await populateMATemplate(editingTemplate.id);
+                      await handlePopulateMATemplate(editingTemplate.id);
                     } else {
                       navigate(`/template-workflow/${editingTemplate.id}`);
                     }
