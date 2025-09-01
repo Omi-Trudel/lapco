@@ -825,26 +825,22 @@ export default function RFPs() {
                                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
                                      <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
                                    </div>
-                                  ) : kanbanData && kanbanData.phases && kanbanData.phases.phases && kanbanData.phases.phases.length > 0 ? (
+                                  ) : kanbanData.phases && kanbanData.phases.length > 0 ? (
                                     <div className="bg-gray-50 rounded-lg p-4">
                                       <KanbanBoard 
-                                        phases={kanbanData.phases.phases.map((phase: any) => ({
-                                          id: phase.id,
-                                          name: phase.title,
-                                          assumptions: phase.description || "",
-                                          in_scope: [],
-                                          out_scope: []
-                                        }))}
-                                        workItems={(kanbanData.phases.workPackages || []).map((wp: any) => ({
-                                          id: wp.id,
-                                          phase_id: wp.bucket_id,
-                                          title: wp.title,
-                                          desc: wp.description || "",
-                                          fee_model: wp.fee_model || "Aufwand",
-                                          status: "backlog",
-                                          owner: "Nicht zugewiesen",
-                                          due_date: new Date().toISOString()
-                                        }))}
+                                        phases={kanbanData.phases}
+                                        workItems={kanbanData.phases.flatMap((phase: any) => 
+                                          (phase.work_packages || []).map((wp: any) => ({
+                                            id: wp.id || Math.random().toString(),
+                                            phase_id: phase.id || Math.random().toString(),
+                                            title: wp.title || wp.name || "Unbenanntes Arbeitspaket",
+                                            desc: wp.description || "",
+                                            fee_model: wp.pricing_type || "Aufwand",
+                                            status: wp.status || "backlog",
+                                            owner: wp.owner || "Nicht zugewiesen",
+                                            due_date: wp.deadline || new Date().toISOString()
+                                          }))
+                                        )}
                                       />
                                     </div>
                                   ) : (
