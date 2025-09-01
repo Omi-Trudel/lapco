@@ -865,7 +865,7 @@ export type Database = {
           current_step: number
           id: string
           mandate_id: string
-          status: string
+          status: Database["public"]["Enums"]["rfp_status"]
           step_data: Json
           updated_at: string
           user_id: string
@@ -875,7 +875,7 @@ export type Database = {
           current_step?: number
           id?: string
           mandate_id: string
-          status?: string
+          status?: Database["public"]["Enums"]["rfp_status"]
           step_data?: Json
           updated_at?: string
           user_id: string
@@ -885,7 +885,7 @@ export type Database = {
           current_step?: number
           id?: string
           mandate_id?: string
-          status?: string
+          status?: Database["public"]["Enums"]["rfp_status"]
           step_data?: Json
           updated_at?: string
           user_id?: string
@@ -1243,6 +1243,7 @@ export type Database = {
         | "closing"
         | "post_closing"
       pricing_type: "aufwand" | "festpreis" | "cap"
+      rfp_status: "open" | "sent" | "pending" | "closed"
       template_status: "draft" | "active" | "archived" | "under_review"
       work_package_status: "open" | "in_progress" | "done"
     }
@@ -1398,6 +1399,7 @@ export const Constants = {
         "post_closing",
       ],
       pricing_type: ["aufwand", "festpreis", "cap"],
+      rfp_status: ["open", "sent", "pending", "closed"],
       template_status: ["draft", "active", "archived", "under_review"],
       work_package_status: ["open", "in_progress", "done"],
     },
