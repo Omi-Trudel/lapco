@@ -214,6 +214,18 @@ export default function RFPCreation() {
     await saveRFPData(dataToSave, stepId);
   };
 
+  const handleSave = async () => {
+    const dataToSave = {
+      ...rfpData,
+      mandateId: mandateId
+    };
+    await saveRFPData(dataToSave);
+    toast({
+      title: "Gespeichert",
+      description: "RFP-Daten wurden erfolgreich gespeichert.",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <Header />
@@ -259,13 +271,24 @@ export default function RFPCreation() {
             </Card>
 
             {/* Current Step Content */}
-            <CurrentStepComponent
-              data={rfpData}
-              onNext={handleNextStep}
-              onPrev={handlePrevStep}
-              isFirstStep={currentStep === 1}
-              isLastStep={currentStep === steps.length}
-            />
+            {currentStep === steps.length ? (
+              <RFPReviewSend
+                data={rfpData}
+                onNext={handleNextStep}
+                onPrev={handlePrevStep}
+                onSave={handleSave}
+                isFirstStep={currentStep === 1}
+                isLastStep={currentStep === steps.length}
+              />
+            ) : (
+              <CurrentStepComponent
+                data={rfpData}
+                onNext={handleNextStep}
+                onPrev={handlePrevStep}
+                isFirstStep={currentStep === 1}
+                isLastStep={currentStep === steps.length}
+              />
+            )}
           </div>
         </main>
       </div>

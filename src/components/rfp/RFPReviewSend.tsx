@@ -17,11 +17,12 @@ interface RFPReviewSendProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
 
-export function RFPReviewSend({ data, onNext, onPrev }: RFPReviewSendProps) {
+export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
@@ -408,6 +409,12 @@ export function RFPReviewSend({ data, onNext, onPrev }: RFPReviewSendProps) {
         </Button>
         
         <div className="flex gap-2">
+          {onSave && (
+            <Button variant="secondary" onClick={onSave}>
+              Speichern
+            </Button>
+          )}
+          
           <Button variant="outline" onClick={handlePreview}>
             <Eye className="h-4 w-4 mr-2" />
             Vorschau
