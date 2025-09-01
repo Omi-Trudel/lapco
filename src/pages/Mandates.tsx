@@ -37,11 +37,27 @@ const defaultPhases = [
   { name: "post_closing", position: 6 },
 ] as const;
 
-export default function Mandates() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const sb: any = supabase;
+const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing','closing','post_closing'] as const;
+ type PhaseEnum = typeof allowedPhaseNames[number];
+ 
+ const normalizePhaseName = (raw: any, index: number): PhaseEnum => {
+   const s = String(raw ?? '').toLowerCase().replace(/[-_]/g, ' ').trim();
+   if (s.includes('due') && s.includes('diligence')) return 'due_diligence';
+   if (s.includes('verhand') || s.includes('negotiation')) return 'negotiation';
+   if (s.includes('unterzeich') || s.includes('sign')) return 'signing';
+   if (s.includes('abschluss') || s === 'closing') return 'closing';
+   if (s.includes('post') || s.includes('nach') || s.includes('integration')) return 'post_closing';
+   if (s.includes('ist') && s.includes('analyse')) return 'preparation';
+   if (s.includes('analyse')) return 'preparation';
+   if (s.includes('vorbereit') || s.includes('prep')) return 'preparation';
+   return allowedPhaseNames[index] ?? 'preparation';
+ };
+ 
+ export default function Mandates() {
+   const { user, loading } = useAuth();
+   const navigate = useNavigate();
+   const { toast } = useToast();
+   const sb: any = supabase;
 
   const [mandates, setMandates] = useState<Mandate[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -266,10 +282,10 @@ export default function Mandates() {
       }
 
       // Create phases from template or default phases
-      let phasesToCreate = defaultPhases;
+      let phasesToCreate = defaultPhases as any;
       if (selectedTemplate && selectedTemplate.phases) {
         phasesToCreate = selectedTemplate.phases.map((phase: any, index: number) => ({
-          name: phase.name,
+          name: normalizePhaseName(phase.name, index),
           position: index + 1
         }));
       }
