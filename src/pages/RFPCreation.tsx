@@ -28,7 +28,11 @@ export default function RFPCreation() {
 
   const handleNextStep = (data: any) => {
     setRFPData(prev => ({ ...prev, ...data }));
-    if (currentStep < steps.length) {
+    
+    // Check if we should skip to a specific step
+    if (data.startWithStep) {
+      setCurrentStep(data.startWithStep);
+    } else if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
     }
   };

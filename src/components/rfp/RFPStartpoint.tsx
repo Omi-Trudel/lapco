@@ -423,7 +423,20 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
             </div>
             
             <div className="flex gap-3">
-              <Button variant="professional">
+              <Button 
+                variant="professional"
+                onClick={() => {
+                  const mandateData = {
+                    selectedOption: 'existing',
+                    mandateId: selectedMandate.id,
+                    mandateTitle: selectedMandate.title,
+                    mandateDescription: selectedMandate.description,
+                    mandateType: selectedMandate.matter_type,
+                    startWithStep: 2
+                  };
+                  onNext(mandateData);
+                }}
+              >
                 RFP für dieses Mandat erstellen
               </Button>
               <Button variant="outline" onClick={() => setSelectedMandate(null)}>
