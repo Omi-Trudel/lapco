@@ -10,9 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/components/ui/use-toast";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase } from "lucide-react";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown } from "lucide-react";
 
 interface Mandate {
   id: string;
@@ -48,6 +50,11 @@ export default function Mandates() {
   const [saving, setSaving] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [mandateToDelete, setMandateToDelete] = useState<string | null>(null);
+  const [matterTypes, setMatterTypes] = useState<any[]>([]);
+  const [selectedMatterType, setSelectedMatterType] = useState<string>("");
+  const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
+  const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -118,8 +125,45 @@ export default function Mandates() {
     return "General";
   };
 
+  const loadMatterTypes = async () => {
+    try {
+      const { data, error } = await sb.from("matter_types").select("*").order("matter_type");
+      if (error) throw error;
+      setMatterTypes(data || []);
+    } catch (error: any) {
+      console.error("Error loading matter types:", error);
+    }
+  };
+
+  const loadTemplates = async () => {
+    if (!user) return;
+    try {
+      // Load company templates
+      const { data: companyData, error: companyError } = await sb
+        .from("company_templates")
+        .select("*")
+        .eq("status_template", "active");
+      if (companyError) throw companyError;
+
+      // Load personal templates  
+      const { data: personalData, error: personalError } = await sb
+        .from("personal_templates")
+        .select("*")
+        .eq("owner_id", user.id)
+        .eq("status_template", "active");
+      if (personalError) throw personalError;
+
+      setCompanyTemplates(companyData || []);
+      setPersonalTemplates(personalData || []);
+    } catch (error: any) {
+      console.error("Error loading templates:", error);
+    }
+  };
+
   useEffect(() => {
     loadMandates();
+    loadMatterTypes();
+    loadTemplates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -314,6 +358,62 @@ export default function Mandates() {
                       <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
                     </div>
                   </div>
+                  <div className="flex gap-3 items-center flex-wrap">
+                    <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue placeholder="Mandatstyp" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {matterTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.matter_type}>
+                            {type.matter_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-48">
+                          Vorlage auswählen
+                          <ChevronDown className="h-4 w-4 ml-2" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-64">
+                        {companyTemplates.length > 0 && (
+                          <>
+                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
+                            {companyTemplates.map((template) => (
+                              <DropdownMenuItem 
+                                key={template.id} 
+                                onClick={() => setSelectedTemplate(template.name)}
+                              >
+                                {template.name}
+                              </DropdownMenuItem>
+                            ))}
+                          </>
+                        )}
+                        {personalTemplates.length > 0 && (
+                          <>
+                            {companyTemplates.length > 0 && <div className="border-t my-1" />}
+                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Persönliche Vorlagen</div>
+                            {personalTemplates.map((template) => (
+                              <DropdownMenuItem 
+                                key={template.id} 
+                                onClick={() => setSelectedTemplate(template.name)}
+                              >
+                                {template.name}
+                              </DropdownMenuItem>
+                            ))}
+                          </>
+                        )}
+                        {companyTemplates.length === 0 && personalTemplates.length === 0 && (
+                          <div className="px-2 py-2 text-sm text-muted-foreground">Keine Vorlagen verfügbar</div>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  
                   <div className="flex gap-3">
                     <Button onClick={createMandate} disabled={saving || !title.trim()}>
                       {saving ? "Speichern..." : "Erstellen"}
