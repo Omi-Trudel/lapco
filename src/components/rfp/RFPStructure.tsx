@@ -27,7 +27,11 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
     title: "",
     description: "",
     objectives: [""],
-    specialRequirements: ""
+    specialRequirements: "",
+    goals: "",
+    assumptions: "",
+    inScope: "",
+    outOfScope: ""
   });
 
   const [pricingModel, setPricingModel] = useState("phasenbasiert");
@@ -50,13 +54,26 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       
       // Load summary data
       if (data.summary) {
-        setSummary(data.summary);
+        setSummary({
+          title: data.summary.title || "",
+          description: data.summary.description || "",
+          objectives: data.summary.objectives || [""],
+          specialRequirements: data.summary.specialRequirements || "",
+          goals: data.summary.goals || "",
+          assumptions: data.summary.assumptions || "",
+          inScope: data.summary.inScope || "",
+          outOfScope: data.summary.outOfScope || ""
+        });
       } else if (data.generatedStructure?.summary) {
         setSummary({
           title: data.generatedStructure.summary.title || "",
           description: data.generatedStructure.summary.description || "",
           objectives: data.generatedStructure.summary.objectives || [""],
-          specialRequirements: ""
+          specialRequirements: "",
+          goals: "",
+          assumptions: "",
+          inScope: "",
+          outOfScope: ""
         });
       }
       
@@ -229,44 +246,44 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="description">Zielsetzung</Label>
+                <Label htmlFor="goals">Zielsetzung</Label>
                 <Textarea
-                  id="description"
-                  value={summary.description}
-                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  id="goals"
+                  value={summary.goals}
+                  onChange={(e) => setSummary(prev => ({ ...prev, goals: e.target.value }))}
                   placeholder="Detaillierte Beschreibung der Zielsetzung des Mandats..."
                   rows={4}
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="description">Annahmen</Label>
+                <Label htmlFor="assumptions">Annahmen</Label>
                 <Textarea
-                  id="description"
-                  value={summary.description}
-                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  id="assumptions"
+                  value={summary.assumptions}
+                  onChange={(e) => setSummary(prev => ({ ...prev, assumptions: e.target.value }))}
                   placeholder="Detaillierte Beschreibung der Annahmen..."
                   rows={4}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Im Leistungsumfang enthalten</Label>
+                <Label htmlFor="inScope">Im Leistungsumfang enthalten</Label>
                 <Textarea
-                  id="description"
-                  value={summary.description}
-                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  id="inScope"
+                  value={summary.inScope}
+                  onChange={(e) => setSummary(prev => ({ ...prev, inScope: e.target.value }))}
                   placeholder="Zusammenfassung der geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Nicht im Leistungsumfang enthalten</Label>
+                <Label htmlFor="outOfScope">Nicht im Leistungsumfang enthalten</Label>
                 <Textarea
-                  id="description"
-                  value={summary.description}
-                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  id="outOfScope"
+                  value={summary.outOfScope}
+                  onChange={(e) => setSummary(prev => ({ ...prev, outOfScope: e.target.value }))}
                   placeholder="Zusammenfassung der nicht geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
