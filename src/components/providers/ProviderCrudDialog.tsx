@@ -21,6 +21,7 @@ interface Provider {
   afa_rate: number;
   mandate_count: number;
   category?: "panel_1st_tier" | "panel_2nd_tier";
+  ansprechpartner?: string;
 }
 
 interface Rating {
@@ -48,7 +49,9 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     afa_rate: provider?.afa_rate || 0,
     mandate_count: provider?.mandate_count || 0,
     specialties: provider?.specialties || [],
-    category: provider?.category || "" as "panel_1st_tier" | "panel_2nd_tier" | ""
+    category: provider?.category || "" as "panel_1st_tier" | "panel_2nd_tier" | "",
+    contact_name: provider?.ansprechpartner ? JSON.parse(provider.ansprechpartner || '{}').name || "" : "",
+    contact_email: provider?.ansprechpartner ? JSON.parse(provider.ansprechpartner || '{}').email || "" : ""
   });
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [availableSpecializations, setAvailableSpecializations] = useState<string[]>([]);
@@ -173,6 +176,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
     try {
       if (mode === "create") {
+        const contactData = formData.contact_name || formData.contact_email 
+          ? JSON.stringify({ 
+              name: formData.contact_name || "", 
+              email: formData.contact_email || "" 
+            })
+          : null;
+
         const { data: newProvider, error } = await supabase
           .from('anbieter')
           .insert([{
@@ -183,7 +193,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             afa_rate: formData.afa_rate,
             mandate_count: formData.mandate_count,
             specialties: formData.specialties,
-            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
+            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null,
+            ansprechpartner: contactData
           }])
           .select()
           .single();
@@ -198,6 +209,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
           description: "Der neue Anbieter wurde erfolgreich erstellt."
         });
       } else if (mode === "edit" && provider) {
+        const contactData = formData.contact_name || formData.contact_email 
+          ? JSON.stringify({ 
+              name: formData.contact_name || "", 
+              email: formData.contact_email || "" 
+            })
+          : null;
+
         const { error } = await supabase
           .from('anbieter')
           .update({
@@ -208,7 +226,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             afa_rate: formData.afa_rate,
             mandate_count: formData.mandate_count,
             specialties: formData.specialties,
-            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null
+            category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null,
+            ansprechpartner: contactData
           })
           .eq('id', provider.id);
 
@@ -346,6 +365,34 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                 onChange={(e) => setFormData(prev => ({ ...prev, logo_url: e.target.value }))}
                 placeholder="https://example.com/logo.png"
               />
+            </div>
+
+            {/* Contact Details Section */}
+            <div className="space-y-4 p-4 border rounded-lg bg-muted/10">
+              <div className="space-y-2">
+                <Label className="text-base font-semibold">Kontaktdetails</Label>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contact_name">Ansprechpartner Name</Label>
+                  <Input
+                    id="contact_name"
+                    value={formData.contact_name}
+                    onChange={(e) => setFormData(prev => ({ ...prev, contact_name: e.target.value }))}
+                    placeholder="Max Mustermann"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contact_email">E-Mail</Label>
+                  <Input
+                    id="contact_email"
+                    type="email"
+                    value={formData.contact_email}
+                    onChange={(e) => setFormData(prev => ({ ...prev, contact_email: e.target.value }))}
+                    placeholder="max.mustermann@firma.de"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
