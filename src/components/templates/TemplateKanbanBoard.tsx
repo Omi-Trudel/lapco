@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog';
 import { 
   DndContext, 
   DragEndEvent, 
@@ -529,6 +530,8 @@ export function TemplateKanbanBoard({
   const [createDialogType, setCreateDialogType] = useState<'system' | 'company' | 'personal'>('company');
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [templateToDelete, setTemplateToDelete] = useState<{ id: string; type: 'company' | 'personal' } | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -1365,7 +1368,10 @@ export function TemplateKanbanBoard({
             canDrop={true}
             canCreate={userRole === 'admin'}
             onEdit={handleEditTemplate}
-            onDelete={(id) => handleDeleteTemplate(id, 'company')}
+            onDelete={(id) => {
+              setTemplateToDelete({ id, type: 'company' });
+              setDeleteDialogOpen(true);
+            }}
             onCreate={() => {
               setIsEditMode(false);
               setEditingTemplate(null);
@@ -1385,7 +1391,10 @@ export function TemplateKanbanBoard({
             canDrop={true}
             canCreate={true}
             onEdit={handleEditTemplate}
-            onDelete={(id) => handleDeleteTemplate(id, 'personal')}
+            onDelete={(id) => {
+              setTemplateToDelete({ id, type: 'personal' });
+              setDeleteDialogOpen(true);
+            }}
             onCreate={() => {
               setIsEditMode(false);
               setEditingTemplate(null);
@@ -1419,6 +1428,20 @@ export function TemplateKanbanBoard({
         editingTemplate={editingTemplate}
         isEditMode={isEditMode}
         navigate={navigate}
+      />
+      
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={async () => {
+          if (templateToDelete) {
+            await handleDeleteTemplate(templateToDelete.id, templateToDelete.type);
+            setDeleteDialogOpen(false);
+            setTemplateToDelete(null);
+          }
+        }}
+        title="Vorlage löschen"
+        description="Sind Sie sicher, dass Sie diese Vorlage löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden."
       />
     </div>
   );
