@@ -890,10 +890,23 @@ export function TemplateKanbanBoard({
       
       // Reset edit state and reload
       console.log('Resetting state and reloading templates...');
-      setIsEditMode(false);
-      setEditingTemplate(null);
-      setCreateDialogOpen(false);
-      await loadTemplates();
+      
+      // For edit mode, keep dialog open and reload data
+      if (isEditMode) {
+        await loadTemplates();
+        // Keep the dialog open but refresh the editing template data
+        const updatedTemplates = [...systemTemplates, ...companyTemplates, ...personalTemplates];
+        const updatedTemplate = updatedTemplates.find(t => t.id === editingTemplate.id);
+        if (updatedTemplate) {
+          setEditingTemplate(updatedTemplate);
+        }
+      } else {
+        // For new templates, close dialog and reset
+        setIsEditMode(false);
+        setEditingTemplate(null);
+        setCreateDialogOpen(false);
+        await loadTemplates();
+      }
       console.log('Templates reloaded');
       
     } catch (error: any) {
