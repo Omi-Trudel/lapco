@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,7 +25,8 @@ import {
   DollarSign,
   Users,
   Target,
-  X
+  X,
+  Trash2
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -196,6 +198,38 @@ export default function RFPs() {
       toast({
         title: "Fehler",
         description: "Fehler beim Speichern der Änderungen",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteRFP = async () => {
+    if (!selectedRfp) return;
+    
+    try {
+      const { error } = await supabase
+        .from("rfps")
+        .delete()
+        .eq("id", selectedRfp.id);
+
+      if (error) throw error;
+
+      // Remove from local state
+      setRfps(prev => prev.filter(rfp => rfp.id !== selectedRfp.id));
+      
+      // Close the dialog
+      setDialogOpen(false);
+      setSelectedRfp(null);
+
+      toast({
+        title: "RFP gelöscht",
+        description: "Der RFP wurde erfolgreich gelöscht.",
+      });
+    } catch (error) {
+      console.error("Error deleting RFP:", error);
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Löschen des RFPs",
         variant: "destructive",
       });
     }
@@ -768,9 +802,42 @@ export default function RFPs() {
 
                       {/* Action Buttons */}
                       <div className="flex justify-between pt-4">
-                        <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                          Schließen
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                            Schließen
+                          </Button>
+                          {/* Delete button only for closed RFPs */}
+                          {selectedRfp.status === "closed" && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="destructive" size="sm">
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Löschen
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>RFP löschen</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Sind Sie sicher, dass Sie diesen RFP löschen möchten? 
+                                    Diese Aktion kann nicht rückgängig gemacht werden.
+                                    <br /><br />
+                                    <strong>RFP:</strong> {selectedRfp.step_data?.summary?.title || selectedRfp.mandate?.title || "Unbenannter RFP"}
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={handleDeleteRFP}
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  >
+                                    Löschen
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
+                        </div>
                         <div className="flex gap-2">
                           {/* Hidden Save button */}
                           {false && (
