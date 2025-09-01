@@ -147,54 +147,22 @@ export default function RFPs() {
     try {
       setLoadingKanban(true);
       
-      // Load phases for this mandate
-      const { data: phaseData, error: phaseError } = await supabase
-        .from("phases")
-        .select("id, mandate_id, name, position")
+      // Check for matter template associated with this mandate
+      const { data: matterTemplate, error } = await supabase
+        .from("matter_templates")
+        .select("*")
         .eq("mandate_id", mandateId)
-        .order("position");
+        .single();
 
-      if (phaseError) {
-        throw phaseError;
+      if (error && error.code !== 'PGRST116') {
+        throw error;
       }
 
-      if (!phaseData || phaseData.length === 0) {
+      if (matterTemplate) {
+        setKanbanData(matterTemplate);
+      } else {
         setKanbanData(null);
-        return;
       }
-
-      // Load work packages for these phases
-      const phaseIds = phaseData.map(p => p.id);
-      const { data: workPackageData, error: wpError } = await supabase
-        .from("work_packages")
-        .select("id, phase_id, title, description, owner_id, status, deadline, in_scope, out_of_scope, pricing, currency, total_amount, cap_amount")
-        .in("phase_id", phaseIds);
-
-      if (wpError) {
-        throw wpError;
-      }
-
-      // Transform the data to match KanbanBoard expectations
-      const transformedPhases = phaseData.map(phase => ({
-        ...phase,
-        title: phase.name
-      }));
-
-      const transformedWorkItems = (workPackageData || []).map(wp => ({
-        id: wp.id,
-        phase_id: wp.phase_id,
-        title: wp.title,
-        desc: wp.description || "",
-        fee_model: wp.pricing || "Aufwand",
-        status: wp.status || "open",
-        owner: wp.owner_id || "Nicht zugewiesen",
-        due_date: wp.deadline || new Date().toISOString()
-      }));
-
-      setKanbanData({
-        phases: transformedPhases,
-        workPackages: transformedWorkItems
-      });
     } catch (error) {
       console.error("Error loading kanban data:", error);
       setKanbanData(null);
@@ -841,17 +809,57 @@ export default function RFPs() {
 
                         {kanbanData && (
                           <TabsContent value="kanban" className="space-y-4">
-                            {loadingKanban ? (
-                              <div className="text-center py-8">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                                <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
-                              </div>
-                            ) : (
-                              <KanbanBoard 
-                                phases={kanbanData.phases || []}
-                                workItems={kanbanData.workPackages || []}
-                              />
-                            )}
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base flex items-center gap-2">
+                                  <Kanban className="h-4 w-4" />
+                                  Kanban Board - {kanbanData.name}
+                                </CardTitle>
+                                {kanbanData.description && (
+                                  <p className="text-sm text-muted-foreground">{kanbanData.description}</p>
+                                )}
+                              </CardHeader>
+                              <CardContent>
+                                 {loadingKanban ? (
+                                   <div className="text-center py-8">
+                                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                                     <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
+                                   </div>
+                                  ) : kanbanData && kanbanData.phases && kanbanData.phases.phases && kanbanData.phases.phases.length > 0 ? (
+                                    <div className="bg-gray-50 rounded-lg p-4">
+                                      <KanbanBoard 
+                                        phases={kanbanData.phases.phases.map((phase: any) => ({
+                                          id: phase.id,
+                                          name: phase.title,
+                                          assumptions: phase.description || "",
+                                          in_scope: [],
+                                          out_scope: []
+                                        }))}
+                                        workItems={(kanbanData.phases.workPackages || []).map((wp: any) => ({
+                                          id: wp.id,
+                                          phase_id: wp.bucket_id,
+                                          title: wp.title,
+                                          desc: wp.description || "",
+                                          fee_model: wp.fee_model || "Aufwand",
+                                          status: "backlog",
+                                          owner: "Nicht zugewiesen",
+                                          due_date: new Date().toISOString()
+                                        }))}
+                                      />
+                                    </div>
+                                  ) : (
+                                   <div className="text-center py-8">
+                                     <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                     <h3 className="text-lg font-medium text-foreground mb-2">
+                                       Keine Phasen definiert
+                                     </h3>
+                                     <p className="text-muted-foreground">
+                                       Dieses Template enthält noch keine konfigurierten Phasen.
+                                     </p>
+                                   </div>
+                                 )}
+                              </CardContent>
+                            </Card>
                           </TabsContent>
                         )}
                       </Tabs>
