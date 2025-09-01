@@ -30,6 +30,7 @@ interface Mandate {
   owner?: {
     display_name: string | null;
   } | null;
+  rfp_status?: string | null;
 }
 
 const defaultPhases = [
@@ -100,7 +101,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
       if (error) throw error;
 
-      // Load owner display names separately to avoid join issues
+      // Load owner display names and RFP status separately to avoid join issues
       const mandatesWithOwners = await Promise.all(
         (mandatesData || []).map(async (mandate) => {
           const { data: profile } = await sb
@@ -108,10 +109,18 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
             .select("display_name")
             .eq("user_id", mandate.owner_id)
             .single();
+
+          // Load RFP status for this mandate
+          const { data: rfpData } = await sb
+            .from("rfps")
+            .select("status")
+            .eq("mandate_id", mandate.id)
+            .single();
           
           return {
             ...mandate,
-            owner: { display_name: profile?.display_name || "Unknown" }
+            owner: { display_name: profile?.display_name || "Unknown" },
+            rfp_status: rfpData?.status || null
           };
         })
       );
@@ -656,7 +665,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                       </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
-                      {/* Owner and Matter Type fields */}
+                      {/* Owner, Matter Type, and RFP Status fields */}
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <User className="h-3 w-3" />
@@ -667,6 +676,11 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
                         </div>
                       </div>
+                      {m.rfp_status && (
+                        <div className="text-sm text-muted-foreground">
+                          <span>RfP Status: {m.rfp_status}</span>
+                        </div>
+                      )}
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen

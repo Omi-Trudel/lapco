@@ -135,7 +135,7 @@ export default function RFPCreation() {
             user_id: user.id,
             step_data: updatedData,
             current_step: currentStepToSave,
-            status: 'draft'
+            status: 'open'
           })
           .select()
           .maybeSingle();
