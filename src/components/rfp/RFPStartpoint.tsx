@@ -64,7 +64,7 @@ interface RFPStartpointProps {
   isLastStep: boolean;
 }
 
-export function RFPStartpoint({ onNext }: RFPStartpointProps) {
+export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   const navigate = useNavigate();
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
@@ -86,6 +86,26 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [selectedKanbanTemplateId, setSelectedKanbanTemplateId] = useState<string | null>(null);
   const [activeMandates, setActiveMandates] = useState<any[]>([]);
   const [selectedMandate, setSelectedMandate] = useState<any>(null);
+
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into RFPStartpoint:', data);
+      if (data.selectedMandate) {
+        setSelectedMandate(data.selectedMandate);
+      }
+      if (data.selectedOption) {
+        setSelectedOption(data.selectedOption);
+      }
+      if (data.selectedTemplate) {
+        setSelectedTemplate(data.selectedTemplate);
+      }
+      if (data.selectedKanbanTemplate) {
+        setSelectedKanbanTemplate(data.selectedKanbanTemplate);
+        setSelectedKanbanTemplateId(data.selectedKanbanTemplate.id);
+      }
+    }
+  }, [data]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -432,6 +452,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                   onNext({ 
                     mandateId: selectedMandate.id,
                     selectedMandate: selectedMandate,
+                    startpunktGewaehlt: true,
                     startWithStep: 2 
                   });
                 }}

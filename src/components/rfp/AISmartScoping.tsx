@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +23,23 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedStructure, setGeneratedStructure] = useState<any>(null);
   const { toast } = useToast();
+
+  // Load existing data when component mounts or data changes
+  useEffect(() => {
+    if (data) {
+      console.log('Loading RFP data into AISmartScoping:', data);
+      if (data.useAI !== undefined) {
+        setUseAI(data.useAI);
+      }
+      if (data.briefText) {
+        setBriefText(data.briefText);
+      }
+      if (data.generatedStructure) {
+        setGeneratedStructure(data.generatedStructure);
+      }
+      // Note: documents array would need special handling for File objects
+    }
+  }, [data]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
