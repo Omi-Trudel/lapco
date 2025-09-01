@@ -375,8 +375,8 @@ const CreateTemplateDialog = ({
             </DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-4 py-4">
-            <div>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <div className="col-span-2">
               <Label htmlFor="name">Name *</Label>
               <Input
                 id="name"
@@ -384,24 +384,26 @@ const CreateTemplateDialog = ({
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Vorlagenname"
                 required
+                className="w-full"
               />
             </div>
             
-            <div>
+            <div className="col-span-2">
               <Label htmlFor="description">Beschreibung</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Beschreibung der Vorlage..."
-                rows={3}
+                rows={2}
+                className="w-full resize-none"
               />
             </div>
             
             <div>
               <Label htmlFor="mandate_type">Mandatstyp</Label>
               <Select value={formData.mandate_type} onValueChange={(value) => setFormData({ ...formData, mandate_type: value })}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -421,7 +423,7 @@ const CreateTemplateDialog = ({
             <div>
               <Label htmlFor="status_template">Status Template</Label>
               <Select value={formData.status_template} onValueChange={(value) => setFormData({ ...formData, status_template: value })}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -431,10 +433,10 @@ const CreateTemplateDialog = ({
               </Select>
             </div>
             
-            <div>
+            <div className="col-span-2">
               <Label htmlFor="owner">Owner</Label>
               <Select value={formData.owner_id} onValueChange={(value) => setFormData({ ...formData, owner_id: value })}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder={loadingUsers ? "Lade Benutzer..." : "Owner auswählen"} />
                 </SelectTrigger>
                 <SelectContent>
@@ -465,34 +467,18 @@ const CreateTemplateDialog = ({
               </Button>
             )}
             {isEditMode && (
-              <>
-                <Button 
-                  type="button" 
-                  variant="secondary" 
-                  onClick={() => {
-                    // Navigate to template workflow board for existing template
-                    if (editingTemplate?.id) {
-                      navigate(`/template-workflow/${editingTemplate.id}`);
-                    }
-                  }}
-                >
-                  Go to Template
-                </Button>
-                {editingTemplate?.mandate_type === 'ma' && (
-                  <Button 
-                    type="button" 
-                    variant="professional" 
-                    onClick={() => {
-                      // Populate M&A template with default phases and workpackages
-                      if (editingTemplate?.id) {
-                        populateMATemplate(editingTemplate.id);
-                      }
-                    }}
-                  >
-                    Populate M&A Template
-                  </Button>
-                )}
-              </>
+              <Button 
+                type="button" 
+                variant="secondary" 
+                onClick={() => {
+                  // Navigate to template workflow board for existing template
+                  if (editingTemplate?.id) {
+                    navigate(`/template-workflow/${editingTemplate.id}`);
+                  }
+                }}
+              >
+                Go to Template
+              </Button>
             )}
             <Button type="submit" disabled={!formData.name}>
               {isEditMode ? 'Aktualisieren' : 'Erstellen'}
