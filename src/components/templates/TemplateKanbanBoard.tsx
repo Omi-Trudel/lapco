@@ -791,13 +791,27 @@ export function TemplateKanbanBoard({
         console.log('=== UPDATING EXISTING TEMPLATE ===');
         console.log('Template ID to update:', editingTemplate.id);
         
-        const updateData = {
+        // Prepare update data based on template type
+        let updateData: any = {
           name: data.name,
           description: data.description,
           mandate_type: data.mandate_type,
           status: data.status,
           status_template: data.status_template
         };
+        
+        // Add owner field based on template type
+        if (createDialogType === 'company') {
+          // Company templates use created_by field
+          if (data.owner_id) {
+            updateData.created_by = data.owner_id;
+          }
+        } else {
+          // System and personal templates use owner_id field
+          if (data.owner_id) {
+            updateData.owner_id = data.owner_id;
+          }
+        }
         
         console.log('Update data:', updateData);
         
