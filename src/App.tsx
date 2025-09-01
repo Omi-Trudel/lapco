@@ -17,6 +17,7 @@ import Mandates from "./pages/Mandates";
 import MandateBoard from "./pages/MandateBoard";
 import Vorlagen from "./pages/Vorlagen";
 import TemplateWorkflow from "./pages/TemplateWorkflow";
+import RFPs from "./pages/RFPs";
 import { AuthProvider } from "./hooks/useAuth";
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/rfps" element={<RFPs />} />
             <Route path="/rfp" element={<RFPCreation />} />
             <Route path="/rfp-creation" element={<RFPCreation />} />
             <Route path="/auctions" element={<Auctions />} />

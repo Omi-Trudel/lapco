@@ -8,7 +8,8 @@ import {
   BarChart3,
   Settings,
   Shield,
-  Layers
+  Layers,
+  Send
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,12 @@ const navigationItems = [
     icon: FileText,
     href: "/rfp",
     active: window.location.pathname === "/rfp",
+  },
+  {
+    title: "RfPs",
+    icon: Send,
+    href: "/rfps",
+    active: window.location.pathname === "/rfps",
   },
   {
     title: "Anbieter",
