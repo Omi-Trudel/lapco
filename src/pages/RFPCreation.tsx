@@ -90,8 +90,9 @@ export default function RFPCreation() {
 
   const saveRFPData = async (newData: any, step?: number) => {
     const currentMandateId = mandateId || newData.mandateId;
+    console.log('saveRFPData called with:', { newData, step, currentMandateId, mandateId });
     if (!currentMandateId) {
-      console.log('No mandateId, cannot save');
+      console.log('No mandateId, cannot save - mandateId:', mandateId, 'newData.mandateId:', newData.mandateId);
       return;
     }
 
@@ -159,6 +160,9 @@ export default function RFPCreation() {
   };
 
   const handleNextStep = async (data: any) => {
+    console.log('handleNextStep called with data:', data);
+    console.log('Current mandateId from URL:', mandateId);
+    
     // Merge new data with existing data
     const updatedData = { ...rfpData, ...data };
     setRFPData(updatedData);
@@ -169,13 +173,17 @@ export default function RFPCreation() {
       mandateId: mandateId || data.mandateId
     };
     
+    console.log('Data to save:', dataToSave);
+    
     // Check if we should skip to a specific step
     if (data.startWithStep) {
       const newStep = data.startWithStep;
+      console.log('Jumping to step:', newStep);
       setCurrentStep(newStep);
       await saveRFPData(dataToSave, newStep);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
+      console.log('Moving to next step:', newStep);
       setCurrentStep(newStep);
       await saveRFPData(dataToSave, newStep);
     }
