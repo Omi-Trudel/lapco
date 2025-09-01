@@ -465,18 +465,34 @@ const CreateTemplateDialog = ({
               </Button>
             )}
             {isEditMode && (
-              <Button 
-                type="button" 
-                variant="secondary" 
-                onClick={() => {
-                  // Navigate to template workflow board for existing template
-                  if (editingTemplate?.id) {
-                    navigate(`/template-workflow/${editingTemplate.id}`);
-                  }
-                }}
-              >
-                Go to Template
-              </Button>
+              <>
+                <Button 
+                  type="button" 
+                  variant="secondary" 
+                  onClick={() => {
+                    // Navigate to template workflow board for existing template
+                    if (editingTemplate?.id) {
+                      navigate(`/template-workflow/${editingTemplate.id}`);
+                    }
+                  }}
+                >
+                  Go to Template
+                </Button>
+                {editingTemplate?.mandate_type === 'ma' && (
+                  <Button 
+                    type="button" 
+                    variant="professional" 
+                    onClick={() => {
+                      // Populate M&A template with default phases and workpackages
+                      if (editingTemplate?.id) {
+                        populateMATemplate(editingTemplate.id);
+                      }
+                    }}
+                  >
+                    Populate M&A Template
+                  </Button>
+                )}
+              </>
             )}
             <Button type="submit" disabled={!formData.name}>
               {isEditMode ? 'Aktualisieren' : 'Erstellen'}
@@ -889,6 +905,366 @@ export function TemplateKanbanBoard({
     }
   };
 
+  const populateMATemplate = async (templateId: string) => {
+    console.log('Populating M&A template with default phases and workpackages');
+    
+    try {
+      // Define M&A phases and workpackages structure
+      const maWorkflowData = {
+        buckets: [
+          {
+            id: 'preparation',
+            title: 'Phase 1: Vorbereitung',
+            position: 0,
+            color: 'bg-blue-100 border-blue-200'
+          },
+          {
+            id: 'due-diligence',
+            title: 'Phase 2: Due Diligence',
+            position: 1,
+            color: 'bg-green-100 border-green-200'
+          },
+          {
+            id: 'negotiation',
+            title: 'Phase 3: Verhandlung',
+            position: 2,
+            color: 'bg-yellow-100 border-yellow-200'
+          },
+          {
+            id: 'signing',
+            title: 'Phase 4: Signing',
+            position: 3,
+            color: 'bg-orange-100 border-orange-200'
+          },
+          {
+            id: 'closing',
+            title: 'Phase 5: Closing',
+            position: 4,
+            color: 'bg-purple-100 border-purple-200'
+          },
+          {
+            id: 'post-closing',
+            title: 'Phase 6: Post-Closing',
+            position: 5,
+            color: 'bg-gray-100 border-gray-200'
+          }
+        ],
+        workPackages: [
+          // Preparation phase work packages
+          {
+            id: 'prep-1',
+            title: 'Mandats-Kickoff & Governance',
+            description: 'Projektplan, Kommunikationsregeln, Risiko-Register',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'preparation',
+            position: 0,
+            in_scope: [
+              'Projekt-Kickoff, Deal-Timetable, Rollen/Workstreams',
+              'LOI/Term Sheet',
+              'RFP/Panel-Auswahl externer Counsel',
+              'Datenraum-Setup'
+            ],
+            out_of_scope: [
+              'Finanzmodellierung',
+              'Steuerliche Gutachten (separate Streams)',
+              'Bank-Mandatierung'
+            ],
+            assumptions: 'Deal-Rolle (Buy- oder Sell-Side) & Grundstruktur (Share/Asset) stehen grob fest; Confidentiality & Vertraulichkeit geregelt.'
+          },
+          {
+            id: 'prep-2',
+            title: 'Mandats-Scoping & Budget/AFA-Rahmen',
+            description: 'Leistungsrahmen, Phasen-Budget, AFA-Design',
+            fee_model: 'Festpreis' as const,
+            bucket_id: 'preparation',
+            position: 1,
+            in_scope: [
+              'Budget-Framework definition',
+              'AFA-Struktur Design',
+              'Leistungsumfang Definition'
+            ],
+            out_of_scope: [
+              'Detaillierte Kostenprognose',
+              'Externe Berater-Budgets'
+            ],
+            assumptions: 'Grober Deal-Scope bekannt'
+          },
+          {
+            id: 'prep-3',
+            title: 'LOI / Term Sheet',
+            description: 'Entwurf/Verhandlung LOI (Exklusivität, No-Shop, Vertraulichkeit)',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'preparation',
+            position: 2,
+            in_scope: [
+              'LOI-Entwurf erstellen',
+              'Verhandlung Key Terms',
+              'Exklusivitätsregelungen'
+            ],
+            out_of_scope: [
+              'Binding Offer Preparation',
+              'Finanzierungskonditionen'
+            ],
+            assumptions: 'Grundinteresse beider Parteien vorhanden'
+          },
+          
+          // Due Diligence phase work packages
+          {
+            id: 'dd-1',
+            title: 'Rechtliche Due Diligence',
+            description: 'Rechtliche DD inkl. Corporate, Commercial, IP/IT, Employment',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'due-diligence',
+            position: 0,
+            in_scope: [
+              'Corporate Due Diligence',
+              'Commercial Contracts Review',
+              'IP/IT Due Diligence',
+              'Employment Law Review',
+              'Compliance & Regulatory Review'
+            ],
+            out_of_scope: [
+              'Financial Due Diligence',
+              'Tax Due Diligence',
+              'Technical Due Diligence'
+            ],
+            assumptions: 'VDR zugänglich; Zielunternehmen kooperiert; Cut-off-Dates definiert'
+          },
+          {
+            id: 'dd-2',
+            title: 'Real Estate & Litigation Review',
+            description: 'Real Estate, Litigation, Compliance, Datenschutz',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'due-diligence',
+            position: 1,
+            in_scope: [
+              'Real Estate Portfolio Review',
+              'Litigation Assessment',
+              'Data Protection Review',
+              'Regulatory Compliance Check'
+            ],
+            out_of_scope: [
+              'Property Valuations',
+              'Environmental Assessments'
+            ],
+            assumptions: 'Vollständige Dokumentation verfügbar'
+          },
+          {
+            id: 'dd-3',
+            title: 'Red-Flag-Report & Disclosure',
+            description: 'Red-Flag-Report, Disclosure-Koordination',
+            fee_model: 'Festpreis' as const,
+            bucket_id: 'due-diligence',
+            position: 2,
+            in_scope: [
+              'Red Flag Summary Report',
+              'Disclosure Coordination',
+              'Risk Assessment Matrix'
+            ],
+            out_of_scope: [
+              'Remedy Negotiations',
+              'Detailed Risk Quantification'
+            ],
+            assumptions: 'DD-Findings vorläufig verfügbar'
+          },
+
+          // Negotiation phase work packages
+          {
+            id: 'neg-1',
+            title: 'Hauptvertrag-Entwurf',
+            description: 'Entwurf/Verhandlung Hauptvertrag (SPA/APA)',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'negotiation',
+            position: 0,
+            in_scope: [
+              'SPA/APA Drafting',
+              'Key Terms Negotiation',
+              'Warranties & Indemnities',
+              'Conditions Precedent'
+            ],
+            out_of_scope: [
+              'Financing Documentation',
+              'Ancillary Agreements'
+            ],
+            assumptions: 'DD-Findings liegen vor; Buyer/Seller Teams & Berater besetzt'
+          },
+          {
+            id: 'neg-2',
+            title: 'Ancillary Documents',
+            description: 'Ancillary Docs, Blacklining, Issues Lists',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'negotiation',
+            position: 1,
+            in_scope: [
+              'Disclosure Schedules',
+              'Employment Agreements',
+              'Service Agreements',
+              'Document Coordination'
+            ],
+            out_of_scope: [
+              'Bank Documentation',
+              'Third Party Consents'
+            ],
+            assumptions: 'Main Agreement structure agreed'
+          },
+
+          // Signing phase work packages  
+          {
+            id: 'sign-1',
+            title: 'Signing Preparation',
+            description: 'Signaturorganisation, Board/Shareholder Approvals',
+            fee_model: 'Festpreis' as const,
+            bucket_id: 'signing',
+            position: 0,
+            in_scope: [
+              'Signature Coordination',
+              'Board Resolutions',
+              'Shareholder Approvals',
+              'Authority Documentation'
+            ],
+            out_of_scope: [
+              'Regulatory Approvals',
+              'Third Party Consents'
+            ],
+            assumptions: 'Vertragswerk final; Bedingungen zum Signing erfüllt'
+          },
+          {
+            id: 'sign-2',
+            title: 'Notarization & Legalization',
+            description: 'Notar/Legalisation (falls anwendbar)',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'signing',
+            position: 1,
+            in_scope: [
+              'Notarization Coordination',
+              'Document Legalization',
+              'Apostille Services'
+            ],
+            out_of_scope: [
+              'Translation Services',
+              'Local Counsel Coordination'
+            ],
+            assumptions: 'Notarization requirements identified'
+          },
+
+          // Closing phase work packages
+          {
+            id: 'close-1',
+            title: 'Closing Deliverables',
+            description: 'Closing Checklist, Deliverables',
+            fee_model: 'Festpreis' as const,
+            bucket_id: 'closing',
+            position: 0,
+            in_scope: [
+              'Closing Checklist Management',
+              'Document Delivery Coordination',
+              'Conditions Precedent Tracking'
+            ],
+            out_of_scope: [
+              'Funds Transfer',
+              'Escrow Management'
+            ],
+            assumptions: 'Conditions precedent erfüllt oder Waivers vorliegend'
+          },
+          {
+            id: 'close-2',
+            title: 'Funds-Flow & Filings',
+            description: 'Funds-Flow, Filings',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'closing',
+            position: 1,
+            in_scope: [
+              'Funds-Flow Coordination',
+              'Regulatory Filings',
+              'Share Transfer Execution'
+            ],
+            out_of_scope: [
+              'Bank Coordination',
+              'Tax Filings'
+            ],
+            assumptions: 'Funds-Flow abgestimmt'
+          },
+
+          // Post-Closing phase work packages
+          {
+            id: 'post-1',
+            title: 'Price Adjustments & Claims',
+            description: 'Price-Adjustments, Claims/Indemnities',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'post-closing',
+            position: 0,
+            in_scope: [
+              'Working Capital Adjustments',
+              'Indemnity Claims Management',
+              'Warranty Claims Processing'
+            ],
+            out_of_scope: [
+              'Accounting Disputes',
+              'Tax Adjustments'
+            ],
+            assumptions: 'Transaktion vollzogen; Post-Completion-Pflichten starten'
+          },
+          {
+            id: 'post-2',
+            title: 'TSA & Integration Support',
+            description: 'TSA-Management, Integration-nahe Rechtsthemen',
+            fee_model: 'Aufwand' as const,
+            bucket_id: 'post-closing',
+            position: 1,
+            in_scope: [
+              'Transition Service Agreement Management',
+              'Integration Legal Support',
+              'Regulatory Notifications'
+            ],
+            out_of_scope: [
+              'Operative Integration',
+              'HR Integration'
+            ],
+            assumptions: 'TSA-Struktur definiert'
+          }
+        ]
+      };
+
+      // Update the template with M&A workflow data
+      const updatedPhases = [{
+        workflow: maWorkflowData
+      }];
+
+      // Determine which table to update based on template type
+      let error = null;
+      if (editingTemplate?.created_by && !editingTemplate?.owner_id) {
+        const { error: updateError } = await supabase
+          .from('company_templates')
+          .update({ phases: updatedPhases })
+          .eq('id', templateId);
+        error = updateError;
+      } else if (editingTemplate?.owner_id) {
+        const { error: updateError } = await supabase
+          .from('personal_templates')
+          .update({ phases: updatedPhases })
+          .eq('id', templateId);
+        error = updateError;
+      } else {
+        const { error: updateError } = await supabase
+          .from('system_templates')
+          .update({ phases: updatedPhases })
+          .eq('id', templateId);
+        error = updateError;
+      }
+
+      if (error) throw error;
+
+      toast.success('M&A Template mit Standard-Phasen und Arbeitspaketen befüllt');
+      
+      // Navigate to the template workflow board
+      navigate(`/template-workflow/${templateId}`);
+      
+    } catch (error) {
+      console.error('Error populating M&A template:', error);
+      toast.error('Fehler beim Befüllen der M&A Vorlage');
+    }
+  };
+
   const handleEditTemplate = (template: Template) => {
     console.log('=== EDIT TEMPLATE DEBUG ===');
     console.log('Template to edit:', template);
@@ -913,6 +1289,7 @@ export function TemplateKanbanBoard({
     
     setCreateDialogOpen(true);
   };
+
 
   const handleEditSystemTemplate = (template: Template) => {
     console.log('=== EDIT SYSTEM TEMPLATE DEBUG ===');
