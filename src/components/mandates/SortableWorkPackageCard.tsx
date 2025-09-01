@@ -57,18 +57,26 @@ export function SortableWorkPackageCard({
   const done = activities.filter(a => a.status === 'done').length;
   const total = activities.length;
 
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onClick();
+  };
+
   if (isMATemplate) {
     return (
       <Card
         ref={setNodeRef}
         style={style}
         {...attributes}
-        {...listeners}
         className={`cursor-pointer transition-all hover:shadow-lg ${
           isDragging ? 'shadow-xl opacity-50' : ''
         }`}
-        onClick={onClick}
+        onClick={handleClick}
       >
+        <div {...listeners} className="drag-handle absolute top-2 right-2 p-1 hover:bg-gray-100 rounded">
+          {/* Drag handle - only this area is draggable */}
+          <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+        </div>
         <CardContent className="p-4">
           <div className="space-y-3">
             <div className="flex items-start justify-between">
@@ -109,12 +117,15 @@ export function SortableWorkPackageCard({
       ref={setNodeRef} 
       style={style}
       {...attributes}
-      {...listeners}
       className={`cursor-pointer transition-all hover:shadow-lg ${
         isDragging ? 'shadow-xl opacity-50' : ''
       }`} 
-      onClick={onClick}
+      onClick={handleClick}
     >
+      <div {...listeners} className="drag-handle absolute top-2 right-2 p-1 hover:bg-gray-100 rounded">
+        {/* Drag handle - only this area is draggable */}
+        <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+      </div>
       <CardContent className="p-3 space-y-2">
         <div className="flex items-center justify-between">
           <h4 className="font-medium text-sm text-legal-gray line-clamp-2">
