@@ -140,7 +140,7 @@ export default function RFPs() {
 
       if (error) throw error;
 
-      // Update local state
+      // Update local state to reflect changes immediately without page reload
       setRfps(prev => prev.map(rfp => 
         rfp.id === rfpId ? { ...rfp, status: newStatus } : rfp
       ));
@@ -150,10 +150,15 @@ export default function RFPs() {
         setSelectedRfp(prev => prev ? { ...prev, status: newStatus } : null);
       }
 
+      // Show success notification - user stays on RFPs page
       toast({
-        title: "Status aktualisiert",
+        title: "Status erfolgreich aktualisiert",
         description: `RFP Status wurde zu "${getStatusBadge(newStatus).label}" geändert.`,
       });
+      
+      // Reload RFPs to ensure data consistency
+      await loadRFPs();
+      
     } catch (error) {
       console.error("Error updating status:", error);
       toast({
