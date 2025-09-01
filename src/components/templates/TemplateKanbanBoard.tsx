@@ -309,6 +309,7 @@ const CreateTemplateDialog = ({
     owner_id: ''
   });
   const [users, setUsers] = useState<any[]>([]);
+  const [matterTypes, setMatterTypes] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
   // Populate form when editing
@@ -327,26 +328,36 @@ const CreateTemplateDialog = ({
     }
   }, [isEditMode, editingTemplate, open]);
 
-  // Fetch users when dialog opens
+  // Fetch users and matter types when dialog opens
   useEffect(() => {
     if (open) {
-      const fetchUsers = async () => {
+      const fetchData = async () => {
         setLoadingUsers(true);
         try {
-          const { data, error } = await supabase
+          // Fetch users
+          const { data: usersData, error: usersError } = await supabase
             .from('profiles')
             .select('user_id, display_name')
             .order('display_name', { ascending: true });
           
-          if (error) throw error;
-          setUsers(data || []);
+          if (usersError) throw usersError;
+          setUsers(usersData || []);
+
+          // Fetch matter types
+          const { data: matterTypesData, error: matterTypesError } = await supabase
+            .from('matter_types')
+            .select('*')
+            .order('matter_name', { ascending: true });
+          
+          if (matterTypesError) throw matterTypesError;
+          setMatterTypes(matterTypesData || []);
         } catch (error) {
-          console.error('Error fetching users:', error);
+          console.error('Error fetching data:', error);
         } finally {
           setLoadingUsers(false);
         }
       };
-      fetchUsers();
+      fetchData();
     }
   }, [open]);
 
@@ -536,16 +547,12 @@ const CreateTemplateDialog = ({
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="contract">Contract</SelectItem>
-                  <SelectItem value="litigation">Litigation</SelectItem>
-                  <SelectItem value="compliance">Compliance</SelectItem>
-                  <SelectItem value="corporate">Corporate</SelectItem>
-                  <SelectItem value="employment">Employment</SelectItem>
-                  <SelectItem value="ip">IP</SelectItem>
-                  <SelectItem value="real_estate">Real Estate</SelectItem>
-                  <SelectItem value="tax">Tax</SelectItem>
-                  <SelectItem value="ma">M&A</SelectItem>
+                <SelectContent className="bg-popover border border-border z-50">
+                  {matterTypes.map((matterType) => (
+                    <SelectItem key={matterType.id} value={matterType.matter_name}>
+                      {matterType.matter_name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
