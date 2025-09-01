@@ -54,7 +54,8 @@ export default function Mandates() {
   const [selectedMatterType, setSelectedMatterType] = useState<string>("");
   const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -135,20 +136,42 @@ export default function Mandates() {
     }
   };
 
-  const loadTemplates = async () => {
+  const loadOrganizationId = async () => {
     if (!user) return;
     try {
-      // Load company templates
+      const { data, error } = await sb
+        .from("organization_users")
+        .select("organization_id")
+        .eq("user_id", user.id)
+        .single();
+      
+      if (error) {
+        console.error("No organization found for user");
+        return;
+      }
+      
+      setOrganizationId(data.organization_id);
+    } catch (error: any) {
+      console.error("Error loading organization:", error);
+    }
+  };
+
+  const loadTemplates = async () => {
+    if (!user || !organizationId) return;
+    try {
+      // Load company templates from the user's organization
       const { data: companyData, error: companyError } = await sb
         .from("company_templates")
         .select("*")
+        .eq("organization_id", organizationId)
         .eq("status_template", "active");
       if (companyError) throw companyError;
 
-      // Load personal templates  
+      // Load personal templates from the user's organization
       const { data: personalData, error: personalError } = await sb
         .from("personal_templates")
         .select("*")
+        .eq("organization_id", organizationId)
         .eq("owner_id", user.id)
         .eq("status_template", "active");
       if (personalError) throw personalError;
@@ -163,42 +186,141 @@ export default function Mandates() {
   useEffect(() => {
     loadMandates();
     loadMatterTypes();
-    loadTemplates();
+    loadOrganizationId();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
+  useEffect(() => {
+    if (organizationId) {
+      loadTemplates();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId]);
+
   const activeMandates = useMemo(() => mandates.filter(m => m.status === "active"), [mandates]);
   const archivedMandates = useMemo(() => mandates.filter(m => m.status === "archived"), [mandates]);
+
+  const createMatterTemplate = async (mandateId: string, sourceTemplate: any, templateType: 'company' | 'personal') => {
+    if (!organizationId) return null;
+    
+    try {
+      const { data: matterTemplate, error } = await sb
+        .from("matter_templates")
+        .insert({
+          mandate_id: mandateId,
+          name: sourceTemplate.name,
+          description: sourceTemplate.description,
+          phases: sourceTemplate.phases,
+          mandate_type: sourceTemplate.mandate_type,
+          organization_id: organizationId,
+          created_by: user!.id,
+          source_template_id: sourceTemplate.id,
+          source_template_type: templateType === 'company' ? 'company_template' : 'personal_template'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return matterTemplate;
+    } catch (error: any) {
+      console.error("Error creating matter template:", error);
+      throw error;
+    }
+  };
 
   const createMandate = async () => {
     if (!user || !title.trim()) return;
     setSaving(true);
     try {
+      // Create mandate with organization_id if available
+      const mandateData: any = { 
+        title: title.trim(), 
+        description: description.trim() || null, 
+        owner_id: user.id 
+      };
+      
+      if (organizationId) {
+        mandateData.organization_id = organizationId;
+      }
+
       const { data: mandate, error } = await sb
         .from("mandates")
-        .insert({ title: title.trim(), description: description.trim() || null, owner_id: user.id })
+        .insert(mandateData)
         .select()
         .single();
       if (error) throw error;
 
-      // create default phases
-      const phasesPayload = defaultPhases.map(p => ({ mandate_id: mandate.id, name: p.name, position: p.position }));
+      // If a template is selected, copy it to matter_templates
+      let matterTemplate = null;
+      if (selectedTemplate) {
+        const isCompanyTemplate = companyTemplates.find(t => t.id === selectedTemplate.id);
+        const templateType = isCompanyTemplate ? 'company' : 'personal';
+        matterTemplate = await createMatterTemplate(mandate.id, selectedTemplate, templateType);
+        
+        // Update mandate with template reference
+        const { error: updateError } = await sb
+          .from("mandates")
+          .update({ template_id: matterTemplate.id })
+          .eq("id", mandate.id);
+        if (updateError) throw updateError;
+      }
+
+      // Create phases from template or default phases
+      let phasesToCreate = defaultPhases;
+      if (selectedTemplate && selectedTemplate.phases) {
+        phasesToCreate = selectedTemplate.phases.map((phase: any, index: number) => ({
+          name: phase.name,
+          position: index + 1
+        }));
+      }
+
+      const phasesPayload = phasesToCreate.map(p => ({ mandate_id: mandate.id, name: p.name, position: p.position }));
       const { data: createdPhases, error: phaseErr } = await sb.from("phases").insert(phasesPayload).select();
       if (phaseErr) throw phaseErr;
 
-      // Create default work packages for M&A mandates
-      const isMA = mandate.title.toLowerCase().includes("m&a") || 
-                   mandate.title.toLowerCase().includes("ma") || 
-                   mandate.title.toLowerCase().includes("merger") || 
-                   mandate.title.toLowerCase().includes("acquisition");
-      
-      if (isMA && createdPhases) {
-        await createDefaultWorkPackages(createdPhases, mandate.id);
+      // Create work packages from template if available
+      if (selectedTemplate && selectedTemplate.phases && createdPhases) {
+        for (let i = 0; i < selectedTemplate.phases.length; i++) {
+          const templatePhase = selectedTemplate.phases[i];
+          const createdPhase = createdPhases[i];
+          
+          if (templatePhase.work_packages && templatePhase.work_packages.length > 0) {
+            const workPackagesPayload = templatePhase.work_packages.map((wp: any) => ({
+              phase_id: createdPhase.id,
+              title: wp.title,
+              description: wp.description,
+              in_scope: wp.in_scope || [],
+              out_of_scope: wp.out_of_scope || [],
+              pricing_type: wp.pricing_type || 'aufwand',
+              pricing: wp.pricing || 'Aufwand',
+              deadline: wp.deadline,
+              currency: wp.currency,
+              cap_amount: wp.cap_amount,
+              total_amount: wp.total_amount,
+              pricing_details: wp.pricing_details
+            }));
+            
+            const { error: wpError } = await sb.from("work_packages").insert(workPackagesPayload);
+            if (wpError) throw wpError;
+          }
+        }
+      } else {
+        // Create default work packages for M&A mandates if no template is used
+        const isMA = mandate.title.toLowerCase().includes("m&a") || 
+                     mandate.title.toLowerCase().includes("ma") || 
+                     mandate.title.toLowerCase().includes("merger") || 
+                     mandate.title.toLowerCase().includes("acquisition");
+        
+        if (isMA && createdPhases) {
+          await createDefaultWorkPackages(createdPhases, mandate.id);
+        }
       }
 
       toast({ title: "Mandat erstellt", description: `${mandate.title} wurde angelegt.` });
       setTitle("");
       setDescription("");
+      setSelectedTemplate(null);
+      setSelectedMatterType("");
       setShowForm(false);
       await loadMandates();
     } catch (e: any) {
@@ -372,23 +494,36 @@ export default function Mandates() {
                       </SelectContent>
                     </Select>
 
-                    <DropdownMenu>
+                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-48">
-                          Vorlage auswählen
+                          {selectedTemplate ? selectedTemplate.name : "Vorlage auswählen"}
                           <ChevronDown className="h-4 w-4 ml-2" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-64">
+                        {selectedTemplate && (
+                          <>
+                            <DropdownMenuItem 
+                              onClick={() => setSelectedTemplate(null)}
+                              className="text-muted-foreground"
+                            >
+                              Keine Vorlage verwenden
+                            </DropdownMenuItem>
+                            <div className="border-t my-1" />
+                          </>
+                        )}
                         {companyTemplates.length > 0 && (
                           <>
                             <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
                             {companyTemplates.map((template) => (
                               <DropdownMenuItem 
                                 key={template.id} 
-                                onClick={() => setSelectedTemplate(template.name)}
+                                onClick={() => setSelectedTemplate(template)}
+                                className={selectedTemplate?.id === template.id ? "bg-accent" : ""}
                               >
                                 {template.name}
+                                {selectedTemplate?.id === template.id && <span className="ml-auto">✓</span>}
                               </DropdownMenuItem>
                             ))}
                           </>
@@ -400,9 +535,11 @@ export default function Mandates() {
                             {personalTemplates.map((template) => (
                               <DropdownMenuItem 
                                 key={template.id} 
-                                onClick={() => setSelectedTemplate(template.name)}
+                                onClick={() => setSelectedTemplate(template)}
+                                className={selectedTemplate?.id === template.id ? "bg-accent" : ""}
                               >
                                 {template.name}
+                                {selectedTemplate?.id === template.id && <span className="ml-auto">✓</span>}
                               </DropdownMenuItem>
                             ))}
                           </>
