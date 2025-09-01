@@ -21,7 +21,7 @@ const navigationItems = [
     active: window.location.pathname === "/",
   },
   {
-    title: "Start here",
+    title: "Mandate",
     icon: FileText,
     href: "/mandates",
     active: window.location.pathname.startsWith("/mandates"),
