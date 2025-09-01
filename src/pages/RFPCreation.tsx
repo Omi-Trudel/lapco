@@ -49,7 +49,7 @@ export default function RFPCreation() {
         setCurrentStep(step);
       }
     }
-  }, [stepParam]);
+  }, [stepParam, steps.length]);
 
   const loadExistingRFP = async () => {
     if (!mandateId) return;
