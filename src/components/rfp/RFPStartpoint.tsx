@@ -82,6 +82,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
   const [selectedKanbanTemplate, setSelectedKanbanTemplate] = useState<any>(null);
   const [selectedKanbanTemplateId, setSelectedKanbanTemplateId] = useState<string | null>(null);
+  const [activeMandates, setActiveMandates] = useState<any[]>([]);
+  const [selectedMandate, setSelectedMandate] = useState<any>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -134,6 +136,30 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     
     if (organizationId) {
       loadTemplates();
+    }
+  }, [organizationId]);
+
+  // Fetch active mandates
+  useEffect(() => {
+    const loadActiveMandates = async () => {
+      if (!organizationId) return;
+      
+      const { data: mandatesData, error } = await supabase
+        .from("mandates")
+        .select("id, title, description, matter_type, created_at, updated_at, status")
+        .eq("status", "active")
+        .eq("organization_id", organizationId);
+      
+      if (error) {
+        console.error("Error loading mandates:", error);
+        return;
+      }
+      
+      setActiveMandates(mandatesData || []);
+    };
+    
+    if (organizationId) {
+      loadActiveMandates();
     }
   }, [organizationId]);
 
@@ -317,15 +343,117 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
 
   return (
     <div className="space-y-6">
-      {/* Neues Mandat */}
+      {/* Mandat auswählen */}
       <Card className="shadow-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-legal-gray">Neues Mandat</CardTitle>
-          <Button variant="professional" onClick={() => setShowForm(v => !v)}>
-            <Plus className="h-4 w-4 mr-2" /> {showForm ? "Schließen" : "Anlegen"}
-          </Button>
+          <CardTitle className="text-legal-gray">Mandat auswählen</CardTitle>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="professional">
+                {selectedMandate ? selectedMandate.title : "Mandat auswählen"}
+                <ChevronDown className="h-4 w-4 ml-2" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-80">
+              {activeMandates.length > 0 ? (
+                activeMandates.map((mandate) => (
+                  <DropdownMenuItem 
+                    key={mandate.id} 
+                    onClick={() => setSelectedMandate(mandate)}
+                    className={selectedMandate?.id === mandate.id ? "bg-accent" : ""}
+                  >
+                    <div className="flex flex-col w-full">
+                      <div className="font-semibold">{mandate.title}</div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {mandate.description || "Keine Beschreibung"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Typ: {mandate.matter_type || "Nicht definiert"}
+                      </div>
+                    </div>
+                    {selectedMandate?.id === mandate.id && <span className="ml-auto">✓</span>}
+                  </DropdownMenuItem>
+                ))
+              ) : (
+                <div className="px-2 py-2 text-sm text-muted-foreground">
+                  Keine aktiven Mandate gefunden
+                </div>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </CardHeader>
-        {showForm && (
+        
+        {/* Mandate Metadata Display */}
+        {selectedMandate && (
+          <CardContent className="space-y-4">
+            <div className="bg-muted/50 p-4 rounded-lg">
+              <h3 className="font-semibold text-legal-gray mb-3">Mandats-Details</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground">Titel</Label>
+                  <p className="text-sm">{selectedMandate.title}</p>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground">Matter Type</Label>
+                  <p className="text-sm">{selectedMandate.matter_type || "Nicht definiert"}</p>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground">Status</Label>
+                  <Badge variant="outline" className="text-xs">
+                    {selectedMandate.status}
+                  </Badge>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground">Erstellt am</Label>
+                  <p className="text-sm">
+                    {new Date(selectedMandate.created_at).toLocaleDateString('de-DE')}
+                  </p>
+                </div>
+                <div className="md:col-span-2">
+                  <Label className="text-xs font-medium text-muted-foreground">Beschreibung</Label>
+                  <p className="text-sm">{selectedMandate.description || "Keine Beschreibung verfügbar"}</p>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground">Zuletzt aktualisiert</Label>
+                  <p className="text-sm">
+                    {new Date(selectedMandate.updated_at).toLocaleDateString('de-DE')}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex gap-3">
+              <Button variant="professional">
+                RFP für dieses Mandat erstellen
+              </Button>
+              <Button variant="outline" onClick={() => setSelectedMandate(null)}>
+                Auswahl aufheben
+              </Button>
+            </div>
+          </CardContent>
+        )}
+        
+        {/* Show option to create new mandate if no mandate selected */}
+        {!selectedMandate && (
+          <CardContent>
+            <div className="text-center py-6">
+              <p className="text-muted-foreground mb-4">
+                Wählen Sie ein aktives Mandat aus oder erstellen Sie ein neues.
+              </p>
+              <Button variant="outline" onClick={() => setShowForm(true)}>
+                <Plus className="h-4 w-4 mr-2" /> Neues Mandat erstellen
+              </Button>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Neues Mandat Form (collapsed by default) */}
+      {showForm && (
+        <Card className="shadow-card">
+          <CardHeader>
+            <CardTitle className="text-legal-gray">Neues Mandat erstellen</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -440,8 +568,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
               <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
             </div>
           </CardContent>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {/* Option Selection */}
       <Card className="shadow-card hidden">
