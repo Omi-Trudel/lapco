@@ -360,14 +360,19 @@ const CreateTemplateDialog = ({
     try {
       await onSubmit(formData);
       console.log('Template saved successfully');
+      
+      // Show success message
+      toast.success(isEditMode ? 'Vorlage erfolgreich aktualisiert' : 'Vorlage erfolgreich erstellt');
+      
+      // For edit mode, keep dialog open - the parent will refresh the data
+      if (!isEditMode) {
+        // For new templates, reset form and close dialog
+        setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
+        onOpenChange(false);
+      }
     } catch (error) {
       console.error('Error saving template:', error);
-    }
-    
-    // Only close dialog and reset form for new templates, keep open for edits
-    if (!isEditMode) {
-      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
-      onOpenChange(false);
+      toast.error(isEditMode ? 'Fehler beim Aktualisieren der Vorlage' : 'Fehler beim Erstellen der Vorlage');
     }
   };
 
