@@ -21,6 +21,12 @@ const navigationItems = [
     active: window.location.pathname === "/",
   },
   {
+    title: "Start here",
+    icon: FileText,
+    href: "/mandates",
+    active: window.location.pathname.startsWith("/mandates"),
+  },
+  {
     title: "Neuer RfP",
     icon: FileText,
     href: "/rfp",
@@ -37,12 +43,6 @@ const navigationItems = [
     icon: TrendingUp,
     href: "/auctions",
     active: window.location.pathname === "/auctions",
-  },
-  {
-    title: "Start here",
-    icon: FileText,
-    href: "/mandates",
-    active: window.location.pathname.startsWith("/mandates"),
   },
   {
     title: "Vorlagen",
