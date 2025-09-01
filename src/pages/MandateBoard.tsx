@@ -501,13 +501,28 @@ export default function MandateBoard() {
                   Zurück
                 </Button>
                 <div>
-                  <h1 className="text-3xl font-bold text-legal-gray">Kanban Board</h1>
-                  <p className="text-muted-foreground">Arbeitspakete per Drag & Drop zwischen Phasen verschieben.</p>
+                  <h1 className="text-3xl font-bold text-legal-gray">
+                    {mandateData?.title || "Kanban Board"}
+                  </h1>
+                  <p className="text-muted-foreground">
+                    {mandateData?.description || "Arbeitspakete per Drag & Drop zwischen Phasen verschieben."}
+                  </p>
                 </div>
               </div>
-              <Button variant="outline" onClick={exportCsv}>
-                <Download className="h-4 w-4 mr-2" /> CSV Export
-              </Button>
+              <div className="flex items-center gap-3">
+                {mandateData?.template_id && (
+                  <Button 
+                    variant="outline" 
+                    onClick={() => navigate(`/template-workflow/${mandateData.template_id}?type=matter&mandate=${id}`)}
+                    className="flex items-center gap-2"
+                  >
+                    Template bearbeiten
+                  </Button>
+                )}
+                <Button variant="outline" onClick={exportCsv}>
+                  <Download className="h-4 w-4 mr-2" /> CSV Export
+                </Button>
+              </div>
             </div>
 
             <DragDropContext onDragEnd={onDragEnd}>

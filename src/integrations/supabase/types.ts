@@ -513,6 +513,7 @@ export type Database = {
           organization_id: string | null
           owner_id: string
           status: Database["public"]["Enums"]["mandate_status"]
+          template_id: string | null
           title: string
           updated_at: string
         }
@@ -523,6 +524,7 @@ export type Database = {
           organization_id?: string | null
           owner_id: string
           status?: Database["public"]["Enums"]["mandate_status"]
+          template_id?: string | null
           title: string
           updated_at?: string
         }
@@ -533,6 +535,7 @@ export type Database = {
           organization_id?: string | null
           owner_id?: string
           status?: Database["public"]["Enums"]["mandate_status"]
+          template_id?: string | null
           title?: string
           updated_at?: string
         }
@@ -551,7 +554,59 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
           },
+          {
+            foreignKeyName: "mandates_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "matter_templates"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      matter_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          mandate_id: string
+          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          phases: Json
+          source_template_id: string | null
+          source_template_type: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          mandate_id: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name: string
+          organization_id: string
+          phases?: Json
+          source_template_id?: string | null
+          source_template_type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          mandate_id?: string
+          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          name?: string
+          organization_id?: string
+          phases?: Json
+          source_template_id?: string | null
+          source_template_type?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       matter_types: {
         Row: {

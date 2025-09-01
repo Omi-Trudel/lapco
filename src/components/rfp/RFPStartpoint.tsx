@@ -183,14 +183,72 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
     console.log("Form reset for new mandate");
   };
 
-  const handleTemplateSelect = (template: any) => {
+  const handleTemplateSelect = async (template: any) => {
     setSelectedKanbanTemplate(template);
     setSelectedKanbanTemplateId(template.id);
     toast.success(`Template "${template.name}" ausgewählt`);
   };
 
-  const handleNext = () => {
-    if (selectedOption === "template" && selectedTemplate) {
+  const createMatterTemplate = async (selectedTemplate: any, mandateId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      // Get user's organization
+      const { data: orgData } = await supabase
+        .from("organization_users")
+        .select("organization_id")
+        .eq("user_id", user.id)
+        .single();
+
+      // Create matter template by copying selected template
+      const { data: matterTemplate, error } = await supabase
+        .from("matter_templates")
+        .insert({
+          mandate_id: mandateId,
+          name: selectedTemplate.name,
+          description: selectedTemplate.description,
+          mandate_type: selectedTemplate.mandate_type,
+          phases: selectedTemplate.phases || [],
+          source_template_id: selectedTemplate.id,
+          source_template_type: selectedTemplate.template_type || 'company',
+          organization_id: orgData?.organization_id,
+          created_by: user.id
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Link matter template to mandate
+      const { error: mandateError } = await supabase
+        .from("mandates")
+        .update({ template_id: matterTemplate.id })
+        .eq("id", mandateId);
+
+      if (mandateError) throw mandateError;
+
+      return matterTemplate;
+    } catch (error) {
+      console.error("Error creating matter template:", error);
+      throw error;
+    }
+  };
+
+  const handleNext = async () => {
+    if (selectedOption === "template" && selectedKanbanTemplate && currentMandateId) {
+      try {
+        // Create matter template from selected template
+        const matterTemplate = await createMatterTemplate(selectedKanbanTemplate, currentMandateId);
+        
+        // Navigate to template workflow with matter context
+        window.location.href = `/template-workflow/${matterTemplate.id}?type=matter&mandate=${currentMandateId}`;
+        return;
+      } catch (error) {
+        toast.error("Fehler beim Erstellen der Mandatsvorlage");
+        return;
+      }
+    } else if (selectedOption === "template" && selectedTemplate) {
       if (selectedTemplate === "ma") {
         window.location.href = "/ma-template";
         return;
@@ -394,7 +452,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
         <Button
           variant="professional"
           onClick={handleNext}
-          disabled={!selectedOption || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate)}
+          disabled={!selectedOption || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate) || (selectedOption === "template" && selectedKanbanTemplate && !currentMandateId)}
         >
           Weiter
         </Button>

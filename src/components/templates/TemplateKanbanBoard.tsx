@@ -1065,24 +1065,39 @@ export function TemplateKanbanBoard({
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      // Load system templates 
-      const { data: systemData } = await supabase
-        .from('system_templates')
-        .select('*')
-        .eq('status', 'active')
-        .order('name');
+      // Get user's organization
+      const { data: orgData } = await supabase
+        .from('organization_users')
+        .select('organization_id')
+        .eq('user_id', user?.id)
+        .single();
 
-      // Load company templates 
+      const userOrgId = orgData?.organization_id;
+
+      // Load system templates (only show if not hidden)
+      if (!hideSystemTemplates) {
+        const { data: systemData } = await supabase
+          .from('system_templates')
+          .select('*')
+          .eq('status', 'active')
+          .order('name');
+
+        setSystemTemplates((systemData || []).map(item => ({ ...item, phases: item.phases || [] })));
+      }
+
+      // Load company templates - only from user's organization
       const { data: companyData } = await supabase
         .from('company_templates')
         .select('*')
+        .eq('organization_id', userOrgId)
         .order('name');
 
-      // Load personal templates 
+      // Load personal templates - only user's own templates
       const { data: personalData } = await supabase
         .from('personal_templates')
         .select('*')
         .eq('owner_id', user?.id)
+        .eq('organization_id', userOrgId)
         .order('name');
 
       // Get all unique user IDs from templates to fetch owner names
@@ -1106,7 +1121,6 @@ export function TemplateKanbanBoard({
         }
       }
 
-      setSystemTemplates((systemData || []).map(item => ({ ...item, phases: item.phases || [] })));
       setCompanyTemplates((companyData || []).map(item => ({ 
         ...item, 
         phases: item.phases || [],
