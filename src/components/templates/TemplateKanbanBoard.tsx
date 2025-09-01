@@ -787,6 +787,7 @@ export function TemplateKanbanBoard({
     }
 
     try {
+      let updatedRow: any = null;
       if (isEditMode && editingTemplate) {
         console.log('=== UPDATING EXISTING TEMPLATE ===');
         console.log('Template ID to update:', editingTemplate.id);
@@ -825,6 +826,7 @@ export function TemplateKanbanBoard({
             .select();
           
           console.log('System template update result:', result);
+          updatedRow = result?.[0] || updatedRow;
           console.log('System template update error:', error);
           
           if (error) {
@@ -841,6 +843,7 @@ export function TemplateKanbanBoard({
             .select();
           
           console.log('Company template update result:', result);
+          updatedRow = result?.[0] || updatedRow;
           console.log('Company template update error:', error);
           
           if (error) {
@@ -857,6 +860,7 @@ export function TemplateKanbanBoard({
             .select();
           
           console.log('Personal template update result:', result);
+          updatedRow = result?.[0] || updatedRow;
           console.log('Personal template update error:', error);
           
           if (error) {
@@ -907,13 +911,11 @@ export function TemplateKanbanBoard({
       
       // For edit mode, keep dialog open and reload data
       if (isEditMode) {
-        await loadTemplates();
-        // Keep the dialog open but refresh the editing template data
-        const updatedTemplates = [...systemTemplates, ...companyTemplates, ...personalTemplates];
-        const updatedTemplate = updatedTemplates.find(t => t.id === editingTemplate.id);
-        if (updatedTemplate) {
-          setEditingTemplate(updatedTemplate);
+        // Prefer the updated row returned by Supabase
+        if (updatedRow) {
+          setEditingTemplate(updatedRow);
         }
+        await loadTemplates();
       } else {
         // For new templates, close dialog and reset
         setIsEditMode(false);
