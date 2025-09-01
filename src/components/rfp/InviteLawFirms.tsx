@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,44 +17,59 @@ interface InviteLawFirmsProps {
   isLastStep: boolean;
 }
 
+interface Anbieter {
+  id: string;
+  name: string;
+  logo_url?: string;
+  description?: string;
+  category?: string;
+  size_desc?: string;
+  specialties?: string[];
+  afa_rate?: number;
+  mandate_count?: number;
+  ansprechpartner?: string;
+}
+
 export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFirms, setSelectedFirms] = useState<string[]>([]);
   const [manualEmails, setManualEmails] = useState([""]);
-  
-  // Mock data for law firms
-  const ownDatabase = [
-    {
-      id: "1",
-      name: "Hengeler Mueller",
-      specialties: ["M&A", "Corporate", "Banking"],
-      location: "Deutschland",
-      rating: 4.8,
-      lastUsed: "März 2024",
-      experience: "25+ Jahre",
-      diversity: "Sehr gut"
-    },
-    {
-      id: "2", 
-      name: "Freshfields Bruckhaus Deringer",
-      specialties: ["Litigation", "Regulatory", "EU Law"],
-      location: "Deutschland/UK",
-      rating: 4.9,
-      lastUsed: "Januar 2024",
-      experience: "30+ Jahre",
-      diversity: "Exzellent"
-    },
-    {
-      id: "3",
-      name: "Gleiss Lutz",
-      specialties: ["IP/IT", "Employment", "Real Estate"],
-      location: "Deutschland",
-      rating: 4.7,
-      lastUsed: "Dezember 2023",
-      experience: "20+ Jahre", 
-      diversity: "Gut"
+  const [anbieter, setAnbieter] = useState<Anbieter[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadAnbieter();
+  }, []);
+
+  const loadAnbieter = async () => {
+    try {
+      const { data: anbieterData, error } = await supabase
+        .from('anbieter')
+        .select('*')
+        .order('name');
+
+      if (error) throw error;
+
+      const formattedData = anbieterData?.map(item => ({
+        id: item.id,
+        name: item.name,
+        logo_url: item.logo_url,
+        description: item.description,
+        category: item.category,
+        size_desc: item.size_desc,
+        specialties: Array.isArray(item.specialties) ? item.specialties as string[] : [],
+        afa_rate: item.afa_rate,
+        mandate_count: item.mandate_count,
+        ansprechpartner: item.ansprechpartner
+      })) || [];
+
+      setAnbieter(formattedData);
+    } catch (error) {
+      console.error('Error loading anbieter:', error);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
 
   const panelLists = [
     {
@@ -79,9 +95,9 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
     }
   ];
 
-  const filteredFirms = ownDatabase.filter(firm =>
+  const filteredFirms = anbieter.filter(firm =>
     firm.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    firm.specialties.some(spec => spec.toLowerCase().includes(searchTerm.toLowerCase()))
+    (firm.specialties && firm.specialties.some(spec => spec.toLowerCase().includes(searchTerm.toLowerCase())))
   );
 
   const toggleFirmSelection = (firmId: string) => {
@@ -147,83 +163,102 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
                 </Button>
               </div>
 
-              <div className="space-y-3">
-                {filteredFirms.map(firm => (
-                  <Card 
-                    key={firm.id}
-                    className={`cursor-pointer transition-all hover:shadow-elevated border-2 ${
-                      selectedFirms.includes(firm.id)
-                        ? "border-primary shadow-professional"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-4">
-                        <Checkbox
-                          checked={selectedFirms.includes(firm.id)}
-                          onCheckedChange={() => toggleFirmSelection(firm.id)}
-                        />
-                        
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between mb-2">
-                            <h3 className="font-semibold text-legal-gray">{firm.name}</h3>
-                            <div className="flex items-center gap-1">
-                              <Star className="h-4 w-4 text-warning fill-current" />
-                              <span className="text-sm font-medium">{firm.rating}</span>
-                            </div>
-                          </div>
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <div className="text-muted-foreground">Lade Kanzleien...</div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredFirms.map(firm => (
+                    <Card 
+                      key={firm.id}
+                      className={`cursor-pointer transition-all hover:shadow-elevated border-2 ${
+                        selectedFirms.includes(firm.id)
+                          ? "border-primary shadow-professional"
+                          : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-4">
+                          <Checkbox
+                            checked={selectedFirms.includes(firm.id)}
+                            onCheckedChange={() => toggleFirmSelection(firm.id)}
+                          />
                           
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                            <div>
-                              <span className="font-medium text-legal-gray block">Fachgebiete:</span>
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {firm.specialties.map(spec => (
-                                  <Badge key={spec} variant="outline" className="text-xs">
-                                    {spec}
-                                  </Badge>
-                                ))}
-                              </div>
-                            </div>
-                            
-                            <div>
-                              <span className="font-medium text-legal-gray block">Details:</span>
-                              <div className="space-y-1 mt-1">
-                                <div className="flex items-center gap-1 text-muted-foreground">
-                                  <MapPin className="h-3 w-3" />
-                                  <span>{firm.location}</span>
-                                </div>
-                                <div className="flex items-center gap-1 text-muted-foreground">
-                                  <Award className="h-3 w-3" />
-                                  <span>{firm.experience}</span>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            <div>
-                              <span className="font-medium text-legal-gray block">Performance:</span>
-                              <div className="space-y-1 mt-1">
-                                <span className="text-muted-foreground">Letztes Mandat: {firm.lastUsed}</span>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <h3 className="font-semibold text-legal-gray">{firm.name}</h3>
+                              {firm.afa_rate && (
                                 <div className="flex items-center gap-1">
-                                  <span className="text-muted-foreground">Diversität:</span>
-                                  <Badge 
-                                    className={`text-xs ${
-                                      firm.diversity === "Exzellent" ? "bg-accent text-accent-foreground" :
-                                      firm.diversity === "Sehr gut" ? "bg-primary text-primary-foreground" :
-                                      "bg-warning text-warning-foreground"
-                                    }`}
-                                  >
-                                    {firm.diversity}
-                                  </Badge>
+                                  <span className="text-sm font-medium">{firm.afa_rate}€/h</span>
+                                </div>
+                              )}
+                            </div>
+                            
+                            {firm.description && (
+                              <p className="text-sm text-muted-foreground mb-3">{firm.description}</p>
+                            )}
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                              <div>
+                                <span className="font-medium text-legal-gray block">Fachgebiete:</span>
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {firm.specialties && firm.specialties.length > 0 ? (
+                                    firm.specialties.map(spec => (
+                                      <Badge key={spec} variant="outline" className="text-xs">
+                                        {spec}
+                                      </Badge>
+                                    ))
+                                  ) : (
+                                    <span className="text-muted-foreground text-xs">Keine Fachgebiete angegeben</span>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <span className="font-medium text-legal-gray block">Details:</span>
+                                <div className="space-y-1 mt-1">
+                                  {firm.category && (
+                                    <div className="flex items-center gap-1 text-muted-foreground">
+                                      <Building2 className="h-3 w-3" />
+                                      <span>{firm.category}</span>
+                                    </div>
+                                  )}
+                                  {firm.size_desc && (
+                                    <div className="flex items-center gap-1 text-muted-foreground">
+                                      <Award className="h-3 w-3" />
+                                      <span>{firm.size_desc}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <span className="font-medium text-legal-gray block">Performance:</span>
+                                <div className="space-y-1 mt-1">
+                                  {firm.mandate_count !== null && (
+                                    <span className="text-muted-foreground">Mandate: {firm.mandate_count}</span>
+                                  )}
+                                  {firm.ansprechpartner && (
+                                    <div className="text-muted-foreground text-xs">
+                                      Kontakt: {firm.ansprechpartner}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {filteredFirms.length === 0 && !loading && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      Keine Kanzleien gefunden
+                    </div>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -323,7 +358,7 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
             </div>
             <div className="flex flex-wrap gap-2">
               {selectedFirms.map(firmId => {
-                const firm = ownDatabase.find(f => f.id === firmId);
+                const firm = anbieter.find(f => f.id === firmId);
                 return firm ? (
                   <Badge key={firmId} variant="outline">
                     {firm.name}
