@@ -43,6 +43,11 @@ export default function RFPCreation() {
     }
   };
 
+  const handleStepNavigation = (stepId: number) => {
+    // Preserve current data when navigating to any step
+    setCurrentStep(stepId);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <Header />
@@ -71,7 +76,7 @@ export default function RFPCreation() {
                 {steps.map((step) => (
                   <div
                     key={step.id}
-                    onClick={() => setCurrentStep(step.id)}
+                    onClick={() => handleStepNavigation(step.id)}
                     className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs whitespace-nowrap cursor-pointer transition-all hover:scale-105 ${
                       step.id === currentStep
                         ? "bg-primary text-primary-foreground"
