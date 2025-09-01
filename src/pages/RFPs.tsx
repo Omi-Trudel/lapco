@@ -5,6 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   FileText, 
   Calendar, 
@@ -16,7 +20,11 @@ import {
   Mail,
   Clock,
   CheckCircle,
-  Send
+  Send,
+  DollarSign,
+  Users,
+  Target,
+  X
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -26,7 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface RFP {
   id: string;
-  status: string;
+  status: "open" | "sent" | "pending" | "closed";
   step_data: any;
   current_step: number;
   created_at: string;
@@ -44,6 +52,8 @@ export default function RFPs() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedRfp, setSelectedRfp] = useState<RFP | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -116,8 +126,42 @@ export default function RFPs() {
     return format(new Date(dateString), "dd.MM.yyyy", { locale: de });
   };
 
-  const handleViewRFP = (rfpId: string, mandateId: string) => {
-    window.location.href = `/rfp?mandateId=${mandateId}&rfpId=${rfpId}`;
+  const handleViewRFP = async (rfp: RFP) => {
+    setSelectedRfp(rfp);
+    setDialogOpen(true);
+  };
+
+  const handleStatusChange = async (rfpId: string, newStatus: "open" | "sent" | "pending" | "closed") => {
+    try {
+      const { error } = await supabase
+        .from("rfps")
+        .update({ status: newStatus })
+        .eq("id", rfpId);
+
+      if (error) throw error;
+
+      // Update local state
+      setRfps(prev => prev.map(rfp => 
+        rfp.id === rfpId ? { ...rfp, status: newStatus } : rfp
+      ));
+
+      // Update selected RFP if it's the one being changed
+      if (selectedRfp?.id === rfpId) {
+        setSelectedRfp(prev => prev ? { ...prev, status: newStatus } : null);
+      }
+
+      toast({
+        title: "Status aktualisiert",
+        description: `RFP Status wurde zu "${getStatusBadge(newStatus).label}" geändert.`,
+      });
+    } catch (error) {
+      console.error("Error updating status:", error);
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Aktualisieren des Status",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleExportRFP = (rfp: RFP) => {
@@ -135,6 +179,8 @@ export default function RFPs() {
     return matchesSearch && matchesStatus;
   });
 
+  const activeRfps = filteredRfps.filter(rfp => rfp.status !== "closed");
+  const closedRfps = filteredRfps.filter(rfp => rfp.status === "closed");
   const sentRfps = rfps.filter(rfp => rfp.status === "sent");
 
   return (
@@ -206,7 +252,7 @@ export default function RFPs() {
                   </Card>
                 ))}
               </div>
-            ) : filteredRfps.length === 0 ? (
+            ) : activeRfps.length === 0 && closedRfps.length === 0 ? (
               <Card className="shadow-card">
                 <CardContent className="text-center py-12">
                   <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -225,8 +271,13 @@ export default function RFPs() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredRfps.map((rfp) => {
+              <>
+                {/* Active RFPs */}
+                {activeRfps.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-lg font-semibold text-foreground">Aktive RFPs</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {activeRfps.map((rfp) => {
                   const statusConfig = getStatusBadge(rfp.status);
                   const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
                   const stepData = rfp.step_data || {};
@@ -297,7 +348,7 @@ export default function RFPs() {
                             variant="outline" 
                             size="sm" 
                             className="flex-1"
-                            onClick={() => handleViewRFP(rfp.id, rfp.mandate?.id || "")}
+                            onClick={() => handleViewRFP(rfp)}
                           >
                             <Eye className="h-4 w-4 mr-1" />
                             Anzeigen
@@ -322,10 +373,390 @@ export default function RFPs() {
                         )}
                       </CardContent>
                     </Card>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Closed RFPs */}
+                {closedRfps.length > 0 && (
+                  <div className="space-y-4">
+                    <Separator />
+                    <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                      <X className="h-5 w-5 text-muted-foreground" />
+                      Geschlossene RFPs ({closedRfps.length})
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {closedRfps.map((rfp) => {
+                        const statusConfig = getStatusBadge(rfp.status);
+                        const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
+                        const stepData = rfp.step_data || {};
+                        
+                        return (
+                          <Card key={rfp.id} className="shadow-card hover:shadow-lg transition-shadow opacity-75">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-start justify-between">
+                                <div className="space-y-1">
+                                  <CardTitle className="text-lg text-foreground line-clamp-2">
+                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                  </CardTitle>
+                                  <p className="text-sm text-muted-foreground">
+                                    {rfp.mandate?.title}
+                                  </p>
+                                </div>
+                                <Badge variant={statusConfig.variant} className={statusConfig.color}>
+                                  {statusConfig.label}
+                                </Badge>
+                              </div>
+                            </CardHeader>
+                            
+                            <CardContent className="space-y-4">
+                              {/* Progress */}
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="font-medium">{completion}%</span>
+                                </div>
+                                <div className="w-full bg-secondary rounded-full h-2">
+                                  <div 
+                                    className="bg-muted h-2 rounded-full transition-all"
+                                    style={{ width: `${completion}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Details */}
+                              <div className="space-y-2 text-sm">
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                  <Building2 className="h-4 w-4" />
+                                  <span>Typ: {rfp.mandate?.matter_type || "Nicht festgelegt"}</span>
+                                </div>
+                                
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                  <Clock className="h-4 w-4" />
+                                  <span>Geschlossen: {formatDate(rfp.updated_at)}</span>
+                                </div>
+                              </div>
+
+                              {/* Actions */}
+                              <div className="flex gap-2 pt-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="flex-1"
+                                  onClick={() => handleViewRFP(rfp)}
+                                >
+                                  <Eye className="h-4 w-4 mr-1" />
+                                  Anzeigen
+                                </Button>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
+
+            {/* RFP Detail Dialog */}
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                {selectedRfp && (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle className="text-xl">
+                        {selectedRfp.step_data?.summary?.title || selectedRfp.mandate?.title || "RFP Details"}
+                      </DialogTitle>
+                    </DialogHeader>
+                    
+                    <div className="space-y-6">
+                      {/* Status and Basic Info */}
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-4">
+                            <span className="font-medium">Status:</span>
+                            <Select 
+                              value={selectedRfp.status} 
+                              onValueChange={(value) => handleStatusChange(selectedRfp.id, value as "open" | "sent" | "pending" | "closed")}
+                            >
+                              <SelectTrigger className="w-40">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="open">Offen</SelectItem>
+                                <SelectItem value="sent">Versendet</SelectItem>
+                                <SelectItem value="pending">Ausstehend</SelectItem>
+                                <SelectItem value="closed">Geschlossen</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            Erstellt: {formatDate(selectedRfp.created_at)} | 
+                            Aktualisiert: {formatDate(selectedRfp.updated_at)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-muted-foreground">Fortschritt</div>
+                          <div className="text-lg font-semibold">
+                            {getCompletionPercentage(selectedRfp.step_data, selectedRfp.current_step)}%
+                          </div>
+                        </div>
+                      </div>
+
+                      <Separator />
+
+                      {/* Tabs with detailed information */}
+                      <Tabs defaultValue="overview" className="w-full">
+                        <TabsList className="grid w-full grid-cols-4">
+                          <TabsTrigger value="overview">Übersicht</TabsTrigger>
+                          <TabsTrigger value="content">Inhalte</TabsTrigger>
+                          <TabsTrigger value="recipients">Empfänger</TabsTrigger>
+                          <TabsTrigger value="settings">Einstellungen</TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value="overview" className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base">Mandat Information</CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-3">
+                                <div>
+                                  <span className="font-medium">Titel:</span>
+                                  <div className="text-sm text-muted-foreground">{selectedRfp.mandate?.title}</div>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Beschreibung:</span>
+                                  <div className="text-sm text-muted-foreground">{selectedRfp.mandate?.description}</div>
+                                </div>
+                                <div>
+                                  <span className="font-medium">Typ:</span>
+                                  <div className="text-sm text-muted-foreground">{selectedRfp.mandate?.matter_type}</div>
+                                </div>
+                              </CardContent>
+                            </Card>
+
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base">RFP Details</CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-3">
+                                {selectedRfp.step_data?.summary && (
+                                  <>
+                                    <div>
+                                      <span className="font-medium">RFP Titel:</span>
+                                      <div className="text-sm text-muted-foreground">{selectedRfp.step_data.summary.title}</div>
+                                    </div>
+                                    <div>
+                                      <span className="font-medium">Beschreibung:</span>
+                                      <div className="text-sm text-muted-foreground">{selectedRfp.step_data.summary.description}</div>
+                                    </div>
+                                  </>
+                                )}
+                                <div>
+                                  <span className="font-medium">Preismodell:</span>
+                                  <div className="text-sm text-muted-foreground">{selectedRfp.step_data?.pricingModel || "Nicht festgelegt"}</div>
+                                </div>
+                                {selectedRfp.step_data?.deadline && (
+                                  <div>
+                                    <span className="font-medium">Deadline:</span>
+                                    <div className="text-sm text-muted-foreground">
+                                      {format(new Date(selectedRfp.step_data.deadline), "dd.MM.yyyy", { locale: de })}
+                                    </div>
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          </div>
+                        </TabsContent>
+
+                        <TabsContent value="content" className="space-y-4">
+                          <Card>
+                            <CardHeader>
+                              <CardTitle className="text-base">Projektziele</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                              {selectedRfp.step_data?.summary?.objectives ? (
+                                <ul className="list-disc list-inside space-y-1">
+                                  {selectedRfp.step_data.summary.objectives.filter(Boolean).map((obj: string, index: number) => (
+                                    <li key={index} className="text-sm">{obj}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-sm text-muted-foreground">Keine Ziele definiert</p>
+                              )}
+                            </CardContent>
+                          </Card>
+
+                          {selectedRfp.step_data?.phases && selectedRfp.step_data.phases.length > 0 && (
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base">Projektphasen</CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-3">
+                                {selectedRfp.step_data.phases.map((phase: any, index: number) => (
+                                  <div key={index} className="border-l-2 border-primary pl-3">
+                                    <div className="font-medium">{phase.name || `Phase ${index + 1}`}</div>
+                                    <div className="text-sm text-muted-foreground">{phase.description}</div>
+                                    {(phase.budget || phase.duration) && (
+                                      <div className="text-xs text-muted-foreground mt-1">
+                                        {phase.budget && `Budget: ${phase.budget}`}
+                                        {phase.budget && phase.duration && " | "}
+                                        {phase.duration && `Dauer: ${phase.duration}`}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </CardContent>
+                            </Card>
+                          )}
+
+                          {selectedRfp.step_data?.questions && selectedRfp.step_data.questions.length > 0 && (
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base">Fragen ({selectedRfp.step_data.questions.length})</CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-2">
+                                {selectedRfp.step_data.questions.map((question: any, index: number) => (
+                                  <div key={index} className="p-3 bg-secondary rounded-lg">
+                                    <div className="font-medium text-sm">{index + 1}. {question.text}</div>
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <Badge variant="outline" className="text-xs">{question.type}</Badge>
+                                      {question.required && <Badge variant="destructive" className="text-xs">Pflicht</Badge>}
+                                    </div>
+                                  </div>
+                                ))}
+                              </CardContent>
+                            </Card>
+                          )}
+                        </TabsContent>
+
+                        <TabsContent value="recipients" className="space-y-4">
+                          <Card>
+                            <CardHeader>
+                              <CardTitle className="text-base flex items-center gap-2">
+                                <Mail className="h-4 w-4" />
+                                Empfänger
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                              {selectedRfp.step_data?.selectedFirms && selectedRfp.step_data.selectedFirms.length > 0 && (
+                                <div>
+                                  <div className="font-medium mb-2">Ausgewählte Kanzleien:</div>
+                                  <div className="flex flex-wrap gap-2">
+                                    {selectedRfp.step_data.selectedFirms.map((firmId: string) => (
+                                      <Badge key={firmId} variant="outline">Kanzlei #{firmId}</Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {selectedRfp.step_data?.manualEmails && selectedRfp.step_data.manualEmails.filter((e: string) => e.trim()).length > 0 && (
+                                <div>
+                                  <div className="font-medium mb-2">Manuelle E-Mails:</div>
+                                  <div className="space-y-1">
+                                    {selectedRfp.step_data.manualEmails.filter((e: string) => e.trim()).map((email: string, index: number) => (
+                                      <div key={index} className="text-sm p-2 bg-secondary rounded">
+                                        {email}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {(!selectedRfp.step_data?.selectedFirms || selectedRfp.step_data.selectedFirms.length === 0) &&
+                               (!selectedRfp.step_data?.manualEmails || selectedRfp.step_data.manualEmails.filter((e: string) => e.trim()).length === 0) && (
+                                <p className="text-sm text-muted-foreground">Keine Empfänger ausgewählt</p>
+                              )}
+                            </CardContent>
+                          </Card>
+                        </TabsContent>
+
+                        <TabsContent value="settings" className="space-y-4">
+                          <Card>
+                            <CardHeader>
+                              <CardTitle className="text-base">Konfiguration</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <span className="font-medium">Konfliktprüfung:</span>
+                                  <Badge variant={selectedRfp.step_data?.conflictCheck ? "default" : "outline"} className="ml-2">
+                                    {selectedRfp.step_data?.conflictCheck ? "Aktiviert" : "Deaktiviert"}
+                                  </Badge>
+                                </div>
+                                
+                                <div>
+                                  <span className="font-medium">Reverse Auction:</span>
+                                  <Badge variant={selectedRfp.step_data?.auctionEnabled ? "default" : "outline"} className="ml-2">
+                                    {selectedRfp.step_data?.auctionEnabled ? "Aktiviert" : "Deaktiviert"}
+                                  </Badge>
+                                </div>
+                                
+                                <div>
+                                  <span className="font-medium">DEI-Modul:</span>
+                                  <Badge variant={selectedRfp.step_data?.enableDEI ? "default" : "outline"} className="ml-2">
+                                    {selectedRfp.step_data?.enableDEI ? "Aktiviert" : "Deaktiviert"}
+                                  </Badge>
+                                </div>
+                                
+                                <div>
+                                  <span className="font-medium">Priorität:</span>
+                                  <Badge variant="outline" className="ml-2">
+                                    {selectedRfp.step_data?.tracking?.priority || "Medium"}
+                                  </Badge>
+                                </div>
+                              </div>
+
+                              {selectedRfp.step_data?.scorecard && selectedRfp.step_data.scorecard.length > 0 && (
+                                <div className="mt-4">
+                                  <div className="font-medium mb-2">Bewertungskriterien:</div>
+                                  <div className="space-y-2">
+                                    {selectedRfp.step_data.scorecard.map((criterion: any, index: number) => (
+                                      <div key={index} className="flex items-center justify-between p-2 bg-secondary rounded">
+                                        <span className="text-sm">{criterion.criterion}</span>
+                                        <Badge variant="outline">{criterion.weight}%</Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </CardContent>
+                          </Card>
+                        </TabsContent>
+                      </Tabs>
+
+                      {/* Action Buttons */}
+                      <div className="flex justify-between pt-4">
+                        <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                          Schließen
+                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            onClick={() => handleExportRFP(selectedRfp)}
+                          >
+                            <Download className="h-4 w-4 mr-2" />
+                            PDF Export
+                          </Button>
+                          <Button 
+                            onClick={() => {
+                              window.location.href = `/rfp?mandateId=${selectedRfp.mandate?.id}&rfpId=${selectedRfp.id}`;
+                            }}
+                          >
+                            <FileText className="h-4 w-4 mr-2" />
+                            Bearbeiten
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </DialogContent>
+            </Dialog>
           </div>
         </main>
       </div>
