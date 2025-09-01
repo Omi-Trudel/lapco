@@ -89,7 +89,8 @@ export default function RFPCreation() {
   };
 
   const saveRFPData = async (newData: any, step?: number) => {
-    if (!mandateId) {
+    const currentMandateId = mandateId || newData.mandateId;
+    if (!currentMandateId) {
       console.log('No mandateId, cannot save');
       return;
     }
@@ -129,7 +130,7 @@ export default function RFPCreation() {
         const { data: newRFP, error } = await supabase
           .from('rfps')
           .insert({
-            mandate_id: mandateId,
+            mandate_id: currentMandateId,
             user_id: user.id,
             step_data: updatedData,
             current_step: currentStepToSave,
