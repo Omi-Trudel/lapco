@@ -820,104 +820,40 @@ export default function RFPs() {
                                 )}
                               </CardHeader>
                               <CardContent>
-                                {loadingKanban ? (
-                                  <div className="text-center py-8">
-                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                                    <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
-                                  </div>
-                                 ) : kanbanData.phases && kanbanData.phases.length > 0 ? (
-                                   <div className="space-y-8">
-                                     {kanbanData.phases.map((phase: any) => (
-                                       <Card key={phase.id || Math.random().toString()} className="shadow-card">
-                                         <CardHeader className="pb-4">
-                                           <div className="flex items-center justify-between">
-                                             <CardTitle className="text-lg text-legal-gray">{phase.name}</CardTitle>
-                                             <Badge variant="outline">
-                                               {(phase.work_packages || []).length} Pakete
-                                             </Badge>
-                                           </div>
-                                         </CardHeader>
-                                         
-                                         <CardContent>
-                                           <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-                                             {['backlog', 'in_progress', 'review', 'done'].map((status, index) => {
-                                               const statusLabels = ['Bucket 1', 'Bucket 2', 'Bucket 3', 'Bucket 4'];
-                                               const statusColors = ['bg-gray-100', 'bg-blue-100', 'bg-yellow-100', 'bg-green-100'];
-                                               const workPackages = (phase.work_packages || []).filter((wp: any) => (wp.status || 'backlog') === status);
-                                               
-                                               return (
-                                                 <div key={status} className="space-y-3">
-                                                   <div className={`p-3 rounded-lg ${statusColors[index]}`}>
-                                                     <h4 className="font-medium text-sm text-legal-gray">
-                                                       {statusLabels[index]}
-                                                     </h4>
-                                                     <span className="text-xs text-muted-foreground">
-                                                       {workPackages.length} Elemente
-                                                     </span>
-                                                   </div>
-                                                   
-                                                   <div className="min-h-[200px] space-y-2">
-                                                     {workPackages.map((wp: any) => (
-                                                       <Card
-                                                         key={wp.id || Math.random().toString()}
-                                                         className="cursor-pointer transition-all hover:shadow-elevated"
-                                                         onClick={() => handleWorkPackageClick({
-                                                           id: wp.id || Math.random().toString(),
-                                                           phase_id: phase.id || Math.random().toString(),
-                                                           title: wp.title || wp.name || "Unbenanntes Arbeitspaket",
-                                                           description: wp.description || "",
-                                                           pricing: wp.pricing_type || "Aufwand",
-                                                           status: wp.status || "open",
-                                                           owner_id: wp.owner || null,
-                                                           deadline: wp.deadline || null,
-                                                           in_scope: wp.in_scope || [],
-                                                           out_of_scope: wp.out_of_scope || []
-                                                         })}
-                                                       >
-                                                         <CardContent className="p-4">
-                                                           <div className="space-y-3">
-                                                             <div className="flex items-start justify-between">
-                                                               <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
-                                                                 {wp.title || wp.name || "Unbenanntes Arbeitspaket"}
-                                                               </h5>
-                                                             </div>
-                                                             
-                                                             <p className="text-xs text-muted-foreground line-clamp-2">
-                                                               {wp.description || ""}
-                                                             </p>
-                                                             
-                                                             <div className="flex items-center gap-2">
-                                                               <Badge 
-                                                                 variant="outline" 
-                                                                 className="text-xs bg-primary/10 text-primary border-primary/20"
-                                                               >
-                                                                 {wp.pricing_type || "Aufwand"}
-                                                               </Badge>
-                                                             </div>
-                                                           </div>
-                                                         </CardContent>
-                                                       </Card>
-                                                     ))}
-                                                   </div>
-                                                 </div>
-                                               );
-                                             })}
-                                           </div>
-                                         </CardContent>
-                                       </Card>
-                                     ))}
+                                 {loadingKanban ? (
+                                   <div className="text-center py-8">
+                                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                                     <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
                                    </div>
-                                 ) : (
-                                  <div className="text-center py-8">
-                                    <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                                    <h3 className="text-lg font-medium text-foreground mb-2">
-                                      Keine Phasen definiert
-                                    </h3>
-                                    <p className="text-muted-foreground">
-                                      Dieses Template enthält noch keine konfigurierten Phasen.
-                                    </p>
-                                  </div>
-                                )}
+                                  ) : kanbanData.phases && kanbanData.phases.length > 0 ? (
+                                    <div className="bg-gray-50 rounded-lg p-4">
+                                      <KanbanBoard 
+                                        phases={kanbanData.phases}
+                                        workItems={kanbanData.phases.flatMap((phase: any) => 
+                                          (phase.work_packages || []).map((wp: any) => ({
+                                            id: wp.id || Math.random().toString(),
+                                            phase_id: phase.id || Math.random().toString(),
+                                            title: wp.title || wp.name || "Unbenanntes Arbeitspaket",
+                                            desc: wp.description || "",
+                                            fee_model: wp.pricing_type || "Aufwand",
+                                            status: wp.status || "backlog",
+                                            owner: wp.owner || "Nicht zugewiesen",
+                                            due_date: wp.deadline || new Date().toISOString()
+                                          }))
+                                        )}
+                                      />
+                                    </div>
+                                  ) : (
+                                   <div className="text-center py-8">
+                                     <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                     <h3 className="text-lg font-medium text-foreground mb-2">
+                                       Keine Phasen definiert
+                                     </h3>
+                                     <p className="text-muted-foreground">
+                                       Dieses Template enthält noch keine konfigurierten Phasen.
+                                     </p>
+                                   </div>
+                                 )}
                               </CardContent>
                             </Card>
                           </TabsContent>
