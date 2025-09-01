@@ -444,7 +444,7 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
       </Card>
 
       {/* Option Selection */}
-      <Card className="shadow-card">
+      <Card className="shadow-card hidden">
         <CardHeader>
           <CardTitle className="text-legal-gray">Wie möchten Sie beginnen?</CardTitle>
         </CardHeader>
