@@ -1309,7 +1309,15 @@ export function TemplateKanbanBoard({
         .delete()
         .eq('id', templateId);
 
-      if (error) throw error;
+      if (error) {
+        // Handle foreign key constraint violation
+        if (error.code === '23503') {
+          toast.error('Diese Vorlage kann nicht gelöscht werden, da sie noch von anderen Vorlagen verwendet wird.');
+        } else {
+          toast.error('Fehler beim Löschen der Vorlage: ' + error.message);
+        }
+        return;
+      }
       
       toast.success('Vorlage erfolgreich gelöscht');
       loadTemplates();
