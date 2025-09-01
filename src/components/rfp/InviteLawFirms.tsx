@@ -188,11 +188,6 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
                           <div className="flex-1">
                             <div className="flex items-center justify-between mb-2">
                               <h3 className="font-semibold text-legal-gray">{firm.name}</h3>
-                              {firm.afa_rate && (
-                                <div className="flex items-center gap-1">
-                                  <span className="text-sm font-medium">{firm.afa_rate}€/h</span>
-                                </div>
-                              )}
                             </div>
                             
                             {firm.description && (
