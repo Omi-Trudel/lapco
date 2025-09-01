@@ -18,7 +18,11 @@ import MandateBoard from "./pages/MandateBoard";
 import Vorlagen from "./pages/Vorlagen";
 import TemplateWorkflow from "./pages/TemplateWorkflow";
 import RFPs from "./pages/RFPs";
+import ExternalAuth from "./pages/ExternalAuth";
+import ExternalDashboard from "./pages/ExternalDashboard";
+import ExternalRFPBoard from "./pages/ExternalRFPBoard";
 import { AuthProvider } from "./hooks/useAuth";
+import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +49,24 @@ const App = () => (
             <Route path="/template-workflow/:id" element={<TemplateWorkflow />} />
             <Route path="/proposals" element={<ProposalComparison />} />
             <Route path="/providers" element={<ProviderOverview />} />
+            
+            {/* External user routes with separate auth context */}
+            <Route path="/external/auth" element={
+              <ExternalAuthProvider>
+                <ExternalAuth />
+              </ExternalAuthProvider>
+            } />
+            <Route path="/external/dashboard" element={
+              <ExternalAuthProvider>
+                <ExternalDashboard />
+              </ExternalAuthProvider>
+            } />
+            <Route path="/external/rfp/:rfpId/board" element={
+              <ExternalAuthProvider>
+                <ExternalRFPBoard />
+              </ExternalAuthProvider>
+            } />
+            
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
