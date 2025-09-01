@@ -772,12 +772,15 @@ export default function RFPs() {
                           Schließen
                         </Button>
                         <div className="flex gap-2">
-                          <Button 
-                            variant="secondary"
-                            onClick={handleSaveRFP}
-                          >
-                            Speichern
-                          </Button>
+                          {/* Hidden Save button */}
+                          {false && (
+                            <Button 
+                              variant="secondary"
+                              onClick={handleSaveRFP}
+                            >
+                              Speichern
+                            </Button>
+                          )}
                           <Button 
                             variant="outline" 
                             onClick={() => handleExportRFP(selectedRfp)}
