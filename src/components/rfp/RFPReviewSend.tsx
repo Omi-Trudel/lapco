@@ -70,7 +70,7 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
 
   const getCompletionStatus = () => {
     const checks = [
-      { name: "Startpunkt gewählt", completed: !!data.startOption },
+      { name: "Startpunkt gewählt", completed: !!data.startpunktGewaehlt },
       { name: "Struktur definiert", completed: !!data.summary?.title },
       { name: "Preismodell festgelegt", completed: !!data.pricingModel },
       { name: "Fragen erstellt", completed: !!data.questions?.length },
