@@ -128,22 +128,25 @@ export default function RFPCreation() {
   };
 
   const handleNextStep = async (data: any) => {
-    setRFPData(prev => ({ ...prev, ...data }));
+    // Merge new data with existing data
+    const updatedData = { ...rfpData, ...data };
+    setRFPData(updatedData);
     
-    // Auto-save when a mandate is selected or data changes
-    if (data.mandateId || mandateId) {
-      await saveRFPData(data);
-    }
+    // Always save data including mandate info
+    const dataToSave = {
+      ...updatedData,
+      mandateId: mandateId || data.mandateId
+    };
     
     // Check if we should skip to a specific step
     if (data.startWithStep) {
       const newStep = data.startWithStep;
       setCurrentStep(newStep);
-      await saveRFPData(data, newStep);
+      await saveRFPData(dataToSave, newStep);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
       setCurrentStep(newStep);
-      await saveRFPData(data, newStep);
+      await saveRFPData(dataToSave, newStep);
     }
   };
 
@@ -151,15 +154,23 @@ export default function RFPCreation() {
     if (currentStep > 1) {
       const newStep = currentStep - 1;
       setCurrentStep(newStep);
-      // Save current data when going back, don't pass empty object
-      await saveRFPData(rfpData, newStep);
+      // Save all current data including mandate info when going back
+      const dataToSave = {
+        ...rfpData,
+        mandateId: mandateId
+      };
+      await saveRFPData(dataToSave, newStep);
     }
   };
 
   const handleStepNavigation = async (stepId: number) => {
     // Preserve current data when navigating to any step
     setCurrentStep(stepId);
-    await saveRFPData({}, stepId);
+    const dataToSave = {
+      ...rfpData,
+      mandateId: mandateId
+    };
+    await saveRFPData(dataToSave, stepId);
   };
 
   return (
