@@ -1,0 +1,132 @@
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+interface WorkPackage {
+  id: string;
+  phase_id: string;
+  title: string;
+  description: string | null;
+  owner_id: string | null;
+  status: "open" | "in_progress" | "done";
+  deadline: string | null;
+  in_scope: string[];
+  out_of_scope: string[];
+  pricing?: string;
+  currency?: string;
+  total_amount?: number | null;
+  cap_amount?: number | null;
+  position?: number;
+}
+
+interface Activity {
+  id: string;
+  work_package_id: string;
+  description: string;
+  status: "open" | "done";
+}
+
+interface SortableWorkPackageCardProps {
+  workPackage: WorkPackage;
+  activities: Activity[];
+  onClick: () => void;
+  isMATemplate?: boolean;
+}
+
+export function SortableWorkPackageCard({ 
+  workPackage, 
+  activities, 
+  onClick, 
+  isMATemplate = false 
+}: SortableWorkPackageCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: workPackage.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const done = activities.filter(a => a.status === 'done').length;
+  const total = activities.length;
+
+  if (isMATemplate) {
+    return (
+      <Card
+        ref={setNodeRef}
+        style={style}
+        {...attributes}
+        {...listeners}
+        className={`cursor-pointer transition-all hover:shadow-lg ${
+          isDragging ? 'shadow-xl opacity-50' : ''
+        }`}
+        onClick={onClick}
+      >
+        <CardContent className="p-4">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between">
+              <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
+                {workPackage.title}
+              </h5>
+            </div>
+            
+            {workPackage.description && (
+              <p className="text-xs text-muted-foreground line-clamp-2">
+                {workPackage.description}
+              </p>
+            )}
+            
+            <div className="flex items-center gap-2">
+              <Badge 
+                variant="outline" 
+                className="text-xs bg-primary/10 text-primary border-primary/20"
+              >
+                {workPackage.status}
+              </Badge>
+            </div>
+            
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Aktivitäten: {done}/{total}</span>
+              {workPackage.deadline && (
+                <span>{new Date(workPackage.deadline).toLocaleDateString('de-DE')}</span>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card 
+      ref={setNodeRef} 
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`cursor-pointer transition-all hover:shadow-lg ${
+        isDragging ? 'shadow-xl opacity-50' : ''
+      }`} 
+      onClick={onClick}
+    >
+      <CardContent className="p-3 space-y-2">
+        <div className="flex items-center justify-between">
+          <h4 className="font-medium text-sm text-legal-gray line-clamp-2">
+            {workPackage.title}
+          </h4>
+        </div>
+        {workPackage.description && (
+          <p className="text-xs text-muted-foreground line-clamp-2">
+            {workPackage.description}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

@@ -9,9 +9,34 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { 
+  DndContext, 
+  DragOverlay, 
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragStartEvent,
+  DragEndEvent,
+  DragOverEvent,
+  Active,
+  Over
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Plus, Download, ArrowLeft } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
+import { DroppablePhase } from "@/components/mandates/DroppablePhase";
+import { SortableWorkPackageCard } from "@/components/mandates/SortableWorkPackageCard";
 interface Phase {
   id: string;
   mandate_id: string;
@@ -32,6 +57,7 @@ interface WorkPackage {
   currency?: string;
   total_amount?: number | null;
   cap_amount?: number | null;
+  position?: number;
 }
 interface Activity {
   id: string;
@@ -86,6 +112,14 @@ export default function MandateBoard() {
   const [editingPackage, setEditingPackage] = useState<WorkPackage | null>(null);
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
   const [mandateData, setMandateData] = useState<any>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
   useEffect(() => {
     document.title = "Kanban – Mandat";
   }, []);
@@ -336,33 +370,99 @@ export default function MandateBoard() {
     }
     return map;
   }, [activities]);
-  const onDragEnd = async (result: any) => {
-    if (!result.destination) return;
-    const pkgId = result.draggableId;
-    const toPhaseId = result.destination.droppableId;
-    const fromPhaseId = result.source.droppableId;
-    if (toPhaseId === fromPhaseId) return;
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
 
-    // optimistic update
-    setPackages(prev => prev.map(p => p.id === pkgId ? {
-      ...p,
-      phase_id: toPhaseId
-    } : p));
-    const {
-      error
-    } = await sb.from("work_packages").update({
-      phase_id: toPhaseId
-    }).eq("id", pkgId);
-    if (error) {
+  const handleDragOver = (event: DragOverEvent) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const activeId = active.id as string;
+    const overId = over.id as string;
+
+    // Find the active and over work packages
+    const activePackage = packages.find(p => p.id === activeId);
+    const overPackage = packages.find(p => p.id === overId);
+
+    if (!activePackage) return;
+
+    // If over a work package, get its phase
+    const overPhaseId = overPackage ? overPackage.phase_id : overId;
+    
+    // If moving to a different phase
+    if (activePackage.phase_id !== overPhaseId) {
+      setPackages(packages => {
+        const activeIndex = packages.findIndex(p => p.id === activeId);
+        const overIndex = overPackage ? packages.findIndex(p => p.id === overId) : -1;
+
+        let newIndex;
+        if (overIndex >= 0) {
+          newIndex = overIndex;
+        } else {
+          // Moving to empty phase or end of phase
+          const phasePackages = packages.filter(p => p.phase_id === overPhaseId);
+          newIndex = packages.length - (packages.length - phasePackages.length);
+        }
+
+        return arrayMove(
+          packages.map(p => p.id === activeId ? { ...p, phase_id: overPhaseId } : p),
+          activeIndex,
+          newIndex
+        );
+      });
+    }
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveId(null);
+
+    if (!over) return;
+
+    const activeId = active.id as string;
+    const overId = over.id as string;
+
+    const activePackage = packages.find(p => p.id === activeId);
+    const overPackage = packages.find(p => p.id === overId);
+
+    if (!activePackage) return;
+
+    const overPhaseId = overPackage ? overPackage.phase_id : overId;
+    const originalPhaseId = activePackage.phase_id;
+
+    try {
+      // Update in database
+      const { error } = await sb.from("work_packages").update({
+        phase_id: overPhaseId
+      }).eq("id", activeId);
+
+      if (error) {
+        throw error;
+      }
+
+      // If successful, update local state with final positions
+      setPackages(prev => {
+        const activeIndex = prev.findIndex(p => p.id === activeId);
+        const overIndex = overPackage ? prev.findIndex(p => p.id === overId) : -1;
+
+        if (activeIndex !== overIndex) {
+          return arrayMove(prev, activeIndex, overIndex >= 0 ? overIndex : prev.length - 1);
+        }
+        return prev;
+      });
+
+    } catch (error: any) {
       toast({
         title: "Verschieben fehlgeschlagen",
         description: error.message,
         variant: "destructive"
       });
-      // revert
-      setPackages(prev => prev.map(p => p.id === pkgId ? {
+      
+      // Revert the optimistic update
+      setPackages(prev => prev.map(p => p.id === activeId ? {
         ...p,
-        phase_id: fromPhaseId
+        phase_id: originalPhaseId
       } : p));
     }
   };
@@ -525,155 +625,60 @@ export default function MandateBoard() {
               </div>
             </div>
 
-            <DragDropContext onDragEnd={onDragEnd}>
+            <DndContext 
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragEnd={handleDragEnd}
+            >
               {mandateData?.title?.toLowerCase() === "ma" || mandateData?.title?.toLowerCase().includes("m&a") ? (
                 // M&A Template Workflow Board Design
                 <div className="flex gap-6 overflow-x-auto min-h-[600px] pb-4">
                   {phases.sort((a, b) => a.position - b.position).map((phase) => (
-                    <div key={phase.id} className="flex-shrink-0 w-80">
-                      <Card className={`h-full bg-blue-50 border-blue-200 border-2`}>
-                        <CardHeader className="pb-4">
-                          <div className="flex items-center justify-between">
-                            <CardTitle className="text-lg text-legal-gray">
-                              {phaseLabels[phase.name]}
-                            </CardTitle>
-                            <div className="flex items-center gap-1">
-                              <Badge variant="outline">
-                                {packages.filter(p => p.phase_id === phase.id).length}
-                              </Badge>
-                            </div>
-                          </div>
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            onClick={() => openCreateDrawer(phase.id)}
-                            className="w-full"
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Arbeitspaket hinzufügen
-                          </Button>
-                        </CardHeader>
-                        
-                        <CardContent className="pt-0">
-                          <Droppable droppableId={phase.id}>
-                            {(provided, snapshot) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.droppableProps}
-                                className={`min-h-[400px] space-y-3 transition-colors rounded-lg p-2 ${
-                                  snapshot.isDraggingOver ? 'bg-primary/5 border-2 border-primary/20 border-dashed' : ''
-                                }`}
-                              >
-                                {packages
-                                  .filter(p => p.phase_id === phase.id)
-                                  .map((workPackage, index) => {
-                                    const acts = activitiesByPackage[workPackage.id] || [];
-                                    const done = acts.filter(a => a.status === 'done').length;
-                                    const total = acts.length;
-                                    return (
-                                      <Draggable 
-                                        key={workPackage.id} 
-                                        draggableId={workPackage.id} 
-                                        index={index}
-                                      >
-                                        {(provided, snapshot) => (
-                                          <Card
-                                            ref={provided.innerRef}
-                                            {...provided.draggableProps}
-                                            {...provided.dragHandleProps}
-                                            className={`cursor-pointer transition-all hover:shadow-lg ${
-                                              snapshot.isDragging ? 'shadow-xl rotate-2 scale-105' : ''
-                                            }`}
-                                            onClick={() => openEditDrawer(workPackage)}
-                                          >
-                                            <CardContent className="p-4">
-                                              <div className="space-y-3">
-                                                <div className="flex items-start justify-between">
-                                                  <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
-                                                    {workPackage.title}
-                                                  </h5>
-                                                </div>
-                                                
-                                                {workPackage.description && (
-                                                  <p className="text-xs text-muted-foreground line-clamp-2">
-                                                    {workPackage.description}
-                                                  </p>
-                                                )}
-                                                
-                                                <div className="flex items-center gap-2">
-                                                  <Badge 
-                                                    variant="outline" 
-                                                    className="text-xs bg-primary/10 text-primary border-primary/20"
-                                                  >
-                                                    {workPackage.status}
-                                                  </Badge>
-                                                </div>
-                                                
-                                                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                  <span>Aktivitäten: {done}/{total}</span>
-                                                  {workPackage.deadline && (
-                                                    <span>{new Date(workPackage.deadline).toLocaleDateString('de-DE')}</span>
-                                                  )}
-                                                </div>
-                                              </div>
-                                            </CardContent>
-                                          </Card>
-                                        )}
-                                      </Draggable>
-                                    );
-                                  })}
-                                {provided.placeholder}
-                              </div>
-                            )}
-                          </Droppable>
-                        </CardContent>
-                      </Card>
-                    </div>
+                    <DroppablePhase
+                      key={phase.id}
+                      phase={phase}
+                      phaseLabel={phaseLabels[phase.name]}
+                      packages={packages}
+                      activitiesByPackage={activitiesByPackage}
+                      onCreatePackage={() => openCreateDrawer(phase.id)}
+                      onEditPackage={openEditDrawer}
+                      isMATemplate={true}
+                    />
                   ))}
                 </div>
               ) : (
                 // Original Grid Design for non-M&A mandates
                 <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                  {phases.sort((a, b) => a.position - b.position).map(phase => 
-                    <Droppable droppableId={phase.id} key={phase.id}>
-                      {(provided, snapshot) => 
-                        <div ref={provided.innerRef} {...provided.droppableProps} className={`rounded-lg border bg-card shadow-card p-3 ${snapshot.isDraggingOver ? 'bg-primary/5' : ''}`}>
-                          <div className="flex items-center justify-between mb-3">
-                            <CardTitle className="text-base text-legal-gray">{phaseLabels[phase.name]}</CardTitle>
-                            <Button size="sm" variant="secondary" onClick={() => openCreateDrawer(phase.id)}>
-                              <Plus className="h-4 w-4 mr-1" /> Neu
-                            </Button>
-                          </div>
-                          <div className="space-y-2 min-h-[200px]">
-                            {packages.filter(p => p.phase_id === phase.id).map((p, index) => {
-                              const acts = activitiesByPackage[p.id] || [];
-                              const done = acts.filter(a => a.status === 'done').length;
-                              const total = acts.length;
-                              const progress = total ? Math.round(done / total * 100) : 0;
-                              return (
-                                <Draggable draggableId={p.id} index={index} key={p.id}>
-                                  {(prov, snap) => 
-                                    <Card ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} className={`cursor-pointer ${snap.isDragging ? 'shadow-professional' : ''}`} onClick={() => openEditDrawer(p)}>
-                                      <CardContent className="p-3 space-y-2">
-                                        <div className="flex items-center justify-between">
-                                          <h4 className="font-medium text-sm text-legal-gray line-clamp-2">{p.title}</h4>
-                                        </div>
-                                        {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                                      </CardContent>
-                                    </Card>
-                                  }
-                                </Draggable>
-                              );
-                            })}
-                            {provided.placeholder}
-                          </div>
-                        </div>
-                      }
-                    </Droppable>
-                  )}
+                  {phases.sort((a, b) => a.position - b.position).map(phase => (
+                    <DroppablePhase
+                      key={phase.id}
+                      phase={phase}
+                      phaseLabel={phaseLabels[phase.name]}
+                      packages={packages}
+                      activitiesByPackage={activitiesByPackage}
+                      onCreatePackage={() => openCreateDrawer(phase.id)}
+                      onEditPackage={openEditDrawer}
+                      isMATemplate={false}
+                    />
+                  ))}
                 </div>
               )}
-            </DragDropContext>
+
+              <DragOverlay>
+                {activeId ? (
+                  <div className="opacity-80">
+                    <SortableWorkPackageCard
+                      workPackage={packages.find(p => p.id === activeId)!}
+                      activities={activitiesByPackage[activeId] || []}
+                      onClick={() => {}}
+                      isMATemplate={mandateData?.title?.toLowerCase() === "ma" || mandateData?.title?.toLowerCase().includes("m&a")}
+                    />
+                  </div>
+                ) : null}
+              </DragOverlay>
+            </DndContext>
 
             <WorkPackageDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} phaseId={newPhaseId} workPackage={editingPackage} onSaved={() => {
             setDrawerOpen(false);
