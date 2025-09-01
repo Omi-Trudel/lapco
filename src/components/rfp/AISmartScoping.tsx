@@ -125,6 +125,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
       briefText,
       documents: documents.map(d => d.name),
       generatedStructure
+      // Remove startWithStep - let normal progression handle it
     };
     console.log('AISmartScoping calling onNext with data:', nextData);
     onNext(nextData);
