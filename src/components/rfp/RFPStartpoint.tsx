@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ interface RFPStartpointProps {
 }
 
 export function RFPStartpoint({ onNext }: RFPStartpointProps) {
+  const navigate = useNavigate();
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [showForm, setShowForm] = useState(false);
@@ -426,15 +428,8 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
               <Button 
                 variant="professional"
                 onClick={() => {
-                  const mandateData = {
-                    selectedOption: 'existing',
-                    mandateId: selectedMandate.id,
-                    mandateTitle: selectedMandate.title,
-                    mandateDescription: selectedMandate.description,
-                    mandateType: selectedMandate.matter_type,
-                    startWithStep: 2
-                  };
-                  onNext(mandateData);
+                  // Navigate to RFP creation with the mandate ID and start at step 2
+                  navigate(`/rfp-creation?mandateId=${selectedMandate.id}&step=2`);
                 }}
               >
                 RFP für dieses Mandat erstellen

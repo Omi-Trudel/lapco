@@ -859,6 +859,39 @@ export type Database = {
         }
         Relationships: []
       }
+      rfps: {
+        Row: {
+          created_at: string
+          current_step: number
+          id: string
+          mandate_id: string
+          status: string
+          step_data: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_step?: number
+          id?: string
+          mandate_id: string
+          status?: string
+          step_data?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_step?: number
+          id?: string
+          mandate_id?: string
+          status?: string
+          step_data?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shortlist: {
         Row: {
           anbieter_id: string

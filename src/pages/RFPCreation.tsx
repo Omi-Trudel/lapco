@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { RFPStartpoint } from "@/components/rfp/RFPStartpoint";
@@ -9,6 +10,8 @@ import { InviteLawFirms } from "@/components/rfp/InviteLawFirms";
 import { RFPReviewSend } from "@/components/rfp/RFPReviewSend";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/components/ui/use-toast";
 
 const steps = [
   { id: 1, title: "Startpunkt", component: RFPStartpoint },
@@ -20,32 +23,129 @@ const steps = [
 ];
 
 export default function RFPCreation() {
-  const [currentStep, setCurrentStep] = useState(1);
+  const [searchParams] = useSearchParams();
+  const mandateId = searchParams.get('mandateId');
+  const stepParam = searchParams.get('step');
+  const [currentStep, setCurrentStep] = useState(stepParam ? parseInt(stepParam) : 1);
   const [rfpData, setRFPData] = useState({});
+  const [rfpId, setRFPId] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const CurrentStepComponent = steps.find(step => step.id === currentStep)?.component || RFPStartpoint;
   const progress = ((currentStep - 1) / (steps.length - 1)) * 100;
 
-  const handleNextStep = (data: any) => {
+  // Load existing RFP data on component mount
+  useEffect(() => {
+    if (mandateId) {
+      loadExistingRFP();
+    }
+  }, [mandateId]);
+
+  const loadExistingRFP = async () => {
+    if (!mandateId) return;
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: existingRFP, error } = await supabase
+        .from('rfps')
+        .select('*')
+        .eq('mandate_id', mandateId)
+        .eq('user_id', user.id)
+        .single();
+
+      if (existingRFP && !error) {
+        setRFPId(existingRFP.id);
+        setRFPData(existingRFP.step_data || {});
+        setCurrentStep(existingRFP.current_step || 1);
+      }
+    } catch (error) {
+      console.error('Error loading existing RFP:', error);
+    }
+  };
+
+  const saveRFPData = async (newData: any, step?: number) => {
+    if (!mandateId) return;
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const updatedData = { ...rfpData, ...newData };
+      const currentStepToSave = step || currentStep;
+
+      if (rfpId) {
+        // Update existing RFP
+        const { error } = await supabase
+          .from('rfps')
+          .update({
+            step_data: updatedData,
+            current_step: currentStepToSave,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', rfpId);
+
+        if (error) throw error;
+      } else {
+        // Create new RFP
+        const { data: newRFP, error } = await supabase
+          .from('rfps')
+          .insert({
+            mandate_id: mandateId,
+            user_id: user.id,
+            step_data: updatedData,
+            current_step: currentStepToSave,
+            status: 'draft'
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        if (newRFP) setRFPId(newRFP.id);
+      }
+    } catch (error) {
+      console.error('Error saving RFP data:', error);
+      toast({
+        title: "Fehler beim Speichern",
+        description: "Die RFP-Daten konnten nicht gespeichert werden.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleNextStep = async (data: any) => {
     setRFPData(prev => ({ ...prev, ...data }));
+    
+    // Auto-save when a mandate is selected or data changes
+    if (data.mandateId || mandateId) {
+      await saveRFPData(data);
+    }
     
     // Check if we should skip to a specific step
     if (data.startWithStep) {
-      setCurrentStep(data.startWithStep);
+      const newStep = data.startWithStep;
+      setCurrentStep(newStep);
+      await saveRFPData(data, newStep);
     } else if (currentStep < steps.length) {
-      setCurrentStep(currentStep + 1);
+      const newStep = currentStep + 1;
+      setCurrentStep(newStep);
+      await saveRFPData(data, newStep);
     }
   };
 
-  const handlePrevStep = () => {
+  const handlePrevStep = async () => {
     if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
+      const newStep = currentStep - 1;
+      setCurrentStep(newStep);
+      await saveRFPData({}, newStep);
     }
   };
 
-  const handleStepNavigation = (stepId: number) => {
+  const handleStepNavigation = async (stepId: number) => {
     // Preserve current data when navigating to any step
     setCurrentStep(stepId);
+    await saveRFPData({}, stepId);
   };
 
   return (

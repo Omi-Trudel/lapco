@@ -33,6 +33,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/rfp" element={<RFPCreation />} />
+            <Route path="/rfp-creation" element={<RFPCreation />} />
             <Route path="/auctions" element={<Auctions />} />
             <Route path="/auctions/:id/live" element={<LiveAuction />} />
             <Route path="/ma-template" element={<Mandates />} />
