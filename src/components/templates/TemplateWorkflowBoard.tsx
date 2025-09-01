@@ -6,9 +6,26 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { 
+  DndContext, 
+  DragOverlay, 
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragStartEvent,
+  DragEndEvent,
+  DragOverEvent
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  sortableKeyboardCoordinates,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Plus, MoreHorizontal, Calendar, User, DollarSign, Edit2, Trash2, Save, GripVertical } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
+import { DroppableBucket, SortableWorkPackageTemplate } from "./SortableWorkPackageTemplate";
 
 interface WorkPackageTemplate {
   id: string;
@@ -105,49 +122,80 @@ export function TemplateWorkflowBoard({
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingBucket, setEditingBucket] = useState<BucketTemplate | null>(null);
   const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
   
   // For the existing WorkPackageDrawer
   const [isWorkPackageDrawerOpen, setIsWorkPackageDrawerOpen] = useState(false);
   const [selectedWorkPackageForDrawer, setSelectedWorkPackageForDrawer] = useState<any>(null);
   const [editingWorkPackageId, setEditingWorkPackageId] = useState<string | null>(null);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
   // Track changes
   useEffect(() => {
     setHasChanges(true);
   }, [buckets, workPackages]);
 
-  const handleDragEnd = (result: any) => {
-    if (!result.destination || readOnly) return;
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
 
-    const { source, destination, draggableId } = result;
-    
-    if (source.droppableId === destination.droppableId && source.index === destination.index) {
+  const handleDragOver = (event: DragOverEvent) => {
+    const { active, over } = event;
+    if (!over || readOnly) return;
+
+    const activeId = active.id as string;
+    const overId = over.id as string;
+
+    // Find the active work package
+    const activeWorkPackage = workPackages.find(wp => wp.id === activeId);
+    if (!activeWorkPackage) return;
+
+    // If dropping on a bucket directly
+    if (buckets.some(b => b.id === overId)) {
+      if (activeWorkPackage.bucket_id !== overId) {
+        setWorkPackages(prev => prev.map(wp => 
+          wp.id === activeId ? { ...wp, bucket_id: overId } : wp
+        ));
+      }
       return;
     }
 
-    const workPackage = workPackages.find(wp => wp.id === draggableId);
-    if (!workPackage) return;
+    // If dropping on another work package, get its bucket
+    const overWorkPackage = workPackages.find(wp => wp.id === overId);
+    if (overWorkPackage && activeWorkPackage.bucket_id !== overWorkPackage.bucket_id) {
+      setWorkPackages(prev => prev.map(wp => 
+        wp.id === activeId ? { ...wp, bucket_id: overWorkPackage.bucket_id } : wp
+      ));
+    }
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveId(null);
+
+    if (!over || readOnly) return;
+
+    const activeId = active.id as string;
+    const overId = over.id as string;
+
+    const activeWorkPackage = workPackages.find(wp => wp.id === activeId);
+    if (!activeWorkPackage) return;
 
     setWorkPackages(prev => {
-      const updated = prev.map(wp => {
-        if (wp.id === draggableId) {
-          return {
-            ...wp,
-            bucket_id: destination.droppableId,
-            position: destination.index
-          };
-        }
-        return wp;
-      });
+      const activeIndex = prev.findIndex(wp => wp.id === activeId);
+      const overIndex = prev.findIndex(wp => wp.id === overId);
 
-      // Reorder positions within the bucket
-      const bucketsWorkPackages = updated.filter(wp => wp.bucket_id === destination.droppableId);
-      bucketsWorkPackages.sort((a, b) => a.position - b.position);
-      bucketsWorkPackages.forEach((wp, index) => {
-        wp.position = index;
-      });
+      if (activeIndex !== -1 && overIndex !== -1) {
+        return arrayMove(prev, activeIndex, overIndex);
+      }
 
-      return updated;
+      return prev;
     });
     setHasChanges(true);
   };
@@ -359,133 +407,27 @@ export function TemplateWorkflowBoard({
       )}
 
       {/* Kanban Board */}
-      <DragDropContext onDragEnd={handleDragEnd}>
+      <DndContext 
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+      >
         <div className="flex gap-6 overflow-x-auto min-h-[600px] pb-4">
           {buckets.map((bucket) => (
-            <div key={bucket.id} className="flex-shrink-0 w-80">
-              <Card className={`h-full ${bucket.color} border-2`}>
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle 
-                      className="text-lg text-legal-gray cursor-pointer hover:text-primary"
-                      onClick={() => !readOnly && openEditBucket(bucket)}
-                    >
-                      {bucket.title}
-                    </CardTitle>
-                    <div className="flex items-center gap-1">
-                      <Badge variant="outline">
-                        {getWorkPackagesByBucket(bucket.id).length}
-                      </Badge>
-                      {!readOnly && buckets.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                          onClick={() => deleteBucket(bucket.id)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {!readOnly && (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => addNewWorkPackage(bucket.id)}
-                      className="w-full"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Arbeitspaket hinzufügen
-                    </Button>
-                  )}
-                </CardHeader>
-                
-                <CardContent className="pt-0">
-                  <Droppable droppableId={bucket.id}>
-                    {(provided, snapshot) => (
-                      <div
-                        ref={provided.innerRef}
-                        {...provided.droppableProps}
-                        className={`min-h-[400px] space-y-3 transition-colors rounded-lg p-2 ${
-                          snapshot.isDraggingOver ? 'bg-primary/5 border-2 border-primary/20 border-dashed' : ''
-                        }`}
-                      >
-                        {getWorkPackagesByBucket(bucket.id).map((workPackage, index) => (
-                          <Draggable 
-                            key={workPackage.id} 
-                            draggableId={workPackage.id} 
-                            index={index}
-                            isDragDisabled={readOnly}
-                          >
-                            {(provided, snapshot) => (
-                              <Card
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                className={`cursor-pointer transition-all hover:shadow-lg ${
-                                  snapshot.isDragging ? 'shadow-xl rotate-2 scale-105' : ''
-                                } ${readOnly ? 'cursor-default' : ''}`}
-                                onClick={() => !readOnly && openWorkPackageDrawer(workPackage)}
-                              >
-                                <CardContent className="p-4">
-                                  <div className="space-y-3">
-                                    <div className="flex items-start justify-between">
-                                      <h5 className="font-medium text-sm text-legal-gray line-clamp-2">
-                                        {workPackage.title}
-                                      </h5>
-                                      <div className="flex items-center gap-1">
-                                        {!readOnly && (
-                                          <div {...provided.dragHandleProps}>
-                                            <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                                          </div>
-                                        )}
-                                        {!readOnly && (
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              deleteWorkPackage(workPackage.id);
-                                            }}
-                                          >
-                                            <Trash2 className="h-3 w-3" />
-                                          </Button>
-                                        )}
-                                      </div>
-                                    </div>
-                                    
-                                    <p className="text-xs text-muted-foreground line-clamp-2">
-                                      {workPackage.description}
-                                    </p>
-                                    
-                                    <div className="flex items-center gap-2">
-                                      <Badge 
-                                        variant="outline" 
-                                        className={`text-xs ${getFeeModelColor(workPackage.fee_model)}`}
-                                      >
-                                        <DollarSign className="h-3 w-3 mr-1" />
-                                        {workPackage.fee_model}
-                                      </Badge>
-                                    </div>
-                                    
-                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                      <span>In Scope: {workPackage.in_scope.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length + 1 : 0}</span>
-                                      <span>Out of Scope: {workPackage.out_of_scope.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length + 1 : 0}</span>
-                                    </div>
-                                  </div>
-                                </CardContent>
-                              </Card>
-                            )}
-                          </Draggable>
-                        ))}
-                        {provided.placeholder}
-                      </div>
-                    )}
-                  </Droppable>
-                </CardContent>
-              </Card>
-            </div>
+            <DroppableBucket
+              key={bucket.id}
+              bucket={bucket}
+              workPackages={getWorkPackagesByBucket(bucket.id)}
+              onEditBucket={() => openEditBucket(bucket)}
+              onDeleteBucket={() => deleteBucket(bucket.id)}
+              onAddWorkPackage={() => addNewWorkPackage(bucket.id)}
+              onEditWorkPackage={openWorkPackageDrawer}
+              onDeleteWorkPackage={deleteWorkPackage}
+              readOnly={readOnly}
+              canDeleteBucket={buckets.length > 1}
+            />
           ))}
           
           {/* Add New Bucket */}
@@ -507,7 +449,20 @@ export function TemplateWorkflowBoard({
             </div>
           )}
         </div>
-      </DragDropContext>
+
+        <DragOverlay>
+          {activeId ? (
+            <div className="opacity-80">
+              <SortableWorkPackageTemplate
+                workPackage={workPackages.find(wp => wp.id === activeId)!}
+                onEdit={() => {}}
+                onDelete={() => {}}
+                readOnly={true}
+              />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       {/* Edit Work Package Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
