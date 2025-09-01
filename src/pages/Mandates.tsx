@@ -23,6 +23,7 @@ interface Mandate {
   id: string;
   title: string;
   description: string | null;
+  matter_type?: string | null;
   status: "active" | "archived";
   owner_id: string;
   created_at: string;
@@ -257,6 +258,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       const mandateData: any = { 
         title: title.trim(), 
         description: description.trim() || null, 
+        matter_type: selectedMatterType || getMatterType(title.trim()),
         owner_id: user.id 
       };
       
@@ -461,6 +463,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     defaultValues: {
       title: "",
       description: "",
+      matter_type: "",
     },
   });
 
@@ -473,6 +476,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         .update({
           title: values.title,
           description: values.description,
+          matter_type: values.matter_type,
         })
         .eq("id", mandateToEdit.id);
       
@@ -502,6 +506,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       form.reset({
         title: mandateToEdit.title,
         description: mandateToEdit.description || "",
+        matter_type: mandateToEdit.matter_type || "",
       });
     }
   }, [mandateToEdit, form]);
@@ -659,7 +664,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         </div>
                         <div className="flex items-center gap-1">
                           <Briefcase className="h-3 w-3" />
-                          <span>Type: {getMatterType(m.title)}</span>
+                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -715,7 +720,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         </div>
                         <div className="flex items-center gap-1">
                           <Briefcase className="h-3 w-3" />
-                          <span>Type: {getMatterType(m.title)}</span>
+                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -791,6 +796,31 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         {...field} 
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="matter_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Mandatstyp</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Mandatstyp wählen..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {matterTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.matter_type}>
+                            {type.matter_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

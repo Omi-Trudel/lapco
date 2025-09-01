@@ -510,6 +510,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          matter_type: string | null
           organization_id: string | null
           owner_id: string
           status: Database["public"]["Enums"]["mandate_status"]
@@ -521,6 +522,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          matter_type?: string | null
           organization_id?: string | null
           owner_id: string
           status?: Database["public"]["Enums"]["mandate_status"]
@@ -532,6 +534,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          matter_type?: string | null
           organization_id?: string | null
           owner_id?: string
           status?: Database["public"]["Enums"]["mandate_status"]
