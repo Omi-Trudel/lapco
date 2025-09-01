@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plus } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plus, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 import { toast } from "sonner";
@@ -72,6 +73,10 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
   const [leadCounsel, setLeadCounsel] = useState("");
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
   const [matterTypes, setMatterTypes] = useState<Array<{ id: string; matter_name: string }>>([]);
+  const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
+  const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
+  const [selectedRfpTemplate, setSelectedRfpTemplate] = useState<any>(null);
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
@@ -87,9 +92,50 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
       // Load matter types
       const { data: matterTypesData } = await supabase.from("matter_types").select("id,matter_name");
       setMatterTypes(matterTypesData || []);
+      
+      // Load user's organization
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: orgData } = await supabase
+          .from("organization_users")
+          .select("organization_id")
+          .eq("user_id", user.id)
+          .single();
+        if (orgData) {
+          setOrganizationId(orgData.organization_id);
+        }
+      }
     };
     loadData();
   }, []);
+
+  useEffect(() => {
+    const loadTemplates = async () => {
+      if (!organizationId) return;
+      
+      // Load company templates
+      const { data: companyData } = await supabase
+        .from("company_templates")
+        .select("*")
+        .eq("organization_id", organizationId);
+      setCompanyTemplates(companyData || []);
+      
+      // Load personal templates
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: personalData } = await supabase
+          .from("personal_templates")
+          .select("*")
+          .eq("organization_id", organizationId)
+          .eq("owner_id", user.id);
+        setPersonalTemplates(personalData || []);
+      }
+    };
+    
+    if (organizationId) {
+      loadTemplates();
+    }
+  }, [organizationId]);
 
   // Track when form fields change to show "Aktualisieren"
   useEffect(() => {
@@ -315,6 +361,64 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label htmlFor="template_selection">Vorlage auswählen</Label>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full justify-between">
+                      {selectedRfpTemplate ? selectedRfpTemplate.name : "Vorlage auswählen"}
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-64">
+                    {selectedRfpTemplate && (
+                      <>
+                        <DropdownMenuItem 
+                          onClick={() => setSelectedRfpTemplate(null)}
+                          className="text-muted-foreground"
+                        >
+                          Keine Vorlage verwenden
+                        </DropdownMenuItem>
+                        <div className="border-t my-1" />
+                      </>
+                    )}
+                    {companyTemplates.length > 0 && (
+                      <>
+                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
+                        {companyTemplates.map((template) => (
+                          <DropdownMenuItem 
+                            key={template.id} 
+                            onClick={() => setSelectedRfpTemplate(template)}
+                            className={selectedRfpTemplate?.id === template.id ? "bg-accent" : ""}
+                          >
+                            {template.name}
+                            {selectedRfpTemplate?.id === template.id && <span className="ml-auto">✓</span>}
+                          </DropdownMenuItem>
+                        ))}
+                      </>
+                    )}
+                    {personalTemplates.length > 0 && (
+                      <>
+                        {companyTemplates.length > 0 && <div className="border-t my-1" />}
+                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Persönliche Vorlagen</div>
+                        {personalTemplates.map((template) => (
+                          <DropdownMenuItem 
+                            key={template.id} 
+                            onClick={() => setSelectedRfpTemplate(template)}
+                            className={selectedRfpTemplate?.id === template.id ? "bg-accent" : ""}
+                          >
+                            {template.name}
+                            {selectedRfpTemplate?.id === template.id && <span className="ml-auto">✓</span>}
+                          </DropdownMenuItem>
+                        ))}
+                      </>
+                    )}
+                    {companyTemplates.length === 0 && personalTemplates.length === 0 && (
+                      <div className="px-2 py-2 text-sm text-muted-foreground">Keine Vorlagen verfügbar</div>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               <div>
                 <Label htmlFor="description">Beschreibung</Label>
