@@ -349,13 +349,19 @@ const CreateTemplateDialog = ({
     }
   }, [open]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     console.log('=== FORM SUBMIT DEBUG ===');
     console.log('Form data being submitted:', formData);
     console.log('Is edit mode:', isEditMode);
     console.log('Editing template:', editingTemplate);
-    onSubmit(formData);
+    
+    try {
+      await onSubmit(formData);
+      console.log('Template saved successfully');
+    } catch (error) {
+      console.error('Error saving template:', error);
+    }
     
     // Only close dialog and reset form for new templates, keep open for edits
     if (!isEditMode) {
