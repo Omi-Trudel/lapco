@@ -119,13 +119,14 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
 
   const handleNext = () => {
     console.log('AISmartScoping handleNext clicked!');
+    // Remove startWithStep from data to allow normal progression
+    const { startWithStep, ...dataWithoutStartStep } = data || {};
     const nextData = {
-      ...data, // Preserve existing data
+      ...dataWithoutStartStep, // Preserve existing data but exclude startWithStep
       useAI,
       briefText,
       documents: documents.map(d => d.name),
       generatedStructure
-      // Remove startWithStep - let normal progression handle it
     };
     console.log('AISmartScoping calling onNext with data:', nextData);
     onNext(nextData);
