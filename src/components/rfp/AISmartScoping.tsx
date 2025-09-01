@@ -297,7 +297,6 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
         <Button
           variant="professional"
           onClick={handleNext}
-          disabled={useAI && !generatedStructure}
         >
           Weiter
         </Button>
