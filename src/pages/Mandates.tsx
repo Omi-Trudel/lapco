@@ -283,7 +283,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
       // Create phases from template or default phases
       let phasesToCreate = defaultPhases as any;
-      if (selectedTemplate && selectedTemplate.phases) {
+      if (selectedTemplate && selectedTemplate.phases && Array.isArray(selectedTemplate.phases)) {
         phasesToCreate = selectedTemplate.phases.map((phase: any, index: number) => ({
           name: normalizePhaseName(phase.name, index),
           position: index + 1
@@ -295,12 +295,12 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       if (phaseErr) throw phaseErr;
 
       // Create work packages from template if available
-      if (selectedTemplate && selectedTemplate.phases && createdPhases) {
+      if (selectedTemplate && selectedTemplate.phases && Array.isArray(selectedTemplate.phases) && createdPhases) {
         for (let i = 0; i < selectedTemplate.phases.length; i++) {
           const templatePhase = selectedTemplate.phases[i];
           const createdPhase = createdPhases[i];
           
-          if (templatePhase.work_packages && templatePhase.work_packages.length > 0) {
+          if (templatePhase.work_packages && Array.isArray(templatePhase.work_packages) && templatePhase.work_packages.length > 0) {
             const workPackagesPayload = templatePhase.work_packages.map((wp: any) => ({
               phase_id: createdPhase.id,
               title: wp.title,
