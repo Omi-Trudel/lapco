@@ -306,6 +306,16 @@ export default function RFPs() {
     });
   };
 
+  const handleOpenKanban = (mandateId: string | undefined) => {
+    if (!mandateId) return;
+    window.location.href = `/mandate-board/${mandateId}`;
+  };
+
+  const handleCreateRFP = (mandateId: string | undefined) => {
+    if (!mandateId) return;
+    window.location.href = `/rfp?mandateId=${mandateId}&step=2`;
+  };
+
   const filteredRfps = rfps.filter(rfp => {
     const matchesSearch = rfp.mandate?.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          rfp.step_data?.summary?.title?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -482,10 +492,20 @@ export default function RFPs() {
                             variant="outline" 
                             size="sm" 
                             className="flex-1"
-                            onClick={() => handleViewRFP(rfp)}
+                            onClick={() => handleOpenKanban(rfp.mandate?.id)}
                           >
-                            <Eye className="h-4 w-4 mr-1" />
-                            Anzeigen
+                            <Kanban className="h-4 w-4 mr-1" />
+                            Kanban
+                          </Button>
+                          
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="flex-1"
+                            onClick={() => handleCreateRFP(rfp.mandate?.id)}
+                          >
+                            <FileText className="h-4 w-4 mr-1" />
+                            RFP
                           </Button>
                           
                           {rfp.status === "sent" && (
