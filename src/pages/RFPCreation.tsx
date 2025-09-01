@@ -71,12 +71,13 @@ export default function RFPCreation() {
                 {steps.map((step) => (
                   <div
                     key={step.id}
-                    className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs whitespace-nowrap ${
+                    onClick={() => setCurrentStep(step.id)}
+                    className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs whitespace-nowrap cursor-pointer transition-all hover:scale-105 ${
                       step.id === currentStep
                         ? "bg-primary text-primary-foreground"
                         : step.id < currentStep
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-secondary text-secondary-foreground"
+                        ? "bg-accent text-accent-foreground hover:bg-accent/80"
+                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                     }`}
                   >
                     <span className="font-medium">{step.id}</span>
