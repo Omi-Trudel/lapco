@@ -12,9 +12,12 @@ import { useToast } from "@/components/ui/use-toast";
 import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown } from "lucide-react";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit } from "lucide-react";
 
 interface Mandate {
   id: string;
@@ -72,6 +75,8 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [mandateToEdit, setMandateToEdit] = useState<Mandate | null>(null);
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -447,6 +452,60 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     setDeleteDialogOpen(true);
   };
 
+  const handleEditClick = (mandate: Mandate) => {
+    setMandateToEdit(mandate);
+    setEditDialogOpen(true);
+  };
+
+  const form = useForm({
+    defaultValues: {
+      title: "",
+      description: "",
+    },
+  });
+
+  const handleEditSave = async (values: any) => {
+    if (!mandateToEdit) return;
+    
+    try {
+      const { error } = await sb
+        .from("mandates")
+        .update({
+          title: values.title,
+          description: values.description,
+        })
+        .eq("id", mandateToEdit.id);
+      
+      if (error) throw error;
+      
+      toast({ 
+        title: "Mandat aktualisiert", 
+        description: "Die Metadaten wurden erfolgreich gespeichert." 
+      });
+      
+      setEditDialogOpen(false);
+      setMandateToEdit(null);
+      form.reset();
+      await loadMandates();
+    } catch (error: any) {
+      toast({ 
+        title: "Fehler beim Speichern", 
+        description: error.message, 
+        variant: "destructive" 
+      });
+    }
+  };
+
+  // Update form values when mandate to edit changes
+  useEffect(() => {
+    if (mandateToEdit) {
+      form.reset({
+        title: mandateToEdit.title,
+        description: mandateToEdit.description || "",
+      });
+    }
+  }, [mandateToEdit, form]);
+
   const confirmDelete = async () => {
     if (!mandateToDelete) return;
     
@@ -607,6 +666,9 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
                         </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
+                          <Edit className="h-4 w-4 mr-2" /> Bearbeiten
+                        </Button>
                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
                           <Archive className="h-4 w-4 mr-2" /> Archivieren
                         </Button>
@@ -660,6 +722,9 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
                         </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
+                          <Edit className="h-4 w-4 mr-2" /> Bearbeiten
+                        </Button>
                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "active")}>
                           Wiederherstellen
                         </Button>
@@ -690,6 +755,67 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         title="Do you really want to delete the matter?"
         description="This action cannot be undone. This will permanently delete the mandate and all associated data."
       />
+
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Mandat bearbeiten</DialogTitle>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleEditSave)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Titel</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Mandatstitel eingeben..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Beschreibung</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Mandatsbeschreibung eingeben..." 
+                        className="resize-none" 
+                        rows={3}
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => {
+                    setEditDialogOpen(false);
+                    setMandateToEdit(null);
+                    form.reset();
+                  }}
+                >
+                  Abbrechen
+                </Button>
+                <Button type="submit">
+                  Speichern
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
