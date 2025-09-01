@@ -21,7 +21,7 @@ const navigationItems = [
     active: window.location.pathname === "/",
   },
   {
-    title: "RFP Erstellung",
+    title: "Neuer RfP",
     icon: FileText,
     href: "/rfp",
     active: window.location.pathname === "/rfp",
