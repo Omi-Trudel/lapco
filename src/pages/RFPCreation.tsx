@@ -41,6 +41,16 @@ export default function RFPCreation() {
     }
   }, [mandateId]);
 
+  // Handle step parameter from URL separately  
+  useEffect(() => {
+    if (stepParam) {
+      const step = parseInt(stepParam);
+      if (step >= 1 && step <= steps.length) {
+        setCurrentStep(step);
+      }
+    }
+  }, [stepParam]);
+
   const loadExistingRFP = async () => {
     if (!mandateId) return;
 
@@ -58,7 +68,10 @@ export default function RFPCreation() {
       if (existingRFP && !error) {
         setRFPId(existingRFP.id);
         setRFPData(existingRFP.step_data || {});
-        setCurrentStep(existingRFP.current_step || 1);
+        // Only set step from database if no step parameter in URL
+        if (!stepParam) {
+          setCurrentStep(existingRFP.current_step || 1);
+        }
       }
     } catch (error) {
       console.error('Error loading existing RFP:', error);
