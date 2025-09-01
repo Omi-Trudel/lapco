@@ -428,8 +428,12 @@ export function RFPStartpoint({ onNext }: RFPStartpointProps) {
               <Button 
                 variant="professional"
                 onClick={() => {
-                  // Navigate to RFP creation with the mandate ID and start at step 2
-                  navigate(`/rfp-creation?mandateId=${selectedMandate.id}&step=2`);
+                  // Save mandate selection and navigate to step 2
+                  onNext({ 
+                    mandateId: selectedMandate.id,
+                    selectedMandate: selectedMandate,
+                    startWithStep: 2 
+                  });
                 }}
               >
                 RFP für dieses Mandat erstellen

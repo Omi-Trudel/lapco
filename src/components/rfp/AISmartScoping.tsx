@@ -102,6 +102,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
 
   const handleNext = () => {
     const nextData = {
+      ...data, // Preserve existing data
       useAI,
       briefText,
       documents: documents.map(d => d.name),
