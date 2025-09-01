@@ -480,7 +480,19 @@ const CreateTemplateDialog = ({
                 Go to Template
               </Button>
             )}
-            <Button type="submit" disabled={!formData.name}>
+            <Button 
+              type="submit" 
+              disabled={!formData.name}
+              onClick={async (e) => {
+                e.preventDefault();
+                await onSubmit(formData);
+                
+                // If this is an M&A template, navigate to MA Kanban board
+                if (formData.mandate_type === 'ma' && editingTemplate?.id) {
+                  navigate(`/ma-template/${editingTemplate.id}`);
+                }
+              }}
+            >
               {isEditMode ? 'Aktualisieren' : 'Erstellen'}
             </Button>
           </DialogFooter>
