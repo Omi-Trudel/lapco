@@ -441,6 +441,127 @@ export type Database = {
           },
         ]
       }
+      external_user_anbieter: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          external_user_id: string
+          id: string
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          external_user_id: string
+          id?: string
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          external_user_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_user_anbieter_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_user_anbieter_external_user_id_fkey"
+            columns: ["external_user_id"]
+            isOneToOne: false
+            referencedRelation: "external_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_users: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      external_work_package_submissions: {
+        Row: {
+          created_at: string
+          external_user_id: string
+          id: string
+          pricing_data: Json
+          rfp_invitation_id: string
+          status: string
+          submitted_at: string | null
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          created_at?: string
+          external_user_id: string
+          id?: string
+          pricing_data?: Json
+          rfp_invitation_id: string
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          created_at?: string
+          external_user_id?: string
+          id?: string
+          pricing_data?: Json
+          rfp_invitation_id?: string
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_work_package_submissions_external_user_id_fkey"
+            columns: ["external_user_id"]
+            isOneToOne: false
+            referencedRelation: "external_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_work_package_submissions_rfp_invitation_id_fkey"
+            columns: ["rfp_invitation_id"]
+            isOneToOne: false
+            referencedRelation: "rfp_invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_work_package_submissions_work_package_id_fkey"
+            columns: ["work_package_id"]
+            isOneToOne: false
+            referencedRelation: "work_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mandate_members: {
         Row: {
           created_at: string
@@ -895,6 +1016,63 @@ export type Database = {
         }
         Relationships: []
       }
+      rfp_invitations: {
+        Row: {
+          access_token: string
+          anbieter_id: string
+          created_at: string
+          id: string
+          invitation_description: string | null
+          invitation_title: string | null
+          invited_at: string
+          invited_by: string
+          rfp_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          access_token: string
+          anbieter_id: string
+          created_at?: string
+          id?: string
+          invitation_description?: string | null
+          invitation_title?: string | null
+          invited_at?: string
+          invited_by: string
+          rfp_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          anbieter_id?: string
+          created_at?: string
+          id?: string
+          invitation_description?: string | null
+          invitation_title?: string | null
+          invited_at?: string
+          invited_by?: string
+          rfp_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfp_invitations_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfp_invitations_rfp_id_fkey"
+            columns: ["rfp_id"]
+            isOneToOne: false
+            referencedRelation: "rfps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rfps: {
         Row: {
           created_at: string
@@ -1125,6 +1303,7 @@ export type Database = {
           currency: string | null
           deadline: string | null
           description: string | null
+          external_comments: string | null
           id: string
           in_scope: string[]
           out_of_scope: string[]
@@ -1145,6 +1324,7 @@ export type Database = {
           currency?: string | null
           deadline?: string | null
           description?: string | null
+          external_comments?: string | null
           id?: string
           in_scope?: string[]
           out_of_scope?: string[]
@@ -1165,6 +1345,7 @@ export type Database = {
           currency?: string | null
           deadline?: string | null
           description?: string | null
+          external_comments?: string | null
           id?: string
           in_scope?: string[]
           out_of_scope?: string[]
@@ -1193,6 +1374,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_access_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_anbieter_for_auction: {
         Args: { _auction_id: string }
         Returns: {
