@@ -151,7 +151,8 @@ export default function RFPCreation() {
     if (currentStep > 1) {
       const newStep = currentStep - 1;
       setCurrentStep(newStep);
-      await saveRFPData({}, newStep);
+      // Save current data when going back, don't pass empty object
+      await saveRFPData(rfpData, newStep);
     }
   };
 
