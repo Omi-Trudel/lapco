@@ -26,13 +26,15 @@ import {
   Users,
   Target,
   X,
-  Trash2
+  Trash2,
+  Kanban
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { KanbanBoard } from "@/components/ma-template/KanbanBoard";
 
 interface RFP {
   id: string;
@@ -56,6 +58,8 @@ export default function RFPs() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedRfp, setSelectedRfp] = useState<RFP | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [kanbanData, setKanbanData] = useState<any>(null);
+  const [loadingKanban, setLoadingKanban] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -131,6 +135,37 @@ export default function RFPs() {
   const handleViewRFP = async (rfp: RFP) => {
     setSelectedRfp(rfp);
     setDialogOpen(true);
+    loadKanbanData(rfp.mandate?.id);
+  };
+
+  const loadKanbanData = async (mandateId: string | undefined) => {
+    if (!mandateId) return;
+    
+    try {
+      setLoadingKanban(true);
+      
+      // Check for matter template associated with this mandate
+      const { data: matterTemplate, error } = await supabase
+        .from("matter_templates")
+        .select("*")
+        .eq("mandate_id", mandateId)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        throw error;
+      }
+
+      if (matterTemplate) {
+        setKanbanData(matterTemplate);
+      } else {
+        setKanbanData(null);
+      }
+    } catch (error) {
+      console.error("Error loading kanban data:", error);
+      setKanbanData(null);
+    } finally {
+      setLoadingKanban(false);
+    }
   };
 
   const handleStatusChange = async (rfpId: string, newStatus: "open" | "sent" | "pending" | "closed") => {
@@ -581,11 +616,16 @@ export default function RFPs() {
 
                       {/* Tabs with detailed information */}
                       <Tabs defaultValue="overview" className="w-full">
-                        <TabsList className="grid w-full grid-cols-4">
+                        <TabsList className={`grid w-full ${kanbanData ? 'grid-cols-4' : 'grid-cols-3'}`}>
                           <TabsTrigger value="overview">Übersicht</TabsTrigger>
-                          <TabsTrigger value="content">Inhalte</TabsTrigger>
                           <TabsTrigger value="recipients">Empfänger</TabsTrigger>
                           <TabsTrigger value="settings">Einstellungen</TabsTrigger>
+                          {kanbanData && (
+                            <TabsTrigger value="kanban">
+                              <Kanban className="h-4 w-4 mr-1" />
+                              Kanban
+                            </TabsTrigger>
+                          )}
                         </TabsList>
 
                         <TabsContent value="overview" className="space-y-4">
@@ -644,66 +684,6 @@ export default function RFPs() {
                           </div>
                         </TabsContent>
 
-                        <TabsContent value="content" className="space-y-4">
-                          <Card>
-                            <CardHeader>
-                              <CardTitle className="text-base">Projektziele</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                              {selectedRfp.step_data?.summary?.objectives ? (
-                                <ul className="list-disc list-inside space-y-1">
-                                  {selectedRfp.step_data.summary.objectives.filter(Boolean).map((obj: string, index: number) => (
-                                    <li key={index} className="text-sm">{obj}</li>
-                                  ))}
-                                </ul>
-                              ) : (
-                                <p className="text-sm text-muted-foreground">Keine Ziele definiert</p>
-                              )}
-                            </CardContent>
-                          </Card>
-
-                          {selectedRfp.step_data?.phases && selectedRfp.step_data.phases.length > 0 && (
-                            <Card>
-                              <CardHeader>
-                                <CardTitle className="text-base">Projektphasen</CardTitle>
-                              </CardHeader>
-                              <CardContent className="space-y-3">
-                                {selectedRfp.step_data.phases.map((phase: any, index: number) => (
-                                  <div key={index} className="border-l-2 border-primary pl-3">
-                                    <div className="font-medium">{phase.name || `Phase ${index + 1}`}</div>
-                                    <div className="text-sm text-muted-foreground">{phase.description}</div>
-                                    {(phase.budget || phase.duration) && (
-                                      <div className="text-xs text-muted-foreground mt-1">
-                                        {phase.budget && `Budget: ${phase.budget}`}
-                                        {phase.budget && phase.duration && " | "}
-                                        {phase.duration && `Dauer: ${phase.duration}`}
-                                      </div>
-                                    )}
-                                  </div>
-                                ))}
-                              </CardContent>
-                            </Card>
-                          )}
-
-                          {selectedRfp.step_data?.questions && selectedRfp.step_data.questions.length > 0 && (
-                            <Card>
-                              <CardHeader>
-                                <CardTitle className="text-base">Fragen ({selectedRfp.step_data.questions.length})</CardTitle>
-                              </CardHeader>
-                              <CardContent className="space-y-2">
-                                {selectedRfp.step_data.questions.map((question: any, index: number) => (
-                                  <div key={index} className="p-3 bg-secondary rounded-lg">
-                                    <div className="font-medium text-sm">{index + 1}. {question.text}</div>
-                                    <div className="flex items-center gap-2 mt-1">
-                                      <Badge variant="outline" className="text-xs">{question.type}</Badge>
-                                      {question.required && <Badge variant="destructive" className="text-xs">Pflicht</Badge>}
-                                    </div>
-                                  </div>
-                                ))}
-                              </CardContent>
-                            </Card>
-                          )}
-                        </TabsContent>
 
                         <TabsContent value="recipients" className="space-y-4">
                           <Card>
@@ -798,6 +778,56 @@ export default function RFPs() {
                             </CardContent>
                           </Card>
                         </TabsContent>
+
+                        {kanbanData && (
+                          <TabsContent value="kanban" className="space-y-4">
+                            <Card>
+                              <CardHeader>
+                                <CardTitle className="text-base flex items-center gap-2">
+                                  <Kanban className="h-4 w-4" />
+                                  Kanban Board - {kanbanData.name}
+                                </CardTitle>
+                                {kanbanData.description && (
+                                  <p className="text-sm text-muted-foreground">{kanbanData.description}</p>
+                                )}
+                              </CardHeader>
+                              <CardContent>
+                                {loadingKanban ? (
+                                  <div className="text-center py-8">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                                    <p className="text-sm text-muted-foreground mt-2">Lade Kanban Board...</p>
+                                  </div>
+                                ) : kanbanData.phases && kanbanData.phases.length > 0 ? (
+                                  <KanbanBoard 
+                                    phases={kanbanData.phases}
+                                    workItems={kanbanData.phases.flatMap((phase: any) => 
+                                      (phase.work_packages || []).map((wp: any) => ({
+                                        id: wp.id || Math.random().toString(),
+                                        phase_id: phase.id || Math.random().toString(),
+                                        title: wp.title || wp.name || "Unbenanntes Arbeitspaket",
+                                        desc: wp.description || "",
+                                        fee_model: wp.pricing_type || "Aufwand",
+                                        status: wp.status || "backlog",
+                                        owner: wp.owner || "Nicht zugewiesen",
+                                        due_date: wp.deadline || new Date().toISOString()
+                                      }))
+                                    )}
+                                  />
+                                ) : (
+                                  <div className="text-center py-8">
+                                    <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                    <h3 className="text-lg font-medium text-foreground mb-2">
+                                      Keine Phasen definiert
+                                    </h3>
+                                    <p className="text-muted-foreground">
+                                      Dieses Template enthält noch keine konfigurierten Phasen.
+                                    </p>
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          </TabsContent>
+                        )}
                       </Tabs>
 
                       {/* Action Buttons */}
