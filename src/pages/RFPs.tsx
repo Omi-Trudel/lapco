@@ -169,6 +169,38 @@ export default function RFPs() {
     }
   };
 
+  const handleSaveRFP = async () => {
+    if (!selectedRfp) return;
+    
+    try {
+      // Save any pending changes to the database
+      const { error } = await supabase
+        .from("rfps")
+        .update({ 
+          status: selectedRfp.status,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", selectedRfp.id);
+
+      if (error) throw error;
+
+      // Reload RFPs to ensure data consistency
+      await loadRFPs();
+
+      toast({
+        title: "RFP gespeichert",
+        description: "Alle Änderungen wurden erfolgreich gespeichert.",
+      });
+    } catch (error) {
+      console.error("Error saving RFP:", error);
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Speichern der Änderungen",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleExportRFP = (rfp: RFP) => {
     toast({
       title: "Export wird vorbereitet",
@@ -740,6 +772,12 @@ export default function RFPs() {
                           Schließen
                         </Button>
                         <div className="flex gap-2">
+                          <Button 
+                            variant="secondary"
+                            onClick={handleSaveRFP}
+                          >
+                            Speichern
+                          </Button>
                           <Button 
                             variant="outline" 
                             onClick={() => handleExportRFP(selectedRfp)}
