@@ -275,7 +275,7 @@ export function RFPSettings({ data, onNext, onPrev }: RFPSettingsProps) {
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Bewertungsmatrix (Scorecard)
+            Bewertungsmatrix (Scorecard - nur intern)
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
