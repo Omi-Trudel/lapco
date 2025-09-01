@@ -118,6 +118,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
   };
 
   const handleNext = () => {
+    console.log('AISmartScoping handleNext clicked!');
     const nextData = {
       ...data, // Preserve existing data
       useAI,
@@ -125,6 +126,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
       documents: documents.map(d => d.name),
       generatedStructure
     };
+    console.log('AISmartScoping calling onNext with data:', nextData);
     onNext(nextData);
   };
 
