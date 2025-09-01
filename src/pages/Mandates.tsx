@@ -503,7 +503,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                       </SelectTrigger>
                       <SelectContent>
                         {matterTypes.map((type) => (
-                          <SelectItem key={type.id} value={type.matter_type}>
+                          <SelectItem key={type.id} value={type.matter_name}>
                             {type.matter_name}
                           </SelectItem>
                         ))}
