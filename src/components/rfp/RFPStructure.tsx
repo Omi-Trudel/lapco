@@ -9,7 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, GripVertical, DollarSign, Clock, Users, Scale } from "lucide-react";
+import { Plus, Trash2, GripVertical, DollarSign, Clock, Users, Scale, Kanban } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface RFPStructureProps {
   data: any;
@@ -20,6 +22,7 @@ interface RFPStructureProps {
 }
 
 export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
+  const { user } = useAuth();
   const [summary, setSummary] = useState({
     title: "",
     description: "",
@@ -37,6 +40,8 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   ]);
 
   const [enableDEI, setEnableDEI] = useState(false);
+  const [hasKanbanBoard, setHasKanbanBoard] = useState(false);
+  const [kanbanTemplate, setKanbanTemplate] = useState<any>(null);
 
   // Load existing data when component mounts or data changes
   useEffect(() => {
@@ -76,8 +81,38 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       if (data.enableDEI !== undefined) {
         setEnableDEI(data.enableDEI);
       }
+
+      // Check for kanban board if mandate is selected
+      checkForKanbanBoard();
     }
   }, [data]);
+
+  const checkForKanbanBoard = async () => {
+    if (!data?.selectedMandate?.id || !user) return;
+
+    try {
+      const { data: matterTemplate, error } = await supabase
+        .from("matter_templates")
+        .select("*")
+        .eq("mandate_id", data.selectedMandate.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Error checking for kanban board:", error);
+        return;
+      }
+
+      if (matterTemplate) {
+        setHasKanbanBoard(true);
+        setKanbanTemplate(matterTemplate);
+      } else {
+        setHasKanbanBoard(false);
+        setKanbanTemplate(null);
+      }
+    } catch (error) {
+      console.error("Error checking for kanban board:", error);
+    }
+  };
 
   const deiQuestions = [
     "Wie setzt sich Ihr Projektteam bezüglich Diversität zusammen?",
@@ -156,10 +191,13 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   return (
     <div className="space-y-6">
       <Tabs defaultValue="summary" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className={`grid w-full ${hasKanbanBoard ? 'grid-cols-4' : 'grid-cols-3'}`}>
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="questions">Questions</TabsTrigger>
+          {hasKanbanBoard && (
+            <TabsTrigger value="kanban">Kanban</TabsTrigger>
+          )}
         </TabsList>
 
         {/* Summary Tab */}
@@ -493,6 +531,66 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Kanban Tab - Only show if mandate has kanban board */}
+        {hasKanbanBoard && (
+          <TabsContent value="kanban" className="space-y-6">
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="text-legal-gray flex items-center gap-2">
+                  <Kanban className="h-5 w-5" />
+                  Kanban Board
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {kanbanTemplate ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">{kanbanTemplate.name}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {kanbanTemplate.description}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          window.open(`/template-workflow/${kanbanTemplate.id}?type=matter`, '_blank');
+                        }}
+                      >
+                        <Kanban className="h-4 w-4 mr-2" />
+                        Kanban Board öffnen
+                      </Button>
+                    </div>
+                    
+                    {kanbanTemplate.phases && kanbanTemplate.phases.length > 0 && (
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Verfügbare Phasen:</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {kanbanTemplate.phases.map((phase: any, index: number) => (
+                            <div key={index} className="p-3 border rounded-lg bg-secondary/50">
+                              <div className="font-medium text-sm">{phase.title || `Phase ${index + 1}`}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {phase.workPackages?.length || 0} Arbeitspakete
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">
+                      Kanban Board wird geladen...
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* Navigation */}
