@@ -356,8 +356,12 @@ const CreateTemplateDialog = ({
     console.log('Is edit mode:', isEditMode);
     console.log('Editing template:', editingTemplate);
     onSubmit(formData);
-    setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
-    onOpenChange(false);
+    
+    // Only close dialog and reset form for new templates, keep open for edits
+    if (!isEditMode) {
+      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
+      onOpenChange(false);
+    }
   };
 
   return (
@@ -480,19 +484,7 @@ const CreateTemplateDialog = ({
                 Go to Template
               </Button>
             )}
-            <Button 
-              type="submit" 
-              disabled={!formData.name}
-              onClick={async (e) => {
-                e.preventDefault();
-                await onSubmit(formData);
-                
-                // If this is an M&A template, navigate to MA Kanban board
-                if (formData.mandate_type === 'ma' && editingTemplate?.id) {
-                  navigate(`/ma-template/${editingTemplate.id}`);
-                }
-              }}
-            >
+            <Button type="submit" disabled={!formData.name}>
               {isEditMode ? 'Aktualisieren' : 'Erstellen'}
             </Button>
           </DialogFooter>
