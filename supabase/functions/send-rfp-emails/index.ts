@@ -18,6 +18,8 @@ interface SendRFPEmailsRequest {
     project_value?: string;
     matter_type?: string;
   };
+  rfpId?: string; // RFP ID to link invitations
+  baseUrl?: string; // Frontend base URL for deep links
   selectedProviders: string[]; // Array of provider IDs
   templateId?: string; // Optional template ID, use default if not provided
   senderInfo?: {
@@ -38,7 +40,23 @@ const handler = async (req: Request): Promise<Response> => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { rfpData, selectedProviders, templateId, senderInfo }: SendRFPEmailsRequest = await req.json();
+    const { rfpData, rfpId, baseUrl, selectedProviders, templateId, senderInfo }: SendRFPEmailsRequest = await req.json();
+
+    // Extract inviting user from JWT (if available)
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+    let invitedBy: string | null = null;
+    try {
+      const token = authHeader.split(" ")[1];
+      if (token) {
+        const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        invitedBy = payload.sub || null;
+      }
+    } catch (_) {
+      // ignore
+    }
+
+    const originFromHeader = req.headers.get("origin") || req.headers.get("referer") || "";
+    const appBaseUrl = (baseUrl || originFromHeader || "").replace(/\/$/, "");
 
     console.log("Sending RFP emails to providers:", selectedProviders);
 
@@ -95,6 +113,23 @@ const handler = async (req: Request): Promise<Response> => {
     const emailsSent = [];
     const emailsFailed = [];
 
+    // Preload invitations for deep links
+    const invitationMap = new Map<string, { id: string; access_token: string }>();
+    if (rfpId) {
+      const { data: invitations, error: invError } = await supabase
+        .from('rfp_invitations')
+        .select('id, anbieter_id, access_token')
+        .eq('rfp_id', rfpId)
+        .in('anbieter_id', selectedProviders);
+      if (invError) {
+        console.warn('Failed to preload invitations:', invError);
+      } else {
+        for (const inv of (invitations || [])) {
+          invitationMap.set(inv.anbieter_id, { id: inv.id, access_token: inv.access_token });
+        }
+      }
+    }
+
     // Send emails to each provider
     for (const provider of providers) {
       try {
@@ -136,12 +171,59 @@ const handler = async (req: Request): Promise<Response> => {
           '{matter_type}': rfpData.matter_type || 'Allgemein',
           '{sender_name}': senderInfo?.name || 'Ihr Ansprechpartner',
           '{sender_company}': senderInfo?.company || 'Unser Unternehmen',
-        };
+        } as Record<string, string>;
 
-        // Replace all placeholders
+        // Replace standard placeholders
         for (const [placeholder, value] of Object.entries(placeholders)) {
           emailSubject = emailSubject.replace(new RegExp(placeholder, 'g'), value);
           emailBody = emailBody.replace(new RegExp(placeholder, 'g'), value);
+        }
+
+        // Build deep links if an invitation exists (or can be created)
+        let authLink: string | null = null;
+        let boardLink: string | null = null;
+        if (rfpId && appBaseUrl) {
+          let invitation = invitationMap.get(provider.id);
+          if (!invitation && invitedBy) {
+            // Try to create invitation if missing
+            try {
+              const { data: tokenData, error: tokenError } = await supabase.rpc('generate_access_token');
+              if (!tokenError && tokenData) {
+                const { data: newInv, error: insertError } = await supabase
+                  .from('rfp_invitations')
+                  .insert({
+                    rfp_id: rfpId,
+                    anbieter_id: provider.id,
+                    access_token: tokenData,
+                    invited_by: invitedBy,
+                    invitation_title: rfpData.title,
+                    invitation_description: rfpData.description,
+                  })
+                  .select('id, access_token')
+                  .single();
+                if (!insertError && newInv) {
+                  invitation = { id: newInv.id, access_token: newInv.access_token };
+                  invitationMap.set(provider.id, invitation);
+                }
+              }
+            } catch (e) {
+              console.warn('Could not create invitation for provider', provider.id, e);
+            }
+          }
+
+          if (invitation) {
+            authLink = `${appBaseUrl}/external/auth?token=${invitation.access_token}`;
+            boardLink = `${appBaseUrl}/external/rfp/${rfpId}/board?token=${invitation.access_token}`;
+
+            // Allow templates to include placeholders if desired
+            emailSubject = emailSubject.replace(/\{auth_link\}/g, authLink);
+            emailBody = emailBody.replace(/\{auth_link\}/g, authLink);
+            emailSubject = emailSubject.replace(/\{board_link\}/g, boardLink);
+            emailBody = emailBody.replace(/\{board_link\}/g, boardLink);
+
+            // Always append links to body to ensure visibility
+            emailBody += `\n\nZugang zum RFP-Portal: ${authLink}\nDirekt zum externen Kanban-Board: ${boardLink}`;
+          }
         }
 
         // Send email via Resend with strict 'from' validation
@@ -155,7 +237,9 @@ const handler = async (req: Request): Promise<Response> => {
           from: fromAddress,
           to: [contactEmail],
           subject: emailSubject,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">${emailBody.replace(/\n/g, '<br>')}</div>`,
+          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
+            ${emailBody.replace(/\n/g, '<br>')}
+          </div>`,
         });
 
         if (emailResponse.error) {

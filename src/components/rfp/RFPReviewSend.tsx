@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface RFPReviewSendProps {
   data: any;
+  rfpId?: string;
   onNext: (data: any) => void;
   onPrev: () => void;
   onSave?: () => void;
@@ -23,7 +24,7 @@ interface RFPReviewSendProps {
   isLastStep: boolean;
 }
 
-export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendProps) {
+export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReviewSendProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -78,6 +79,8 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
           project_value: data.project_value || undefined,
           matter_type: data.selectedMandate?.matter_type || data.matter_type || undefined,
         },
+        rfpId: rfpId,
+        baseUrl: window.location.origin,
         selectedProviders,
         // Optional: Name wird in der Edge Function mit Fallback versehen
         senderInfo: {

@@ -274,6 +274,7 @@ export default function RFPCreation() {
             {currentStep === steps.length ? (
               <RFPReviewSend
                 data={rfpData}
+                rfpId={rfpId || undefined}
                 onNext={handleNextStep}
                 onPrev={handlePrevStep}
                 onSave={handleSave}
