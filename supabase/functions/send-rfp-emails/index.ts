@@ -57,18 +57,28 @@ const handler = async (req: Request): Promise<Response> => {
       }
       template = templateData;
     } else {
-      // Get default template
+      // Get default template, but fall back to built-in template if none found
       const { data: defaultTemplate, error: defaultError } = await supabase
         .from('rfp_email_templates')
         .select('*')
         .eq('is_default', true)
-        .single();
+        .maybeSingle();
       
       if (defaultError) {
         console.error("Error fetching default template:", defaultError);
-        throw new Error("No default template found. Please create a default email template.");
       }
-      template = defaultTemplate;
+      template = defaultTemplate ?? {
+        subject: "Einladung: Angebot für {rfp_title}",
+        body:
+          "Guten Tag {contact_name},\n\n" +
+          "wir laden {company_name} ein, ein Angebot für \"{rfp_title}\" einzureichen.\n\n" +
+          "{rfp_description}\n\n" +
+          "Frist: {deadline}\n" +
+          "Mandatstyp: {matter_type}\n" +
+          "Projektwert: {project_value}\n\n" +
+          "Bei Fragen wenden Sie sich bitte an {sender_name} ({sender_company}).\n\n" +
+          "Freundliche Grüße\n{sender_company}",
+      };
     }
 
     // Get provider details including contact information
