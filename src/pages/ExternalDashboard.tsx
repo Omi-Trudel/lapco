@@ -30,13 +30,26 @@ interface RFPInvitation {
 export default function ExternalDashboard() {
   const [invitations, setInvitations] = useState<RFPInvitation[]>([]);
   const [loading, setLoading] = useState(true);
-  const { externalUser, signOut, user } = useExternalAuth();
+  const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
+    console.log('ExternalDashboard - Auth state:', { user: !!user, externalUser: !!externalUser, authLoading });
+    
+    // Wait for auth to finish loading
+    if (authLoading) {
+      return;
+    }
+
+    // If no user is authenticated at all, redirect to external auth
+    if (!user) {
+      navigate('/external/auth');
+      return;
+    }
+
     // Check if user is authenticated but not an external user
-    if (user && !externalUser && !loading) {
+    if (user && !externalUser) {
       toast({
         title: "Access Denied",
         description: "This dashboard is only for external law firm users. Please sign in with an external account.",
@@ -49,7 +62,7 @@ export default function ExternalDashboard() {
     if (externalUser) {
       loadInvitations();
     }
-  }, [externalUser, user, loading, navigate, toast]);
+  }, [externalUser, user, authLoading, navigate, toast]);
 
   const loadInvitations = async () => {
     if (!externalUser?.anbieter?.id) return;
@@ -102,7 +115,7 @@ export default function ExternalDashboard() {
     navigate('/external/auth');
   };
 
-  if (loading) {
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div>Loading...</div>
