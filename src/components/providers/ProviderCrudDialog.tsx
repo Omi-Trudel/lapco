@@ -50,8 +50,22 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     mandate_count: provider?.mandate_count || 0,
     specialties: provider?.specialties || [],
     category: provider?.category || "" as "panel_1st_tier" | "panel_2nd_tier" | "",
-    contact_name: provider?.ansprechpartner ? JSON.parse(provider.ansprechpartner || '{}').name || "" : "",
-    contact_email: provider?.ansprechpartner ? JSON.parse(provider.ansprechpartner || '{}').email || "" : ""
+    contact_name: provider?.ansprechpartner ? (() => {
+      try {
+        const parsed = JSON.parse(provider.ansprechpartner);
+        return parsed.name || "";
+      } catch {
+        return "";
+      }
+    })() : "",
+    contact_email: provider?.ansprechpartner ? (() => {
+      try {
+        const parsed = JSON.parse(provider.ansprechpartner);
+        return parsed.email || "";
+      } catch {
+        return "";
+      }
+    })() : ""
   });
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [availableSpecializations, setAvailableSpecializations] = useState<string[]>([]);
