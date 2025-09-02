@@ -75,7 +75,7 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
           )
         `)
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       if (error && error.code !== 'PGRST116') {
         console.error('Error loading external user:', error);
@@ -84,13 +84,37 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
         return;
       }
 
-      if (extUser) {
+      if (!extUser) {
+        // Auto-provision external profile for the current user (e.g., super user)
+        const { data: authUser } = await supabase.auth.getUser();
+        const email = authUser?.user?.email || '';
+        const fullName = (authUser?.user?.user_metadata as any)?.full_name || email;
+
+        const { data: inserted, error: insertError } = await supabase
+          .from('external_users')
+          .insert({ user_id: userId, email, name: fullName })
+          .select(`
+            *,
+            external_user_anbieter(
+              anbieter(id, name)
+            )
+          `)
+          .single();
+
+        if (insertError) {
+          console.error('Error auto-creating external user:', insertError);
+          setExternalUser(null);
+        } else {
+          setExternalUser({
+            ...inserted,
+            anbieter: inserted.external_user_anbieter?.[0]?.anbieter || null,
+          });
+        }
+      } else {
         setExternalUser({
           ...extUser,
-          anbieter: extUser.external_user_anbieter?.[0]?.anbieter || null
+          anbieter: (extUser as any).external_user_anbieter?.[0]?.anbieter || null,
         });
-      } else {
-        setExternalUser(null);
       }
     } catch (error) {
       console.error('Error loading external user:', error);

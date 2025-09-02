@@ -48,14 +48,8 @@ export default function ExternalDashboard() {
       return;
     }
 
-    // Check if user is authenticated but not an external user
+    // If user is authenticated but external profile not ready yet, wait (auto-provision happens in provider)
     if (user && !externalUser) {
-      toast({
-        title: "Access Denied",
-        description: "This dashboard is only for external law firm users. Please sign in with an external account.",
-        variant: "destructive",
-      });
-      navigate('/external/auth');
       return;
     }
 
@@ -123,6 +117,15 @@ export default function ExternalDashboard() {
     );
   }
 
+  // Provisioning state
+  if (user && !externalUser) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div>Setting up your external access...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
@@ -130,7 +133,7 @@ export default function ExternalDashboard() {
           <div>
             <h1 className="text-2xl font-bold">RFP Dashboard</h1>
             <p className="text-muted-foreground">
-              Welcome, {externalUser?.name} ({externalUser?.anbieter?.name})
+              Welcome, {externalUser?.name}{externalUser?.anbieter?.name ? ` (${externalUser.anbieter.name})` : ''}
             </p>
           </div>
           <Button variant="outline" onClick={handleSignOut}>
