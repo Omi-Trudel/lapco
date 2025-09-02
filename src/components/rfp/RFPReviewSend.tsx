@@ -57,17 +57,58 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
   };
 
   const handleSend = async () => {
-    setIsSending(true);
-    
-    // Simulate sending process
-    setTimeout(() => {
-      setIsSending(false);
+    try {
+      setIsSending(true);
+
+      const selectedProviders: string[] = (data.selectedFirms || []).filter(Boolean);
+      if (!selectedProviders.length) {
+        toast({
+          title: "Keine Kanzleien ausgewählt",
+          description: "Bitte wählen Sie mindestens eine Kanzlei aus.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const body = {
+        rfpData: {
+          title: data.summary?.title || "Request for Proposal",
+          description: data.summary?.description || "",
+          deadline: data.deadline ? new Date(data.deadline).toISOString() : undefined,
+          project_value: data.project_value || undefined,
+          matter_type: data.selectedMandate?.matter_type || data.matter_type || undefined,
+        },
+        selectedProviders,
+        // Optional: Name wird in der Edge Function mit Fallback versehen
+        senderInfo: {
+          name: data.currentUserName || undefined,
+          company: data.organizationName || undefined,
+        },
+      };
+
+      const { data: sendResult, error } = await supabase.functions.invoke('send-rfp-emails', { body });
+      if (error) throw error;
+
+      const sent = sendResult?.emailsSent ?? 0;
+      const failed = sendResult?.emailsFailed ?? 0;
+
       toast({
-        title: "RFP versendet!",
-        description: "Ihre Request for Proposal wurde erfolgreich an alle ausgewählten Kanzleien gesendet.",
+        title: sent > 0 ? "RFP versendet" : "Versand abgeschlossen",
+        description: `Gesendet: ${sent} | Fehlgeschlagen: ${failed}`,
+        variant: failed > 0 && sent === 0 ? "destructive" : "default",
       });
-      onNext({ sent: true, sentAt: new Date() });
-    }, 3000);
+
+      onNext({ sent: true, sentAt: new Date(), result: sendResult });
+    } catch (err: any) {
+      console.error('RFP send failed', err);
+      toast({
+        title: "Fehler beim Versand",
+        description: err?.message || 'Bitte erneut versuchen.',
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleSendTest = async () => {
