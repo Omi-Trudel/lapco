@@ -23,6 +23,7 @@ interface Provider {
   afa_rate: number;
   mandate_count: number;
   category?: "panel_1st_tier" | "panel_2nd_tier";
+  ansprechpartner?: string;
 }
 
 interface Rating {
