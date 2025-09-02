@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
+import { supabase } from "@/integrations/supabase/client";
 
 interface RFPReviewSendProps {
   data: any;
@@ -25,6 +26,7 @@ interface RFPReviewSendProps {
 export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendProps) {
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
   const { toast } = useToast();
 
   // Load existing data when component mounts or data changes
@@ -66,6 +68,26 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
       });
       onNext({ sent: true, sentAt: new Date() });
     }, 3000);
+  };
+
+  const handleSendTest = async () => {
+    try {
+      setIsTesting(true);
+      const { data, error } = await supabase.functions.invoke('send-test-email', {
+        body: {
+          to: 'achm.tschauder@365forlegal.com',
+          fromEmail: 'achm.tschauder@365forlegal.com',
+          fromName: '365forlegal',
+        },
+      });
+      if (error) throw error;
+      toast({ title: 'Test-E-Mail gesendet', description: 'Bitte Posteingang prüfen.' });
+    } catch (err: any) {
+      console.error('Test email failed', err);
+      toast({ title: 'Fehler beim Testversand', description: err.message || 'Bitte erneut versuchen.', variant: 'destructive' });
+    } finally {
+      setIsTesting(false);
+    }
   };
 
   const getCompletionStatus = () => {
@@ -178,6 +200,16 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
             <Button variant="outline" onClick={handleExportPDF}>
               <Download className="h-4 w-4 mr-2" />
               Als PDF exportieren
+            </Button>
+            <Button variant="outline" onClick={handleSendTest} disabled={isTesting}>
+              {isTesting ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  Sende Test...
+                </>
+              ) : (
+                <>Test-E-Mail senden</>
+              )}
             </Button>
             <Button variant="professional" onClick={handleSend} disabled={isSending}>
               {isSending ? (
@@ -423,6 +455,16 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
           <Button variant="outline" onClick={handleExportPDF}>
             <Download className="h-4 w-4 mr-2" />
             PDF Export
+          </Button>
+          <Button variant="outline" onClick={handleSendTest} disabled={isTesting}>
+            {isTesting ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                Sende Test...
+              </>
+            ) : (
+              <>Test-E-Mail senden</>
+            )}
           </Button>
           
           <Button 

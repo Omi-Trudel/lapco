@@ -135,8 +135,11 @@ const handler = async (req: Request): Promise<Response> => {
         }
 
         // Send email via Resend
+        const defaultFrom = Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev";
+        const fromName = senderInfo?.name || "RFP System";
+        const fromAddress = `${fromName} <${defaultFrom}>`;
         const emailResponse = await resend.emails.send({
-          from: "RFP System <onboarding@resend.dev>", // You may want to customize this
+          from: fromAddress,
           to: [contactEmail],
           subject: emailSubject,
           html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
