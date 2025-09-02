@@ -85,6 +85,18 @@ const navigationItems = [
     active: window.location.pathname === "/admin",
   },
   {
+    title: "External Dashboard",
+    icon: Users,
+    href: "/external/dashboard",
+    active: window.location.pathname === "/external/dashboard",
+  },
+  {
+    title: "External RFP Board",
+    icon: FileText,
+    href: "/external/rfp/demo/board",
+    active: window.location.pathname.startsWith("/external/rfp"),
+  },
+  {
     title: "Einstellungen",
     icon: Settings,
     href: "/settings",
