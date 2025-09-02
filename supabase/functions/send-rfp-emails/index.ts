@@ -144,24 +144,30 @@ const handler = async (req: Request): Promise<Response> => {
           emailBody = emailBody.replace(new RegExp(placeholder, 'g'), value);
         }
 
-        // Send email via Resend
-        const defaultFrom = Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev";
-        const fromName = senderInfo?.name || "RFP System";
-        const fromAddress = `${fromName} <${defaultFrom}>`;
+        // Send email via Resend with strict 'from' validation
+        const rawFrom = (Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev").trim();
+        const emailMatch = rawFrom.match(/<?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})>?/);
+        const fromEmailOnly = emailMatch ? emailMatch[1] : "onboarding@resend.dev";
+        const fromName = (senderInfo?.name || "RFP System").trim();
+        const fromAddress = `${fromName} <${fromEmailOnly}>`;
+
         const emailResponse = await resend.emails.send({
           from: fromAddress,
           to: [contactEmail],
           subject: emailSubject,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
-            ${emailBody.replace(/\n/g, '<br>')}
-          </div>`,
+          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">${emailBody.replace(/\n/g, '<br>')}</div>`,
         });
 
-        console.log("Email sent successfully to:", contactEmail, emailResponse);
+        if (emailResponse.error) {
+          console.error("Resend error for", contactEmail, emailResponse.error);
+          throw new Error(emailResponse.error.message || "Failed to send email");
+        }
+
+        console.log("Email sent successfully to:", contactEmail, emailResponse.data);
         emailsSent.push({
           provider: provider.name,
           email: contactEmail,
-          messageId: emailResponse.data?.id
+          messageId: emailResponse.data?.id || null,
         });
 
       } catch (error) {
@@ -174,13 +180,13 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const response = {
-      success: true,
+      success: emailsFailed.length === 0,
       emailsSent: emailsSent.length,
       emailsFailed: emailsFailed.length,
       details: {
         sent: emailsSent,
-        failed: emailsFailed
-      }
+        failed: emailsFailed,
+      },
     };
 
     console.log("RFP email sending completed:", response);
