@@ -30,15 +30,26 @@ interface RFPInvitation {
 export default function ExternalDashboard() {
   const [invitations, setInvitations] = useState<RFPInvitation[]>([]);
   const [loading, setLoading] = useState(true);
-  const { externalUser, signOut } = useExternalAuth();
+  const { externalUser, signOut, user } = useExternalAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
+    // Check if user is authenticated but not an external user
+    if (user && !externalUser && !loading) {
+      toast({
+        title: "Access Denied",
+        description: "This dashboard is only for external law firm users. Please sign in with an external account.",
+        variant: "destructive",
+      });
+      navigate('/external/auth');
+      return;
+    }
+
     if (externalUser) {
       loadInvitations();
     }
-  }, [externalUser]);
+  }, [externalUser, user, loading, navigate, toast]);
 
   const loadInvitations = async () => {
     if (!externalUser?.anbieter?.id) return;
