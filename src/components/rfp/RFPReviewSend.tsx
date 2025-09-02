@@ -75,8 +75,8 @@ export function RFPReviewSend({ data, onNext, onPrev, onSave }: RFPReviewSendPro
       setIsTesting(true);
       const { data, error } = await supabase.functions.invoke('send-test-email', {
         body: {
-          to: 'achm.tschauder@365forlegal.com',
-          fromEmail: 'achm.tschauder@365forlegal.com',
+          to: 'achim.tschauder@365forlegal.com',
+          fromEmail: 'achim.tschauder@365forlegal.com',
           fromName: '365forlegal',
         },
       });
