@@ -33,20 +33,19 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         
         if (session?.user) {
           // Load external user profile
-          setTimeout(async () => {
-            await loadExternalUser(session.user.id);
+          setTimeout(() => {
+            loadExternalUser(session.user.id);
           }, 0);
         } else {
           setExternalUser(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 
@@ -57,9 +56,9 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
       
       if (session?.user) {
         loadExternalUser(session.user.id);
+      } else {
+        setLoading(false);
       }
-      
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();
@@ -80,6 +79,8 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
 
       if (error && error.code !== 'PGRST116') {
         console.error('Error loading external user:', error);
+        setExternalUser(null);
+        setLoading(false);
         return;
       }
 
@@ -88,9 +89,14 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
           ...extUser,
           anbieter: extUser.external_user_anbieter?.[0]?.anbieter || null
         });
+      } else {
+        setExternalUser(null);
       }
     } catch (error) {
       console.error('Error loading external user:', error);
+      setExternalUser(null);
+    } finally {
+      setLoading(false);
     }
   };
 
