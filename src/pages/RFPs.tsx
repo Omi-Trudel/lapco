@@ -438,9 +438,19 @@ export default function RFPs() {
                               {rfp.mandate?.title}
                             </p>
                           </div>
-                          <Badge variant={statusConfig.variant} className={statusConfig.color}>
-                            {statusConfig.label}
-                          </Badge>
+                          <Select 
+                            value={rfp.status} 
+                            onValueChange={(value: "open" | "pending" | "closed") => handleStatusChange(rfp.id, value)}
+                          >
+                            <SelectTrigger className="w-32">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="open">Open</SelectItem>
+                              <SelectItem value="pending">Pending</SelectItem>
+                              <SelectItem value="closed">Closed</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                       </CardHeader>
                       
@@ -486,7 +496,7 @@ export default function RFPs() {
                           </div>
                         </div>
 
-                        {/* Actions */}
+                         {/* Actions */}
                         <div className="flex gap-2 pt-2">
                           <Button 
                             variant="outline" 
@@ -507,6 +517,57 @@ export default function RFPs() {
                             <FileText className="h-4 w-4 mr-1" />
                             RFP
                           </Button>
+                          
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                variant="destructive" 
+                                size="sm"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>RFP löschen</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Sind Sie sicher, dass Sie diesen RFP löschen möchten? 
+                                  Diese Aktion kann nicht rückgängig gemacht werden.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={async () => {
+                                    try {
+                                      const { error } = await supabase
+                                        .from("rfps")
+                                        .delete()
+                                        .eq("id", rfp.id);
+                                      
+                                      if (error) throw error;
+                                      
+                                      setRfps(prev => prev.filter(r => r.id !== rfp.id));
+                                      toast({
+                                        title: "RFP gelöscht",
+                                        description: "Der RFP wurde erfolgreich gelöscht.",
+                                      });
+                                    } catch (error) {
+                                      console.error("Error deleting RFP:", error);
+                                      toast({
+                                        title: "Fehler",
+                                        description: "Fehler beim Löschen des RFPs",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Löschen
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                           
                           {rfp.status === "sent" && (
                             <Button 
@@ -539,7 +600,7 @@ export default function RFPs() {
                     <Separator />
                     <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                       <X className="h-5 w-5 text-muted-foreground" />
-                      Geschlossene RFPs ({closedRfps.length})
+                      Archived ({closedRfps.length})
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {closedRfps.map((rfp) => {
