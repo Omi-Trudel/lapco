@@ -164,25 +164,25 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   // Fetch active mandates
   useEffect(() => {
     const loadActiveMandates = async () => {
-      if (!organizationId) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
       
       const { data: mandatesData, error } = await supabase
         .from("mandates")
-        .select("id, title, description, matter_type, created_at, updated_at, status")
+        .select("id, title, description, matter_type, created_at, updated_at, status, organization_id")
         .eq("status", "active")
-        .eq("organization_id", organizationId);
+        .or(`owner_id.eq.${user.id},organization_id.eq.${organizationId}${organizationId ? '' : ',organization_id.is.null'}`);
       
       if (error) {
         console.error("Error loading mandates:", error);
         return;
       }
       
+      console.log("Loaded active mandates:", mandatesData);
       setActiveMandates(mandatesData || []);
     };
     
-    if (organizationId) {
-      loadActiveMandates();
-    }
+    loadActiveMandates();
   }, [organizationId]);
 
   // Track when form fields change to show "Aktualisieren"
