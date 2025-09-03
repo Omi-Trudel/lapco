@@ -308,7 +308,8 @@ export default function RFPs() {
 
   const handleOpenKanban = (mandateId: string | undefined) => {
     if (!mandateId) return;
-    window.location.href = `/mandates/${mandateId}`;
+    // Add referrer parameter to indicate we came from RFPs page
+    window.location.href = `/mandates/${mandateId}?referrer=rfps`;
   };
 
   const handleCreateRFP = (mandateId: string | undefined) => {

@@ -596,7 +596,15 @@ export default function MandateBoard() {
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <Button variant="outline" onClick={() => navigate('/mandates')} className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => {
+                  const urlParams = new URLSearchParams(window.location.search);
+                  const referrer = urlParams.get('referrer');
+                  if (referrer === 'rfps') {
+                    navigate('/rfps');
+                  } else {
+                    navigate('/mandates');
+                  }
+                }} className="flex items-center gap-2">
                   <ArrowLeft className="h-4 w-4" />
                   Zurück
                 </Button>
