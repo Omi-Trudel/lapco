@@ -317,11 +317,6 @@ export default function RFPs() {
     window.location.href = `/rfp?mandateId=${mandateId}&step=2`;
   };
 
-  const handleOpenRFP = (rfp: RFP) => {
-    // Open existing RFP with preloaded data
-    window.location.href = `/rfp?rfpId=${rfp.id}&step=${rfp.current_step}`;
-  };
-
   const filteredRfps = rfps.filter(rfp => {
     const matchesSearch = rfp.mandate?.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          rfp.step_data?.summary?.title?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -518,7 +513,7 @@ export default function RFPs() {
                             variant="outline" 
                             size="sm" 
                             className="flex-1"
-                            onClick={() => handleOpenRFP(rfp)}
+                            onClick={() => handleCreateRFP(rfp.mandate?.id)}
                           >
                             <FileText className="h-4 w-4 mr-1" />
                             RFP
