@@ -25,10 +25,11 @@ const steps = [
 export default function RFPCreation() {
   const [searchParams] = useSearchParams();
   const mandateId = searchParams.get('mandateId');
+  const rfpIdParam = searchParams.get('rfpId');
   const stepParam = searchParams.get('step');
   const [currentStep, setCurrentStep] = useState(stepParam ? parseInt(stepParam) : 1);
   const [rfpData, setRFPData] = useState({});
-  const [rfpId, setRFPId] = useState<string | null>(null);
+  const [rfpId, setRFPId] = useState<string | null>(rfpIdParam);
   const { toast } = useToast();
 
   const CurrentStepComponent = steps.find(step => step.id === currentStep)?.component || RFPStartpoint;
@@ -36,10 +37,12 @@ export default function RFPCreation() {
 
   // Load existing RFP data on component mount
   useEffect(() => {
-    if (mandateId) {
+    if (rfpIdParam) {
+      loadExistingRFPById(rfpIdParam);
+    } else if (mandateId) {
       loadExistingRFP();
     }
-  }, [mandateId]);
+  }, [mandateId, rfpIdParam]);
 
   // Handle step parameter from URL separately  
   useEffect(() => {
@@ -50,6 +53,39 @@ export default function RFPCreation() {
       }
     }
   }, [stepParam, steps.length]);
+
+  const loadExistingRFPById = async (rfpId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      console.log('Loading RFP by ID:', rfpId);
+
+      const { data: existingRFP, error } = await supabase
+        .from('rfps')
+        .select('*')
+        .eq('id', rfpId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error loading RFP by ID:', error);
+        return;
+      }
+
+      if (existingRFP) {
+        console.log('Found existing RFP by ID:', existingRFP);
+        setRFPId(existingRFP.id);
+        setRFPData(existingRFP.step_data || {});
+        // Only set step from database if no step parameter in URL
+        if (!stepParam) {
+          setCurrentStep(existingRFP.current_step || 1);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading existing RFP by ID:', error);
+    }
+  };
 
   const loadExistingRFP = async () => {
     if (!mandateId) return;
@@ -88,9 +124,9 @@ export default function RFPCreation() {
     }
   };
 
-  const saveRFPData = async (newData: any, step?: number) => {
+  const saveRFPData = async (newData: any, step?: number, forceCreate: boolean = false) => {
     const currentMandateId = mandateId || newData.mandateId;
-    console.log('saveRFPData called with:', { newData, step, currentMandateId, mandateId });
+    console.log('saveRFPData called with:', { newData, step, currentMandateId, mandateId, forceCreate });
     if (!currentMandateId) {
       console.log('No mandateId, cannot save - mandateId:', mandateId, 'newData.mandateId:', newData.mandateId);
       return;
@@ -110,10 +146,11 @@ export default function RFPCreation() {
         updatedData,
         currentStepToSave,
         rfpId,
-        mandateId
+        mandateId,
+        forceCreate
       });
 
-      if (rfpId) {
+      if (rfpId && !forceCreate) {
         // Update existing RFP
         const { error } = await supabase
           .from('rfps')
@@ -126,8 +163,8 @@ export default function RFPCreation() {
 
         if (error) throw error;
         console.log('Successfully updated RFP');
-      } else {
-        // Create new RFP
+      } else if (forceCreate || (!rfpId && rfpIdParam)) {
+        // Create new RFP only when explicitly requested or when editing existing without rfpId
         const { data: newRFP, error } = await supabase
           .from('rfps')
           .insert({
@@ -169,7 +206,7 @@ export default function RFPCreation() {
     console.log('Updated data after merge:', updatedData);
     setRFPData(updatedData);
     
-    // Always save data including mandate info
+    // Always save data including mandate info - force create when no existing RFP
     const dataToSave = {
       ...updatedData,
       mandateId: mandateId || data.mandateId
@@ -182,12 +219,12 @@ export default function RFPCreation() {
       const newStep = data.startWithStep;
       console.log('Jumping to step:', newStep);
       setCurrentStep(newStep);
-      await saveRFPData(dataToSave, newStep);
+      await saveRFPData(dataToSave, newStep, !rfpId);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
       console.log('Moving to next step:', newStep);
       setCurrentStep(newStep);
-      await saveRFPData(dataToSave, newStep);
+      await saveRFPData(dataToSave, newStep, !rfpId);
     }
   };
 
@@ -219,7 +256,7 @@ export default function RFPCreation() {
       ...rfpData,
       mandateId: mandateId
     };
-    await saveRFPData(dataToSave);
+    await saveRFPData(dataToSave, undefined, !rfpId);
     toast({
       title: "Gespeichert",
       description: "RFP-Daten wurden erfolgreich gespeichert.",
