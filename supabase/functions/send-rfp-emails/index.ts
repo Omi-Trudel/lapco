@@ -196,6 +196,7 @@ const handler = async (req: Request): Promise<Response> => {
         // Build deep links if an invitation exists (or can be created)
         let authLink: string | null = null;
         let boardLink: string | null = null;
+        let externalDashboardLink: string | null = null;
         if (rfpId && appBaseUrl) {
           let invitation = invitationMap.get(provider.id);
           if (!invitation && invitedBy) {
@@ -242,17 +243,20 @@ const handler = async (req: Request): Promise<Response> => {
           if (invitation) {
             authLink = `${appBaseUrl}/external/auth?token=${invitation.access_token}`;
             boardLink = `${appBaseUrl}/external/rfp/${rfpId}/board?token=${invitation.access_token}`;
+            externalDashboardLink = `${appBaseUrl}/external/dashboard?token=${invitation.access_token}`;
 
-            console.log("Generated links for", provider.name, ":", { authLink, boardLink });
+            console.log("Generated links for", provider.name, ":", { authLink, boardLink, externalDashboardLink });
 
             // Allow templates to include placeholders if desired
             emailSubject = emailSubject.replace(/\{auth_link\}/g, authLink);
             emailBody = emailBody.replace(/\{auth_link\}/g, authLink);
             emailSubject = emailSubject.replace(/\{board_link\}/g, boardLink);
             emailBody = emailBody.replace(/\{board_link\}/g, boardLink);
+            emailSubject = emailSubject.replace(/\{external_dashboard_link\}/g, externalDashboardLink);
+            emailBody = emailBody.replace(/\{external_dashboard_link\}/g, externalDashboardLink);
 
             // Always append links to body to ensure visibility
-            emailBody += `\n\n--- RFP Zugang ---\nPortal-Zugang: ${authLink}\nDirekt zum Kanban-Board: ${boardLink}`;
+            emailBody += `\n\n--- RFP Zugang ---\nPortal-Zugang: ${authLink}\nExternal Dashboard: ${externalDashboardLink}\nDirekt zum Kanban-Board: ${boardLink}`;
           } else {
             console.warn("No invitation created/found for provider:", provider.name);
           }
