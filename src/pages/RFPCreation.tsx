@@ -35,14 +35,14 @@ export default function RFPCreation() {
   const CurrentStepComponent = steps.find(step => step.id === currentStep)?.component || RFPStartpoint;
   const progress = ((currentStep - 1) / (steps.length - 1)) * 100;
 
-  // Load existing RFP data on component mount
+  // Load existing RFP data on component mount - only when rfpId is provided
   useEffect(() => {
     if (rfpIdParam) {
+      // Editing existing RFP - load by ID
       loadExistingRFPById(rfpIdParam);
-    } else if (mandateId) {
-      loadExistingRFP();
     }
-  }, [mandateId, rfpIdParam]);
+    // Do NOT auto-load RFPs when only mandateId is provided (new RFP creation)
+  }, [rfpIdParam]);
 
   // Handle step parameter from URL separately  
   useEffect(() => {
@@ -88,40 +88,9 @@ export default function RFPCreation() {
   };
 
   const loadExistingRFP = async () => {
-    if (!mandateId) return;
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      console.log('Loading RFP for mandate:', mandateId);
-
-      const { data: existingRFP, error } = await supabase
-        .from('rfps')
-        .select('*')
-        .eq('mandate_id', mandateId)
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error loading RFP:', error);
-        return;
-      }
-
-      if (existingRFP) {
-        console.log('Found existing RFP:', existingRFP);
-        setRFPId(existingRFP.id);
-        setRFPData(existingRFP.step_data || {});
-        // Only set step from database if no step parameter in URL
-        if (!stepParam) {
-          setCurrentStep(existingRFP.current_step || 1);
-        }
-      } else {
-        console.log('No existing RFP found for mandate:', mandateId);
-      }
-    } catch (error) {
-      console.error('Error loading existing RFP:', error);
-    }
+    // This function is no longer used - we only load RFPs by specific ID
+    // when editing, not when creating new RFPs
+    console.log('loadExistingRFP called but not loading anything - new RFP mode');
   };
 
   const saveRFPData = async (newData: any, step?: number, forceCreate: boolean = false) => {
