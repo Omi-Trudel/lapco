@@ -28,6 +28,16 @@ interface SendRFPEmailsRequest {
   };
 }
 
+// Fallback token generator (base64url) in case DB RPC is unavailable
+function generateAccessToken(bytes = 32): string {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  let binary = '';
+  for (const b of arr) binary += String.fromCharCode(b);
+  const base64 = btoa(binary);
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,'');
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -199,19 +209,20 @@ const handler = async (req: Request): Promise<Response> => {
         let externalDashboardLink: string | null = null;
         if (rfpId && appBaseUrl) {
           let invitation = invitationMap.get(provider.id);
-          if (!invitation && invitedBy) {
+          if (!invitation) {
             // Try to create invitation if missing
             console.log("Creating new invitation for provider:", provider.name, provider.id);
             try {
-              const { data: tokenData, error: tokenError } = await supabase.rpc('generate_access_token');
-              if (tokenError) {
-                console.error('Error generating access token:', tokenError);
-                throw tokenError;
+              // Try DB RPC first, then fallback to local generator
+              let tokenData: string | null = null;
+              const { data: rpcToken, error: tokenError } = await supabase.rpc('generate_access_token');
+              if (tokenError || !rpcToken) {
+                console.error('Error generating access token via RPC, falling back to local generator:', tokenError);
+                tokenData = generateAccessToken();
+              } else {
+                tokenData = rpcToken;
               }
-              if (!tokenData) {
-                throw new Error('No access token returned from generate_access_token');
-              }
-              
+
               console.log("Generated access token:", tokenData.substring(0, 10) + "...");
               
               const { data: newInv, error: insertError } = await supabase
@@ -220,7 +231,7 @@ const handler = async (req: Request): Promise<Response> => {
                   rfp_id: rfpId,
                   anbieter_id: provider.id,
                   access_token: tokenData,
-                  invited_by: invitedBy,
+                  invited_by: invitedBy || null,
                   invitation_title: rfpData.title,
                   invitation_description: rfpData.description,
                 })
