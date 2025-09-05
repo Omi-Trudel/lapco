@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Save, Send, Euro } from 'lucide-react';
+import { ArrowLeft, Save, Send, Euro, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface WorkPackage {
@@ -46,6 +46,7 @@ export default function ExternalRFPBoard() {
   const { toast } = useToast();
   
   const [workPackages, setWorkPackages] = useState<WorkPackage[]>([]);
+  const [phasesData, setPhasesData] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<Record<string, ExternalSubmission>>({});
   const [invitation, setInvitation] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -81,16 +82,29 @@ export default function ExternalRFPBoard() {
 
       if (rfpError) throw rfpError;
 
-      const { data: packagesData, error: packagesError } = await supabase
-        .from('work_packages')
+      // First get phases with their work packages in the correct order
+      const { data: phasesData, error: phasesError } = await supabase
+        .from('phases')
         .select(`
           *,
-          phases!inner(id, name, mandate_id)
+          work_packages(*)
         `)
-        .eq('phases.mandate_id', rfpData.mandate_id)
-        .order('phases.position', { ascending: true });
+        .eq('mandate_id', rfpData.mandate_id)
+        .order('position', { ascending: true });
 
-      if (packagesError) throw packagesError;
+      if (phasesError) throw phasesError;
+
+      setPhasesData(phasesData || []);
+      
+      // Flatten work packages from phases
+      const packagesData = phasesData?.flatMap(phase => 
+        phase.work_packages?.map(wp => ({
+          ...wp,
+          phases: phase
+        })) || []
+      ) || [];
+
+      // packagesData is ready, no error check needed since phasesError was already checked
 
       // Transform the data to match our interface
       const transformedPackages = packagesData?.map(pkg => ({
@@ -292,96 +306,120 @@ export default function ExternalRFPBoard() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="grid gap-6">
-          {workPackages.map((workPackage) => {
-            const submission = submissions[workPackage.id];
-            const isSubmitted = submission?.status === 'final';
+          {/* Display work packages organized by phases in kanban format */}
+          {(phasesData || []).map((phase) => {
+            const phaseWorkPackages = phase.work_packages || [];
             
             return (
-              <Card key={workPackage.id} className={isSubmitted ? 'ring-2 ring-primary' : ''}>
+              <Card key={phase.id} className="border-l-4" style={{ borderLeftColor: `hsl(${200 + phase.position * 40}, 60%, 50%)` }}>
                 <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="flex items-center space-x-2">
-                        <span>{workPackage.title}</span>
-                        <Badge variant="outline">{workPackage.phase.name}</Badge>
-                      </CardTitle>
-                      <CardDescription>{workPackage.description}</CardDescription>
-                    </div>
-                    {isSubmitted && (
-                      <Badge variant="default">Submitted</Badge>
-                    )}
-                  </div>
+                  <CardTitle className="flex items-center space-x-2">
+                    <div 
+                      className="w-3 h-3 rounded-full" 
+                      style={{ backgroundColor: `hsl(${200 + phase.position * 40}, 60%, 50%)` }}
+                    />
+                    <span>{phase.name}</span>
+                    <Badge variant="outline">{phaseWorkPackages.length} Work Packages</Badge>
+                  </CardTitle>
                 </CardHeader>
                 
-                <CardContent className="space-y-6">
-                  {workPackage.in_scope.length > 0 && (
-                    <div>
-                      <h4 className="font-medium mb-2">In Scope:</h4>
-                      <ul className="list-disc list-inside text-sm space-y-1">
-                        {workPackage.in_scope.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  
-                  {workPackage.out_of_scope.length > 0 && (
-                    <div>
-                      <h4 className="font-medium mb-2">Out of Scope:</h4>
-                      <ul className="list-disc list-inside text-sm space-y-1">
-                        {workPackage.out_of_scope.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                <CardContent>
+                  <div className="space-y-6">
+                    {phaseWorkPackages.map((workPackage: any) => {
+                      const submission = submissions[workPackage.id];
+                      const isSubmitted = submission?.status === 'final';
+                      
+                      return (
+                        <Card key={workPackage.id} className={`${isSubmitted ? 'ring-2 ring-primary' : ''} border`}>
+                          <CardHeader>
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <CardTitle className="text-lg flex items-center space-x-2">
+                                  <span>{workPackage.title}</span>
+                                  <Badge variant="outline">{workPackage.pricing_type || 'Standard'}</Badge>
+                                </CardTitle>
+                                <CardDescription>{workPackage.description}</CardDescription>
+                              </div>
+                              {isSubmitted && (
+                                <Badge variant="default">Submitted</Badge>
+                              )}
+                            </div>
+                          </CardHeader>
+                          
+                          <CardContent className="space-y-6">
+                            {workPackage.in_scope && workPackage.in_scope.length > 0 && (
+                              <div>
+                                <h4 className="font-medium mb-2">In Scope:</h4>
+                                <ul className="list-disc list-inside text-sm space-y-1">
+                                  {workPackage.in_scope.map((item: string, idx: number) => (
+                                    <li key={idx}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {workPackage.out_of_scope && workPackage.out_of_scope.length > 0 && (
+                              <div>
+                                <h4 className="font-medium mb-2">Out of Scope:</h4>
+                                <ul className="list-disc list-inside text-sm space-y-1">
+                                  {workPackage.out_of_scope.map((item: string, idx: number) => (
+                                    <li key={idx}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
 
-                  {workPackage.deadline && (
-                    <div>
-                      <h4 className="font-medium">Deadline:</h4>
-                      <p className="text-sm">{new Date(workPackage.deadline).toLocaleDateString()}</p>
-                    </div>
-                  )}
+                            {workPackage.deadline && (
+                              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                                <Calendar className="w-4 h-4" />
+                                <span>Deadline: {new Date(workPackage.deadline).toLocaleDateString()}</span>
+                              </div>
+                            )}
 
-                  <div className="border-t pt-4">
-                    <h4 className="font-medium mb-4">Your Pricing Proposal</h4>
-                    {renderPricingFields(workPackage)}
+                            <div className="border-t pt-4">
+                              <h4 className="font-medium mb-4">Your Pricing Proposal</h4>
+                              {renderPricingFields(workPackage)}
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label>Comments (Optional)</Label>
+                              <Textarea
+                                placeholder="Add any comments or clarifications..."
+                                value={submissions[workPackage.id]?.pricing_data?.comments || ''}
+                                onChange={(e) => handlePricingChange(workPackage.id, 'comments', e.target.value)}
+                                disabled={isSubmitted}
+                              />
+                            </div>
+
+                            <div className="flex space-x-2 pt-4">
+                              <Button
+                                variant="outline"
+                                onClick={() => handleSaveSubmission(workPackage.id, false)}
+                                disabled={saving || isSubmitted}
+                              >
+                                <Save className="w-4 h-4 mr-2" />
+                                Save Draft
+                              </Button>
+                              
+                              <Button
+                                onClick={() => handleSaveSubmission(workPackage.id, true)}
+                                disabled={saving || isSubmitted}
+                              >
+                                <Send className="w-4 h-4 mr-2" />
+                                Submit Final
+                              </Button>
+                            </div>
+                            
+                            {submission?.submitted_at && (
+                              <p className="text-xs text-muted-foreground">
+                                Submitted: {new Date(submission.submitted_at).toLocaleString()}
+                              </p>
+                            )}
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
-
-                  <div className="space-y-2">
-                    <Label>Comments (Optional)</Label>
-                    <Textarea
-                      placeholder="Add any comments or clarifications..."
-                      value={submissions[workPackage.id]?.pricing_data?.comments || ''}
-                      onChange={(e) => handlePricingChange(workPackage.id, 'comments', e.target.value)}
-                      disabled={isSubmitted}
-                    />
-                  </div>
-
-                  <div className="flex space-x-2 pt-4">
-                    <Button
-                      variant="outline"
-                      onClick={() => handleSaveSubmission(workPackage.id, false)}
-                      disabled={saving || isSubmitted}
-                    >
-                      <Save className="w-4 h-4 mr-2" />
-                      Save Draft
-                    </Button>
-                    
-                    <Button
-                      onClick={() => handleSaveSubmission(workPackage.id, true)}
-                      disabled={saving || isSubmitted}
-                    >
-                      <Send className="w-4 h-4 mr-2" />
-                      Submit Final
-                    </Button>
-                  </div>
-                  
-                  {submission?.submitted_at && (
-                    <p className="text-xs text-muted-foreground">
-                      Submitted: {new Date(submission.submitted_at).toLocaleString()}
-                    </p>
-                  )}
                 </CardContent>
               </Card>
             );
