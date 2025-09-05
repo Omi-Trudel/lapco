@@ -79,6 +79,8 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [mandateToEdit, setMandateToEdit] = useState<Mandate | null>(null);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -187,6 +189,16 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     }
   };
 
+  const loadProfiles = async () => {
+    try {
+      const { data, error } = await sb.from("profiles").select("user_id,display_name");
+      if (error) throw error;
+      setProfiles(data || []);
+    } catch (error: any) {
+      console.error("Error loading profiles:", error);
+    }
+  };
+
   const loadTemplates = async () => {
     if (!user || !organizationId) return;
     try {
@@ -218,6 +230,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     loadMandates();
     loadMatterTypes();
     loadOrganizationId();
+    loadProfiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -268,7 +281,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         title: title.trim(), 
         description: description.trim() || null, 
         matter_type: selectedMatterType || getMatterType(title.trim()),
-        owner_id: user.id 
+        owner_id: selectedOwnerId || user.id 
       };
       
       if (organizationId) {
@@ -353,6 +366,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       setDescription("");
       setSelectedTemplate(null);
       setSelectedMatterType("");
+      setSelectedOwnerId("");
       setShowForm(false);
       await loadMandates();
     } catch (e: any) {
@@ -569,19 +583,32 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                       <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
                     </div>
                   </div>
-                  <div className="flex gap-3 items-center flex-wrap">
-                    <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
-                      <SelectTrigger className="w-48">
-                        <SelectValue placeholder="Mandatstyp" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {matterTypes.map((type) => (
-                          <SelectItem key={type.id} value={type.matter_name}>
-                            {type.matter_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                   <div className="flex gap-3 items-center flex-wrap">
+                     <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
+                       <SelectTrigger className="w-48">
+                         <SelectValue placeholder="Mandatstyp" />
+                       </SelectTrigger>
+                       <SelectContent>
+                         {matterTypes.map((type) => (
+                           <SelectItem key={type.id} value={type.matter_name}>
+                             {type.matter_name}
+                           </SelectItem>
+                         ))}
+                       </SelectContent>
+                     </Select>
+
+                     <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
+                       <SelectTrigger className="w-48">
+                         <SelectValue placeholder="Owner" />
+                       </SelectTrigger>
+                       <SelectContent>
+                         {profiles.map((profile) => (
+                           <SelectItem key={profile.user_id} value={profile.user_id}>
+                             {profile.display_name || "Unknown"}
+                           </SelectItem>
+                         ))}
+                       </SelectContent>
+                     </Select>
 
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
