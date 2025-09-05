@@ -12,6 +12,7 @@ import { ArrowLeft, Save, Send, Euro, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 
 interface WorkPackage {
   id: string;
@@ -54,6 +55,8 @@ export default function ExternalRFPBoard() {
   const [invitation, setInvitation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [selectedWorkPackage, setSelectedWorkPackage] = useState<WorkPackage | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   
   const token = searchParams.get('token');
 
@@ -368,6 +371,10 @@ export default function ExternalRFPBoard() {
                               className={`cursor-pointer transition-all hover:shadow-elevated ${
                                 isSubmitted ? 'ring-2 ring-primary' : ''
                               }`}
+                              onClick={() => {
+                                setSelectedWorkPackage(workPackage);
+                                setDrawerOpen(true);
+                              }}
                             >
                               <CardContent className="p-4">
                                 <div className="space-y-3">
@@ -442,47 +449,13 @@ export default function ExternalRFPBoard() {
                                     </div>
                                   )}
 
-                                  {/* Compact pricing inputs */}
-                                  <div className="border-t pt-3 space-y-2">
-                                    <h6 className="text-xs font-medium">Pricing Proposal</h6>
-                                    {renderPricingFields(workPackage)}
+                                  {/* Compact pricing inputs - removed from cards */}
+                                  <div className="space-y-1">
+                                    <p className="text-xs text-muted-foreground">
+                                      Click to open and edit pricing proposal
+                                    </p>
                                   </div>
 
-                                  <div className="space-y-2">
-                                    <Label className="text-xs">Comments</Label>
-                                    <Textarea
-                                      className="text-xs"
-                                      placeholder="Add comments..."
-                                      value={submissions[workPackage.id]?.pricing_data?.comments || ''}
-                                      onChange={(e) => handlePricingChange(workPackage.id, 'comments', e.target.value)}
-                                      disabled={isSubmitted}
-                                      rows={2}
-                                    />
-                                  </div>
-
-                                  <div className="flex space-x-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => handleSaveSubmission(workPackage.id, false)}
-                                      disabled={saving || isSubmitted}
-                                      className="flex-1"
-                                    >
-                                      <Save className="w-3 h-3 mr-1" />
-                                      Save
-                                    </Button>
-                                    
-                                    <Button
-                                      size="sm"
-                                      onClick={() => handleSaveSubmission(workPackage.id, true)}
-                                      disabled={saving || isSubmitted}
-                                      className="flex-1"
-                                    >
-                                      <Send className="w-3 h-3 mr-1" />
-                                      Submit
-                                    </Button>
-                                  </div>
-                                  
                                   {submission?.submitted_at && (
                                     <p className="text-xs text-muted-foreground">
                                       Submitted: {new Date(submission.submitted_at).toLocaleString()}
@@ -499,6 +472,20 @@ export default function ExternalRFPBoard() {
                 );
               })}
             </div>
+
+            {/* External Work Package Drawer */}
+            <ExternalWorkPackageDrawer
+              open={drawerOpen}
+              onClose={() => {
+                setDrawerOpen(false);
+                setSelectedWorkPackage(null);
+              }}
+              workPackage={selectedWorkPackage}
+              submission={selectedWorkPackage ? submissions[selectedWorkPackage.id] : null}
+              onPricingChange={handlePricingChange}
+              onSave={handleSaveSubmission}
+              saving={saving}
+            />
           </div>
         </main>
       </div>
