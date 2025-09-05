@@ -487,6 +487,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       title: "",
       description: "",
       matter_type: "",
+      owner_id: "",
     },
   });
 
@@ -500,6 +501,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
           title: values.title,
           description: values.description,
           matter_type: values.matter_type,
+          owner_id: values.owner_id,
         })
         .eq("id", mandateToEdit.id);
       
@@ -530,6 +532,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         title: mandateToEdit.title,
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
+        owner_id: mandateToEdit.owner_id || "",
       });
     }
   }, [mandateToEdit, form]);
@@ -858,6 +861,31 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         {matterTypes.map((type) => (
                           <SelectItem key={type.id} value={type.matter_type}>
                             {type.matter_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="owner_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Eigentümer</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Eigentümer wählen..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {profiles.map((profile) => (
+                          <SelectItem key={profile.user_id} value={profile.user_id}>
+                            {profile.display_name}
                           </SelectItem>
                         ))}
                       </SelectContent>
