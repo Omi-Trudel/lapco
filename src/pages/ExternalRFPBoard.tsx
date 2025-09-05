@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Save, Send, Euro, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 
 interface WorkPackage {
   id: string;
@@ -201,18 +203,19 @@ export default function ExternalRFPBoard() {
     switch (workPackage.pricing_type) {
       case 'aufwand':
         return (
-          <div className="space-y-4">
-            <h4 className="font-medium">Hourly Rates</h4>
-            {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-              <div key={role} className="flex items-center space-x-2">
-                <Label className="w-32">{role}:</Label>
+          <div className="space-y-2">
+            <h4 className="font-medium text-xs">Hourly Rates</h4>
+            {['Partner', 'Associate'].map((role) => (
+              <div key={role} className="flex items-center space-x-1">
+                <Label className="text-xs w-20">{role}:</Label>
                 <Input
                   type="number"
-                  placeholder="Rate per hour"
-                  value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                  placeholder="Rate"
+                  className="text-xs h-6"
+                  value={pricingData[`rate_${role.toLowerCase()}`] || ''}
+                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase()}`, e.target.value)}
                 />
-                <Euro className="w-4 h-4" />
+                <Euro className="w-3 h-3" />
               </div>
             ))}
           </div>
@@ -220,55 +223,59 @@ export default function ExternalRFPBoard() {
       
       case 'festpreis':
         return (
-          <div className="space-y-2">
-            <Label>Fixed Price</Label>
-            <div className="flex items-center space-x-2">
+          <div className="space-y-1">
+            <Label className="text-xs">Fixed Price</Label>
+            <div className="flex items-center space-x-1">
               <Input
                 type="number"
-                placeholder="Total fixed price"
+                placeholder="Total price"
+                className="text-xs h-6"
                 value={pricingData.fixed_price || ''}
                 onChange={(e) => handlePricingChange(workPackage.id, 'fixed_price', e.target.value)}
               />
-              <Euro className="w-4 h-4" />
+              <Euro className="w-3 h-3" />
             </div>
           </div>
         );
       
       case 'cap':
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Estimated Hours by Role</Label>
-              {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-                <div key={role} className="flex items-center space-x-2">
-                  <Label className="w-32">{role}:</Label>
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Hours by Role</Label>
+              {['Partner', 'Associate'].map((role) => (
+                <div key={role} className="flex items-center space-x-1">
+                  <Label className="text-xs w-20">{role}:</Label>
                   <Input
                     type="number"
-                    placeholder="Hours"
-                    value={pricingData[`hours_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                    onChange={(e) => handlePricingChange(workPackage.id, `hours_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                    placeholder="Hrs"
+                    className="text-xs h-6 w-12"
+                    value={pricingData[`hours_${role.toLowerCase()}`] || ''}
+                    onChange={(e) => handlePricingChange(workPackage.id, `hours_${role.toLowerCase()}`, e.target.value)}
                   />
-                  <span className="text-sm text-muted-foreground">hrs @</span>
+                  <span className="text-xs">@</span>
                   <Input
                     type="number"
                     placeholder="Rate"
-                    value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                    onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                    className="text-xs h-6 w-16"
+                    value={pricingData[`rate_${role.toLowerCase()}`] || ''}
+                    onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase()}`, e.target.value)}
                   />
-                  <Euro className="w-4 h-4" />
+                  <Euro className="w-3 h-3" />
                 </div>
               ))}
             </div>
-            <div className="space-y-2">
-              <Label>Cap Amount</Label>
-              <div className="flex items-center space-x-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Cap Amount</Label>
+              <div className="flex items-center space-x-1">
                 <Input
                   type="number"
-                  placeholder="Maximum amount"
+                  placeholder="Max amount"
+                  className="text-xs h-6"
                   value={pricingData.cap_amount || ''}
                   onChange={(e) => handlePricingChange(workPackage.id, 'cap_amount', e.target.value)}
                 />
-                <Euro className="w-4 h-4" />
+                <Euro className="w-3 h-3" />
               </div>
             </div>
           </div>
@@ -289,143 +296,180 @@ export default function ExternalRFPBoard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex items-center space-x-4">
-          <Button variant="outline" size="sm" onClick={() => navigate('/external/dashboard')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">RFP Proposal Board</h1>
-            <p className="text-muted-foreground">
-              {invitation?.invitation_title || 'Request for Proposal'}
-            </p>
-          </div>
-        </div>
-      </header>
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-6">
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <Button variant="outline" onClick={() => navigate('/external/dashboard')}>
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Dashboard
+                </Button>
+                <div>
+                  <h1 className="text-3xl font-bold text-legal-gray">RFP Proposal Board</h1>
+                  <p className="text-muted-foreground">
+                    {invitation?.invitation_title || 'Request for Proposal'}
+                  </p>
+                </div>
+              </div>
+            </div>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="grid gap-6">
-          {/* Display work packages organized by phases in kanban format */}
-          {(phasesData || []).map((phase) => {
-            const phaseWorkPackages = phase.work_packages || [];
-            
-            return (
-              <Card key={phase.id} className="border-l-4" style={{ borderLeftColor: `hsl(${200 + phase.position * 40}, 60%, 50%)` }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <div 
-                      className="w-3 h-3 rounded-full" 
-                      style={{ backgroundColor: `hsl(${200 + phase.position * 40}, 60%, 50%)` }}
-                    />
-                    <span>{phase.name}</span>
-                    <Badge variant="outline">{phaseWorkPackages.length} Work Packages</Badge>
-                  </CardTitle>
-                </CardHeader>
+            {/* Horizontal layout matching the internal mandate board */}
+            <div className="flex gap-6 overflow-x-auto min-h-[600px] pb-4">
+              {(phasesData || []).map((phase) => {
+                const phaseWorkPackages = phase.work_packages || [];
+                const phaseLabels: Record<string, string> = {
+                  preparation: "Vorbereitung",
+                  due_diligence: "Due Diligence", 
+                  negotiation: "Verhandlung",
+                  signing: "Signing",
+                  closing: "Closing",
+                  post_closing: "Post-Closing"
+                };
                 
-                <CardContent>
-                  <div className="space-y-6">
-                    {phaseWorkPackages.map((workPackage: any) => {
-                      const submission = submissions[workPackage.id];
-                      const isSubmitted = submission?.status === 'final';
+                return (
+                  <div key={phase.id} className="flex-shrink-0 w-80">
+                    <Card className="h-full bg-blue-50 border-blue-200 border-2">
+                      <CardHeader className="pb-4">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg text-legal-gray">
+                            {phaseLabels[phase.name] || phase.name}
+                          </CardTitle>
+                          <div className="flex items-center gap-1">
+                            <Badge variant="outline">
+                              {phaseWorkPackages.length}
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardHeader>
                       
-                      return (
-                        <Card key={workPackage.id} className={`${isSubmitted ? 'ring-2 ring-primary' : ''} border`}>
-                          <CardHeader>
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <CardTitle className="text-lg flex items-center space-x-2">
-                                  <span>{workPackage.title}</span>
-                                  <Badge variant="outline">{workPackage.pricing_type || 'Standard'}</Badge>
-                                </CardTitle>
-                                <CardDescription>{workPackage.description}</CardDescription>
-                              </div>
-                              {isSubmitted && (
-                                <Badge variant="default">Submitted</Badge>
-                              )}
-                            </div>
-                          </CardHeader>
-                          
-                          <CardContent className="space-y-6">
-                            {workPackage.in_scope && workPackage.in_scope.length > 0 && (
-                              <div>
-                                <h4 className="font-medium mb-2">In Scope:</h4>
-                                <ul className="list-disc list-inside text-sm space-y-1">
-                                  {workPackage.in_scope.map((item: string, idx: number) => (
-                                    <li key={idx}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
+                      <CardContent className="pt-0">
+                        <div className="min-h-[400px] space-y-3">
+                          {phaseWorkPackages.map((workPackage: any) => {
+                            const submission = submissions[workPackage.id];
+                            const isSubmitted = submission?.status === 'final';
                             
-                            {workPackage.out_of_scope && workPackage.out_of_scope.length > 0 && (
-                              <div>
-                                <h4 className="font-medium mb-2">Out of Scope:</h4>
-                                <ul className="list-disc list-inside text-sm space-y-1">
-                                  {workPackage.out_of_scope.map((item: string, idx: number) => (
-                                    <li key={idx}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {workPackage.deadline && (
-                              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                                <Calendar className="w-4 h-4" />
-                                <span>Deadline: {new Date(workPackage.deadline).toLocaleDateString()}</span>
-                              </div>
-                            )}
-
-                            <div className="border-t pt-4">
-                              <h4 className="font-medium mb-4">Your Pricing Proposal</h4>
-                              {renderPricingFields(workPackage)}
-                            </div>
-
-                            <div className="space-y-2">
-                              <Label>Comments (Optional)</Label>
-                              <Textarea
-                                placeholder="Add any comments or clarifications..."
-                                value={submissions[workPackage.id]?.pricing_data?.comments || ''}
-                                onChange={(e) => handlePricingChange(workPackage.id, 'comments', e.target.value)}
-                                disabled={isSubmitted}
-                              />
-                            </div>
-
-                            <div className="flex space-x-2 pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => handleSaveSubmission(workPackage.id, false)}
-                                disabled={saving || isSubmitted}
+                            return (
+                              <Card 
+                                key={workPackage.id} 
+                                className={`${isSubmitted ? 'ring-2 ring-primary' : ''} border hover:shadow-lg transition-shadow cursor-pointer`}
                               >
-                                <Save className="w-4 h-4 mr-2" />
-                                Save Draft
-                              </Button>
-                              
-                              <Button
-                                onClick={() => handleSaveSubmission(workPackage.id, true)}
-                                disabled={saving || isSubmitted}
-                              >
-                                <Send className="w-4 h-4 mr-2" />
-                                Submit Final
-                              </Button>
-                            </div>
-                            
-                            {submission?.submitted_at && (
-                              <p className="text-xs text-muted-foreground">
-                                Submitted: {new Date(submission.submitted_at).toLocaleString()}
-                              </p>
-                            )}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                                <CardHeader className="pb-3">
+                                  <div className="flex justify-between items-start">
+                                    <div>
+                                      <CardTitle className="text-sm font-medium text-legal-gray flex items-center space-x-2">
+                                        <span>{workPackage.title}</span>
+                                        <Badge variant="outline" className="text-xs">
+                                          {workPackage.pricing_type || 'Standard'}
+                                        </Badge>
+                                      </CardTitle>
+                                      <CardDescription className="text-xs mt-1">
+                                        {workPackage.description}
+                                      </CardDescription>
+                                    </div>
+                                    {isSubmitted && (
+                                      <Badge variant="default" className="text-xs">Submitted</Badge>
+                                    )}
+                                  </div>
+                                </CardHeader>
+                                
+                                <CardContent className="space-y-4 pt-0">
+                                  {workPackage.in_scope && workPackage.in_scope.length > 0 && (
+                                    <div>
+                                      <h4 className="font-medium text-xs mb-1">In Scope:</h4>
+                                      <ul className="list-disc list-inside text-xs space-y-1 text-muted-foreground">
+                                        {workPackage.in_scope.slice(0, 2).map((item: string, idx: number) => (
+                                          <li key={idx}>{item}</li>
+                                        ))}
+                                        {workPackage.in_scope.length > 2 && (
+                                          <li className="text-muted-foreground">+{workPackage.in_scope.length - 2} more...</li>
+                                        )}
+                                      </ul>
+                                    </div>
+                                  )}
+                                  
+                                  {workPackage.out_of_scope && workPackage.out_of_scope.length > 0 && (
+                                    <div>
+                                      <h4 className="font-medium text-xs mb-1">Out of Scope:</h4>
+                                      <ul className="list-disc list-inside text-xs space-y-1 text-muted-foreground">
+                                        {workPackage.out_of_scope.slice(0, 2).map((item: string, idx: number) => (
+                                          <li key={idx}>{item}</li>
+                                        ))}
+                                        {workPackage.out_of_scope.length > 2 && (
+                                          <li className="text-muted-foreground">+{workPackage.out_of_scope.length - 2} more...</li>
+                                        )}
+                                      </ul>
+                                    </div>
+                                  )}
+
+                                  {workPackage.deadline && (
+                                    <div className="flex items-center space-x-2 text-xs text-muted-foreground">
+                                      <Calendar className="w-3 h-3" />
+                                      <span>Deadline: {new Date(workPackage.deadline).toLocaleDateString()}</span>
+                                    </div>
+                                  )}
+
+                                  <div className="border-t pt-3">
+                                    <h4 className="font-medium text-xs mb-3">Your Pricing Proposal</h4>
+                                    {renderPricingFields(workPackage)}
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <Label className="text-xs">Comments (Optional)</Label>
+                                    <Textarea
+                                      placeholder="Add any comments or clarifications..."
+                                      value={submissions[workPackage.id]?.pricing_data?.comments || ''}
+                                      onChange={(e) => handlePricingChange(workPackage.id, 'comments', e.target.value)}
+                                      disabled={isSubmitted}
+                                      className="text-xs"
+                                      rows={2}
+                                    />
+                                  </div>
+
+                                  <div className="flex space-x-2 pt-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleSaveSubmission(workPackage.id, false)}
+                                      disabled={saving || isSubmitted}
+                                      className="text-xs"
+                                    >
+                                      <Save className="w-3 h-3 mr-1" />
+                                      Save
+                                    </Button>
+                                    
+                                    <Button
+                                      size="sm"
+                                      onClick={() => handleSaveSubmission(workPackage.id, true)}
+                                      disabled={saving || isSubmitted}
+                                      className="text-xs"
+                                    >
+                                      <Send className="w-3 h-3 mr-1" />
+                                      Submit
+                                    </Button>
+                                  </div>
+                                  
+                                  {submission?.submitted_at && (
+                                    <p className="text-xs text-muted-foreground">
+                                      Submitted: {new Date(submission.submitted_at).toLocaleString()}
+                                    </p>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </main>
+                );
+              })}
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
