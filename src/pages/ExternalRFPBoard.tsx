@@ -17,6 +17,7 @@ interface WorkPackage {
   id: string;
   title: string;
   description: string;
+  annahme?: string;
   pricing: string;
   pricing_type: string;
   pricing_details: any;
@@ -379,9 +380,53 @@ export default function ExternalRFPBoard() {
                                     )}
                                   </div>
                                   
-                                  <p className="text-xs text-muted-foreground line-clamp-2">
-                                    {workPackage.description}
-                                  </p>
+                                  {/* Beschreibung */}
+                                  {workPackage.description && (
+                                    <div className="space-y-1">
+                                      <Label className="text-xs font-medium">Beschreibung</Label>
+                                      <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded border">
+                                        {workPackage.description}
+                                      </p>
+                                    </div>
+                                  )}
+
+                                  {/* Annahme */}
+                                  {workPackage.annahme && (
+                                    <div className="space-y-1">
+                                      <Label className="text-xs font-medium">Annahme</Label>
+                                      <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded border">
+                                        {workPackage.annahme}
+                                      </p>
+                                    </div>
+                                  )}
+
+                                  {/* In Scope */}
+                                  {workPackage.in_scope && workPackage.in_scope.length > 0 && (
+                                    <div className="space-y-1">
+                                      <Label className="text-xs font-medium">In Scope</Label>
+                                      <div className="bg-muted/30 p-2 rounded border">
+                                        <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+                                          {workPackage.in_scope.map((item: string, idx: number) => (
+                                            <li key={idx}>{item}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Out of Scope */}
+                                  {workPackage.out_of_scope && workPackage.out_of_scope.length > 0 && (
+                                    <div className="space-y-1">
+                                      <Label className="text-xs font-medium">Out of Scope</Label>
+                                      <div className="bg-muted/30 p-2 rounded border">
+                                        <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
+                                          {workPackage.out_of_scope.map((item: string, idx: number) => (
+                                            <li key={idx}>{item}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    </div>
+                                  )}
 
                                   {workPackage.pricing_type && (
                                     <Badge variant="outline" className="text-xs">
