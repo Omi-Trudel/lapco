@@ -9,59 +9,53 @@ import {
   Settings,
   Shield,
   Layers,
-  Send
+  Send,
+  ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const navigationItems = [
   {
     title: "Dashboard",
     icon: LayoutDashboard,
     href: "/",
-    active: window.location.pathname === "/",
   },
   {
     title: "Mandate",
     icon: FileText,
     href: "/mandates",
-    active: window.location.pathname.startsWith("/mandates"),
   },
   {
     title: "Neuer RfP",
     icon: FileText,
     href: "/rfp",
-    active: window.location.pathname === "/rfp",
   },
   {
     title: "RfPs",
     icon: Send,
     href: "/rfps",
-    active: window.location.pathname === "/rfps",
   },
   {
     title: "Anbieter",
     icon: Building2,
     href: "/providers",
-    active: window.location.pathname === "/providers",
   },
   {
     title: "Auktionen",
     icon: TrendingUp,
     href: "/auctions",
-    active: window.location.pathname === "/auctions",
   },
   {
     title: "Vorlagen",
     icon: Layers,
     href: "/vorlagen",
-    active: window.location.pathname === "/vorlagen",
   },
   {
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",
-    active: window.location.pathname === "/proposals",
   },
   {
     title: "Budgetkontrolle",
@@ -82,13 +76,11 @@ const navigationItems = [
     title: "Admin Panel",
     icon: Shield,
     href: "/admin",
-    active: window.location.pathname === "/admin",
   },
   {
     title: "External Dashboard",
-    icon: Users,
+    icon: ExternalLink,
     href: "/external/dashboard",
-    active: window.location.pathname === "/external/dashboard",
   },
   {
     title: "Einstellungen",
@@ -98,19 +90,29 @@ const navigationItems = [
 ];
 
 export function Sidebar() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  
+  const isActive = (href: string) => {
+    if (href === "/") {
+      return location.pathname === "/";
+    }
+    return location.pathname.startsWith(href);
+  };
+
   return (
     <div className="flex h-full w-64 flex-col bg-gradient-subtle border-r">
       <div className="flex-1 overflow-auto py-6">
-        <nav className="grid items-start px-4 text-sm font-medium">
+        <nav className="grid items-start px-4 text-sm font-medium space-y-1">
           {navigationItems.map((item) => (
             <Button
               key={item.href}
               variant="ghost"
-                className={cn(
-                  "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
-                  item.active && "bg-primary-soft text-primary font-semibold"
-                )}
-                onClick={() => window.location.href = item.href}
+              className={cn(
+                "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
+                isActive(item.href) && "bg-primary-soft text-primary font-semibold"
+              )}
+              onClick={() => navigate(item.href)}
             >
               <item.icon className="h-4 w-4" />
               {item.title}
