@@ -402,8 +402,12 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                     id="contact_email"
                     type="email"
                     value={formData.contact_email}
-                    onChange={(e) => setFormData(prev => ({ ...prev, contact_email: e.target.value }))}
+                    onChange={(e) => {
+                      console.log('Email field onChange:', e.target.value);
+                      setFormData(prev => ({ ...prev, contact_email: e.target.value }));
+                    }}
                     placeholder="max.mustermann@firma.de"
+                    autoComplete="email"
                   />
                 </div>
               </div>
