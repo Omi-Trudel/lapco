@@ -9,25 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Euro } from "lucide-react";
 
-// Utility functions for European currency formatting
-const formatCurrency = (value: string | number): string => {
-  if (!value) return "";
-  const numericValue = typeof value === "string" ? parseFloat(value) : value;
-  if (isNaN(numericValue)) return "";
-  return new Intl.NumberFormat("de-DE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(numericValue);
-};
-
-const parseCurrency = (formattedValue: string): string => {
-  if (!formattedValue) return "";
-  // Remove all dots (thousand separators) and replace comma with dot for decimal
-  const cleaned = formattedValue.replace(/\./g, "").replace(",", ".");
-  const parsed = parseFloat(cleaned);
-  return isNaN(parsed) ? "" : parsed.toString();
-};
-
 interface WorkPackage {
   id: string;
   title: string;
@@ -106,13 +87,10 @@ export function ExternalWorkPackageDrawer({
               <div key={level.key} className="flex items-center space-x-2">
                 <Label className="w-32">{level.label}:</Label>
                 <Input
-                  type="text"
-                  placeholder="1.000,00"
-                  value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
-                  onChange={(e) => {
-                    const numericValue = parseCurrency(e.target.value);
-                    onPricingChange(workPackage.id, `rate_${level.key}`, numericValue);
-                  }}
+                  type="number"
+                  placeholder="Rate per hour"
+                  value={pricingData[`rate_${level.key}`] || ''}
+                  onChange={(e) => onPricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                   disabled={isSubmitted}
                 />
                 <Euro className="w-4 h-4" />
@@ -155,13 +133,10 @@ export function ExternalWorkPackageDrawer({
                   />
                   <span className="text-sm text-muted-foreground">hrs @</span>
                   <Input
-                    type="text"
-                    placeholder="1.000,00"
-                    value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
-                    onChange={(e) => {
-                      const numericValue = parseCurrency(e.target.value);
-                      onPricingChange(workPackage.id, `rate_${level.key}`, numericValue);
-                    }}
+                    type="number"
+                    placeholder="Rate"
+                    value={pricingData[`rate_${level.key}`] || ''}
+                    onChange={(e) => onPricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                     disabled={isSubmitted}
                   />
                   <Euro className="w-4 h-4" />
