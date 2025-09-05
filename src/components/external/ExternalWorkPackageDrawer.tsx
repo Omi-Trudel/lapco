@@ -299,12 +299,14 @@ export function ExternalWorkPackageDrawer({
           >
             Save Draft
           </Button>
-          <Button
-            onClick={() => onSave(workPackage.id, true)}
-            disabled={saving}
-          >
-            Submit Final
-          </Button>
+          {false && (
+            <Button
+              onClick={() => onSave(workPackage.id, true)}
+              disabled={saving}
+            >
+              Submit Final
+            </Button>
+          )}
         </SheetFooter>
       </SheetContent>
     </Sheet>
