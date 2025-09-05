@@ -94,6 +94,39 @@ export type Database = {
         }
         Relationships: []
       }
+      anbieter_rfp_boards: {
+        Row: {
+          access_token: string
+          anbieter_id: string
+          board_data: Json
+          created_at: string
+          id: string
+          rfp_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string
+          anbieter_id: string
+          board_data?: Json
+          created_at?: string
+          id?: string
+          rfp_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          anbieter_id?: string
+          board_data?: Json
+          created_at?: string
+          id?: string
+          rfp_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       auction_participants: {
         Row: {
           auction_id: string
