@@ -64,8 +64,8 @@ export default function ProposalComparison() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
         
-        <ScrollArea className="flex-1">
-          <div className="p-6 space-y-6">
+        <ScrollArea className="flex-1 w-full">
+          <div className="p-6 space-y-6 min-w-max">
             {/* Page Title & Toolbar */}
             <div className="flex items-center justify-between">
               <div>
