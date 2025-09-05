@@ -200,19 +200,33 @@ export default function ExternalRFPBoard() {
     const submission = submissions[workPackage.id];
     const pricingData = submission?.pricing_data || {};
 
+    // Exact seniority levels from original mandate board
+    const seniorityLevels = [
+      { key: 'equity_partner', label: 'Equity Partner' },
+      { key: 'partner', label: 'Partner' },
+      { key: 'associate_8', label: 'Associate 8' },
+      { key: 'associate_7', label: 'Associate 7' },
+      { key: 'associate_6', label: 'Associate 6' },
+      { key: 'associate_5', label: 'Associate 5' },
+      { key: 'associate_4', label: 'Associate 4' },
+      { key: 'associate_3', label: 'Associate 3' },
+      { key: 'associate_2', label: 'Associate 2' },
+      { key: 'associate_1', label: 'Associate 1' },
+    ];
+
     switch (workPackage.pricing_type) {
       case 'aufwand':
         return (
           <div className="space-y-2">
-            {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-              <div key={role} className="flex items-center space-x-1">
-                <Label className="text-xs w-16 flex-shrink-0">{role.split(' ')[0]}:</Label>
+            {seniorityLevels.map((level) => (
+              <div key={level.key} className="flex items-center space-x-1">
+                <Label className="text-xs w-20 flex-shrink-0">{level.label}:</Label>
                 <Input
                   type="number"
                   placeholder="Rate"
                   className="text-xs h-7"
-                  value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                  value={pricingData[`rate_${level.key}`] || ''}
+                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                 />
                 <Euro className="w-3 h-3" />
               </div>
@@ -240,23 +254,23 @@ export default function ExternalRFPBoard() {
       case 'cap':
         return (
           <div className="space-y-2">
-            {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-              <div key={role} className="flex items-center space-x-1">
-                <Label className="text-xs w-16 flex-shrink-0">{role.split(' ')[0]}:</Label>
+            {seniorityLevels.map((level) => (
+              <div key={level.key} className="flex items-center space-x-1">
+                <Label className="text-xs w-20 flex-shrink-0">{level.label}:</Label>
                 <Input
                   type="number"
                   placeholder="Hrs"
                   className="text-xs h-7 w-12"
-                  value={pricingData[`hours_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, `hours_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                  value={pricingData[`hours_${level.key}`] || ''}
+                  onChange={(e) => handlePricingChange(workPackage.id, `hours_${level.key}`, e.target.value)}
                 />
                 <span className="text-xs">@</span>
                 <Input
                   type="number"
                   placeholder="Rate"
                   className="text-xs h-7"
-                  value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
+                  value={pricingData[`rate_${level.key}`] || ''}
+                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                 />
                 <Euro className="w-3 h-3" />
               </div>
