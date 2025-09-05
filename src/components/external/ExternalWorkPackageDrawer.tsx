@@ -301,7 +301,7 @@ export function ExternalWorkPackageDrawer({
           </Button>
           <Button
             onClick={() => onSave(workPackage.id, true)}
-            disabled={saving || isSubmitted}
+            disabled={saving}
           >
             Submit Final
           </Button>
