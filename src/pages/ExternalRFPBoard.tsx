@@ -88,7 +88,7 @@ export default function ExternalRFPBoard() {
           phases!inner(id, name, mandate_id)
         `)
         .eq('phases.mandate_id', rfpData.mandate_id)
-        .order('phases.position');
+        .order('phases.position', { ascending: true });
 
       if (packagesError) throw packagesError;
 
