@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProposalColumn } from '@/components/proposals/ProposalColumn';
 import { DeltaBar } from '@/components/proposals/DeltaBar';
 import { Heatmap } from '@/components/proposals/Heatmap';
@@ -63,112 +64,116 @@ export default function ProposalComparison() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
         
-        <div className="flex-1 flex flex-col p-6 space-y-6">
-          {/* Page Title & Toolbar */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">Angebotsvergleich</h1>
-              <p className="text-sm text-muted-foreground">
-                {proposalData.proposals.length} Angebote • M&A-Mandat
-              </p>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <Select value={selectedMetric} onValueChange={(value: MetricType) => setSelectedMetric(value)}>
-                <SelectTrigger className="w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(metricLabels).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>{label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowRates(!showRates)}
-              >
-                {showRates ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                {showRates ? 'Raten ausblenden' : 'Raten anzeigen'}
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowWhatIf(true)}
-              >
-                <Calculator className="h-4 w-4" />
-                What-If
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-              >
-                <Brain className="h-4 w-4" />
-                KI-Analyse
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowExport(true)}
-              >
-                <Download className="h-4 w-4" />
-                Export
-              </Button>
-            </div>
-          </div>
-
-          {/* Delta Summary */}
-          <DeltaBar 
-            proposals={sortedProposals}
-            metrics={metrics}
-            selectedMetric={selectedMetric}
-            metricLabel={metricLabels[selectedMetric]}
-          />
-
-          {/* Main Content */}
-          <div className="flex-1 overflow-hidden">
-            <Tabs defaultValue="columns" className="h-full flex flex-col">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
-                <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
-              </TabsList>
+        <ScrollArea className="flex-1">
+          <div className="p-6 space-y-6">
+            {/* Page Title & Toolbar */}
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">Angebotsvergleich</h1>
+                <p className="text-sm text-muted-foreground">
+                  {proposalData.proposals.length} Angebote • M&A-Mandat
+                </p>
+              </div>
               
-              <TabsContent value="columns" className="flex-1 overflow-hidden">
-                <div className="h-full overflow-x-auto">
-                  <div className="flex gap-4 min-w-max p-1">
-                    {sortedProposals.map((proposal, index) => (
-                      <ProposalColumn
-                        key={proposal.id}
-                        proposal={proposal}
-                        phases={proposalData.phases}
-                        rank={index + 1}
-                        metrics={metrics.proposalMetrics[proposal.id]}
-                        selectedMetric={selectedMetric}
-                        metricLabel={metricLabels[selectedMetric]}
-                        showRates={showRates}
-                        isShortlisted={shortlistedProposals.includes(proposal.id)}
-                        onShortlist={() => handleShortlist(proposal.id)}
-                      />
+              <div className="flex items-center gap-3">
+                <Select value={selectedMetric} onValueChange={(value: MetricType) => setSelectedMetric(value)}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(metricLabels).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>{label}</SelectItem>
                     ))}
-                  </div>
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="heatmap" className="flex-1">
-                <Heatmap 
-                  proposals={sortedProposals}
-                  phases={proposalData.phases}
-                  selectedMetric={selectedMetric}
-                />
-              </TabsContent>
-            </Tabs>
+                  </SelectContent>
+                </Select>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowRates(!showRates)}
+                >
+                  {showRates ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showRates ? 'Raten ausblenden' : 'Raten anzeigen'}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowWhatIf(true)}
+                >
+                  <Calculator className="h-4 w-4" />
+                  What-If
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                >
+                  <Brain className="h-4 w-4" />
+                  KI-Analyse
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowExport(true)}
+                >
+                  <Download className="h-4 w-4" />
+                  Export
+                </Button>
+              </div>
+            </div>
+
+            {/* Delta Summary */}
+            <DeltaBar 
+              proposals={sortedProposals}
+              metrics={metrics}
+              selectedMetric={selectedMetric}
+              metricLabel={metricLabels[selectedMetric]}
+            />
+
+            {/* Main Content */}
+            <div className="min-h-[600px]">
+              <Tabs defaultValue="columns" className="h-full flex flex-col">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
+                  <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="columns" className="flex-1 mt-4">
+                  <ScrollArea className="h-[500px] w-full">
+                    <div className="flex gap-4 min-w-max p-1">
+                      {sortedProposals.map((proposal, index) => (
+                        <ProposalColumn
+                          key={proposal.id}
+                          proposal={proposal}
+                          phases={proposalData.phases}
+                          rank={index + 1}
+                          metrics={metrics.proposalMetrics[proposal.id]}
+                          selectedMetric={selectedMetric}
+                          metricLabel={metricLabels[selectedMetric]}
+                          showRates={showRates}
+                          isShortlisted={shortlistedProposals.includes(proposal.id)}
+                          onShortlist={() => handleShortlist(proposal.id)}
+                        />
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </TabsContent>
+                
+                <TabsContent value="heatmap" className="flex-1 mt-4">
+                  <ScrollArea className="h-[500px] w-full">
+                    <Heatmap 
+                      proposals={sortedProposals}
+                      phases={proposalData.phases}
+                      selectedMetric={selectedMetric}
+                    />
+                  </ScrollArea>
+                </TabsContent>
+              </Tabs>
+            </div>
           </div>
-        </div>
+        </ScrollArea>
       </div>
 
       {/* Modals */}
