@@ -256,6 +256,19 @@ const handler = async (req: Request): Promise<Response> => {
             boardLink = `${appBaseUrl}/external/rfp/${rfpId}/board?token=${invitation.access_token}`;
             externalDashboardLink = `${appBaseUrl}/external/dashboard?token=${invitation.access_token}`;
 
+            // Check for Anbieter-specific board
+            const { data: anbieterBoard, error: boardError } = await supabase
+              .from('anbieter_rfp_boards')
+              .select('access_token')
+              .eq('rfp_id', rfpId)
+              .eq('anbieter_id', provider.id)
+              .maybeSingle();
+
+            if (!boardError && anbieterBoard) {
+              boardLink = `${appBaseUrl}/external/anbieter-board/${rfpId}/${provider.id}?token=${anbieterBoard.access_token}`;
+              console.log("Using Anbieter-specific board link for", provider.name);
+            }
+
             console.log("Generated links for", provider.name, ":", { authLink, boardLink, externalDashboardLink });
 
             // Allow templates to include placeholders if desired

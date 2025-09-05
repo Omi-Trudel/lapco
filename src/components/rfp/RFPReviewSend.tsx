@@ -71,6 +71,9 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         return;
       }
 
+      // Generate Anbieter-specific boards before sending emails
+      await generateAnbieterBoards(selectedProviders);
+
       const body = {
         rfpData: {
           title: data.summary?.title || "Request for Proposal",
@@ -111,6 +114,65 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       });
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const generateAnbieterBoards = async (selectedProviders: string[]) => {
+    try {
+      // Get the mandate template data for this RFP
+      const { data: rfpData, error: rfpError } = await supabase
+        .from('rfps')
+        .select('mandate_id')
+        .eq('id', rfpId)
+        .single();
+
+      if (rfpError) throw rfpError;
+
+      // Get the matter template for this mandate
+      const { data: matterTemplate, error: templateError } = await supabase
+        .from('matter_templates')
+        .select('phases')
+        .eq('mandate_id', rfpData.mandate_id)
+        .single();
+
+      if (templateError) {
+        console.warn('No matter template found, using fallback structure');
+        // Continue with default structure or handle gracefully
+      }
+
+      const boardData = matterTemplate?.phases || { phases: [], work_packages: [] };
+
+      // Create Anbieter-specific boards for each selected provider
+      const boardPromises = selectedProviders.map(async (anbieterId) => {
+        const { error } = await supabase
+          .from('anbieter_rfp_boards')
+          .upsert({
+            rfp_id: rfpId,
+            anbieter_id: anbieterId,
+            board_data: boardData,
+            status: 'pending'
+          });
+
+        if (error) {
+          console.error(`Error creating board for Anbieter ${anbieterId}:`, error);
+          throw error;
+        }
+      });
+
+      await Promise.all(boardPromises);
+      
+      toast({
+        title: "Anbieter-Boards erstellt",
+        description: `${selectedProviders.length} individuelle Kanban-Boards wurden generiert.`,
+      });
+    } catch (error) {
+      console.error('Error generating Anbieter boards:', error);
+      toast({
+        title: "Fehler bei Board-Erstellung",
+        description: "Anbieter-Boards konnten nicht erstellt werden.",
+        variant: "destructive",
+      });
+      throw error;
     }
   };
 
