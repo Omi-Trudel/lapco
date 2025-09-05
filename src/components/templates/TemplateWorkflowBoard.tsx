@@ -37,6 +37,12 @@ interface WorkPackageTemplate {
   in_scope: string[];
   out_of_scope: string[];
   assumptions: string;
+  pricing_details?: {
+    currency: string;
+    hourly_rates: Record<string, number>;
+    total_amount: number | null;
+    cap_amount: number | null;
+  };
 }
 
 interface BucketTemplate {
@@ -113,7 +119,13 @@ export function TemplateWorkflowBoard({
       position: 0,
       in_scope: [],
       out_of_scope: [],
-      assumptions: ""
+      assumptions: "",
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null,
+      }
     }];
   });
 
@@ -232,7 +244,13 @@ export function TemplateWorkflowBoard({
       position: bucketWorkPackages.length,
       in_scope: [],
       out_of_scope: [],
-      assumptions: ""
+      assumptions: "",
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null,
+      }
     };
     setWorkPackages(prev => [...prev, newWorkPackage]);
     setHasChanges(true);
@@ -306,14 +324,14 @@ export function TemplateWorkflowBoard({
       in_scope: workPackage.in_scope,
       out_of_scope: workPackage.out_of_scope,
       pricing: workPackage.fee_model,
-      currency: 'EUR',
-      total_amount: null,
-      cap_amount: null,
+      currency: workPackage.pricing_details?.currency || 'EUR',
+      total_amount: workPackage.pricing_details?.total_amount || null,
+      cap_amount: workPackage.pricing_details?.cap_amount || null,
       pricing_details: {
-        currency: 'EUR',
-        hourly_rates: {},
-        total_amount: null,
-        cap_amount: null,
+        currency: workPackage.pricing_details?.currency || 'EUR',
+        hourly_rates: workPackage.pricing_details?.hourly_rates || {},
+        total_amount: workPackage.pricing_details?.total_amount || null,
+        cap_amount: workPackage.pricing_details?.cap_amount || null,
       },
       hourly_rates: [],
     };
@@ -337,6 +355,7 @@ export function TemplateWorkflowBoard({
             in_scope: updatedData.in_scope || wp.in_scope,
             out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
             fee_model: updatedData.pricing || wp.fee_model,
+            pricing_details: updatedData.pricing_details || wp.pricing_details,
           };
         }
         return wp;
