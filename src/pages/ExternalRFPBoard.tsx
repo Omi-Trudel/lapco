@@ -178,7 +178,9 @@ export default function ExternalRFPBoard() {
 
       const { error } = await supabase
         .from('external_work_package_submissions')
-        .upsert(submissionData);
+        .upsert(submissionData, {
+          onConflict: 'work_package_id,external_user_id'
+        });
 
       if (error) throw error;
 
