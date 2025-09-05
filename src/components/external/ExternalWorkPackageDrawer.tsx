@@ -63,6 +63,27 @@ export function ExternalWorkPackageDrawer({
   const isSubmitted = submission?.status === 'final';
   const pricingData = submission?.pricing_data || {};
 
+  // Currency formatting functions
+  const formatCurrency = (value: string | number): string => {
+    if (!value) return '';
+    const num = typeof value === 'string' ? parseFloat(value.replace(/[^\d,.-]/g, '').replace(',', '.')) : value;
+    if (isNaN(num)) return '';
+    return new Intl.NumberFormat('de-DE', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(num);
+  };
+
+  const parseCurrency = (formattedValue: string): string => {
+    if (!formattedValue) return '';
+    return formattedValue.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+  };
+
+  const handleCurrencyChange = (workPackageId: string, field: string, value: string) => {
+    const parsedValue = parseCurrency(value);
+    onPricingChange(workPackageId, field, parsedValue);
+  };
+
   // Exact seniority levels from original mandate board
   const seniorityLevels = [
     { key: 'equity_partner', label: 'Equity Partner' },
@@ -87,10 +108,10 @@ export function ExternalWorkPackageDrawer({
               <div key={level.key} className="flex items-center space-x-2">
                 <Label className="w-32">{level.label}:</Label>
                 <Input
-                  type="number"
-                  placeholder="Rate per hour"
-                  value={pricingData[`rate_${level.key}`] || ''}
-                  onChange={(e) => onPricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
+                  type="text"
+                  placeholder="0,00"
+                  value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
+                  onChange={(e) => handleCurrencyChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                   disabled={isSubmitted}
                 />
                 <Euro className="w-4 h-4" />
@@ -133,10 +154,10 @@ export function ExternalWorkPackageDrawer({
                   />
                   <span className="text-sm text-muted-foreground">hrs @</span>
                   <Input
-                    type="number"
-                    placeholder="Rate"
-                    value={pricingData[`rate_${level.key}`] || ''}
-                    onChange={(e) => onPricingChange(workPackage.id, `rate_${level.key}`, e.target.value)}
+                    type="text"
+                    placeholder="0,00"
+                    value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
+                    onChange={(e) => handleCurrencyChange(workPackage.id, `rate_${level.key}`, e.target.value)}
                     disabled={isSubmitted}
                   />
                   <Euro className="w-4 h-4" />
