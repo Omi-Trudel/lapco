@@ -5,10 +5,20 @@ import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, FileText, Clock, CheckCircle } from 'lucide-react';
+import { AlertCircle, FileText, Clock, CheckCircle, Send } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface RFPInvitation {
   id: string;
@@ -32,6 +42,9 @@ interface RFPInvitation {
 export default function ExternalDashboard() {
   const [invitations, setInvitations] = useState<RFPInvitation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [selectedInvitation, setSelectedInvitation] = useState<RFPInvitation | null>(null);
   const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -93,12 +106,52 @@ export default function ExternalDashboard() {
     navigate(`/external/rfp/${invitation.rfp_id}/board?token=${invitation.access_token}`);
   };
 
+  const handleSubmitProposal = (invitation: RFPInvitation) => {
+    setSelectedInvitation(invitation);
+    setConfirmSubmitOpen(true);
+  };
+
+  const confirmSubmitProposal = async () => {
+    if (!selectedInvitation) return;
+
+    setSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('rfp_invitations')
+        .update({ status: 'submitted' })
+        .eq('id', selectedInvitation.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Proposal Submitted",
+        description: "Your proposal has been successfully submitted.",
+      });
+
+      // Reload invitations to reflect the status change
+      await loadInvitations();
+    } catch (error) {
+      console.error('Error submitting proposal:', error);
+      toast({
+        title: "Error",
+        description: "Failed to submit proposal. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+      setConfirmSubmitOpen(false);
+      setSelectedInvitation(null);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
         return <Badge variant="outline"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
       case 'accessed':
         return <Badge variant="secondary"><FileText className="w-3 h-3 mr-1" />In Progress</Badge>;
+      case 'submitted':
+        return <Badge variant="default"><Send className="w-3 h-3 mr-1" />Submitted</Badge>;
       case 'completed':
         return <Badge variant="default"><CheckCircle className="w-3 h-3 mr-1" />Completed</Badge>;
       default:
@@ -179,13 +232,27 @@ export default function ExternalDashboard() {
                     <div>RFP Status: {invitation.rfps.status}</div>
                   </div>
                   
-                  <Button 
-                    className="w-full" 
-                    onClick={() => handleAccessRFP(invitation)}
-                    disabled={invitation.rfps.status === 'closed'}
-                  >
-                    {invitation.status === 'pending' ? 'Start Proposal' : 'Continue Working'}
-                  </Button>
+                  <div className="space-y-2">
+                    <Button 
+                      className="w-full" 
+                      onClick={() => handleAccessRFP(invitation)}
+                      disabled={invitation.rfps.status === 'closed'}
+                    >
+                      {invitation.status === 'pending' ? 'Start Proposal' : 'Continue Working'}
+                    </Button>
+                    
+                    {invitation.status !== 'submitted' && invitation.status !== 'completed' && invitation.rfps.status !== 'closed' && (
+                      <Button 
+                        variant="outline"
+                        className="w-full" 
+                        onClick={() => handleSubmitProposal(invitation)}
+                        disabled={submitting}
+                      >
+                        <Send className="w-4 h-4 mr-2" />
+                        Submit Proposal
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -194,6 +261,28 @@ export default function ExternalDashboard() {
           </div>
         </main>
       </div>
+      
+      {/* Confirmation Dialog */}
+      <AlertDialog open={confirmSubmitOpen} onOpenChange={setConfirmSubmitOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Submit Proposal</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to submit your proposal for "{selectedInvitation?.invitation_title || 'this RFP'}"? 
+              Once submitted, you may not be able to make further changes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={submitting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmSubmitProposal}
+              disabled={submitting}
+            >
+              {submitting ? 'Submitting...' : 'Submit Proposal'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
