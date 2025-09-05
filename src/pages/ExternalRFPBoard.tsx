@@ -395,45 +395,6 @@ export default function ExternalRFPBoard() {
                                     </p>
                                   </div>
 
-                                  {/* Annahme */}
-                                  <div className="space-y-1">
-                                    <Label className="text-xs font-medium">Annahme</Label>
-                                    <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded border min-h-[24px]">
-                                      {workPackage.annahme || '-'}
-                                    </p>
-                                  </div>
-
-                                  {/* In Scope */}
-                                  <div className="space-y-1">
-                                    <Label className="text-xs font-medium">In Scope</Label>
-                                    <div className="bg-muted/30 p-2 rounded border min-h-[24px]">
-                                      {workPackage.in_scope && workPackage.in_scope.length > 0 ? (
-                                        <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
-                                          {workPackage.in_scope.map((item: string, idx: number) => (
-                                            <li key={idx}>{item}</li>
-                                          ))}
-                                        </ul>
-                                      ) : (
-                                        <span className="text-xs text-muted-foreground">-</span>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  {/* Out of Scope */}
-                                  <div className="space-y-1">
-                                    <Label className="text-xs font-medium">Out of Scope</Label>
-                                    <div className="bg-muted/30 p-2 rounded border min-h-[24px]">
-                                      {workPackage.out_of_scope && workPackage.out_of_scope.length > 0 ? (
-                                        <ul className="list-disc list-inside text-xs text-muted-foreground space-y-0.5">
-                                          {workPackage.out_of_scope.map((item: string, idx: number) => (
-                                            <li key={idx}>{item}</li>
-                                          ))}
-                                        </ul>
-                                      ) : (
-                                        <span className="text-xs text-muted-foreground">-</span>
-                                      )}
-                                    </div>
-                                  </div>
 
                                   {workPackage.pricing_type && (
                                     <Badge variant="outline" className="text-xs">
