@@ -127,22 +127,15 @@ export default function ExternalDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold">RFP Dashboard</h1>
-            <p className="text-muted-foreground">
-              Welcome, {externalUser?.name}{externalUser?.anbieter?.name ? ` (${externalUser.anbieter.name})` : ''}
-            </p>
-          </div>
-          <Button variant="outline" onClick={handleSignOut}>
-            Sign Out
-          </Button>
+    <div className="p-6">
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">External Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome {externalUser?.name}. Here are your RFP invitations.
+          </p>
         </div>
-      </header>
 
-      <main className="container mx-auto px-4 py-8">
         {invitations.length === 0 ? (
           <Card>
             <CardContent className="text-center py-8">
@@ -187,7 +180,7 @@ export default function ExternalDashboard() {
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
