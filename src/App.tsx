@@ -24,7 +24,6 @@ import ExternalRFPBoard from "./pages/ExternalRFPBoard";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
-import { AppLayout } from "./components/layout/AppLayout";
 
 const queryClient = new QueryClient();
 
@@ -36,23 +35,23 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<AppLayout><Index /></AppLayout>} />
+            <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/admin" element={<AppLayout><Admin /></AppLayout>} />
-            <Route path="/rfps" element={<AppLayout><RFPs /></AppLayout>} />
-            <Route path="/rfp" element={<AppLayout><RFPCreation /></AppLayout>} />
-            <Route path="/rfp-creation" element={<AppLayout><RFPCreation /></AppLayout>} />
-            <Route path="/auctions" element={<AppLayout><Auctions /></AppLayout>} />
-            <Route path="/auctions/:id/live" element={<AppLayout><LiveAuction /></AppLayout>} />
-            <Route path="/ma-template" element={<AppLayout><Mandates /></AppLayout>} />
-            <Route path="/mandates" element={<AppLayout><Mandates /></AppLayout>} />
-            <Route path="/mandates/:id" element={<AppLayout><MandateBoard /></AppLayout>} />
-            <Route path="/vorlagen" element={<AppLayout><Vorlagen /></AppLayout>} />
-            <Route path="/template-workflow/:id" element={<AppLayout><TemplateWorkflow /></AppLayout>} />
-            <Route path="/proposals" element={<AppLayout><ProposalComparison /></AppLayout>} />
-            <Route path="/providers" element={<AppLayout><ProviderOverview /></AppLayout>} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/rfps" element={<RFPs />} />
+            <Route path="/rfp" element={<RFPCreation />} />
+            <Route path="/rfp-creation" element={<RFPCreation />} />
+            <Route path="/auctions" element={<Auctions />} />
+            <Route path="/auctions/:id/live" element={<LiveAuction />} />
+            <Route path="/ma-template" element={<Mandates />} />
+            <Route path="/mandates" element={<Mandates />} />
+            <Route path="/mandates/:id" element={<MandateBoard />} />
+            <Route path="/vorlagen" element={<Vorlagen />} />
+            <Route path="/template-workflow/:id" element={<TemplateWorkflow />} />
+            <Route path="/proposals" element={<ProposalComparison />} />
+            <Route path="/providers" element={<ProviderOverview />} />
             
-            {/* External user routes with layout and separate auth context */}
+            {/* External user routes with separate auth context */}
             <Route path="/external/auth" element={
               <ExternalAuthProvider>
                 <ExternalAuth />
@@ -60,17 +59,17 @@ const App = () => (
             } />
             <Route path="/external/dashboard" element={
               <ExternalAuthProvider>
-                <AppLayout><ExternalDashboard /></AppLayout>
+                <ExternalDashboard />
               </ExternalAuthProvider>
             } />
             <Route path="/external/rfp/:rfpId/board" element={
               <ExternalAuthProvider>
-                <AppLayout><ExternalRFPBoard /></AppLayout>
+                <ExternalRFPBoard />
               </ExternalAuthProvider>
             } />
             <Route path="/external/anbieter-board/:rfpId/:anbieterId" element={
               <ExternalAuthProvider>
-                <AppLayout><ExternalAnbieterBoard /></AppLayout>
+                <ExternalAnbieterBoard />
               </ExternalAuthProvider>
             } />
             
