@@ -115,7 +115,7 @@ export function ConflictCheckModal({
               onCheckedChange={(checked) => setHasConflict(!!checked)}
             />
             <Label htmlFor="conflict-check" className="text-base font-medium">
-              We have identified a potential conflict of interest and am unable to attend
+               We have identified a potential conflict of interest and are unable to attend
             </Label>
           </React.Fragment>
 
