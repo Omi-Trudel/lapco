@@ -542,7 +542,9 @@ export type Database = {
           created_at: string
           external_user_id: string
           id: string
+          last_activity_at: string | null
           pricing_data: Json
+          progress_percentage: number | null
           rfp_invitation_id: string
           status: string
           submitted_at: string | null
@@ -553,7 +555,9 @@ export type Database = {
           created_at?: string
           external_user_id: string
           id?: string
+          last_activity_at?: string | null
           pricing_data?: Json
+          progress_percentage?: number | null
           rfp_invitation_id: string
           status?: string
           submitted_at?: string | null
@@ -564,7 +568,9 @@ export type Database = {
           created_at?: string
           external_user_id?: string
           id?: string
+          last_activity_at?: string | null
           pricing_data?: Json
+          progress_percentage?: number | null
           rfp_invitation_id?: string
           status?: string
           submitted_at?: string | null
@@ -1131,7 +1137,11 @@ export type Database = {
         Row: {
           access_token: string
           anbieter_id: string
+          conflict_check_completed: boolean | null
+          conflict_check_data: Json | null
+          conflict_check_required: boolean | null
           created_at: string
+          einreichungsfrist: string | null
           id: string
           invitation_description: string | null
           invitation_title: string | null
@@ -1144,7 +1154,11 @@ export type Database = {
         Insert: {
           access_token: string
           anbieter_id: string
+          conflict_check_completed?: boolean | null
+          conflict_check_data?: Json | null
+          conflict_check_required?: boolean | null
           created_at?: string
+          einreichungsfrist?: string | null
           id?: string
           invitation_description?: string | null
           invitation_title?: string | null
@@ -1157,7 +1171,11 @@ export type Database = {
         Update: {
           access_token?: string
           anbieter_id?: string
+          conflict_check_completed?: boolean | null
+          conflict_check_data?: Json | null
+          conflict_check_required?: boolean | null
           created_at?: string
+          einreichungsfrist?: string | null
           id?: string
           invitation_description?: string | null
           invitation_title?: string | null
