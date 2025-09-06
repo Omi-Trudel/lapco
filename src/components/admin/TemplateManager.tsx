@@ -291,6 +291,52 @@ const TemplateManager: React.FC = () => {
     }
   };
 
+  const handleCopyPersonalTemplate = async (template: Template) => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: orgData } = await supabase
+        .from('organization_users')
+        .select('organization_id')
+        .eq('user_id', userData.user?.id)
+        .single();
+
+      // Generate unique name with suffix
+      const existingNames = personalTemplates
+        .filter(t => t.name.startsWith(template.name))
+        .map(t => t.name);
+      
+      let copyName = `${template.name} (Kopie)`;
+      let copyNumber = 2;
+      
+      while (existingNames.includes(copyName)) {
+        copyName = `${template.name} (Kopie ${copyNumber})`;
+        copyNumber++;
+      }
+
+      const templateData = {
+        name: copyName,
+        description: template.description,
+        mandate_type: template.mandate_type as any,
+        phases: template.phases,
+        status_template: 'active',
+        owner_id: userData.user?.id,
+        organization_id: orgData?.organization_id
+      };
+
+      const { error } = await supabase
+        .from('personal_templates')
+        .insert(templateData);
+
+      if (error) throw error;
+
+      toast.success('Vorlage erfolgreich kopiert');
+      loadData();
+    } catch (error) {
+      console.error('Error copying personal template:', error);
+      toast.error('Fehler beim Kopieren der Vorlage');
+    }
+  };
+
   const handleEditTemplate = (template: Template, templateType: string) => {
     navigate(`/template-workflow/${template.id}?templateType=${templateType}&source=admin`);
   };
@@ -407,27 +453,39 @@ const TemplateManager: React.FC = () => {
                 </Button>
                 
                 {type === 'personal' && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 px-2 text-destructive">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Vorlage löschen</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Sind Sie sicher, dass Sie diese Vorlage löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleDeleteTemplate(template.id, type)}>
-                          Löschen
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      onClick={() => handleCopyPersonalTemplate(template)}
+                    >
+                      <Copy className="h-4 w-4 mr-1" />
+                      Kopieren
+                    </Button>
+                    
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-8 px-2 text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Vorlage löschen</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Sind Sie sicher, dass Sie diese Vorlage löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDeleteTemplate(template.id, type)}>
+                            Löschen
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </>
                 )}
               </div>
             </CardContent>
