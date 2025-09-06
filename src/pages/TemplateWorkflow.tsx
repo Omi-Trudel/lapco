@@ -149,7 +149,7 @@ export default function TemplateWorkflow() {
     if (templateType === 'matter' && mandateId) {
       navigate(`/mandates/${mandateId}`);
     } else if (source === 'admin') {
-      navigate('/admin');
+      navigate('/admin?tab=templates');
     } else {
       navigate('/vorlagen');
     }
