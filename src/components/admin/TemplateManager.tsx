@@ -292,7 +292,7 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleEditTemplate = (template: Template, templateType: string) => {
-    navigate(`/template-workflow/${template.id}?templateType=${templateType}`);
+    navigate(`/template-workflow/${template.id}?templateType=${templateType}&source=admin`);
   };
 
   const DraggableTemplateCard = ({ template, type, index }: { 

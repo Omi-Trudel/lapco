@@ -145,8 +145,11 @@ export default function TemplateWorkflow() {
   };
 
   const handleGoBack = () => {
+    const source = searchParams.get('source');
     if (templateType === 'matter' && mandateId) {
       navigate(`/mandates/${mandateId}`);
+    } else if (source === 'admin') {
+      navigate('/admin');
     } else {
       navigate('/vorlagen');
     }
