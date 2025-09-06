@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { toast } from '@/hooks/use-toast';
-import { useMemo, useEffect } from 'react';
+import { useMemo } from 'react';
 
 // Query keys for cache management
 export const MANDATE_QUERY_KEYS = {
@@ -45,15 +45,7 @@ export function useMandatesQuery() {
     staleTime: 2 * 60 * 1000, // 2 minutes for more frequent updates
   });
 
-  // Handle errors with useEffect to prevent infinite loops
-  useEffect(() => {
-    if (error) {
-      ErrorHandler.handle(error, {
-        title: 'Fehler beim Laden der Mandate',
-        description: 'Die Mandate konnten nicht geladen werden.',
-      });
-    }
-  }, [error]);
+  // Note: Error handling is now done at the component level to prevent infinite loops
 
   // Memoized filtered mandates
   const { activeMandates, archivedMandates } = useMemo(() => ({
