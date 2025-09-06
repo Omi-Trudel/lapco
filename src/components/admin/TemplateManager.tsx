@@ -99,9 +99,9 @@ const TemplateManager: React.FC = () => {
         .order('created_at', { ascending: false });
 
       setMatterTypes(matterTypesData || []);
-      setSystemTemplates((systemData || []).map(t => ({ ...t, phases: Array.isArray(t.phases) ? t.phases : [] })));
-      setCompanyTemplates((companyData || []).map(t => ({ ...t, phases: Array.isArray(t.phases) ? t.phases : [] })));
-      setPersonalTemplates((personalData || []).map(t => ({ ...t, phases: Array.isArray(t.phases) ? t.phases : [] })));
+      setSystemTemplates(systemData || []);
+      setCompanyTemplates(companyData || []);
+      setPersonalTemplates(personalData || []);
     } catch (error) {
       console.error('Error loading templates:', error);
       toast.error('Fehler beim Laden der Vorlagen');
