@@ -21,17 +21,34 @@ export default function ExternalRFPRedirect() {
 
   const redirectToAnbieterBoard = async () => {
     try {
-      // Find the anbieter ID for the current external user
-      const { data: userAnbieter, error } = await supabase
+      // Validate access using the token from the invitation
+      const { data: invitation, error } = await supabase
+        .from('rfp_invitations')
+        .select('anbieter_id, rfp_id')
+        .eq('access_token', token)
+        .single();
+
+      if (error || !invitation) {
+        toast({
+          title: "Access Error",
+          description: "Invalid or expired access token. Please use the original invitation link.",
+          variant: "destructive",
+        });
+        navigate('/external/dashboard');
+        return;
+      }
+
+      // Verify that the external user has access to this anbieter
+      const { data: userAccess, error: accessError } = await supabase
         .from('external_user_anbieter')
         .select('anbieter_id')
         .eq('external_user_id', externalUser?.id)
-        .single();
+        .eq('anbieter_id', invitation.anbieter_id);
 
-      if (error || !userAnbieter) {
+      if (accessError || !userAccess || userAccess.length === 0) {
         toast({
-          title: "Access Error",
-          description: "Could not determine your organization. Please contact support.",
+          title: "Access Denied",
+          description: "You don't have permission to access this RFP. Please contact support if you believe this is an error.",
           variant: "destructive",
         });
         navigate('/external/dashboard');
@@ -39,7 +56,7 @@ export default function ExternalRFPRedirect() {
       }
 
       // Redirect to the anbieter-specific board
-      navigate(`/external/anbieter-board/${rfpId}/${userAnbieter.anbieter_id}?token=${token}`, { replace: true });
+      navigate(`/external/anbieter-board/${invitation.rfp_id}/${invitation.anbieter_id}?token=${token}`, { replace: true });
     } catch (error) {
       console.error('Error redirecting to anbieter board:', error);
       toast({

@@ -91,25 +91,35 @@ export default function EnhancedExternalDashboard() {
       return;
     }
     
-    // Find the anbieter ID for the current external user
+    // Validate that the external user has access to this invitation's anbieter
     try {
-      const { data: userAnbieter, error } = await supabase
+      const { data: userAccess, error } = await supabase
         .from('external_user_anbieter')
         .select('anbieter_id')
         .eq('external_user_id', externalUser?.id)
-        .single();
+        .eq('anbieter_id', invitation.anbieter.id);
 
-      if (error || !userAnbieter) {
+      if (error) {
+        console.error('Error verifying access:', error);
         toast({
           title: "Access Error",
-          description: "Could not determine your organization. Please contact support.",
+          description: "Failed to verify access to this RFP. Please try again.",
           variant: "destructive",
         });
         return;
       }
 
-      // Navigate to the anbieter-specific board
-      navigate(`/external/anbieter-board/${invitation.rfp_id}/${userAnbieter.anbieter_id}?token=${invitation.access_token}`);
+      if (!userAccess || userAccess.length === 0) {
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to access this RFP. Please contact support if you believe this is an error.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Navigate to the anbieter-specific board using the invitation's anbieter_id
+      navigate(`/external/anbieter-board/${invitation.rfp_id}/${invitation.anbieter.id}?token=${invitation.access_token}`);
     } catch (error) {
       console.error('Error accessing RFP:', error);
       toast({
@@ -140,16 +150,8 @@ export default function EnhancedExternalDashboard() {
           description: "No conflicts identified. You can now proceed with the RFP.",
         });
         
-        // Find anbieter ID and navigate to anbieter-specific board
-        const { data: userAnbieter } = await supabase
-          .from('external_user_anbieter')
-          .select('anbieter_id')
-          .eq('external_user_id', externalUser?.id)
-          .single();
-
-        if (userAnbieter) {
-          navigate(`/external/anbieter-board/${selectedInvitation.rfp_id}/${userAnbieter.anbieter_id}?token=${selectedInvitation.access_token}`);
-        }
+        // Navigate to anbieter-specific board using the invitation's anbieter_id
+        navigate(`/external/anbieter-board/${selectedInvitation.rfp_id}/${selectedInvitation.anbieter.id}?token=${selectedInvitation.access_token}`);
       }
 
       await loadInvitations();
