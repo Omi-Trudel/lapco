@@ -17,17 +17,23 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Trash2, UserPlus, Search } from 'lucide-react';
+import { Trash2, UserPlus, Search, Edit } from 'lucide-react';
 import { OrganizationUser, useOrganizationUsers } from '@/hooks/useOrganizationUsers';
 import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog';
 import { InviteUserDialog } from './InviteUserDialog';
+import { EditUserDialog } from './EditUserDialog';
+import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 
 export function UserManagementTable() {
   const { users, isLoading, updateUserRole, removeUser } = useOrganizationUsers();
+  const { activeOrg } = useOrganizationContext();
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [userToDelete, setUserToDelete] = useState<OrganizationUser | null>(null);
+  const [userToEdit, setUserToEdit] = useState<OrganizationUser | null>(null);
   const [showInviteDialog, setShowInviteDialog] = useState(false);
+
+  const canManageUsers = activeOrg?.user_role === 'admin' || activeOrg?.user_role === 'systemadmin';
 
   const filteredUsers = users.filter((user) => {
     const matchesSearch = user.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -97,10 +103,12 @@ export function UserManagementTable() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setShowInviteDialog(true)}>
-          <UserPlus className="h-4 w-4 mr-2" />
-          Invite User
-        </Button>
+        {canManageUsers && (
+          <Button onClick={() => setShowInviteDialog(true)}>
+            <UserPlus className="h-4 w-4 mr-2" />
+            Invite User
+          </Button>
+        )}
       </div>
 
       {/* Users Table */}
@@ -127,20 +135,26 @@ export function UserManagementTable() {
                   {user.email}
                 </TableCell>
                 <TableCell>
-                  <Select
-                    value={user.org_role}
-                    onValueChange={(value) => handleRoleChange(user.user_id, value)}
-                    disabled={updateUserRole.isPending}
-                  >
-                    <SelectTrigger className="w-32">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="viewer">Viewer</SelectItem>
-                      <SelectItem value="user">User</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {canManageUsers ? (
+                    <Select
+                      value={user.org_role}
+                      onValueChange={(value) => handleRoleChange(user.user_id, value)}
+                      disabled={updateUserRole.isPending}
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="viewer">Viewer</SelectItem>
+                        <SelectItem value="user">User</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Badge variant={getRoleBadgeVariant(user.org_role)}>
+                      {user.org_role}
+                    </Badge>
+                  )}
                 </TableCell>
                 <TableCell>
                   <Badge variant={user.is_active ? 'default' : 'secondary'}>
@@ -154,14 +168,27 @@ export function UserManagementTable() {
                   {formatDate(user.created_at)}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setUserToDelete(user)}
-                    disabled={removeUser.isPending}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                  <div className="flex gap-1">
+                    {canManageUsers && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setUserToEdit(user)}
+                        >
+                          <Edit className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setUserToDelete(user)}
+                          disabled={removeUser.isPending}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -190,6 +217,13 @@ export function UserManagementTable() {
       <InviteUserDialog
         open={showInviteDialog}
         onOpenChange={setShowInviteDialog}
+      />
+
+      {/* Edit User Dialog */}
+      <EditUserDialog
+        open={!!userToEdit}
+        onOpenChange={(open) => !open && setUserToEdit(null)}
+        user={userToEdit}
       />
     </div>
   );
