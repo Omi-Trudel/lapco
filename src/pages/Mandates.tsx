@@ -102,7 +102,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
-  }, [user, loading, navigate]);
+  }, [user, loading]);
 
   // Early return if still loading organization context
   if (orgLoading || !activeOrgId) {
