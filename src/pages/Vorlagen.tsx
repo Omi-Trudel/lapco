@@ -77,7 +77,7 @@ export default function Vorlagen() {
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
-  }, [user, loading, navigate]);
+  }, [user, loading]);
 
   useEffect(() => {
     loadData();

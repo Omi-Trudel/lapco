@@ -91,7 +91,7 @@ export default function Admin() {
       checkAdminStatus();
       loadData();
     }
-  }, [user, loading, navigate]);
+  }, [user, loading]);
 
   const checkAdminStatus = async () => {
     try {

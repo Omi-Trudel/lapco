@@ -16,7 +16,7 @@ export default function Auth() {
       }
     };
     checkAuth();
-  }, [navigate]);
+  }, []);
 
   const handleAuthSuccess = (user: any) => {
     if (user) {

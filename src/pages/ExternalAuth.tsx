@@ -26,7 +26,7 @@ export default function ExternalAuth() {
     if (user && externalUser) {
       navigate('/external/dashboard');
     }
-  }, [user, externalUser, navigate]);
+  }, [user, externalUser]);
 
   useEffect(() => {
     if (token) {

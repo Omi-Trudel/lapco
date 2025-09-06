@@ -148,7 +148,7 @@ export default function TemplateWorkflow() {
     };
 
     loadTemplate();
-  }, [id, user, navigate, templateType, mandateId]);
+  }, [id, user, templateType, mandateId]);
 
   const handleSave = async (data: { buckets: any[]; workPackages: any[] }) => {
     if (!templateData) return;

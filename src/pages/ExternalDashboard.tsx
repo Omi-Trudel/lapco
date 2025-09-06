@@ -8,7 +8,7 @@ export default function ExternalDashboard() {
   useEffect(() => {
     // Redirect to enhanced dashboard
     navigate('/external/dashboard-enhanced', { replace: true });
-  }, [navigate]);
+  }, []);
 
   return <div>Redirecting to enhanced dashboard...</div>;
 }
