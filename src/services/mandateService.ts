@@ -1,29 +1,9 @@
 import { SupabaseService } from './supabaseService';
 import type { User } from "@supabase/supabase-js";
+import type { Mandate, CreateMandateData } from '@/types';
 
-export interface Mandate {
-  id: string;
-  title: string;
-  description: string | null;
-  matter_type?: string | null;
-  status: "active" | "archived";
-  owner_id: string;
-  created_at: string;
-  organization_id?: string;
-  template_id?: string;
-  owner?: {
-    display_name: string | null;
-  } | null;
-  rfp_status?: string | null;
-}
-
-export interface CreateMandateData {
-  title: string;
-  description?: string;
-  matter_type?: string;
-  owner_id?: string;
-  organization_id?: string;
-}
+// Re-export types for backward compatibility
+export type { Mandate, CreateMandateData };
 
 export class MandateService {
   /**

@@ -20,20 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useOrganizationContext } from "@/hooks/useOrganizationContext";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit } from "lucide-react";
-
-interface Mandate {
-  id: string;
-  title: string;
-  description: string | null;
-  matter_type?: string | null;
-  status: "active" | "archived";
-  owner_id: string;
-  created_at: string;
-  owner?: {
-    display_name: string | null;
-  } | null;
-  rfp_status?: string | null;
-}
+import type { Mandate } from '@/types';
 
 const defaultPhases = [
   { name: "preparation", position: 1 },

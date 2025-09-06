@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,29 +33,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-
-interface RFPInvitation {
-  id: string;
-  rfp_id: string;
-  access_token: string;
-  invited_at: string;
-  invitation_title: string;
-  invitation_description: string;
-  status: string;
-  conflict_check_required?: boolean;
-  conflict_check_completed?: boolean;
-  conflict_check_data?: any;
-  einreichungsfrist?: string;
-  rfps: {
-    id: string;
-    step_data: any;
-    status: string;
-  };
-  anbieter: {
-    id: string;
-    name: string;
-  };
-}
+import { ExternalService } from '@/services/externalService';
+import type { RFPInvitation } from '@/types';
 
 export default function EnhancedExternalDashboard() {
   const [invitations, setInvitations] = useState<RFPInvitation[]>([]);
@@ -88,18 +66,9 @@ export default function EnhancedExternalDashboard() {
     if (!externalUser?.anbieter?.id) return;
     
     try {
-      const { data, error } = await supabase
-        .from('rfp_invitations')
-        .select(`
-          *,
-          rfps(id, step_data, status),
-          anbieter(id, name)
-        `)
-        .eq('anbieter_id', externalUser.anbieter.id)
-        .order('invited_at', { ascending: false });
-
-      if (error) throw error;
+      const { data, error } = await ExternalService.getRFPInvitations(externalUser.anbieter.id);
       
+      if (error) throw error;
       setInvitations(data || []);
     } catch (error) {
       console.error('Error loading invitations:', error);
@@ -128,14 +97,7 @@ export default function EnhancedExternalDashboard() {
     if (!selectedInvitation) return;
 
     try {
-      const { error } = await supabase
-        .from('rfp_invitations')
-        .update({ 
-          conflict_check_completed: true,
-          conflict_check_data: conflictData as any,
-          status: conflictData.hasConflictIdentified ? 'conflict_identified' : 'accessed'
-        })
-        .eq('id', selectedInvitation.id);
+      const { error } = await ExternalService.completeConflictCheck(selectedInvitation.id, conflictData);
 
       if (error) throw error;
 
@@ -176,10 +138,7 @@ export default function EnhancedExternalDashboard() {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase
-        .from('rfp_invitations')
-        .update({ status: 'submitted' })
-        .eq('id', selectedInvitation.id);
+      const { error } = await ExternalService.submitProposal(selectedInvitation.id);
 
       if (error) throw error;
 

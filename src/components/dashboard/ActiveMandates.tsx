@@ -15,18 +15,7 @@ import {
   FolderKanban,
   MoreHorizontal
 } from "lucide-react";
-
-interface Mandate {
-  id: string;
-  title: string;
-  description: string | null;
-  status: "active" | "archived";
-  owner_id: string;
-  created_at: string;
-  owner?: {
-    display_name: string | null;
-  } | null;
-}
+import type { Mandate } from '@/types';
 
 // Helper function to determine matter type based on title
 const getMatterType = (title: string): string => {
