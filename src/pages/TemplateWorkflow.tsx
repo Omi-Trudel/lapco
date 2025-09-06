@@ -131,6 +131,8 @@ export default function TemplateWorkflow() {
           throw error;
         }
 
+        console.log('Template loaded:', data);
+        console.log('Template phases structure:', data?.phases);
         setTemplateData(data);
       } catch (error) {
         console.error('Error loading template:', error);
@@ -252,7 +254,30 @@ export default function TemplateWorkflow() {
 
             <TemplateWorkflowBoard
               templateId={id!}
-              templateData={templateData?.phases?.phases ? templateData.phases : templateData?.phases || { buckets: [], workPackages: [] }}
+              templateData={(() => {
+                console.log('Transforming template data for board:', templateData);
+                
+                // Handle company template nested structure
+                if (templateData?.phases?.phases && templateData?.phases?.workPackages) {
+                  const transformedData = {
+                    buckets: templateData.phases.phases || [],
+                    workPackages: templateData.phases.workPackages || []
+                  };
+                  console.log('Using company template structure:', transformedData);
+                  return transformedData;
+                }
+                
+                // Handle direct phases structure
+                if (templateData?.phases) {
+                  console.log('Using direct phases structure:', templateData.phases);
+                  return templateData.phases;
+                }
+                
+                // Fallback
+                const fallback = { buckets: [], workPackages: [] };
+                console.log('Using fallback structure:', fallback);
+                return fallback;
+              })()}
               onSave={handleSave}
               readOnly={templateData?.template_type === 'system' || isReadOnly}
             />
