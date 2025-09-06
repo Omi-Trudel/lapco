@@ -346,8 +346,9 @@ export function TemplateWorkflowBoard({
     
     console.log('Template save data:', updatedData);
     
-    setWorkPackages(prev => 
-      prev.map(wp => {
+    try {
+      // Create the updated workPackages array
+      const updatedWorkPackages = workPackages.map(wp => {
         if (wp.id === editingWorkPackageId) {
           const updated = {
             ...wp,
@@ -363,12 +364,28 @@ export function TemplateWorkflowBoard({
           return updated;
         }
         return wp;
-      })
-    );
-    setEditingWorkPackageId(null);
-    
-    // Automatically save to database
-    await handleSave();
+      });
+      
+      // Create the complete updated template data
+      const updatedTemplateData = {
+        buckets,
+        workPackages: updatedWorkPackages
+      };
+      
+      console.log('Saving complete template data:', updatedTemplateData);
+      
+      // Save directly to database via parent callback
+      await onSave(updatedTemplateData);
+      
+      // Update local state after successful save
+      setWorkPackages(updatedWorkPackages);
+      setEditingWorkPackageId(null);
+      
+      console.log('Template work package saved successfully');
+    } catch (error) {
+      console.error('Error saving template work package:', error);
+      throw error; // Re-throw to let the caller handle it
+    }
   };
 
   const saveWorkPackage = () => {
