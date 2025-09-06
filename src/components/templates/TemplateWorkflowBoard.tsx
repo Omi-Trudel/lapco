@@ -412,15 +412,11 @@ export function TemplateWorkflowBoard({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {hasChanges && (
-              <Badge variant="outline" className="text-orange-600 border-orange-200">
-                Ungespeicherte Änderungen
-              </Badge>
-            )}
-            <Button onClick={handleSave} disabled={!hasChanges}>
-              <Save className="h-4 w-4 mr-2" />
-              Speichern
-            </Button>
+             {hasChanges && (
+               <Badge variant="outline" className="text-orange-600 border-orange-200">
+                 Ungespeicherte Änderungen
+               </Badge>
+             )}
           </div>
         </div>
       )}
