@@ -119,7 +119,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
   const generateAnbieterBoards = async (selectedProviders: string[]) => {
     try {
-      // Get the mandate template data for this RFP
+      // Get the mandate data for this RFP
       const { data: rfpData, error: rfpError } = await supabase
         .from('rfps')
         .select('mandate_id')
@@ -128,19 +128,48 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       if (rfpError) throw rfpError;
 
-      // Get the matter template for this mandate
-      const { data: matterTemplate, error: templateError } = await supabase
-        .from('matter_templates')
-        .select('phases')
+      // Get the full mandate structure with phases and work packages
+      const { data: phasesData, error: phasesError } = await supabase
+        .from('phases')
+        .select(`
+          *,
+          work_packages(*)
+        `)
         .eq('mandate_id', rfpData.mandate_id)
-        .single();
+        .order('position', { ascending: true });
 
-      if (templateError) {
-        console.warn('No matter template found, using fallback structure');
-        // Continue with default structure or handle gracefully
-      }
+      if (phasesError) throw phasesError;
 
-      const boardData = matterTemplate?.phases || { phases: [], work_packages: [] };
+      // Transform the data to the format expected by anbieter boards
+      const boardData = {
+        phases: phasesData?.map(phase => ({
+          id: phase.id,
+          name: phase.name,
+          position: phase.position,
+          color: getPhaseColor(phase.name), // Add phase colors
+        })) || [],
+        work_packages: phasesData?.flatMap(phase => 
+          phase.work_packages?.map(wp => ({
+            id: wp.id,
+            title: wp.title,
+            description: wp.description,
+            phase_id: phase.id,
+            phase_name: phase.name,
+            pricing_type: wp.pricing_type,
+            pricing_details: wp.pricing_details,
+            total_amount: wp.total_amount,
+            cap_amount: wp.cap_amount,
+            in_scope: wp.in_scope,
+            out_of_scope: wp.out_of_scope,
+            annahme: wp.annahme,
+            deadline: wp.deadline,
+            status: wp.status,
+            pricing: wp.pricing,
+            currency: wp.currency,
+            external_comments: wp.external_comments,
+          })) || []
+        ) || []
+      };
 
       // Create Anbieter-specific boards for each selected provider
       const boardPromises = selectedProviders.map(async (anbieterId) => {
@@ -174,6 +203,19 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       });
       throw error;
     }
+  };
+
+  // Helper function to get phase colors
+  const getPhaseColor = (phaseName: string) => {
+    const colorMap: Record<string, string> = {
+      preparation: '#3B82F6',
+      due_diligence: '#10B981', 
+      negotiation: '#F59E0B',
+      signing: '#8B5CF6',
+      closing: '#EF4444',
+      post_closing: '#6B7280'
+    };
+    return colorMap[phaseName] || '#6B7280';
   };
 
   const handleSendTest = async () => {

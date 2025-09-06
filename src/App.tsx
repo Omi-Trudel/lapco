@@ -20,7 +20,7 @@ import RFPs from "./pages/RFPs";
 import ExternalAuth from "./pages/ExternalAuth";
 import ExternalDashboard from "./pages/ExternalDashboard";
 import EnhancedExternalDashboard from "./components/external/EnhancedExternalDashboard";
-import ExternalRFPBoard from "./pages/ExternalRFPBoard";
+import ExternalRFPRedirect from "./pages/ExternalRFPRedirect";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
 import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
@@ -70,7 +70,7 @@ const App = () => (
             } />
             <Route path="/external/rfp/:rfpId/board" element={
               <ExternalAuthProvider>
-                <ExternalRFPBoard />
+                <ExternalRFPRedirect />
               </ExternalAuthProvider>
             } />
             <Route path="/external/anbieter-board/:rfpId/:anbieterId" element={

@@ -17,11 +17,23 @@ interface WorkPackageTemplate {
   id: string;
   title: string;
   description: string;
-  fee_model: string;
+  fee_model?: string; // Legacy field
+  pricing_type?: string; // New field
   in_scope: string[];
   out_of_scope: string[];
-  assumptions: string[];
-  bucket_id: string;
+  assumptions?: string[];
+  bucket_id?: string; // Legacy field
+  phase_id?: string; // New field
+  phase_name?: string;
+  pricing_details?: any;
+  total_amount?: number;
+  cap_amount?: number;
+  annahme?: string;
+  deadline?: string;
+  status?: string;
+  pricing?: string;
+  currency?: string;
+  external_comments?: string;
 }
 
 interface BucketTemplate {
@@ -72,13 +84,24 @@ export default function ExternalAnbieterBoard() {
 
   const loadAnbieterBoard = async () => {
     try {
-      // Verify access token and load anbieter board
+      // Verify access using RFP invitation token
+      const { data: invitationData, error: invError } = await supabase
+        .from('rfp_invitations')
+        .select('id, access_token')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .single();
+
+      if (invError || invitationData.access_token !== token) {
+        throw new Error('Invalid access token');
+      }
+
+      // Load anbieter board
       const { data: boardData, error: boardError } = await supabase
         .from('anbieter_rfp_boards')
         .select('*')
         .eq('rfp_id', rfpId)
         .eq('anbieter_id', anbieterId)
-        .eq('access_token', token)
         .single();
 
       if (boardError) throw boardError;
@@ -99,6 +122,7 @@ export default function ExternalAnbieterBoard() {
             .from('external_work_package_submissions')
             .select('*')
             .eq('external_user_id', externalUser.id)
+            .eq('rfp_invitation_id', invitationData.id)
             .in('work_package_id', workPackageIds);
 
           if (submissionsError) throw submissionsError;
@@ -166,11 +190,21 @@ export default function ExternalAnbieterBoard() {
     
     setSaving(true);
     try {
+      // Get the correct RFP invitation ID
+      const { data: invitationData, error: invError } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .single();
+
+      if (invError) throw invError;
+
       const submission = submissions[workPackageId];
       const submissionData = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
-        rfp_invitation_id: anbieterBoard.id, // Using board ID as invitation reference
+        rfp_invitation_id: invitationData.id,
         pricing_data: submission?.pricing_data || {},
         status: isFinal ? 'final' : 'draft',
         ...(isFinal && { submitted_at: new Date().toISOString() })
@@ -206,7 +240,7 @@ export default function ExternalAnbieterBoard() {
     const submission = submissions[workPackage.id];
     const pricingData = submission?.pricing_data || {};
 
-    switch (workPackage.fee_model) {
+    switch (workPackage.pricing_type || workPackage.fee_model) {
       case 'aufwand':
         return (
           <div className="space-y-4">
@@ -307,9 +341,9 @@ export default function ExternalAnbieterBoard() {
     );
   };
 
-  const getWorkPackagesByBucket = (bucketId: string) => {
+  const getWorkPackagesByPhase = (phaseId: string) => {
     if (!anbieterBoard?.board_data?.work_packages) return [];
-    return anbieterBoard.board_data.work_packages.filter((wp: any) => wp.bucket_id === bucketId) || [];
+    return anbieterBoard.board_data.work_packages.filter((wp: any) => wp.phase_id === phaseId) || [];
   };
 
   if (loading) {
@@ -355,7 +389,7 @@ export default function ExternalAnbieterBoard() {
       <main className="container mx-auto px-4 py-8">
         <div className="grid gap-6">
           {(anbieterBoard.board_data?.phases || []).map((phase: any) => {
-            const workPackages = getWorkPackagesByBucket(phase.id);
+            const workPackages = getWorkPackagesByPhase(phase.id);
             
             return (
               <Card key={phase.id} className="border-l-4" style={{ borderLeftColor: phase.color }}>
@@ -365,8 +399,8 @@ export default function ExternalAnbieterBoard() {
                       className="w-3 h-3 rounded-full" 
                       style={{ backgroundColor: phase.color }}
                     />
-                    <span>{phase.title}</span>
-                    <Badge variant="outline">{workPackages.length} Arbeitspakete</Badge>
+                     <span>{phase.name}</span>
+                     <Badge variant="outline">{workPackages.length} Arbeitspakete</Badge>
                   </CardTitle>
                 </CardHeader>
                 
@@ -381,10 +415,10 @@ export default function ExternalAnbieterBoard() {
                           <CardHeader>
                             <div className="flex justify-between items-start">
                               <div>
-                                <CardTitle className="text-lg flex items-center space-x-2">
-                                  <span>{workPackage.title}</span>
-                                  <Badge variant="outline">{workPackage.fee_model}</Badge>
-                                </CardTitle>
+                                 <CardTitle className="text-lg flex items-center space-x-2">
+                                   <span>{workPackage.title}</span>
+                                   <Badge variant="outline">{workPackage.pricing_type || workPackage.fee_model}</Badge>
+                                 </CardTitle>
                                 <CardDescription>{workPackage.description}</CardDescription>
                               </div>
                               {isSubmitted && (

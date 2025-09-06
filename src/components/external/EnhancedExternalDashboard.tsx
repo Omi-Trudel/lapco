@@ -22,7 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { RFPProgressTracker } from './RFPProgressTracker';
-import { ConflictCheckModal, type ConflictCheckData } from './ConflictCheckModal';
+import { ConflictCheckModal } from './ConflictCheckModal';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +34,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { ExternalService } from '@/services/externalService';
-import type { RFPInvitation } from '@/types';
+import { supabase } from '@/integrations/supabase/client';
+import type { RFPInvitation, ConflictCheckData } from '@/types';
 
 export default function EnhancedExternalDashboard() {
   const [invitations, setInvitations] = useState<RFPInvitation[]>([]);
@@ -82,7 +83,7 @@ export default function EnhancedExternalDashboard() {
     }
   };
 
-  const handleAccessRFP = (invitation: RFPInvitation) => {
+  const handleAccessRFP = async (invitation: RFPInvitation) => {
     // Check if conflict check is required and not completed
     if (invitation.conflict_check_required && !invitation.conflict_check_completed) {
       setSelectedInvitation(invitation);
@@ -90,7 +91,33 @@ export default function EnhancedExternalDashboard() {
       return;
     }
     
-    navigate(`/external/rfp/${invitation.rfp_id}/board?token=${invitation.access_token}`);
+    // Find the anbieter ID for the current external user
+    try {
+      const { data: userAnbieter, error } = await supabase
+        .from('external_user_anbieter')
+        .select('anbieter_id')
+        .eq('external_user_id', externalUser?.id)
+        .single();
+
+      if (error || !userAnbieter) {
+        toast({
+          title: "Access Error",
+          description: "Could not determine your organization. Please contact support.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Navigate to the anbieter-specific board
+      navigate(`/external/anbieter-board/${invitation.rfp_id}/${userAnbieter.anbieter_id}?token=${invitation.access_token}`);
+    } catch (error) {
+      console.error('Error accessing RFP:', error);
+      toast({
+        title: "Access Error",
+        description: "Failed to access RFP board. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleConflictCheckComplete = async (conflictData: ConflictCheckData) => {
@@ -113,8 +140,16 @@ export default function EnhancedExternalDashboard() {
           description: "No conflicts identified. You can now proceed with the RFP.",
         });
         
-        // Navigate to RFP board
-        navigate(`/external/rfp/${selectedInvitation.rfp_id}/board?token=${selectedInvitation.access_token}`);
+        // Find anbieter ID and navigate to anbieter-specific board
+        const { data: userAnbieter } = await supabase
+          .from('external_user_anbieter')
+          .select('anbieter_id')
+          .eq('external_user_id', externalUser?.id)
+          .single();
+
+        if (userAnbieter) {
+          navigate(`/external/anbieter-board/${selectedInvitation.rfp_id}/${userAnbieter.anbieter_id}?token=${selectedInvitation.access_token}`);
+        }
       }
 
       await loadInvitations();
