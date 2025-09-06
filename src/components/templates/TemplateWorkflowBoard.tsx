@@ -309,6 +309,13 @@ export function TemplateWorkflowBoard({
 
   // Open the existing WorkPackageDrawer for detailed editing
   const openWorkPackageDrawer = (workPackage: WorkPackageTemplate) => {
+    // Defensive check: prevent opening drawer if work package no longer exists
+    const workPackageExists = workPackages.find(wp => wp.id === workPackage.id);
+    if (!workPackageExists) {
+      console.log('Work package no longer exists, not opening drawer');
+      return;
+    }
+    
     setEditingWorkPackageId(workPackage.id);
     
     // Convert template work package to the format expected by WorkPackageDrawer

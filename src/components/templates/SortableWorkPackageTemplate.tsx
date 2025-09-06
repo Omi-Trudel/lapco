@@ -135,7 +135,9 @@ export function SortableWorkPackageTemplate({
           <AlertDialogFooter>
             <AlertDialogCancel>Abbrechen</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
                 onDelete();
                 setShowDeleteDialog(false);
               }}
