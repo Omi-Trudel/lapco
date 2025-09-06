@@ -1,12 +1,20 @@
-import { Bell, Search, User, Menu, LogOut } from "lucide-react";
+import { Bell, Search, User, Menu, LogOut, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
+import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { Link } from 'react-router-dom';
 
 export function Header() {
   const { user, signOut } = useAuth();
+  const { activeOrg } = useOrganizationContext();
+
+  const canManageOrganization = activeOrg && (
+    activeOrg.user_role === 'admin' || 
+    activeOrg.user_role === 'systemadmin'
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -57,6 +65,14 @@ export function Header() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  {canManageOrganization && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/org-admin" className="flex items-center">
+                        <Building2 className="h-4 w-4 mr-2" />
+                        Organization Admin
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={signOut}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Abmelden

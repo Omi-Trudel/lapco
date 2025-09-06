@@ -1537,6 +1537,10 @@ export type Database = {
         Args: { _delegate: string; _org: string; _owner: string }
         Returns: boolean
       }
+      can_manage_organization: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
       create_password_reset_token: {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string
@@ -1570,6 +1574,19 @@ export type Database = {
         Args: { _wp_id: string }
         Returns: string
       }
+      get_organization_users: {
+        Args: { _org_id: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          is_active: boolean
+          last_sign_in_at: string
+          org_role: Database["public"]["Enums"]["organization_role"]
+          user_id: string
+          user_type: string
+        }[]
+      }
       get_user_organizations: {
         Args: { _user_id?: string }
         Returns: {
@@ -1592,6 +1609,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      invite_user_to_organization: {
+        Args: {
+          _email: string
+          _invited_by?: string
+          _org_id: string
+          _role?: Database["public"]["Enums"]["organization_role"]
+        }
+        Returns: string
       }
       is_member_of_mandate: {
         Args: { _mandate_id: string; _user_id: string }

@@ -23,6 +23,7 @@ import ExternalDashboard from "./pages/ExternalDashboard";
 import EnhancedExternalDashboard from "./components/external/EnhancedExternalDashboard";
 import ExternalRFPBoard from "./pages/ExternalRFPBoard";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
+import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 
@@ -39,6 +40,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/org-admin" element={<OrganizationAdmin />} />
             <Route path="/rfps" element={<RFPs />} />
             <Route path="/rfp" element={<RFPCreation />} />
             <Route path="/rfp-creation" element={<RFPCreation />} />
