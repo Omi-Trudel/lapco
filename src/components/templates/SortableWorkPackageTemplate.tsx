@@ -108,7 +108,6 @@ export function SortableWorkPackageTemplate({
               variant="outline" 
               className={`text-xs ${getFeeModelColor(workPackage.fee_model)}`}
             >
-              <DollarSign className="h-3 w-3 mr-1" />
               {workPackage.fee_model}
             </Badge>
           </div>
@@ -184,7 +183,6 @@ export function DroppableBucket({
               onClick={onAddWorkPackage}
               className="w-full"
             >
-              <DollarSign className="h-4 w-4 mr-2" />
               Arbeitspaket hinzufügen
             </Button>
           )}
