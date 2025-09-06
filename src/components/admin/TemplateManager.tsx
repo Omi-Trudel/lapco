@@ -9,10 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, DollarSign, FileText, CheckCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, DollarSign, FileText, CheckCircle, GripVertical } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 
 // Types
 interface MatterType {
@@ -202,11 +202,25 @@ const TemplateManager: React.FC = () => {
     }
   };
 
+  const handleDragEnd = async (result: any) => {
+    if (!result.destination) return;
+
+    const { source, destination, draggableId } = result;
+    
+    // Only allow copying from company to personal templates
+    if (source.droppableId === 'company' && destination.droppableId === 'personal') {
+      const template = companyTemplates.find(t => t.id === draggableId);
+      if (template) {
+        await handleCopyTemplate(template, 'company', 'personal');
+      }
+    }
+  };
+
   const handleCopyTemplate = async (template: Template, sourceType: string, targetType: 'company' | 'personal') => {
     try {
       const table = `${targetType}_templates`;
       const templateData = {
-        name: `${template.name} (Kopie)`,
+        name: template.name,
         description: template.description,
         mandate_type: template.mandate_type,
         phases: template.phases,
@@ -281,10 +295,10 @@ const TemplateManager: React.FC = () => {
     navigate(`/template-workflow/${template.id}?templateType=${templateType}`);
   };
 
-  const TemplateCard = ({ template, type, showCopyOptions = false }: { 
+  const DraggableTemplateCard = ({ template, type, index }: { 
     template: Template; 
-    type: string; 
-    showCopyOptions?: boolean;
+    type: string;
+    index: number;
   }) => {
     const phases = Array.isArray(template.phases) ? template.phases : [];
     const phaseCount = phases.length;
@@ -299,129 +313,127 @@ const TemplateManager: React.FC = () => {
       return models;
     }, [] as string[]) || [];
 
+    const isDraggable = type === 'company';
+
     return (
-      <Card className="shadow-card hover:shadow-elevated transition-all">
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
-              {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
-              {type === 'personal' && <User className="h-5 w-5 text-warning" />}
-              <CardTitle className="text-lg text-legal-gray">{template.name}</CardTitle>
-            </div>
-            <Badge 
-              variant={template.status_template === 'active' ? 'default' : 'secondary'}
-              className="text-xs"
-            >
-              {template.status_template === 'active' ? 'Aktiv' : 'Inaktiv'}
-            </Badge>
-          </div>
-          {template.description && (
-            <p className="text-sm text-muted-foreground line-clamp-2">
-              {template.description}
-            </p>
-          )}
-        </CardHeader>
-        <CardContent className="pt-0 space-y-4">
-          {/* Stats similar to M&A template */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="flex items-center gap-1">
-              <div className="p-1 rounded bg-primary-soft">
-                <Building2 className="h-3 w-3 text-primary" />
+      <Draggable 
+        draggableId={template.id} 
+        index={index}
+        isDragDisabled={!isDraggable}
+      >
+        {(provided, snapshot) => (
+          <Card 
+            ref={provided.innerRef}
+            {...provided.draggableProps}
+            className={`shadow-card hover:shadow-elevated transition-all ${
+              snapshot.isDragging ? 'shadow-professional rotate-2' : ''
+            } ${isDraggable ? 'cursor-grab' : ''}`}
+          >
+            <CardHeader className="pb-3">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-2">
+                  {isDraggable && (
+                    <div {...provided.dragHandleProps}>
+                      <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                    </div>
+                  )}
+                  {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
+                  {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
+                  {type === 'personal' && <User className="h-5 w-5 text-warning" />}
+                  <CardTitle className="text-lg text-legal-gray">{template.name}</CardTitle>
+                </div>
+                <Badge 
+                  variant={template.status_template === 'active' ? 'default' : 'secondary'}
+                  className="text-xs"
+                >
+                  {template.status_template === 'active' ? 'Aktiv' : 'Inaktiv'}
+                </Badge>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Phasen</p>
-                <p className="text-sm font-semibold text-legal-gray">{phaseCount}</p>
+              {template.description && (
+                <p className="text-sm text-muted-foreground line-clamp-2">
+                  {template.description}
+                </p>
+              )}
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4">
+              {/* Stats similar to M&A template */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="flex items-center gap-1">
+                  <div className="p-1 rounded bg-primary/10">
+                    <Building2 className="h-3 w-3 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Phasen</p>
+                    <p className="text-sm font-semibold text-legal-gray">{phaseCount}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-1">
+                  <div className="p-1 rounded bg-accent/10">
+                    <FileText className="h-3 w-3 text-accent" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Pakete</p>
+                    <p className="text-sm font-semibold text-legal-gray">{workPackageCount}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-1">
+                  <div className="p-1 rounded bg-warning/10">
+                    <DollarSign className="h-3 w-3 text-warning" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Modelle</p>
+                    <p className="text-sm font-semibold text-legal-gray">{pricingModels.length}</p>
+                  </div>
+                </div>
               </div>
-            </div>
-            
-            <div className="flex items-center gap-1">
-              <div className="p-1 rounded bg-accent-soft">
-                <FileText className="h-3 w-3 text-accent" />
+              
+              <div className="flex items-center justify-between text-sm">
+                <Badge variant="outline" className="text-xs">
+                  {template.mandate_type}
+                </Badge>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Pakete</p>
-                <p className="text-sm font-semibold text-legal-gray">{workPackageCount}</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-1">
-              <div className="p-1 rounded bg-warning-soft">
-                <DollarSign className="h-3 w-3 text-warning" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Modelle</p>
-                <p className="text-sm font-semibold text-legal-gray">{pricingModels.length}</p>
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-between text-sm">
-            <Badge variant="outline" className="text-xs">
-              {template.mandate_type}
-            </Badge>
-          </div>
-          
-          <div className="flex items-center gap-1 flex-wrap">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2"
-              onClick={() => handleEditTemplate(template, type)}
-            >
-              <Eye className="h-4 w-4 mr-1" />
-              Öffnen
-            </Button>
-            
-            {showCopyOptions && (
-              <>
+              
+              <div className="flex items-center gap-1 flex-wrap">
                 <Button
                   variant="ghost"
                   size="sm"
                   className="h-8 px-2"
-                  onClick={() => handleCopyTemplate(template, type, 'company')}
+                  onClick={() => handleEditTemplate(template, type)}
                 >
-                  <Copy className="h-4 w-4 mr-1" />
-                  Zu Unternehmen
+                  <Eye className="h-4 w-4 mr-1" />
+                  Öffnen
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2"
-                  onClick={() => handleCopyTemplate(template, type, 'personal')}
-                >
-                  <Copy className="h-4 w-4 mr-1" />
-                  Persönlich
-                </Button>
-              </>
-            )}
-            
-            {type === 'personal' && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 px-2 text-destructive">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Vorlage löschen</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Sind Sie sicher, dass Sie diese Vorlage löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleDeleteTemplate(template.id, type)}>
-                      Löschen
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+                
+                {type === 'personal' && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-8 px-2 text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Vorlage löschen</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Sind Sie sicher, dass Sie diese Vorlage löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDeleteTemplate(template.id, type)}>
+                          Löschen
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </Draggable>
     );
   };
 
@@ -543,72 +555,116 @@ const TemplateManager: React.FC = () => {
         </Dialog>
       </div>
 
-      <Tabs defaultValue="system" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="system">
-            Systemvorlagen ({systemTemplates.length})
-          </TabsTrigger>
-          <TabsTrigger value="company">
-            Unternehmensvorlagen ({companyTemplates.length})
-          </TabsTrigger>
-          <TabsTrigger value="personal">
-            Persönliche Vorlagen ({personalTemplates.length})
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="system" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {systemTemplates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                template={template}
-                type="system"
-                showCopyOptions={true}
-              />
-            ))}
-          </div>
-          {systemTemplates.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">Keine Systemvorlagen verfügbar</p>
+      {/* Three-column Kanban Layout */}
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Systemvorlagen Column */}
+          <div className="space-y-4">
+            <div className="p-4 rounded-lg bg-gray-100 border-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-legal-gray">Systemvorlagen</h3>
+                <Badge variant="outline">
+                  {systemTemplates.length}
+                </Badge>
+              </div>
             </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="company" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {companyTemplates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                template={template}
-                type="company"
-                showCopyOptions={true}
-              />
-            ))}
-          </div>
-          {companyTemplates.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">Keine Unternehmensvorlagen verfügbar</p>
+            
+            <div className="space-y-3 min-h-[600px]">
+              {systemTemplates.map((template, index) => (
+                <DraggableTemplateCard
+                  key={template.id}
+                  template={template}
+                  type="system"
+                  index={index}
+                />
+              ))}
+              {systemTemplates.length === 0 && (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">Keine Systemvorlagen verfügbar</p>
+                </div>
+              )}
             </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="personal" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {personalTemplates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                template={template}
-                type="personal"
-              />
-            ))}
           </div>
-          {personalTemplates.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">Keine persönlichen Vorlagen verfügbar</p>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+
+          {/* Unternehmensvorlagen Column */}
+          <Droppable droppableId="company">
+            {(provided, snapshot) => (
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-blue-100 border-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-legal-gray">Unternehmensvorlagen</h3>
+                    <Badge variant="outline">
+                      {companyTemplates.length}
+                    </Badge>
+                  </div>
+                </div>
+                
+                <div
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
+                    snapshot.isDraggingOver ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : ''
+                  }`}
+                >
+                  {companyTemplates.map((template, index) => (
+                    <DraggableTemplateCard
+                      key={template.id}
+                      template={template}
+                      type="company"
+                      index={index}
+                    />
+                  ))}
+                  {provided.placeholder}
+                  {companyTemplates.length === 0 && (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground">Keine Unternehmensvorlagen verfügbar</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </Droppable>
+
+          {/* Persönliche Vorlagen Column */}
+          <Droppable droppableId="personal">
+            {(provided, snapshot) => (
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-yellow-100 border-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-legal-gray">Persönliche Vorlagen</h3>
+                    <Badge variant="outline">
+                      {personalTemplates.length}
+                    </Badge>
+                  </div>
+                </div>
+                
+                <div
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
+                    snapshot.isDraggingOver ? 'bg-yellow-50 border-2 border-yellow-200 border-dashed' : ''
+                  }`}
+                >
+                  {personalTemplates.map((template, index) => (
+                    <DraggableTemplateCard
+                      key={template.id}
+                      template={template}
+                      type="personal"
+                      index={index}
+                    />
+                  ))}
+                  {provided.placeholder}
+                  {personalTemplates.length === 0 && (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground">Keine persönlichen Vorlagen verfügbar</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </Droppable>
+        </div>
+      </DragDropContext>
     </div>
   );
 };
