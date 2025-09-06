@@ -446,7 +446,8 @@ const TemplateManager: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-legal-gray">Vorlagen-Verwaltung</h2>
@@ -556,8 +557,7 @@ const TemplateManager: React.FC = () => {
       </div>
 
       {/* Three-column Kanban Layout */}
-      <DragDropContext onDragEnd={handleDragEnd}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Systemvorlagen Column */}
           <div className="space-y-4">
             <div className="p-4 rounded-lg bg-gray-100 border-2">
@@ -664,8 +664,8 @@ const TemplateManager: React.FC = () => {
             )}
           </Droppable>
         </div>
-      </DragDropContext>
-    </div>
+      </div>
+    </DragDropContext>
   );
 };
 
