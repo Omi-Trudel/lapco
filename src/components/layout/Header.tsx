@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { OrganizationSwitcher } from "./OrganizationSwitcher";
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -22,6 +23,7 @@ export function Header() {
               e RfP
             </span>
           </div>
+          {user && <OrganizationSwitcher />}
         </div>
 
         <div className="flex flex-1 items-center space-x-4 justify-end">
