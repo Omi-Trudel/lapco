@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -61,9 +61,10 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
  };
  
  export default function Mandates() {
-   const { user, loading } = useAuth();
-   const { activeOrgId, loading: orgLoading } = useOrganizationContext();
-   const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const { activeOrgId, loading: orgLoading } = useOrganizationContext();
+  const navigate = useNavigate();
+  const hasRedirected = useRef(false);
    const { toast } = useToast();
    const sb: any = supabase;
 
@@ -101,8 +102,11 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) navigate("/auth");
-  }, [user, loading]);
+    if (!loading && !user && !hasRedirected.current) {
+      hasRedirected.current = true;
+      navigate("/auth");
+    }
+  }, [user, loading, navigate]);
 
   // Early return if still loading organization context
   if (orgLoading || !activeOrgId) {
