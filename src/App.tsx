@@ -20,6 +20,7 @@ import TemplateWorkflow from "./pages/TemplateWorkflow";
 import RFPs from "./pages/RFPs";
 import ExternalAuth from "./pages/ExternalAuth";
 import ExternalDashboard from "./pages/ExternalDashboard";
+import EnhancedExternalDashboard from "./components/external/EnhancedExternalDashboard";
 import ExternalRFPBoard from "./pages/ExternalRFPBoard";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
 import { AuthProvider } from "./hooks/useAuth";
@@ -60,6 +61,11 @@ const App = () => (
             <Route path="/external/dashboard" element={
               <ExternalAuthProvider>
                 <ExternalDashboard />
+              </ExternalAuthProvider>
+            } />
+            <Route path="/external/dashboard-enhanced" element={
+              <ExternalAuthProvider>
+                <EnhancedExternalDashboard />
               </ExternalAuthProvider>
             } />
             <Route path="/external/rfp/:rfpId/board" element={
