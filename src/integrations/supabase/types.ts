@@ -1272,6 +1272,30 @@ export type Database = {
         }
         Relationships: []
       }
+      user_delegations: {
+        Row: {
+          created_at: string
+          delegate_user_id: string
+          id: string
+          organization_id: string
+          principal_user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delegate_user_id: string
+          id?: string
+          organization_id: string
+          principal_user_id: string
+        }
+        Update: {
+          created_at?: string
+          delegate_user_id?: string
+          id?: string
+          organization_id?: string
+          principal_user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1407,6 +1431,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_create_mandate_for: {
+        Args: { _delegate: string; _org: string; _owner: string }
+        Returns: boolean
+      }
       generate_access_token: {
         Args: Record<PropertyKey, never>
         Returns: string
