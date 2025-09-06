@@ -71,7 +71,7 @@ export class AuthService {
 
       // Update profile last login info
       if (data.user) {
-        await supabase
+        await (supabase as any)
           .from('profiles')
           .update({ last_login_at: new Date().toISOString() })
           .eq('user_id', data.user.id);
@@ -245,15 +245,29 @@ export class AuthService {
   }
 
   /**
-   * Sign out current user
+   * Verify reset code and set a new password (Edge Function)
    */
-  static async signOut(): Promise<void> {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      throw ErrorHandler.handle(error);
+  static async resetPasswordWithCode(email: string, code: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+    if (!this.isValidEmail(email)) {
+      return { success: false, error: 'Bitte geben Sie eine gültige E-Mail ein.' };
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return { success: false, error: 'Bitte geben Sie den 6-stelligen Code ein.' };
+    }
+    if (!this.isStrongPassword(newPassword)) {
+      return { success: false, error: 'Passwort: min. 8 Zeichen, mind. 1 Buchstabe und 1 Zahl.' };
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke('password-reset-verify', {
+        body: { email, code, newPassword },
+      });
+      if (error) throw error;
+      return { success: data?.success ?? false };
+    } catch (error) {
+      const handledError = ErrorHandler.handle(error, { showToast: false });
+      return { success: false, error: handledError.message };
     }
   }
-
   /**
    * Request password reset code via email (Edge Function)
    */

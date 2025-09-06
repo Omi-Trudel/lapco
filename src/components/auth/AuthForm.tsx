@@ -32,6 +32,10 @@ export function AuthForm({
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [resetMode, setResetMode] = useState(false);
+  const [resetStep, setResetStep] = useState<1 | 2>(1);
+  const [reset, setReset] = useState({ code: '', newPassword: '', confirm: '' });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +100,7 @@ export function AuthForm({
         </div>
       )}
 
+      {/* Email field always shown */}
       <div className="space-y-2">
         <Label htmlFor="email">E-Mail</Label>
         <Input
@@ -108,37 +113,106 @@ export function AuthForm({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="password">Passwort</Label>
-        <Input
-          id="password"
-          type="password"
-          placeholder="••••••••"
-          value={formData.password}
-          onChange={(e) => updateFormData('password', e.target.value)}
-          required
-          minLength={6}
-        />
-      </div>
+      {/* Auth or Reset specific fields */}
+      {!resetMode ? (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="password">Passwort</Label>
+            <Input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={formData.password}
+              onChange={(e) => updateFormData('password', e.target.value)}
+              required
+              minLength={8}
+            />
+            {mode === 'signin' && (
+              <div className="text-sm">
+                <button
+                  type="button"
+                  className="underline underline-offset-4"
+                  onClick={() => { setResetMode(true); setError(''); setInfo(''); }}
+                >
+                  Passwort vergessen?
+                </button>
+              </div>
+            )}
+          </div>
 
-      {requiresProvider && (
-        <div className="space-y-2">
-          <Label htmlFor="provider">Kanzlei</Label>
-          <select
-            id="provider"
-            className="w-full p-2 border border-input rounded-md bg-background"
-            value={selectedProvider || ''}
-            onChange={(e) => onProviderChange!(e.target.value)}
-            required
-          >
-            <option value="">Kanzlei auswählen</option>
-            {providerOptions.map((provider) => (
-              <option key={provider.id} value={provider.id}>
-                {provider.name}
-              </option>
-            ))}
-          </select>
-        </div>
+          {requiresProvider && (
+            <div className="space-y-2">
+              <Label htmlFor="provider">Kanzlei</Label>
+              <select
+                id="provider"
+                className="w-full p-2 border border-input rounded-md bg-background"
+                value={selectedProvider || ''}
+                onChange={(e) => onProviderChange!(e.target.value)}
+                required
+              >
+                <option value="">Kanzlei auswählen</option>
+                {providerOptions.map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {resetStep === 2 && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="code">Bestätigungscode</Label>
+                <Input
+                  id="code"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="6-stelliger Code"
+                  value={reset.code}
+                  onChange={(e) => setReset((r) => ({ ...r, code: e.target.value }))}
+                  required
+                  maxLength={6}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">Neues Passwort</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  placeholder="Neues Passwort"
+                  value={reset.newPassword}
+                  onChange={(e) => setReset((r) => ({ ...r, newPassword: e.target.value }))}
+                  required
+                  minLength={8}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirm">Passwort bestätigen</Label>
+                <Input
+                  id="confirm"
+                  type="password"
+                  placeholder="Passwort bestätigen"
+                  value={reset.confirm}
+                  onChange={(e) => setReset((r) => ({ ...r, confirm: e.target.value }))}
+                  required
+                  minLength={8}
+                />
+              </div>
+            </>
+          )}
+          <div className="text-sm">
+            <button
+              type="button"
+              className="underline underline-offset-4"
+              onClick={() => { setResetMode(false); setResetStep(1); setReset({ code: '', newPassword: '', confirm: '' }); setInfo(''); setError(''); }}
+            >
+              Zurück zur Anmeldung
+            </button>
+          </div>
+        </>
       )}
 
       {error && (
@@ -147,9 +221,62 @@ export function AuthForm({
         </Alert>
       )}
 
-      <Button type="submit" className="w-full" disabled={loading}>
+      {info && !error && (
+        <Alert>
+          <AlertDescription>{info}</AlertDescription>
+        </Alert>
+      )}
+
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={loading}
+        onClick={(e) => {
+          if (resetMode) {
+            e.preventDefault();
+            if (resetStep === 1) {
+              (async () => {
+                setLoading(true);
+                setError('');
+                setInfo('');
+                const res = await AuthService.requestPasswordReset(formData.email);
+                if (res.success) {
+                  setInfo('Code gesendet. Bitte prüfen Sie Ihre E-Mail.');
+                  setResetStep(2);
+                } else {
+                  setError(res.error || 'Senden fehlgeschlagen.');
+                }
+                setLoading(false);
+              })();
+            } else {
+              (async () => {
+                setLoading(true);
+                setError('');
+                setInfo('');
+                if (reset.newPassword !== reset.confirm) {
+                  setError('Passwörter stimmen nicht überein.');
+                  setLoading(false);
+                  return;
+                }
+                const res = await AuthService.resetPasswordWithCode(formData.email, reset.code, reset.newPassword);
+                if (res.success) {
+                  setInfo('Passwort aktualisiert. Bitte melden Sie sich an.');
+                  setResetMode(false);
+                  setResetStep(1);
+                  setReset({ code: '', newPassword: '', confirm: '' });
+                } else {
+                  setError(res.error || 'Zurücksetzen fehlgeschlagen.');
+                }
+                setLoading(false);
+              })();
+            }
+          }
+        }}
+      >
         {loading ? (
           <LoadingSpinner size="sm" />
+        ) : resetMode ? (
+          resetStep === 1 ? 'Code senden' : 'Passwort setzen'
         ) : (
           isSignUp ? 'Registrieren' : 'Anmelden'
         )}
