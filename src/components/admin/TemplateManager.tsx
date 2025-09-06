@@ -559,32 +559,41 @@ const TemplateManager: React.FC = () => {
       {/* Three-column Kanban Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Systemvorlagen Column */}
-          <div className="space-y-4">
-            <div className="p-4 rounded-lg bg-gray-100 border-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-legal-gray">Systemvorlagen</h3>
-                <Badge variant="outline">
-                  {systemTemplates.length}
-                </Badge>
-              </div>
-            </div>
-            
-            <div className="space-y-3 min-h-[600px]">
-              {systemTemplates.map((template, index) => (
-                <DraggableTemplateCard
-                  key={template.id}
-                  template={template}
-                  type="system"
-                  index={index}
-                />
-              ))}
-              {systemTemplates.length === 0 && (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">Keine Systemvorlagen verfügbar</p>
+          <Droppable droppableId="system">
+            {(provided) => (
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-gray-100 border-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-legal-gray">Systemvorlagen</h3>
+                    <Badge variant="outline">
+                      {systemTemplates.length}
+                    </Badge>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
+                
+                <div 
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="space-y-3 min-h-[600px]"
+                >
+                  {systemTemplates.map((template, index) => (
+                    <DraggableTemplateCard
+                      key={template.id}
+                      template={template}
+                      type="system"
+                      index={index}
+                    />
+                  ))}
+                  {provided.placeholder}
+                  {systemTemplates.length === 0 && (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground">Keine Systemvorlagen verfügbar</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </Droppable>
 
           {/* Unternehmensvorlagen Column */}
           <Droppable droppableId="company">
