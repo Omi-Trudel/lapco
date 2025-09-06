@@ -45,13 +45,15 @@ export function useMandatesQuery() {
     staleTime: 2 * 60 * 1000, // 2 minutes for more frequent updates
   });
 
-  // Handle errors separately
-  if (error) {
-    ErrorHandler.handle(error, {
-      title: 'Fehler beim Laden der Mandate',
-      description: 'Die Mandate konnten nicht geladen werden.',
-    });
-  }
+  // Handle errors with useEffect to prevent infinite loops
+  useMemo(() => {
+    if (error) {
+      ErrorHandler.handle(error, {
+        title: 'Fehler beim Laden der Mandate',
+        description: 'Die Mandate konnten nicht geladen werden.',
+      });
+    }
+  }, [error]);
 
   // Memoized filtered mandates
   const { activeMandates, archivedMandates } = useMemo(() => ({
