@@ -14,7 +14,7 @@ export default function TemplateWorkflow() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const templateType = searchParams.get('type'); // 'matter' or null (admin)
+  const templateType = searchParams.get('templateType'); // 'matter', 'company', 'personal', 'system' or null
   const mandateId = searchParams.get('mandate');
   const [templateData, setTemplateData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -52,19 +52,21 @@ export default function TemplateWorkflow() {
             error = matterError;
           }
         } else {
-          // Regular admin template loading
-          // Try to load from personal templates first
-          const { data: personalData, error: personalError } = await supabase
-            .from('personal_templates')
-            .select('*')
-            .eq('id', id)
-            .eq('owner_id', user.id)
-            .single();
+          // Regular admin template loading - use templateType to determine which table to query
+          if (templateType === 'personal') {
+            const { data: personalData, error: personalError } = await supabase
+              .from('personal_templates')
+              .select('*')
+              .eq('id', id)
+              .eq('owner_id', user.id)
+              .single();
 
-          if (personalData) {
-            data = { ...personalData, template_type: 'personal' };
-          } else {
-            // Try company templates
+            if (personalData) {
+              data = { ...personalData, template_type: 'personal' };
+            } else {
+              error = personalError;
+            }
+          } else if (templateType === 'company') {
             const { data: companyData, error: companyError } = await supabase
               .from('company_templates')
               .select('*')
@@ -74,17 +76,52 @@ export default function TemplateWorkflow() {
             if (companyData) {
               data = { ...companyData, template_type: 'company' };
             } else {
-              // Try system templates
-              const { data: systemData, error: systemError } = await supabase
-                .from('system_templates')
+              error = companyError;
+            }
+          } else if (templateType === 'system') {
+            const { data: systemData, error: systemError } = await supabase
+              .from('system_templates')
+              .select('*')
+              .eq('id', id)
+              .single();
+
+            if (systemData) {
+              data = { ...systemData, template_type: 'system' };
+            } else {
+              error = systemError;
+            }
+          } else {
+            // Fallback: try all template types
+            const { data: personalData, error: personalError } = await supabase
+              .from('personal_templates')
+              .select('*')
+              .eq('id', id)
+              .eq('owner_id', user.id)
+              .single();
+
+            if (personalData) {
+              data = { ...personalData, template_type: 'personal' };
+            } else {
+              const { data: companyData, error: companyError } = await supabase
+                .from('company_templates')
                 .select('*')
                 .eq('id', id)
                 .single();
 
-              if (systemData) {
-                data = { ...systemData, template_type: 'system' };
+              if (companyData) {
+                data = { ...companyData, template_type: 'company' };
               } else {
-                error = personalError || companyError || systemError;
+                const { data: systemData, error: systemError } = await supabase
+                  .from('system_templates')
+                  .select('*')
+                  .eq('id', id)
+                  .single();
+
+                if (systemData) {
+                  data = { ...systemData, template_type: 'system' };
+                } else {
+                  error = personalError || companyError || systemError;
+                }
               }
             }
           }
@@ -215,7 +252,7 @@ export default function TemplateWorkflow() {
 
             <TemplateWorkflowBoard
               templateId={id!}
-              templateData={templateData?.phases}
+              templateData={templateData?.phases?.phases ? templateData.phases : templateData?.phases || { buckets: [], workPackages: [] }}
               onSave={handleSave}
               readOnly={templateData?.template_type === 'system' || isReadOnly}
             />
