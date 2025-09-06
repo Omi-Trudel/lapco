@@ -60,48 +60,48 @@ export function ActiveMandates() {
   const [mandates, setMandates] = useState<Mandate[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadMandates = async () => {
-    if (!user) return;
-    
-    try {
-      setLoading(true);
-      // Load mandates without join to avoid foreign key issues
-      const { data: mandatesData, error } = await supabase
-        .from("mandates")
-        .select("*")
-        .eq("owner_id", user.id)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(4); // Show only 4 most recent for dashboard
-
-      if (error) throw error;
-
-      // Load owner display names separately to avoid join issues
-      const mandatesWithOwners = await Promise.all(
-        (mandatesData || []).map(async (mandate) => {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("display_name")
-            .eq("user_id", mandate.owner_id)
-            .single();
-          
-          return {
-            ...mandate,
-            owner: { display_name: profile?.display_name || "Unknown" }
-          };
-        })
-      );
-
-      setMandates(mandatesWithOwners);
-    } catch (error: any) {
-      console.error("Error loading mandates:", error);
-      toast({ title: "Laden fehlgeschlagen", description: error.message, variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const loadMandates = async () => {
+      if (!user) return;
+      
+      try {
+        setLoading(true);
+        // Load mandates without join to avoid foreign key issues
+        const { data: mandatesData, error } = await supabase
+          .from("mandates")
+          .select("*")
+          .eq("owner_id", user.id)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .limit(4); // Show only 4 most recent for dashboard
+
+        if (error) throw error;
+
+        // Load owner display names separately to avoid join issues
+        const mandatesWithOwners = await Promise.all(
+          (mandatesData || []).map(async (mandate) => {
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("display_name")
+              .eq("user_id", mandate.owner_id)
+              .single();
+            
+            return {
+              ...mandate,
+              owner: { display_name: profile?.display_name || "Unknown" }
+            };
+          })
+        );
+
+        setMandates(mandatesWithOwners);
+      } catch (error: any) {
+        console.error("Error loading mandates:", error);
+        toast({ title: "Laden fehlgeschlagen", description: error.message, variant: "destructive" });
+      } finally {
+        setLoading(false);
+      }
+    };
+
     loadMandates();
   }, [user?.id]);
 
@@ -111,7 +111,8 @@ export function ActiveMandates() {
       toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
       return;
     }
-    loadMandates();
+    // Reload mandates after status update
+    window.location.reload();
   };
 
   if (loading) {
