@@ -428,7 +428,8 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         owner_id: mandateToEdit.owner_id || "",
       });
     }
-  }, [mandateToEdit, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mandateToEdit]); // Removed 'form' to prevent infinite loop
 
   const confirmDelete = async () => {
     if (!mandateToDelete) return;
