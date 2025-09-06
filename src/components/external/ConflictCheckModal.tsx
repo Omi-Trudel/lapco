@@ -22,7 +22,9 @@ interface ConflictCheckModalProps {
 }
 
 export interface ConflictCheckData {
-  hasConflict: boolean;
+  conflictsCleared: boolean;
+  unableToClearConflicts: boolean;
+  hasConflictIdentified: boolean;
   conflictDetails?: string;
   checkedEntities: string[];
   checkedBy: string;
@@ -35,7 +37,9 @@ export function ConflictCheckModal({
   onConfirm, 
   invitation 
 }: ConflictCheckModalProps) {
-  const [hasConflict, setHasConflict] = useState(false);
+  const [conflictsCleared, setConflictsCleared] = useState(false);
+  const [unableToClearConflicts, setUnableToClearConflicts] = useState(false);
+  const [hasConflictIdentified, setHasConflictIdentified] = useState(false);
   const [conflictDetails, setConflictDetails] = useState('');
   const [checkedEntities, setCheckedEntities] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,12 +63,26 @@ export function ConflictCheckModal({
     }
   };
 
+  const handleCheckboxChange = (type: 'cleared' | 'unable' | 'identified') => {
+    // Reset all checkboxes first
+    setConflictsCleared(false);
+    setUnableToClearConflicts(false);
+    setHasConflictIdentified(false);
+    
+    // Set the selected one
+    if (type === 'cleared') setConflictsCleared(true);
+    if (type === 'unable') setUnableToClearConflicts(true);
+    if (type === 'identified') setHasConflictIdentified(true);
+  };
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     
     const conflictData: ConflictCheckData = {
-      hasConflict,
-      conflictDetails: hasConflict ? conflictDetails : undefined,
+      conflictsCleared,
+      unableToClearConflicts,
+      hasConflictIdentified,
+      conflictDetails: hasConflictIdentified ? conflictDetails : undefined,
       checkedEntities,
       checkedBy: 'External User', // This could be enhanced with actual user info
       checkedAt: new Date().toISOString()
@@ -78,7 +96,8 @@ export function ConflictCheckModal({
     }
   };
 
-  const canSubmit = checkedEntities.length >= 3 && (!hasConflict || conflictDetails.trim().length > 0);
+  const canSubmit = (conflictsCleared || unableToClearConflicts || hasConflictIdentified) && 
+                   (!hasConflictIdentified || conflictDetails.trim().length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -108,40 +127,68 @@ export function ConflictCheckModal({
           </div>
 
           {/* Conflict Declaration */}
-          <React.Fragment>
-            <Checkbox
-              id="conflict-check"
-              checked={hasConflict}
-              onCheckedChange={(checked) => setHasConflict(!!checked)}
-            />
-            <Label htmlFor="conflict-check" className="text-base font-medium">
-               We have identified a potential conflict of interest and are unable to attend
-            </Label>
-          </React.Fragment>
+          <div className="space-y-3">
+            {/* First checkbox: Conflicts Cleared */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="conflicts-cleared"
+                checked={conflictsCleared}
+                onCheckedChange={() => handleCheckboxChange('cleared')}
+              />
+              <Label htmlFor="conflicts-cleared" className="text-base font-medium">
+                We have cleared Conflicts
+              </Label>
+            </div>
 
-            {hasConflict && (
-              <React.Fragment>
-                <Label htmlFor="conflict-details">
-                  Please describe the conflict in detail:
-                </Label>
-                <Textarea
-                  id="conflict-details"
-                  placeholder="Describe the nature of the conflict, entities involved, and any relevant circumstances..."
-                  value={conflictDetails}
-                  onChange={(e) => setConflictDetails(e.target.value)}
-                  rows={4}
-                />
-              </React.Fragment>
-            )}
+            {/* Second checkbox: Unable to Clear Conflicts */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="unable-to-clear"
+                checked={unableToClearConflicts}
+                onCheckedChange={() => handleCheckboxChange('unable')}
+              />
+              <Label htmlFor="unable-to-clear" className="text-base font-medium">
+                We are unable to clear conflicts for this matter
+              </Label>
+            </div>
 
-          {/* No Conflict Confirmation */}
-          {!hasConflict && checkedEntities.length >= 3 && (
+            {/* Third checkbox: Conflict Identified */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="conflict-identified"
+                checked={hasConflictIdentified}
+                onCheckedChange={() => handleCheckboxChange('identified')}
+              />
+              <Label htmlFor="conflict-identified" className="text-base font-medium">
+                We have identified a potential conflict of interest and are unable to attend
+              </Label>
+            </div>
+          </div>
+
+          {/* Conflict Details Textarea */}
+          {hasConflictIdentified && (
+            <div className="space-y-2">
+              <Label htmlFor="conflict-details">
+                Please describe the conflict in detail:
+              </Label>
+              <Textarea
+                id="conflict-details"
+                placeholder="Describe the nature of the conflict, entities involved, and any relevant circumstances..."
+                value={conflictDetails}
+                onChange={(e) => setConflictDetails(e.target.value)}
+                rows={4}
+              />
+            </div>
+          )}
+
+          {/* Success Confirmation */}
+          {conflictsCleared && (
             <Alert className="bg-green-50 border-green-200">
               <CheckCircle className="w-5 h-5 text-green-600" />
               <AlertDescription>
-                <p className="text-sm font-medium text-green-800">No Conflicts Identified</p>
+                <p className="text-sm font-medium text-green-800">Conflicts Cleared</p>
                 <p className="text-sm text-green-700">
-                  Based on your review, no conflicts of interest have been identified.
+                  You have confirmed that all conflicts have been cleared.
                 </p>
               </AlertDescription>
             </Alert>
@@ -156,7 +203,7 @@ export function ConflictCheckModal({
             onClick={handleSubmit} 
             disabled={!canSubmit || isSubmitting}
           >
-            {isSubmitting ? 'Processing...' : hasConflict ? 'Report Conflict' : 'Confirm No Conflict'}
+            {isSubmitting ? 'Processing...' : 'Submit'}
           </Button>
         </DialogFooter>
       </DialogContent>

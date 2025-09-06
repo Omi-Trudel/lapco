@@ -133,13 +133,13 @@ export default function EnhancedExternalDashboard() {
         .update({ 
           conflict_check_completed: true,
           conflict_check_data: conflictData as any,
-          status: conflictData.hasConflict ? 'conflict_identified' : 'accessed'
+          status: conflictData.hasConflictIdentified ? 'conflict_identified' : 'accessed'
         })
         .eq('id', selectedInvitation.id);
 
       if (error) throw error;
 
-      if (conflictData.hasConflict) {
+      if (conflictData.hasConflictIdentified) {
         toast({
           title: "Conflict Reported",
           description: "The conflict has been reported. Please contact the client directly to resolve this matter.",
