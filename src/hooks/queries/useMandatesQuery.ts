@@ -17,6 +17,7 @@ export const MANDATE_QUERY_KEYS = {
  * Optimized hook for loading user mandates with React Query
  */
 export function useMandatesQuery() {
+  console.log('[useMandatesQuery] Hook called');
   const { user } = useAuth();
   const { activeOrgId } = useOrganizationContext();
   const queryClient = useQueryClient();
@@ -69,9 +70,7 @@ export function useMandatesQuery() {
       });
     },
     onError: (error: any) => {
-      ErrorHandler.handle(error, {
-        title: 'Mandat konnte nicht erstellt werden',
-      });
+      console.error('Failed to create mandate:', error);
     },
   });
 
@@ -87,9 +86,7 @@ export function useMandatesQuery() {
       });
     },
     onError: (error: any) => {
-      ErrorHandler.handle(error, {
-        title: 'Mandat konnte nicht aktualisiert werden',
-      });
+      console.error('Failed to update mandate:', error);
     },
   });
 
@@ -104,9 +101,7 @@ export function useMandatesQuery() {
       });
     },
     onError: (error: any) => {
-      ErrorHandler.handle(error, {
-        title: 'Mandat konnte nicht gelöscht werden',
-      });
+      console.error('Failed to delete mandate:', error);
     },
   });
 
@@ -122,9 +117,7 @@ export function useMandatesQuery() {
       });
     },
     onError: (error: any) => {
-      ErrorHandler.handle(error, {
-        title: 'Mandat konnte nicht archiviert werden',
-      });
+      console.error('Failed to archive mandate:', error);
     },
   });
 
@@ -139,9 +132,7 @@ export function useMandatesQuery() {
       });
     },
     onError: (error: any) => {
-      ErrorHandler.handle(error, {
-        title: 'Mandat konnte nicht wiederhergestellt werden',
-      });
+      console.error('Failed to unarchive mandate:', error);
     },
   });
 
