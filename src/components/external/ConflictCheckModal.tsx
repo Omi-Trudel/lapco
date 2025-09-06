@@ -108,37 +108,34 @@ export function ConflictCheckModal({
             <Label className="text-base font-medium">
               Check the following entities for conflicts (select at least 3):
             </Label>
-            <div className="grid grid-cols-2 gap-3">
-              {standardEntities.map((entity) => (
-                <div key={entity} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={entity}
-                    checked={checkedEntities.includes(entity)}
-                    onCheckedChange={(checked) => handleEntityCheck(entity, !!checked)}
-                  />
-                  <Label htmlFor={entity} className="text-sm font-normal">
-                    {entity}
-                  </Label>
-                </div>
-              ))}
-            </div>
+            {standardEntities.map((entity) => (
+              <React.Fragment key={entity}>
+                <Checkbox
+                  id={entity}
+                  checked={checkedEntities.includes(entity)}
+                  onCheckedChange={(checked) => handleEntityCheck(entity, !!checked)}
+                />
+                <Label htmlFor={entity} className="text-sm font-normal">
+                  {entity}
+                </Label>
+              </React.Fragment>
+            ))}
           </div>
 
           {/* Conflict Declaration */}
-          <div className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="conflict-check"
-                checked={hasConflict}
-                onCheckedChange={(checked) => setHasConflict(!!checked)}
-              />
-              <Label htmlFor="conflict-check" className="text-base font-medium">
-                I have identified a potential conflict of interest
-              </Label>
-            </div>
+          <React.Fragment>
+            <Checkbox
+              id="conflict-check"
+              checked={hasConflict}
+              onCheckedChange={(checked) => setHasConflict(!!checked)}
+            />
+            <Label htmlFor="conflict-check" className="text-base font-medium">
+              I have identified a potential conflict of interest
+            </Label>
+          </React.Fragment>
 
             {hasConflict && (
-              <div className="space-y-2">
+              <React.Fragment>
                 <Label htmlFor="conflict-details">
                   Please describe the conflict in detail:
                 </Label>
@@ -149,23 +146,20 @@ export function ConflictCheckModal({
                   onChange={(e) => setConflictDetails(e.target.value)}
                   rows={4}
                 />
-              </div>
+              </React.Fragment>
             )}
-          </div>
 
           {/* No Conflict Confirmation */}
           {!hasConflict && checkedEntities.length >= 3 && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center">
-                <CheckCircle className="w-5 h-5 text-green-600 mr-2" />
-                <div>
-                  <p className="text-sm font-medium text-green-800">No Conflicts Identified</p>
-                  <p className="text-sm text-green-700">
-                    Based on your review, no conflicts of interest have been identified.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <Alert className="bg-green-50 border-green-200">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              <AlertDescription>
+                <p className="text-sm font-medium text-green-800">No Conflicts Identified</p>
+                <p className="text-sm text-green-700">
+                  Based on your review, no conflicts of interest have been identified.
+                </p>
+              </AlertDescription>
+            </Alert>
           )}
         </div>
 
