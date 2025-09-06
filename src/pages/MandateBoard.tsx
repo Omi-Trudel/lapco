@@ -125,7 +125,7 @@ export default function MandateBoard() {
   }, []);
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
-  }, [user, loading, navigate]);
+  }, [user, loading]);
   const loadData = async () => {
     if (!id) return;
     console.log("Loading data for mandate:", id);
