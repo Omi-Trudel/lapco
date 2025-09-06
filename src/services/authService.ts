@@ -21,10 +21,29 @@ export interface AuthResponse {
  * Centralized authentication service
  */
 export class AuthService {
+  private static isValidEmail(email: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  private static isStrongPassword(pw: string) {
+    // Min 8 chars, at least 1 letter and 1 number
+    return /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pw);
+  }
+
   /**
    * Sign in with email and password
    */
   static async signIn(credentials: AuthCredentials): Promise<AuthResponse> {
+    const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : undefined;
+
+    // Basic validation
+    if (!this.isValidEmail(credentials.email)) {
+      return { success: false, error: 'Bitte geben Sie eine gültige E-Mail ein.' };
+    }
+    if (!credentials.password) {
+      return { success: false, error: 'Passwort darf nicht leer sein.' };
+    }
+
     try {
       const { data, error } = await supabase.auth.signInWithPassword(credentials);
 
@@ -33,7 +52,29 @@ export class AuthService {
         if (error.message.includes('Invalid login credentials')) {
           friendlyMessage = 'Ungültige Anmeldedaten. Bitte prüfen Sie E-Mail und Passwort.';
         }
+        // Record failed attempt (no auth required due to RLS policy)
+        await supabase.from('login_attempts').insert({
+          email: credentials.email,
+          success: false,
+          failure_reason: friendlyMessage,
+          user_agent: userAgent,
+        });
         throw new Error(friendlyMessage);
+      }
+
+      // Record success attempt
+      await supabase.from('login_attempts').insert({
+        email: credentials.email,
+        success: true,
+        user_agent: userAgent,
+      });
+
+      // Update profile last login info
+      if (data.user) {
+        await supabase
+          .from('profiles')
+          .update({ last_login_at: new Date().toISOString() })
+          .eq('user_id', data.user.id);
       }
 
       return { success: true, user: data.user };
@@ -48,6 +89,14 @@ export class AuthService {
    */
   static async signUp(signUpData: SignUpData): Promise<AuthResponse> {
     try {
+      // Validate inputs
+      if (!this.isValidEmail(signUpData.email)) {
+        return { success: false, error: 'Bitte geben Sie eine gültige E-Mail ein.' };
+      }
+      if (!this.isStrongPassword(signUpData.password)) {
+        return { success: false, error: 'Passwort: min. 8 Zeichen, mind. 1 Buchstabe und 1 Zahl.' };
+      }
+
       const redirectUrl = `${window.location.origin}/`;
       
       const { data, error } = await supabase.auth.signUp({
@@ -55,7 +104,9 @@ export class AuthService {
         password: signUpData.password,
         options: {
           emailRedirectTo: redirectUrl,
-          data: signUpData.name ? { name: signUpData.name } : undefined
+          data: {
+            ...(signUpData.name ? { full_name: signUpData.name } : {}),
+          },
         }
       });
 
@@ -79,13 +130,23 @@ export class AuthService {
    */
   static async signUpExternal(signUpData: SignUpData, token: string): Promise<AuthResponse> {
     try {
+      if (!this.isValidEmail(signUpData.email)) {
+        return { success: false, error: 'Bitte geben Sie eine gültige E-Mail ein.' };
+      }
+      if (!this.isStrongPassword(signUpData.password)) {
+        return { success: false, error: 'Passwort: min. 8 Zeichen, mind. 1 Buchstabe und 1 Zahl.' };
+      }
+
       const redirectUrl = `${window.location.origin}/external/auth?token=${token}`;
       
       const { data, error } = await supabase.auth.signUp({
         email: signUpData.email,
         password: signUpData.password,
         options: {
-          emailRedirectTo: redirectUrl
+          emailRedirectTo: redirectUrl,
+          data: {
+            ...(signUpData.name ? { full_name: signUpData.name } : {}),
+          },
         }
       });
 
@@ -152,6 +213,26 @@ export class AuthService {
     const { error } = await supabase.auth.signOut();
     if (error) {
       throw ErrorHandler.handle(error);
+    }
+  }
+
+  /**
+   * Request password reset code via email (Edge Function)
+   */
+  static async requestPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
+    if (!this.isValidEmail(email)) {
+      return { success: false, error: 'Bitte geben Sie eine gültige E-Mail ein.' };
+    }
+    try {
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { data, error } = await supabase.functions.invoke('password-reset', {
+        body: { email, baseUrl },
+      });
+      if (error) throw error;
+      return { success: data?.success ?? true };
+    } catch (error) {
+      const handledError = ErrorHandler.handle(error, { showToast: false });
+      return { success: false, error: handledError.message };
     }
   }
 
