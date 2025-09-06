@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -5,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { GripVertical, DollarSign, Trash2 } from "lucide-react";
 
 interface WorkPackageTemplate {
@@ -45,6 +47,8 @@ export function SortableWorkPackageTemplate({
   onDelete, 
   readOnly = false 
 }: SortableWorkPackageTemplateProps) {
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  
   const {
     attributes,
     listeners,
@@ -90,7 +94,7 @@ export function SortableWorkPackageTemplate({
                   className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onDelete();
+                    setShowDeleteDialog(true);
                   }}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -118,6 +122,30 @@ export function SortableWorkPackageTemplate({
           </div>
         </div>
       </CardContent>
+      
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Arbeitspaket löschen</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sind Sie sicher, dass Sie das Arbeitspaket "{workPackage.title}" löschen möchten? 
+              Diese Aktion kann nicht rückgängig gemacht werden.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                onDelete();
+                setShowDeleteDialog(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
