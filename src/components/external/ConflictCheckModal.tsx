@@ -106,7 +106,7 @@ export function ConflictCheckModal({
           {/* Entity Checklist */}
           <div className="space-y-4">
             <Label className="text-base font-medium">
-              Check the following entities for conflicts (select at least 3):
+              PLease check the respective box based on the outcome of your conflict check:
             </Label>
             {standardEntities.map((entity) => (
               <React.Fragment key={entity}>
@@ -130,7 +130,7 @@ export function ConflictCheckModal({
               onCheckedChange={(checked) => setHasConflict(!!checked)}
             />
             <Label htmlFor="conflict-check" className="text-base font-medium">
-              I have identified a potential conflict of interest
+              We have identified a potential conflict of interest and am unable to attend
             </Label>
           </React.Fragment>
 
