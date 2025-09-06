@@ -105,40 +105,30 @@ export function ConflictCheckModal({
 
           {/* Entity Checklist */}
           <div className="space-y-4">
-            <Label className="text-base font-medium">
+            <p className="text-base font-medium">
               Check the following entities for conflicts (select at least 3):
-            </Label>
+            </p>
             {standardEntities.map((entity) => (
               <React.Fragment key={entity}>
-                <Checkbox
-                  id={entity}
-                  checked={checkedEntities.includes(entity)}
-                  onCheckedChange={(checked) => handleEntityCheck(entity, !!checked)}
-                />
-                <Label htmlFor={entity} className="text-sm font-normal">
+                <span className="text-sm font-normal">
                   {entity}
-                </Label>
+                </span>
               </React.Fragment>
             ))}
           </div>
 
           {/* Conflict Declaration */}
           <React.Fragment>
-            <Checkbox
-              id="conflict-check"
-              checked={hasConflict}
-              onCheckedChange={(checked) => setHasConflict(!!checked)}
-            />
-            <Label htmlFor="conflict-check" className="text-base font-medium">
+            <span className="text-base font-medium">
               I have identified a potential conflict of interest
-            </Label>
+            </span>
           </React.Fragment>
 
             {hasConflict && (
               <React.Fragment>
-                <Label htmlFor="conflict-details">
+                <span>
                   Please describe the conflict in detail:
-                </Label>
+                </span>
                 <Textarea
                   id="conflict-details"
                   placeholder="Describe the nature of the conflict, entities involved, and any relevant circumstances..."
