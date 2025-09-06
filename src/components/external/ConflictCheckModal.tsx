@@ -105,21 +105,6 @@ export function ConflictCheckModal({
 
           {/* Entity Checklist */}
           <div className="space-y-4">
-            <Label className="text-base font-medium">
-              PLease check the respective box based on the outcome of your conflict check:
-            </Label>
-            {standardEntities.map((entity) => (
-              <React.Fragment key={entity}>
-                <Checkbox
-                  id={entity}
-                  checked={checkedEntities.includes(entity)}
-                  onCheckedChange={(checked) => handleEntityCheck(entity, !!checked)}
-                />
-                <Label htmlFor={entity} className="text-sm font-normal">
-                  {entity}
-                </Label>
-              </React.Fragment>
-            ))}
           </div>
 
           {/* Conflict Declaration */}
