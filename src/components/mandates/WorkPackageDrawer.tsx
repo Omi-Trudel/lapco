@@ -531,7 +531,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           </div>
 
           <div className="space-y-2">
-            <Textarea value={description || ''} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Beschreibung des Arbeitspakets" />
+            <Textarea value={description || ''} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Beschreibung des Arbeitspakets eingeben..." />
           </div>
 
           <div className="space-y-2">
