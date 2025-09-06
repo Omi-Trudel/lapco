@@ -43,6 +43,12 @@ export function OrganizationGuard({
   // Check role requirements
   if (requiredRole) {
     const userRole = activeOrg.user_role;
+    
+    // Special handling for systemadmin - they have access to everything
+    if (userRole === 'systemadmin') {
+      return <>{children}</>;
+    }
+    
     const roleHierarchy = ['viewer', 'user', 'admin'];
     const requiredLevel = roleHierarchy.indexOf(requiredRole);
     const userLevel = roleHierarchy.indexOf(userRole);

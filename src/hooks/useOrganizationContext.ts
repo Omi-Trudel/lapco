@@ -41,9 +41,18 @@ export function useOrganizationContext() {
         // Determine active org: localStorage or first available
         const saved = localStorage.getItem(STORAGE_KEY);
         const validSaved = saved && orgs.some(o => o.org_id === saved) ? saved : null;
-        setActiveOrgId(validSaved || orgs[0]?.org_id || null);
+        const selectedOrgId = validSaved || orgs[0]?.org_id || null;
+        
+        // For systemadmin users, ensure they can access organizations
+        if (selectedOrgId) {
+          setActiveOrgId(selectedOrgId);
+        } else if (orgs.length === 0) {
+          // If no organizations found, this might be a data issue
+          console.warn('No organizations found for user');
+        }
       } catch (e: any) {
         if (!isMounted) return;
+        console.error('Organization loading error:', e);
         setError(e?.message || 'Fehler beim Laden der Organisationen');
       } finally {
         if (isMounted) setLoading(false);
