@@ -215,12 +215,7 @@ export default function TemplateWorkflow() {
 
             <TemplateWorkflowBoard
               templateId={id!}
-              templateData={
-                templateData?.phases?.phases ? {
-                  buckets: templateData.phases.phases,
-                  workPackages: templateData.phases.workPackages || []
-                } : templateData?.phases
-              }
+              templateData={templateData?.phases}
               onSave={handleSave}
               readOnly={templateData?.template_type === 'system' || isReadOnly}
             />
