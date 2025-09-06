@@ -13,6 +13,7 @@ import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, DollarSign, 
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
+import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 // Types
 interface MatterType {
@@ -45,6 +46,9 @@ const TemplateManager: React.FC = () => {
   const [matterTypes, setMatterTypes] = useState<MatterType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [editingTemplateType, setEditingTemplateType] = useState<string>('');
   
   // Form state
   const [newTemplate, setNewTemplate] = useState({
@@ -53,6 +57,14 @@ const TemplateManager: React.FC = () => {
     mandate_type: 'contract' as const,
     matter_type: '',
     template_type: 'personal' as 'system' | 'company' | 'personal'
+  });
+
+  // Edit form state
+  const [editForm, setEditForm] = useState({
+    name: '',
+    description: '',
+    mandate_type: 'contract' as const,
+    status_template: 'active'
   });
 
   useEffect(() => {
@@ -341,6 +353,59 @@ const TemplateManager: React.FC = () => {
     navigate(`/template-workflow/${template.id}?templateType=${templateType}&source=admin`);
   };
 
+  const handleEditTemplateMetadata = (template: Template, templateType: string) => {
+    setEditingTemplate(template);
+    setEditingTemplateType(templateType);
+    setEditForm({
+      name: template.name,
+      description: template.description || '',
+      mandate_type: template.mandate_type as any,
+      status_template: template.status_template
+    });
+    setIsEditDrawerOpen(true);
+  };
+
+  const handleSaveTemplateMetadata = async () => {
+    if (!editingTemplate || !editingTemplateType) return;
+    
+    try {
+      const table = `${editingTemplateType}_templates`;
+      const { error } = await supabase
+        .from(table as any)
+        .update({
+          name: editForm.name,
+          description: editForm.description,
+          mandate_type: editForm.mandate_type,
+          status_template: editForm.status_template,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', editingTemplate.id);
+
+      if (error) throw error;
+
+      toast.success('Vorlage erfolgreich aktualisiert');
+      setIsEditDrawerOpen(false);
+      setEditingTemplate(null);
+      setEditingTemplateType('');
+      loadData();
+    } catch (error) {
+      console.error('Error updating template metadata:', error);
+      toast.error('Fehler beim Aktualisieren der Vorlage');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditDrawerOpen(false);
+    setEditingTemplate(null);
+    setEditingTemplateType('');
+    setEditForm({
+      name: '',
+      description: '',
+      mandate_type: 'contract',
+      status_template: 'active'
+    });
+  };
+
   const DraggableTemplateCard = ({ template, type, index }: { 
     template: Template; 
     type: string;
@@ -438,6 +503,22 @@ const TemplateManager: React.FC = () => {
               </div>
               
               <div className="flex items-center gap-1 flex-wrap">
+                {/* Show Bearbeiten button for company and personal templates */}
+                {(type === 'company' || type === 'personal') && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditTemplateMetadata(template, type);
+                    }}
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    Bearbeiten
+                  </Button>
+                )}
+                
                 <Button
                   variant="ghost"
                   size="sm"
@@ -739,6 +820,92 @@ const TemplateManager: React.FC = () => {
           </Droppable>
         </div>
       </div>
+
+      {/* Edit Template Metadata Drawer */}
+      <Drawer open={isEditDrawerOpen} onOpenChange={setIsEditDrawerOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Vorlage bearbeiten</DrawerTitle>
+            <DrawerDescription>
+              Bearbeiten Sie die Metadaten der Vorlage "{editingTemplate?.name}"
+            </DrawerDescription>
+          </DrawerHeader>
+          
+          <div className="px-4 py-6 space-y-4">
+            <div>
+              <Label htmlFor="edit-name">Name *</Label>
+              <Input
+                id="edit-name"
+                value={editForm.name}
+                onChange={(e) => setEditForm({...editForm, name: e.target.value})}
+                placeholder="Vorlagenname"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-description">Beschreibung</Label>
+              <Textarea
+                id="edit-description"
+                value={editForm.description}
+                onChange={(e) => setEditForm({...editForm, description: e.target.value})}
+                placeholder="Beschreibung der Vorlage..."
+                rows={3}
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-mandate-type">Mandatstyp</Label>
+              <Select
+                value={editForm.mandate_type}
+                onValueChange={(value: any) => setEditForm({...editForm, mandate_type: value})}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="contract">Vertrag</SelectItem>
+                  <SelectItem value="ma">M&A</SelectItem>
+                  <SelectItem value="litigation">Rechtsstreit</SelectItem>
+                  <SelectItem value="compliance">Compliance</SelectItem>
+                  <SelectItem value="employment">Arbeitsrecht</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="edit-status">Status</Label>
+              <Select
+                value={editForm.status_template}
+                onValueChange={(value) => setEditForm({...editForm, status_template: value})}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Aktiv</SelectItem>
+                  <SelectItem value="draft">Entwurf</SelectItem>
+                  <SelectItem value="archived">Archiviert</SelectItem>
+                  <SelectItem value="under_review">In Überprüfung</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <DrawerFooter>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={handleCancelEdit}>
+                Abbrechen
+              </Button>
+              <Button 
+                onClick={handleSaveTemplateMetadata}
+                disabled={!editForm.name}
+              >
+                Speichern
+              </Button>
+            </div>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
     </DragDropContext>
   );
 };
