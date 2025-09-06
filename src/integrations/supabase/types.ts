@@ -1395,19 +1395,25 @@ export type Database = {
       user_roles: {
         Row: {
           created_at: string
+          first_name: string | null
           id: string
+          last_name: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Insert: {
           created_at?: string
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           created_at?: string
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
@@ -1565,7 +1571,7 @@ export type Database = {
         Returns: string
       }
       get_user_organizations: {
-        Args: { _user_id: string }
+        Args: { _user_id?: string }
         Returns: {
           org_id: string
           org_name: string
