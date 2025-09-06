@@ -371,18 +371,14 @@ const TemplateManager: React.FC = () => {
           <Card 
             ref={provided.innerRef}
             {...provided.draggableProps}
+            {...(isDraggable ? provided.dragHandleProps : {})}
             className={`shadow-card hover:shadow-elevated transition-all ${
               snapshot.isDragging ? 'shadow-professional rotate-2' : ''
-            } ${isDraggable ? 'cursor-grab' : ''}`}
+            } ${isDraggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
           >
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  {isDraggable && (
-                    <div {...provided.dragHandleProps}>
-                      <GripVertical className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                    </div>
-                  )}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
@@ -446,7 +442,10 @@ const TemplateManager: React.FC = () => {
                   variant="ghost"
                   size="sm"
                   className="h-8 px-2"
-                  onClick={() => handleEditTemplate(template, type)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEditTemplate(template, type);
+                  }}
                 >
                   <Eye className="h-4 w-4 mr-1" />
                   Öffnen
@@ -458,7 +457,10 @@ const TemplateManager: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       className="h-8 px-2"
-                      onClick={() => handleCopyPersonalTemplate(template)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyPersonalTemplate(template);
+                      }}
                     >
                       <Copy className="h-4 w-4 mr-1" />
                       Kopieren
@@ -466,7 +468,12 @@ const TemplateManager: React.FC = () => {
                     
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-8 px-2 text-destructive">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-8 px-2 text-destructive"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </AlertDialogTrigger>
