@@ -243,45 +243,47 @@ export default function Vorlagen() {
               </Select>
             </div>
 
-            {/* Matter Types Overview */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
-                  Verfügbare Rechtsgebiete
-                </CardTitle>
-                <CardDescription>
-                  Übersicht der konfigurierten Rechtsgebiete für Vorlagen
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {matterTypes.length === 0 ? (
-                  <p className="text-muted-foreground">Keine Rechtsgebiete konfiguriert</p>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {matterTypes.map((matter) => {
-                      const IconComponent = matterTypeIcons[matter.matter_type] || matterTypeIcons.default;
-                      return (
-                        <Card key={matter.id} className="hover:shadow-md transition-shadow">
-                          <CardContent className="p-4">
-                            <div className="flex items-center gap-3">
-                              <IconComponent className="h-8 w-8 text-primary" />
-                              <div>
-                                <h3 className="font-semibold">{matter.matter_name}</h3>
-                                <p className="text-sm text-muted-foreground">{matter.matter_type}</p>
-                                {matter.matter_description && (
-                                  <p className="text-xs text-muted-foreground mt-1">{matter.matter_description}</p>
-                                )}
+            {/* Matter Types Overview (hidden) */}
+            {false && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Building2 className="h-5 w-5" />
+                    Verfügbare Rechtsgebiete
+                  </CardTitle>
+                  <CardDescription>
+                    Übersicht der konfigurierten Rechtsgebiete für Vorlagen
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {matterTypes.length === 0 ? (
+                    <p className="text-muted-foreground">Keine Rechtsgebiete konfiguriert</p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {matterTypes.map((matter) => {
+                        const IconComponent = matterTypeIcons[matter.matter_type] || matterTypeIcons.default;
+                        return (
+                          <Card key={matter.id} className="hover:shadow-md transition-shadow">
+                            <CardContent className="p-4">
+                              <div className="flex items-center gap-3">
+                                <IconComponent className="h-8 w-8 text-primary" />
+                                <div>
+                                  <h3 className="font-semibold">{matter.matter_name}</h3>
+                                  <p className="text-sm text-muted-foreground">{matter.matter_type}</p>
+                                  {matter.matter_description && (
+                                    <p className="text-xs text-muted-foreground mt-1">{matter.matter_description}</p>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Templates Tabs */}
             <Tabs defaultValue="system" className="w-full">
