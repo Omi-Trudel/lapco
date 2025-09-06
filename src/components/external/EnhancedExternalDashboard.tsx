@@ -82,7 +82,7 @@ export default function EnhancedExternalDashboard() {
     if (externalUser) {
       loadInvitations();
     }
-  }, [externalUser, user, authLoading, navigate]);
+  }, [externalUser, user, authLoading]);
 
   const loadInvitations = async () => {
     if (!externalUser?.anbieter?.id) return;
