@@ -1,7 +1,6 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import RFPCreation from "./pages/RFPCreation";
@@ -26,12 +25,11 @@ import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
 import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
-
-const queryClient = new QueryClient();
+import { OrganizationProvider } from "./providers/OrganizationProvider";
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
+  <AuthProvider>
+    <OrganizationProvider>
       <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -86,8 +84,8 @@ const App = () => (
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
+    </OrganizationProvider>
+  </AuthProvider>
 );
 
 export default App;
