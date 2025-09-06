@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { OrganizationGuard } from "@/components/shared/OrganizationGuard";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { FilterControls } from "@/components/providers/FilterControls";
 import { ProviderCrudDialog } from "@/components/providers/ProviderCrudDialog";
@@ -192,14 +193,15 @@ const ProviderOverview = () => {
       <div className="flex">
         <Sidebar />
         <main className="flex-1 px-4 py-8">
-        <div className="mb-8">
-          <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
-              <p className="text-muted-foreground">
-                Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
-              </p>
-            </div>
+          <OrganizationGuard>
+            <div className="mb-8">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
+                  <p className="text-muted-foreground">
+                    Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
+                  </p>
+                </div>
             <ProviderCrudDialog
               mode="create"
               onSuccess={loadData}
@@ -253,6 +255,7 @@ const ProviderOverview = () => {
             </p>
           </div>
         )}
+          </OrganizationGuard>
         </main>
       </div>
     </div>

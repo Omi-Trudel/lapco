@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ProviderService, type Provider, type Rating, type Benchmark } from '@/services/providerService';
+import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { useMemo } from 'react';
 
@@ -30,6 +31,7 @@ export interface UseProvidersQueryOptions {
  */
 export function useProvidersQuery(options: UseProvidersQueryOptions = {}) {
   const { filters = { size: "all", category: "all", specialties: [], minAfa: 0 }, sortBy = "score" } = options;
+  const { activeOrgId } = useOrganizationContext();
 
   // Load all provider data with a single query
   const {
@@ -38,8 +40,9 @@ export function useProvidersQuery(options: UseProvidersQueryOptions = {}) {
     error,
     refetch,
   } = useQuery({
-    queryKey: PROVIDER_QUERY_KEYS.combined(),
+    queryKey: [...PROVIDER_QUERY_KEYS.combined(), activeOrgId],
     queryFn: () => ProviderService.loadAllProviderData(),
+    enabled: !!activeOrgId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 

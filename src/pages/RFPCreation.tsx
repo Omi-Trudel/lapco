@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { OrganizationGuard } from "@/components/shared/OrganizationGuard";
 import { RFPStartpoint } from "@/components/rfp/RFPStartpoint";
 import { AISmartScoping } from "@/components/rfp/AISmartScoping";
 import { RFPStructure } from "@/components/rfp/RFPStructure";
@@ -238,7 +239,8 @@ export default function RFPCreation() {
       <div className="flex">
         <Sidebar />
         <main className="flex-1 p-6">
-          <div className="max-w-4xl mx-auto">
+          <OrganizationGuard>
+            <div className="max-w-4xl mx-auto">
             {/* Header */}
             <div className="mb-8">
               <h1 className="text-3xl font-bold text-legal-gray mb-2">RFP Erstellung</h1>
@@ -295,8 +297,9 @@ export default function RFPCreation() {
                 isFirstStep={currentStep === 1}
                 isLastStep={currentStep === steps.length}
               />
-            )}
+             )}
           </div>
+          </OrganizationGuard>
         </main>
       </div>
     </div>

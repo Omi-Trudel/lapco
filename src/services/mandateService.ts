@@ -29,11 +29,16 @@ export class MandateService {
   /**
    * Load mandates for a specific user with enhanced data
    */
-  static async getMandatesForUser(userId: string): Promise<Mandate[]> {
+  static async getMandatesForUser(userId: string, organizationId?: string): Promise<Mandate[]> {
+    const filters: any = { owner_id: userId };
+    if (organizationId) {
+      filters.organization_id = organizationId;
+    }
+
     const { data: mandatesData, error } = await SupabaseService.query<Mandate>(
       'mandates',
       {
-        filters: { owner_id: userId },
+        filters,
         orderBy: { column: 'created_at', ascending: false }
       }
     );

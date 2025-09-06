@@ -17,6 +17,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrganizationContext } from "@/hooks/useOrganizationContext";
+import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit } from "lucide-react";
 
 interface Mandate {
@@ -60,11 +62,24 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
  
  export default function Mandates() {
    const { user, loading } = useAuth();
+   const { activeOrgId, loading: orgLoading } = useOrganizationContext();
    const navigate = useNavigate();
    const { toast } = useToast();
    const sb: any = supabase;
 
-  const [mandates, setMandates] = useState<Mandate[]>([]);
+  // Use the organization-aware mandates query
+  const {
+    mandates,
+    activeMandates,
+    archivedMandates,
+    isLoading: mandatesLoading,
+    createMandate: createMandateFromService,
+    deleteMandate: deleteMandateFromService,
+    archiveMandate,
+    unarchiveMandate,
+    updateMandate
+  } = useMandatesQuery();
+
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -76,7 +91,6 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
-  const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [mandateToEdit, setMandateToEdit] = useState<Mandate | null>(null);
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -90,49 +104,22 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
 
-  const loadMandates = async () => {
-    if (!user) return;
-    
-    try {
-      // Load mandates without join to avoid foreign key issues
-      const { data: mandatesData, error } = await sb
-        .from("mandates")
-        .select("*")
-        .eq("owner_id", user.id)
-        .order("created_at", { ascending: false });
+  // Early return if still loading organization context
+  if (orgLoading || !activeOrgId) {
+    return (
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 p-6">
+            <div className="text-center">Lade Organisation...</div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
-      if (error) throw error;
-
-      // Load owner display names and RFP status separately to avoid join issues
-      const mandatesWithOwners = await Promise.all(
-        (mandatesData || []).map(async (mandate) => {
-          const { data: profile } = await sb
-            .from("profiles")
-            .select("display_name")
-            .eq("user_id", mandate.owner_id)
-            .single();
-
-          // Load RFP status for this mandate
-          const { data: rfpData } = await sb
-            .from("rfps")
-            .select("status")
-            .eq("mandate_id", mandate.id)
-            .single();
-          
-          return {
-            ...mandate,
-            owner: { display_name: profile?.display_name || "Unknown" },
-            rfp_status: rfpData?.status || null
-          };
-        })
-      );
-
-      setMandates(mandatesWithOwners);
-    } catch (error: any) {
-      console.error("Error loading mandates:", error);
-      toast({ title: "Laden fehlgeschlagen", description: error.message, variant: "destructive" });
-    }
-  };
+  // Remove the old loadMandates function since we now use the query hook
 
   // Helper function to determine matter type based on title
   const getMatterType = (title: string): string => {
@@ -169,25 +156,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     }
   };
 
-  const loadOrganizationId = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await sb
-        .from("organization_users")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .single();
-      
-      if (error) {
-        console.error("No organization found for user");
-        return;
-      }
-      
-      setOrganizationId(data.organization_id);
-    } catch (error: any) {
-      console.error("Error loading organization:", error);
-    }
-  };
+  // Remove the old loadOrganizationId function since we now use useOrganizationContext
 
   const loadProfiles = async () => {
     try {
@@ -200,13 +169,13 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   };
 
   const loadTemplates = async () => {
-    if (!user || !organizationId) return;
+    if (!user || !activeOrgId) return;
     try {
       // Load company templates from the user's organization
       const { data: companyData, error: companyError } = await sb
         .from("company_templates")
         .select("*")
-        .eq("organization_id", organizationId)
+        .eq("organization_id", activeOrgId)
         .eq("status_template", "active");
       if (companyError) throw companyError;
 
@@ -214,7 +183,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       const { data: personalData, error: personalError } = await sb
         .from("personal_templates")
         .select("*")
-        .eq("organization_id", organizationId)
+        .eq("organization_id", activeOrgId)
         .eq("owner_id", user.id)
         .eq("status_template", "active");
       if (personalError) throw personalError;
@@ -227,25 +196,22 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   };
 
   useEffect(() => {
-    loadMandates();
     loadMatterTypes();
-    loadOrganizationId();
     loadProfiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   useEffect(() => {
-    if (organizationId) {
+    if (activeOrgId) {
       loadTemplates();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organizationId]);
+  }, [activeOrgId]);
 
-  const activeMandates = useMemo(() => mandates.filter(m => m.status === "active"), [mandates]);
-  const archivedMandates = useMemo(() => mandates.filter(m => m.status === "archived"), [mandates]);
+  // Remove the old useMemo filters since we now get them from the query hook
 
   const createMatterTemplate = async (mandateId: string, sourceTemplate: any, templateType: 'company' | 'personal') => {
-    if (!organizationId) return null;
+    if (!activeOrgId) return null;
     
     try {
       const { data: matterTemplate, error } = await sb
@@ -256,7 +222,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
           description: sourceTemplate.description,
           phases: sourceTemplate.phases,
           mandate_type: sourceTemplate.mandate_type,
-          organization_id: organizationId,
+          organization_id: activeOrgId,
           created_by: user!.id,
           source_template_id: sourceTemplate.id,
           source_template_type: templateType === 'company' ? 'company_template' : 'personal_template'
@@ -276,99 +242,21 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     if (!user || !title.trim()) return;
     setSaving(true);
     try {
-      // Create mandate with organization_id if available
-      const mandateData: any = { 
-        title: title.trim(), 
-        description: description.trim() || null, 
+      // Use the service to create mandate (organization context is handled in the hook)
+      createMandateFromService({
+        title: title.trim(),
+        description: description.trim() || undefined,
         matter_type: selectedMatterType || getMatterType(title.trim()),
-        owner_id: selectedOwnerId || user.id 
-      };
-      
-      if (organizationId) {
-        mandateData.organization_id = organizationId;
-      }
+        owner_id: selectedOwnerId || user.id
+      });
 
-      const { data: mandate, error } = await sb
-        .from("mandates")
-        .insert(mandateData)
-        .select()
-        .single();
-      if (error) throw error;
-
-      // If a template is selected, copy it to matter_templates
-      let matterTemplate = null;
-      if (selectedTemplate) {
-        const isCompanyTemplate = companyTemplates.find(t => t.id === selectedTemplate.id);
-        const templateType = isCompanyTemplate ? 'company' : 'personal';
-        matterTemplate = await createMatterTemplate(mandate.id, selectedTemplate, templateType);
-        
-        // Update mandate with template reference
-        const { error: updateError } = await sb
-          .from("mandates")
-          .update({ template_id: matterTemplate.id })
-          .eq("id", mandate.id);
-        if (updateError) throw updateError;
-      }
-
-      // Create phases from template or default phases
-      let phasesToCreate = defaultPhases as any;
-      if (selectedTemplate && selectedTemplate.phases && Array.isArray(selectedTemplate.phases)) {
-        phasesToCreate = selectedTemplate.phases.map((phase: any, index: number) => ({
-          name: normalizePhaseName(phase.name, index),
-          position: index + 1
-        }));
-      }
-
-      const phasesPayload = phasesToCreate.map(p => ({ mandate_id: mandate.id, name: p.name, position: p.position }));
-      const { data: createdPhases, error: phaseErr } = await sb.from("phases").insert(phasesPayload).select();
-      if (phaseErr) throw phaseErr;
-
-      // Create work packages from template if available
-      if (selectedTemplate && selectedTemplate.phases && Array.isArray(selectedTemplate.phases) && createdPhases) {
-        for (let i = 0; i < selectedTemplate.phases.length; i++) {
-          const templatePhase = selectedTemplate.phases[i];
-          const createdPhase = createdPhases[i];
-          
-          if (templatePhase.work_packages && Array.isArray(templatePhase.work_packages) && templatePhase.work_packages.length > 0) {
-            const workPackagesPayload = templatePhase.work_packages.map((wp: any) => ({
-              phase_id: createdPhase.id,
-              title: wp.title,
-              description: wp.description,
-              in_scope: wp.in_scope || [],
-              out_of_scope: wp.out_of_scope || [],
-              pricing_type: wp.pricing_type || 'aufwand',
-              pricing: wp.pricing || 'Aufwand',
-              deadline: wp.deadline,
-              currency: wp.currency,
-              cap_amount: wp.cap_amount,
-              total_amount: wp.total_amount,
-              pricing_details: wp.pricing_details
-            }));
-            
-            const { error: wpError } = await sb.from("work_packages").insert(workPackagesPayload);
-            if (wpError) throw wpError;
-          }
-        }
-      } else {
-        // Create default work packages for M&A mandates if no template is used
-        const isMA = mandate.title.toLowerCase().includes("m&a") || 
-                     mandate.title.toLowerCase().includes("ma") || 
-                     mandate.title.toLowerCase().includes("merger") || 
-                     mandate.title.toLowerCase().includes("acquisition");
-        
-        if (isMA && createdPhases) {
-          await createDefaultWorkPackages(createdPhases, mandate.id);
-        }
-      }
-
-      toast({ title: "Mandat erstellt", description: `${mandate.title} wurde angelegt.` });
+      // Reset form
       setTitle("");
       setDescription("");
       setSelectedTemplate(null);
       setSelectedMatterType("");
       setSelectedOwnerId("");
       setShowForm(false);
-      await loadMandates();
     } catch (e: any) {
       toast({ title: "Fehler beim Erstellen", description: e.message, variant: "destructive" });
     } finally {
@@ -467,9 +355,15 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   };
 
   const updateStatus = async (id: string, status: Mandate["status"]) => {
-    const { error } = await sb.from("mandates").update({ status }).eq("id", id);
-    if (error) return toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
-    loadMandates();
+    try {
+      if (status === 'archived') {
+        archiveMandate(id);
+      } else {
+        unarchiveMandate(id);
+      }
+    } catch (error: any) {
+      toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
+    }
   };
 
   const handleDeleteClick = (id: string) => {
@@ -515,7 +409,6 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       setEditDialogOpen(false);
       setMandateToEdit(null);
       form.reset();
-      await loadMandates();
     } catch (error: any) {
       toast({ 
         title: "Fehler beim Speichern", 
@@ -540,19 +433,31 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   const confirmDelete = async () => {
     if (!mandateToDelete) return;
     
-    const { error } = await sb.from("mandates").delete().eq("id", mandateToDelete);
-    if (error) {
+    try {
+      deleteMandateFromService(mandateToDelete);
+      setMandateToDelete(null);
+    } catch (error: any) {
       toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
-      return;
     }
-    
-    toast({ title: "Mandat gelöscht", description: "Das Mandat wurde erfolgreich gelöscht." });
-    loadMandates();
-    setMandateToDelete(null);
   };
 
   if (loading || !user) {
     return null;
+  }
+
+  // Show loading state while mandates are loading
+  if (mandatesLoading) {
+    return (
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 p-6">
+            <div className="text-center">Lade Mandate...</div>
+          </main>
+        </div>
+      </div>
+    );
   }
 
   return (

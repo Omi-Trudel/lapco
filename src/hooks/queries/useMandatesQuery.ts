@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MandateService, type Mandate, type CreateMandateData } from '@/services/mandateService';
 import { useAuth } from '@/hooks/useAuth';
+import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { toast } from '@/hooks/use-toast';
 import { useMemo } from 'react';
@@ -8,7 +9,7 @@ import { useMemo } from 'react';
 // Query keys for cache management
 export const MANDATE_QUERY_KEYS = {
   all: ['mandates'] as const,
-  byUser: (userId: string) => [...MANDATE_QUERY_KEYS.all, 'user', userId] as const,
+  byUser: (userId: string, orgId?: string) => [...MANDATE_QUERY_KEYS.all, 'user', userId, orgId] as const,
   byId: (mandateId: string) => [...MANDATE_QUERY_KEYS.all, 'detail', mandateId] as const,
 };
 
@@ -17,6 +18,7 @@ export const MANDATE_QUERY_KEYS = {
  */
 export function useMandatesQuery() {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganizationContext();
   const queryClient = useQueryClient();
 
   const {
@@ -25,12 +27,12 @@ export function useMandatesQuery() {
     error,
     refetch,
   } = useQuery({
-    queryKey: MANDATE_QUERY_KEYS.byUser(user?.id || ''),
+    queryKey: MANDATE_QUERY_KEYS.byUser(user?.id || '', activeOrgId || undefined),
     queryFn: () => {
       if (!user?.id) throw new Error('User not authenticated');
-      return MandateService.getMandatesForUser(user.id);
+      return MandateService.getMandatesForUser(user.id, activeOrgId || undefined);
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !!activeOrgId,
     staleTime: 2 * 60 * 1000, // 2 minutes for more frequent updates
   });
 
@@ -52,7 +54,9 @@ export function useMandatesQuery() {
   const createMandateMutation = useMutation({
     mutationFn: (mandateData: CreateMandateData) => {
       if (!user) throw new Error('User not authenticated');
-      return MandateService.createMandate(mandateData, user);
+      if (!activeOrgId) throw new Error('No active organization');
+      const dataWithOrg = { ...mandateData, organization_id: activeOrgId };
+      return MandateService.createMandate(dataWithOrg, user);
     },
     onSuccess: (newMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
