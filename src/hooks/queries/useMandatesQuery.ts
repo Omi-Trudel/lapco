@@ -2,8 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MandateService, type Mandate, type CreateMandateData } from '@/services/mandateService';
 import { useAuth } from '@/hooks/useAuth';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
-import { ErrorHandler } from '@/utils/errorHandler';
-import { toast } from '@/hooks/use-toast';
 import { useMemo } from 'react';
 
 // Query keys for cache management
@@ -17,7 +15,6 @@ export const MANDATE_QUERY_KEYS = {
  * Optimized hook for loading user mandates with React Query
  */
 export function useMandatesQuery() {
-  console.log('[useMandatesQuery] Hook called');
   const { user } = useAuth();
   const { activeOrgId } = useOrganizationContext();
   const queryClient = useQueryClient();
@@ -64,10 +61,7 @@ export function useMandatesQuery() {
     },
     onSuccess: (newMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      toast({
-        title: 'Mandat erstellt',
-        description: `Das Mandat "${newMandate.title}" wurde erfolgreich erstellt.`,
-      });
+      console.log('Mandate created successfully:', newMandate.title);
     },
     onError: (error: any) => {
       console.error('Failed to create mandate:', error);
@@ -80,10 +74,7 @@ export function useMandatesQuery() {
       MandateService.updateMandate(id, data),
     onSuccess: (updatedMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      toast({
-        title: 'Mandat aktualisiert',
-        description: `Das Mandat "${updatedMandate.title}" wurde erfolgreich aktualisiert.`,
-      });
+      console.log('Mandate updated successfully:', updatedMandate.title);
     },
     onError: (error: any) => {
       console.error('Failed to update mandate:', error);
@@ -95,10 +86,7 @@ export function useMandatesQuery() {
     mutationFn: (mandateId: string) => MandateService.deleteMandate(mandateId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      toast({
-        title: 'Mandat gelöscht',
-        description: 'Das Mandat wurde erfolgreich gelöscht.',
-      });
+      console.log('Mandate deleted successfully');
     },
     onError: (error: any) => {
       console.error('Failed to delete mandate:', error);
@@ -111,10 +99,7 @@ export function useMandatesQuery() {
       MandateService.toggleMandateStatus(mandateId, 'archived'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      toast({
-        title: 'Mandat archiviert',
-        description: 'Das Mandat wurde erfolgreich archiviert.',
-      });
+      console.log('Mandate archived successfully');
     },
     onError: (error: any) => {
       console.error('Failed to archive mandate:', error);
@@ -126,10 +111,7 @@ export function useMandatesQuery() {
       MandateService.toggleMandateStatus(mandateId, 'active'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      toast({
-        title: 'Mandat wiederhergestellt',
-        description: 'Das Mandat wurde erfolgreich wiederhergestellt.',
-      });
+      console.log('Mandate unarchived successfully');
     },
     onError: (error: any) => {
       console.error('Failed to unarchive mandate:', error);
