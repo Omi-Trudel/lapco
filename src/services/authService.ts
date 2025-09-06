@@ -118,6 +118,11 @@ export class AuthService {
         throw new Error(friendlyMessage);
       }
 
+      // Ensure profile with user_type
+      if (data.user) {
+        await this.ensureProfile(data.user.id, 'inhouse', signUpData.name);
+      }
+
       return { success: true, user: data.user };
     } catch (error) {
       const handledError = ErrorHandler.handle(error, { showToast: false });
@@ -159,6 +164,11 @@ export class AuthService {
           name: signUpData.name,
           providerId: signUpData.providerId
         });
+      }
+
+      // Ensure profile with user_type 'external'
+      if (data.user) {
+        await this.ensureProfile(data.user.id, 'external', signUpData.name);
       }
 
       return { success: true, user: data.user };
@@ -204,6 +214,34 @@ export class AuthService {
       });
 
     if (linkError) throw linkError;
+  }
+
+  // Ensure profile exists and set user_type
+  private static async ensureProfile(
+    userId: string,
+    userType: 'inhouse' | 'external' | 'provider',
+    displayName?: string
+  ) {
+    try {
+      const { data: existing } = await supabase
+        .from('profiles')
+        .select('id, user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (existing) {
+        await supabase
+          .from('profiles')
+          .update({ user_type: userType, ...(displayName ? { display_name: displayName } : {}) })
+          .eq('user_id', userId);
+      } else {
+        await supabase
+          .from('profiles')
+          .insert({ user_id: userId, user_type: userType, display_name: displayName });
+      }
+    } catch {
+      // Non-fatal: profile will be created/updated later when the user logs in
+    }
   }
 
   /**
