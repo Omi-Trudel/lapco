@@ -231,8 +231,27 @@ const TemplateManager: React.FC = () => {
   const handleCopyTemplate = async (template: Template, sourceType: string, targetType: 'company' | 'personal') => {
     try {
       const table = `${targetType}_templates`;
+      
+      // Generate unique name with "(Kopie)" suffix for personal templates
+      let templateName = template.name;
+      if (targetType === 'personal') {
+        const existingNames = personalTemplates
+          .filter(t => t.name.startsWith(template.name))
+          .map(t => t.name);
+        
+        let copyName = `${template.name} (Kopie)`;
+        let copyNumber = 2;
+        
+        while (existingNames.includes(copyName)) {
+          copyName = `${template.name} (Kopie ${copyNumber})`;
+          copyNumber++;
+        }
+        
+        templateName = copyName;
+      }
+      
       const templateData = {
-        name: template.name,
+        name: templateName,
         description: template.description,
         mandate_type: template.mandate_type,
         phases: template.phases,
