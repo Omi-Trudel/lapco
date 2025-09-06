@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -150,7 +150,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     return "General";
   };
 
-  const loadMatterTypes = async () => {
+  const loadMatterTypes = useCallback(async () => {
     try {
       const { data, error } = await sb.from("matter_types").select("*").order("matter_type");
       if (error) throw error;
@@ -158,11 +158,11 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     } catch (error: any) {
       console.error("Error loading matter types:", error);
     }
-  };
+  }, [sb]);
 
   // Remove the old loadOrganizationId function since we now use useOrganizationContext
 
-  const loadProfiles = async () => {
+  const loadProfiles = useCallback(async () => {
     try {
       const { data, error } = await sb.from("profiles").select("user_id,display_name");
       if (error) throw error;
@@ -170,9 +170,9 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     } catch (error: any) {
       console.error("Error loading profiles:", error);
     }
-  };
+  }, [sb]);
 
-  const loadTemplates = async () => {
+  const loadTemplates = useCallback(async () => {
     if (!user || !activeOrgId) return;
     try {
       // Load company templates from the user's organization
@@ -197,20 +197,20 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     } catch (error: any) {
       console.error("Error loading templates:", error);
     }
-  };
+  }, [user, activeOrgId, sb]);
 
   useEffect(() => {
-    loadMatterTypes();
-    loadProfiles();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+    if (user?.id) {
+      loadMatterTypes();
+      loadProfiles();
+    }
+  }, [user?.id, loadMatterTypes, loadProfiles]);
 
   useEffect(() => {
-    if (activeOrgId) {
+    if (activeOrgId && user?.id) {
       loadTemplates();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeOrgId]);
+  }, [activeOrgId, user?.id, loadTemplates]);
 
   // Remove the old useMemo filters since we now get them from the query hook
 
@@ -424,7 +424,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
   // Update form values when mandate to edit changes
   useEffect(() => {
-    if (mandateToEdit) {
+    if (mandateToEdit && editDialogOpen) {
       form.reset({
         title: mandateToEdit.title,
         description: mandateToEdit.description || "",
@@ -432,8 +432,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         owner_id: mandateToEdit.owner_id || "",
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mandateToEdit]); // Removed 'form' to prevent infinite loop
+  }, [mandateToEdit, editDialogOpen, form]);
 
   const confirmDelete = async () => {
     if (!mandateToDelete) return;
