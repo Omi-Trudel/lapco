@@ -341,7 +341,7 @@ export function TemplateWorkflowBoard({
   };
 
   // Handle saving changes from the WorkPackageDrawer back to template
-  const handleTemplateSave = (updatedData: any) => {
+  const handleTemplateSave = async (updatedData: any) => {
     if (!editingWorkPackageId) return;
     
     setWorkPackages(prev => 
@@ -361,8 +361,10 @@ export function TemplateWorkflowBoard({
         return wp;
       })
     );
-    setHasChanges(true);
     setEditingWorkPackageId(null);
+    
+    // Automatically save to database
+    await handleSave();
   };
 
   const saveWorkPackage = () => {
