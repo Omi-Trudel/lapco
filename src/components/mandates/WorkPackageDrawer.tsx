@@ -233,12 +233,13 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       const updatedWorkPackage = {
         title,
         description,
-        annahme,
+        assumptions: annahme,
         in_scope: inScope,
         out_of_scope: outOfScope,
         pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
         pricing_details: pricingDetails,
       };
+      console.log('Saving template work package:', updatedWorkPackage);
       onTemplateSave(updatedWorkPackage);
       toast({ title: "Template gespeichert" });
       onSaved();

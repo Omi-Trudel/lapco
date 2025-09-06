@@ -344,19 +344,23 @@ export function TemplateWorkflowBoard({
   const handleTemplateSave = async (updatedData: any) => {
     if (!editingWorkPackageId) return;
     
+    console.log('Template save data:', updatedData);
+    
     setWorkPackages(prev => 
       prev.map(wp => {
         if (wp.id === editingWorkPackageId) {
-          return {
+          const updated = {
             ...wp,
             title: updatedData.title || wp.title,
             description: updatedData.description || wp.description,
-            assumptions: updatedData.annahme || wp.assumptions,
+            assumptions: updatedData.assumptions || wp.assumptions,
             in_scope: updatedData.in_scope || wp.in_scope,
             out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
             fee_model: updatedData.pricing || wp.fee_model,
             pricing_details: updatedData.pricing_details || wp.pricing_details,
           };
+          console.log('Updated work package:', updated);
+          return updated;
         }
         return wp;
       })
