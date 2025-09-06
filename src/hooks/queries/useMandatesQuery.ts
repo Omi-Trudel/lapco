@@ -21,16 +21,25 @@ export function useMandatesQuery() {
   const { activeOrgId } = useOrganizationContext();
   const queryClient = useQueryClient();
 
+  // Create stable query key that doesn't cause infinite loops
+  const queryKey = useMemo(() => {
+    if (!user?.id || !activeOrgId) {
+      return ['mandates', 'disabled'] as const;
+    }
+    return MANDATE_QUERY_KEYS.byUser(user.id, activeOrgId);
+  }, [user?.id, activeOrgId]);
+
   const {
     data: mandates = [],
     isLoading,
     error,
     refetch,
   } = useQuery({
-    queryKey: MANDATE_QUERY_KEYS.byUser(user?.id || '', activeOrgId || undefined),
+    queryKey,
     queryFn: () => {
       if (!user?.id) throw new Error('User not authenticated');
-      return MandateService.getMandatesForUser(user.id, activeOrgId || undefined);
+      if (!activeOrgId) throw new Error('No active organization');
+      return MandateService.getMandatesForUser(user.id, activeOrgId);
     },
     enabled: !!user?.id && !!activeOrgId,
     staleTime: 2 * 60 * 1000, // 2 minutes for more frequent updates
