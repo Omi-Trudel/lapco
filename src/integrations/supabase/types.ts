@@ -595,6 +595,36 @@ export type Database = {
           },
         ]
       }
+      login_attempts: {
+        Row: {
+          attempted_at: string | null
+          email: string
+          failure_reason: string | null
+          id: string
+          ip_address: string | null
+          success: boolean
+          user_agent: string | null
+        }
+        Insert: {
+          attempted_at?: string | null
+          email: string
+          failure_reason?: string | null
+          id?: string
+          ip_address?: string | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Update: {
+          attempted_at?: string | null
+          email?: string
+          failure_reason?: string | null
+          id?: string
+          ip_address?: string | null
+          success?: boolean
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       mandate_members: {
         Row: {
           created_at: string
@@ -845,6 +875,39 @@ export type Database = {
         }
         Relationships: []
       }
+      password_reset_tokens: {
+        Row: {
+          created_at: string | null
+          expires_at: string
+          id: string
+          ip_address: string | null
+          reset_code: string
+          used_at: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          ip_address?: string | null
+          reset_code: string
+          used_at?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          reset_code?: string
+          used_at?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       personal_templates: {
         Row: {
           created_at: string
@@ -952,31 +1015,46 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_locked_until: string | null
           avatar_url: string | null
           bio: string | null
           created_at: string
           display_name: string | null
+          failed_login_attempts: number | null
           id: string
+          last_login_at: string | null
+          last_login_ip: string | null
           updated_at: string
           user_id: string
+          user_type: Database["public"]["Enums"]["user_type"]
         }
         Insert: {
+          account_locked_until?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          failed_login_attempts?: number | null
           id?: string
+          last_login_at?: string | null
+          last_login_ip?: string | null
           updated_at?: string
           user_id: string
+          user_type?: Database["public"]["Enums"]["user_type"]
         }
         Update: {
+          account_locked_until?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          failed_login_attempts?: number | null
           id?: string
+          last_login_at?: string | null
+          last_login_ip?: string | null
           updated_at?: string
           user_id?: string
+          user_type?: Database["public"]["Enums"]["user_type"]
         }
         Relationships: []
       }
@@ -1435,7 +1513,15 @@ export type Database = {
         Args: { _delegate: string; _org: string; _owner: string }
         Returns: boolean
       }
+      create_password_reset_token: {
+        Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
+        Returns: string
+      }
       generate_access_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      generate_reset_code: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
@@ -1527,6 +1613,7 @@ export type Database = {
       pricing_type: "aufwand" | "festpreis" | "cap"
       rfp_status: "open" | "sent" | "pending" | "closed"
       template_status: "draft" | "active" | "archived" | "under_review"
+      user_type: "inhouse" | "external" | "provider"
       work_package_status: "open" | "in_progress" | "done"
     }
     CompositeTypes: {
@@ -1683,6 +1770,7 @@ export const Constants = {
       pricing_type: ["aufwand", "festpreis", "cap"],
       rfp_status: ["open", "sent", "pending", "closed"],
       template_status: ["draft", "active", "archived", "under_review"],
+      user_type: ["inhouse", "external", "provider"],
       work_package_status: ["open", "in_progress", "done"],
     },
   },
