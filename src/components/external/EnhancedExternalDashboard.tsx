@@ -85,9 +85,20 @@ export default function EnhancedExternalDashboard() {
     }
   };
 
+  const isConflictRequired = (inv: RFPInvitation) => Boolean(inv.conflict_check_required || (inv.rfps?.step_data as any)?.conflictCheck);
+  const isConflictCompleted = (inv: RFPInvitation) => Boolean(inv.conflict_check_completed);
+
   const handleAccessRFP = async (invitation: RFPInvitation) => {
-    // Check if conflict check is required and not completed
-    if (invitation.conflict_check_required && !invitation.conflict_check_completed) {
+    // Enforce conflict check gating
+    if (invitation.status === 'conflict_identified') {
+      toast({
+        title: 'Konflikt festgestellt',
+        description: 'Zugang gesperrt: Bitte wenden Sie sich an den Auftraggeber.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (isConflictRequired(invitation) && !isConflictCompleted(invitation)) {
       setSelectedInvitation(invitation);
       setConflictCheckOpen(true);
       return;
@@ -202,7 +213,7 @@ export default function EnhancedExternalDashboard() {
   };
 
   const getStatusBadge = (invitation: RFPInvitation) => {
-    if (invitation.conflict_check_required && !invitation.conflict_check_completed) {
+    if (isConflictRequired(invitation) && !isConflictCompleted(invitation)) {
       return <Badge variant="secondary"><Shield className="w-3 h-3 mr-1" />Conflict Check Required</Badge>;
     }
     
@@ -228,13 +239,13 @@ export default function EnhancedExternalDashboard() {
     switch (status) {
       case 'conflict_check':
         return invitations.filter(inv => 
-          inv.conflict_check_required && !inv.conflict_check_completed
+          isConflictRequired(inv) && !isConflictCompleted(inv)
         );
       case 'active':
         return invitations.filter(inv => 
           ['pending', 'accessed'].includes(inv.status) && 
           inv.status !== 'conflict_identified' &&
-          (!inv.conflict_check_required || inv.conflict_check_completed)
+          (!isConflictRequired(inv) || isConflictCompleted(inv))
         );
       case 'conflicts':
         return invitations.filter(inv => inv.status === 'conflict_identified');

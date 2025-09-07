@@ -98,16 +98,27 @@ export default function ExternalAnbieterBoard() {
 
   const loadAnbieterBoard = async () => {
     try {
-      // Verify access using RFP invitation token
+      // Verify access using RFP invitation token and enforce conflict check gating
       const { data: invitationData, error: invError } = await supabase
         .from('rfp_invitations')
-        .select('id, access_token')
+        .select('id, access_token, conflict_check_required, conflict_check_completed, status')
         .eq('rfp_id', rfpId)
         .eq('anbieter_id', anbieterId)
         .single();
 
       if (invError || invitationData.access_token !== token) {
         throw new Error('Invalid access token');
+      }
+
+      // Block access if conflict check is required and not completed, or if a conflict was identified
+      if (invitationData.status === 'conflict_identified' || (invitationData.conflict_check_required && !invitationData.conflict_check_completed)) {
+        toast({
+          title: 'Konfliktprüfung erforderlich',
+          description: 'Bitte schließen Sie zuerst die Konfliktprüfung im Dashboard ab.',
+          variant: 'destructive',
+        });
+        navigate('/external/dashboard');
+        return;
       }
 
       // Load anbieter board
