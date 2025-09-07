@@ -105,6 +105,8 @@ export default function ExternalAnbieterBoard() {
         .single();
 
       if (boardError) throw boardError;
+      
+      console.log('Loaded anbieter board data:', boardData);
       setAnbieterBoard(boardData);
 
       // Load existing submissions for this anbieter
@@ -387,8 +389,22 @@ export default function ExternalAnbieterBoard() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <div className="grid gap-6">
-          {(anbieterBoard.board_data?.phases || []).map((phase: any) => {
+        {(!anbieterBoard.board_data?.phases || anbieterBoard.board_data.phases.length === 0) ? (
+          <Card>
+            <CardContent className="p-8 text-center">
+              <div className="space-y-4">
+                <div className="text-muted-foreground">
+                  Keine Phasen oder Arbeitspakete für dieses RFP verfügbar.
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  Das RFP-Board konnte nicht vollständig geladen werden. Bitte kontaktieren Sie den Support.
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-6">
+            {(anbieterBoard.board_data?.phases || []).map((phase: any) => {
             const workPackages = getWorkPackagesByPhase(phase.id);
             
             return (
@@ -489,8 +505,9 @@ export default function ExternalAnbieterBoard() {
                 </CardContent>
               </Card>
             );
-          })}
-        </div>
+            })}
+          </div>
+        )}
       </main>
     </div>
   );

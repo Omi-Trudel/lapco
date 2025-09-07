@@ -128,48 +128,97 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       if (rfpError) throw rfpError;
 
-      // Get the full mandate structure with phases and work packages
-      const { data: phasesData, error: phasesError } = await supabase
-        .from('phases')
-        .select(`
-          *,
-          work_packages(*)
-        `)
-        .eq('mandate_id', rfpData.mandate_id)
-        .order('position', { ascending: true });
+      // Get the mandate data to check if it has a template
+      const { data: mandateData, error: mandateError } = await supabase
+        .from('mandates')
+        .select('template_id')
+        .eq('id', rfpData.mandate_id)
+        .single();
 
-      if (phasesError) throw phasesError;
+      if (mandateError) throw mandateError;
 
-      // Transform the data to the format expected by anbieter boards
-      const boardData = {
-        phases: phasesData?.map(phase => ({
-          id: phase.id,
-          name: phase.name,
-          position: phase.position,
-          color: getPhaseColor(phase.name), // Add phase colors
-        })) || [],
-        work_packages: phasesData?.flatMap(phase => 
-          phase.work_packages?.map(wp => ({
-            id: wp.id,
-            title: wp.title,
-            description: wp.description,
-            phase_id: phase.id,
-            phase_name: phase.name,
-            pricing_type: wp.pricing_type,
-            pricing_details: wp.pricing_details,
-            total_amount: wp.total_amount,
-            cap_amount: wp.cap_amount,
-            in_scope: wp.in_scope,
-            out_of_scope: wp.out_of_scope,
-            annahme: wp.annahme,
-            deadline: wp.deadline,
-            status: wp.status,
-            pricing: wp.pricing,
-            currency: wp.currency,
-            external_comments: wp.external_comments,
-          })) || []
-        ) || []
-      };
+      let boardData;
+
+      if (mandateData.template_id) {
+        // If mandate has a template, use the template structure
+        let templateData = null;
+        
+        // Try system templates first
+        const { data: systemTemplate, error: sysError } = await supabase
+          .from('system_templates')
+          .select('phases')
+          .eq('id', mandateData.template_id)
+          .single();
+          
+        if (!sysError && systemTemplate) {
+          templateData = systemTemplate;
+        } else {
+          // Try company templates
+          const { data: companyTemplate, error: compError } = await supabase
+            .from('company_templates')
+            .select('phases')
+            .eq('id', mandateData.template_id)
+            .single();
+            
+          if (!compError && companyTemplate) {
+            templateData = companyTemplate;
+          } else {
+            // Try personal templates
+            const { data: personalTemplate, error: persError } = await supabase
+              .from('personal_templates')
+              .select('phases')
+              .eq('id', mandateData.template_id)
+              .single();
+              
+            if (!persError && personalTemplate) {
+              templateData = personalTemplate;
+            }
+          }
+        }
+
+        if (templateData?.phases) {
+          // Use template structure directly
+          boardData = {
+            phases: templateData.phases.map((phase: any, index: number) => ({
+              id: phase.id || `phase-${index}`,
+              name: phase.name,
+              position: index,
+              color: getPhaseColor(phase.name),
+              buckets: phase.buckets || []
+            })),
+            work_packages: templateData.phases.flatMap((phase: any, phaseIndex: number) => 
+              (phase.work_packages || []).map((wp: any, wpIndex: number) => ({
+                id: wp.id || `wp-${phaseIndex}-${wpIndex}`,
+                title: wp.title,
+                description: wp.description,
+                phase_id: phase.id || `phase-${phaseIndex}`,
+                phase_name: phase.name,
+                pricing_type: wp.pricing_type || wp.fee_model,
+                pricing_details: wp.pricing_details,
+                total_amount: wp.total_amount,
+                cap_amount: wp.cap_amount,
+                in_scope: wp.in_scope || [],
+                out_of_scope: wp.out_of_scope || [],
+                annahme: wp.annahme || wp.assumptions,
+                deadline: wp.deadline,
+                status: wp.status || 'open',
+                pricing: wp.pricing || wp.fee_model,
+                currency: wp.currency,
+                external_comments: wp.external_comments,
+                buckets: wp.buckets || []
+              }))
+            )
+          };
+        } else {
+          console.warn('Template not found, falling back to mandate structure');
+          // Fallback to mandate structure
+          boardData = await getMandateStructure(rfpData.mandate_id);
+        }
+      } else {
+        // No template, use mandate structure directly
+        boardData = await getMandateStructure(rfpData.mandate_id);
+      }
+
 
       // Create Anbieter-specific boards for each selected provider
       const boardPromises = selectedProviders.map(async (anbieterId) => {
@@ -203,6 +252,52 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       });
       throw error;
     }
+  };
+
+  // Helper function to get mandate structure from database
+  const getMandateStructure = async (mandateId: string) => {
+    const { data: phasesData, error: phasesError } = await supabase
+      .from('phases')
+      .select(`
+        *,
+        work_packages(*)
+      `)
+      .eq('mandate_id', mandateId)
+      .order('position', { ascending: true });
+
+    if (phasesError) throw phasesError;
+
+    return {
+      phases: phasesData?.map(phase => ({
+        id: phase.id,
+        name: phase.name,
+        position: phase.position,
+        color: getPhaseColor(phase.name),
+        buckets: []
+      })) || [],
+      work_packages: phasesData?.flatMap(phase => 
+        phase.work_packages?.map(wp => ({
+          id: wp.id,
+          title: wp.title,
+          description: wp.description,
+          phase_id: phase.id,
+          phase_name: phase.name,
+          pricing_type: wp.pricing_type,
+          pricing_details: wp.pricing_details,
+          total_amount: wp.total_amount,
+          cap_amount: wp.cap_amount,
+          in_scope: wp.in_scope,
+          out_of_scope: wp.out_of_scope,
+          annahme: wp.annahme,
+          deadline: wp.deadline,
+          status: wp.status,
+          pricing: wp.pricing,
+          currency: wp.currency,
+          external_comments: wp.external_comments,
+          buckets: []
+        })) || []
+      ) || []
+    };
   };
 
   // Helper function to get phase colors
