@@ -23,6 +23,8 @@ import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { RFPProgressTracker } from './RFPProgressTracker';
 import { ConflictCheckModal } from './ConflictCheckModal';
+import { ConflictCheckCard } from './ConflictCheckCard';
+import { RFPAccessCard } from './RFPAccessCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +46,7 @@ export default function EnhancedExternalDashboard() {
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [conflictCheckOpen, setConflictCheckOpen] = useState(false);
   const [selectedInvitation, setSelectedInvitation] = useState<RFPInvitation | null>(null);
-  const [activeTab, setActiveTab] = useState('active');
+  const [activeTab, setActiveTab] = useState('conflict_check');
   const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -224,8 +226,16 @@ export default function EnhancedExternalDashboard() {
 
   const getInvitationsByStatus = (status: string) => {
     switch (status) {
+      case 'conflict_check':
+        return invitations.filter(inv => 
+          inv.conflict_check_required && !inv.conflict_check_completed
+        );
       case 'active':
-        return invitations.filter(inv => ['pending', 'accessed'].includes(inv.status) && inv.status !== 'conflict_identified');
+        return invitations.filter(inv => 
+          ['pending', 'accessed'].includes(inv.status) && 
+          inv.status !== 'conflict_identified' &&
+          (!inv.conflict_check_required || inv.conflict_check_completed)
+        );
       case 'conflicts':
         return invitations.filter(inv => inv.status === 'conflict_identified');
       case 'submitted':
@@ -263,6 +273,7 @@ export default function EnhancedExternalDashboard() {
     );
   }
 
+  const conflictCheckInvitations = getInvitationsByStatus('conflict_check');
   const activeInvitations = getInvitationsByStatus('active');
   const conflictInvitations = getInvitationsByStatus('conflicts');
   const submittedInvitations = getInvitationsByStatus('submitted');
@@ -288,7 +299,19 @@ export default function EnhancedExternalDashboard() {
             </div>
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <Card>
+                <CardContent className="p-4">
+                  <div className="flex items-center">
+                    <Shield className="h-8 w-8 text-orange-600" />
+                    <div className="ml-4">
+                      <p className="text-sm text-muted-foreground">Conflict Checks</p>
+                      <p className="text-2xl font-bold">{conflictCheckInvitations.length}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
               <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center">
@@ -342,17 +365,62 @@ export default function EnhancedExternalDashboard() {
 
             {/* Tabbed Interface */}
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="conflict_check">
+                  <Shield className="w-4 h-4 mr-2" />
+                  Conflict Checks ({conflictCheckInvitations.length})
+                </TabsTrigger>
                 <TabsTrigger value="active">
+                  <FileText className="w-4 h-4 mr-2" />
                   Active RFPs ({activeInvitations.length})
                 </TabsTrigger>
                 <TabsTrigger value="conflicts">
+                  <AlertTriangle className="w-4 h-4 mr-2" />
                   Conflicts ({conflictInvitations.length})
                 </TabsTrigger>
                 <TabsTrigger value="submitted">
+                  <Send className="w-4 h-4 mr-2" />
                   Submitted ({submittedInvitations.length})
                 </TabsTrigger>
               </TabsList>
+
+              <TabsContent value="conflict_check" className="space-y-4">
+                {conflictCheckInvitations.length === 0 ? (
+                  <Card>
+                    <CardContent className="text-center py-8">
+                      <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                      <h3 className="text-lg font-semibold mb-2">No Pending Conflict Checks</h3>
+                      <p className="text-muted-foreground">
+                        All conflict checks have been completed. You can access your RFPs in the Active tab.
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                      <div className="flex items-center gap-2 text-orange-800 mb-2">
+                        <Shield className="w-5 h-5" />
+                        <span className="font-semibold">Conflict Checks Required</span>
+                      </div>
+                      <p className="text-sm text-orange-700">
+                        You must complete conflict checks before accessing these RFPs. This ensures compliance with legal and ethical requirements.
+                      </p>
+                    </div>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {conflictCheckInvitations.map((invitation) => (
+                        <ConflictCheckCard
+                          key={invitation.id}
+                          invitation={invitation}
+                          onStartConflictCheck={(inv) => {
+                            setSelectedInvitation(inv);
+                            setConflictCheckOpen(true);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
 
               <TabsContent value="active" className="space-y-4">
                 {activeInvitations.length === 0 ? (
@@ -361,90 +429,32 @@ export default function EnhancedExternalDashboard() {
                       <FileText className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                       <h3 className="text-lg font-semibold mb-2">No Active RFPs</h3>
                       <p className="text-muted-foreground">
-                        You don't have any active RFP invitations at the moment.
+                        Complete your conflict checks to access available RFPs, or check back later for new invitations.
                       </p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {activeInvitations.map((invitation) => {
-                      const deadlineStatus = getDeadlineStatus(invitation.einreichungsfrist);
-                      
-                      return (
-                        <Card key={invitation.id} className="hover:shadow-lg transition-shadow">
-                          <CardHeader>
-                            <div className="flex justify-between items-start">
-                              <CardTitle className="text-lg">
-                                {invitation.invitation_title || 'RFP Proposal'}
-                              </CardTitle>
-                              {getStatusBadge(invitation)}
-                            </div>
-                            <CardDescription>
-                              {invitation.invitation_description || 'Request for Proposal'}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-2 text-sm text-muted-foreground mb-4">
-                              <div>Law Firm: {invitation.anbieter.name}</div>
-                              <div>Invited: {new Date(invitation.invited_at).toLocaleDateString()}</div>
-                              <div>RFP Status: {invitation.rfps.status}</div>
-                              
-                              {deadlineStatus && (
-                                <div className="flex items-center">
-                                  <Calendar className="w-4 h-4 mr-1" />
-                                  <Badge variant={deadlineStatus.color as any}>
-                                    {deadlineStatus.status === 'overdue' 
-                                      ? `${deadlineStatus.days} days overdue`
-                                      : deadlineStatus.status === 'urgent'
-                                      ? `${deadlineStatus.days} days left`
-                                      : `${deadlineStatus.days} days left`
-                                    }
-                                  </Badge>
-                                </div>
-                              )}
-                            </div>
-                            
-                             <div className="space-y-2">
-                               <Button 
-                                 className="w-full" 
-                                 onClick={() => handleAccessRFP(invitation)}
-                                 disabled={invitation.rfps.status === 'closed'}
-                               >
-                                 {invitation.conflict_check_required && !invitation.conflict_check_completed ? (
-                                   <>
-                                     <Shield className="w-4 h-4 mr-2" />
-                                     Complete Conflict Check
-                                   </>
-                                 ) : invitation.status === 'pending' ? (
-                                   <>
-                                     <FileText className="w-4 h-4 mr-2" />
-                                     Start Proposal
-                                   </>
-                                 ) : (
-                                   <>
-                                     <Eye className="w-4 h-4 mr-2" />
-                                     Continue Working
-                                   </>
-                                 )}
-                               </Button>
-                               
-                               {invitation.status !== 'submitted' && invitation.status !== 'completed' && 
-                                invitation.rfps.status !== 'closed' && invitation.conflict_check_completed && (
-                                 <Button 
-                                   variant="outline"
-                                   className="w-full" 
-                                   onClick={() => handleSubmitProposal(invitation)}
-                                   disabled={submitting}
-                                 >
-                                   <Send className="w-4 h-4 mr-2" />
-                                   Submit Final Proposal
-                                 </Button>
-                               )}
-                             </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                  <div className="space-y-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <div className="flex items-center gap-2 text-blue-800 mb-2">
+                        <FileText className="w-5 h-5" />
+                        <span className="font-semibold">Ready to Work</span>
+                      </div>
+                      <p className="text-sm text-blue-700">
+                        These RFPs are ready for you to work on. Conflict checks have been completed and you can begin or continue your proposals.
+                      </p>
+                    </div>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                      {activeInvitations.map((invitation) => (
+                        <RFPAccessCard
+                          key={invitation.id}
+                          invitation={invitation}
+                          onAccessRFP={handleAccessRFP}
+                          onSubmitProposal={handleSubmitProposal}
+                          submitting={submitting}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </TabsContent>
@@ -453,45 +463,36 @@ export default function EnhancedExternalDashboard() {
                 {conflictInvitations.length === 0 ? (
                   <Card>
                     <CardContent className="text-center py-8">
-                      <CheckCircle className="w-12 h-12 mx-auto mb-4 text-green-500" />
+                      <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                       <h3 className="text-lg font-semibold mb-2">No Conflicts</h3>
                       <p className="text-muted-foreground">
-                        Great! You have no conflict issues to address.
+                        Great! You don't have any conflicts to resolve.
                       </p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {conflictInvitations.map((invitation) => (
-                      <Card key={invitation.id} className="border-red-200">
+                      <Card key={invitation.id} className="border-red-200 bg-red-50">
                         <CardHeader>
                           <div className="flex justify-between items-start">
-                            <CardTitle className="text-lg text-red-700">
+                            <CardTitle className="text-lg text-red-800">
                               {invitation.invitation_title || 'RFP Proposal'}
                             </CardTitle>
-                            <Badge variant="destructive">
-                              <AlertTriangle className="w-3 h-3 mr-1" />
-                              Conflict Identified
-                            </Badge>
+                            {getStatusBadge(invitation)}
                           </div>
-                          <CardDescription>
-                            A conflict of interest has been identified for this RFP.
+                          <CardDescription className="text-red-600">
+                            {invitation.invitation_description || 'Request for Proposal'}
                           </CardDescription>
                         </CardHeader>
                         <CardContent>
-                          <div className="space-y-2 text-sm">
-                            <div><strong>Client:</strong> {invitation.anbieter.name}</div>
-                            <div><strong>Identified:</strong> {new Date(invitation.conflict_check_data?.checkedAt || invitation.invited_at).toLocaleDateString()}</div>
-                            {invitation.conflict_check_data?.conflictDetails && (
-                              <div className="bg-red-50 p-3 rounded border border-red-200">
-                                <strong>Conflict Details:</strong>
-                                <p className="mt-1">{invitation.conflict_check_data.conflictDetails}</p>
-                              </div>
-                            )}
+                          <div className="space-y-2 text-sm mb-4">
+                            <div>Law Firm: {invitation.anbieter.name}</div>
+                            <div>Conflict Identified: {new Date(invitation.invited_at).toLocaleDateString()}</div>
                           </div>
-                          <div className="mt-4">
-                            <p className="text-sm text-muted-foreground">
-                              Please contact the client directly to resolve this conflict before proceeding.
+                          <div className="p-3 bg-red-100 border border-red-200 rounded-lg">
+                            <p className="text-sm text-red-800">
+                              A conflict has been identified with this RFP. Please contact the client directly to resolve this matter.
                             </p>
                           </div>
                         </CardContent>
@@ -508,40 +509,37 @@ export default function EnhancedExternalDashboard() {
                       <Send className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                       <h3 className="text-lg font-semibold mb-2">No Submitted Proposals</h3>
                       <p className="text-muted-foreground">
-                        You haven't submitted any proposals yet.
+                        Your submitted proposals will appear here.
                       </p>
                     </CardContent>
                   </Card>
                 ) : (
                   <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {submittedInvitations.map((invitation) => (
-                      <Card key={invitation.id} className="opacity-90">
+                      <Card key={invitation.id} className="border-green-200 bg-green-50">
                         <CardHeader>
                           <div className="flex justify-between items-start">
-                            <CardTitle className="text-lg">
+                            <CardTitle className="text-lg text-green-800">
                               {invitation.invitation_title || 'RFP Proposal'}
                             </CardTitle>
                             {getStatusBadge(invitation)}
                           </div>
-                          <CardDescription>
+                          <CardDescription className="text-green-600">
                             {invitation.invitation_description || 'Request for Proposal'}
                           </CardDescription>
                         </CardHeader>
                         <CardContent>
-                          <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                          <div className="space-y-2 text-sm mb-4">
                             <div>Law Firm: {invitation.anbieter.name}</div>
                             <div>Submitted: {new Date(invitation.invited_at).toLocaleDateString()}</div>
                             <div>Status: {invitation.rfps.status}</div>
                           </div>
-                          
-                          <Button 
-                            variant="outline"
-                            className="w-full" 
-                            onClick={() => handleAccessRFP(invitation)}
-                          >
-                            <Eye className="w-4 h-4 mr-2" />
-                            View Proposal
-                          </Button>
+                          <RFPProgressTracker 
+                            invitation={invitation} 
+                            workPackages={[]} 
+                            submissions={{}} 
+                            deadline={invitation.einreichungsfrist}
+                          />
                         </CardContent>
                       </Card>
                     ))}
@@ -552,7 +550,7 @@ export default function EnhancedExternalDashboard() {
           </div>
         </main>
       </div>
-      
+
       {/* Conflict Check Modal */}
       <ConflictCheckModal
         open={conflictCheckOpen}
@@ -563,22 +561,23 @@ export default function EnhancedExternalDashboard() {
         onConfirm={handleConflictCheckComplete}
         invitation={selectedInvitation}
       />
-      
-      {/* Confirmation Dialog */}
+
+      {/* Submit Confirmation Dialog */}
       <AlertDialog open={confirmSubmitOpen} onOpenChange={setConfirmSubmitOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Submit Proposal</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to submit your proposal for "{selectedInvitation?.invitation_title || 'this RFP'}"? 
-              Once submitted, you may not be able to make further changes.
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={submitting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
               onClick={confirmSubmitProposal}
               disabled={submitting}
+              className="bg-green-600 hover:bg-green-700"
             >
               {submitting ? 'Submitting...' : 'Submit Proposal'}
             </AlertDialogAction>

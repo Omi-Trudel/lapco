@@ -1,0 +1,198 @@
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { 
+  FileText, 
+  Eye, 
+  Send, 
+  CheckCircle, 
+  Clock,
+  Calendar,
+  Building,
+  ArrowRight
+} from 'lucide-react';
+import type { RFPInvitation } from '@/types';
+
+interface RFPAccessCardProps {
+  invitation: RFPInvitation;
+  onAccessRFP: (invitation: RFPInvitation) => void;
+  onSubmitProposal: (invitation: RFPInvitation) => void;
+  submitting?: boolean;
+}
+
+export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submitting }: RFPAccessCardProps) {
+  const getStatusInfo = () => {
+    switch (invitation.status) {
+      case 'pending':
+        return { 
+          status: 'ready', 
+          label: 'Ready to Start', 
+          variant: 'default', 
+          icon: FileText,
+          progress: 25,
+          description: 'Conflict check completed, ready to begin proposal'
+        };
+      case 'accessed':
+        return { 
+          status: 'in_progress', 
+          label: 'In Progress', 
+          variant: 'secondary', 
+          icon: Eye,
+          progress: 60,
+          description: 'Currently working on proposal'
+        };
+      case 'submitted':
+        return { 
+          status: 'submitted', 
+          label: 'Submitted', 
+          variant: 'default', 
+          icon: Send,
+          progress: 100,
+          description: 'Proposal has been submitted'
+        };
+      case 'completed':
+        return { 
+          status: 'completed', 
+          label: 'Completed', 
+          variant: 'default', 
+          icon: CheckCircle,
+          progress: 100,
+          description: 'RFP process completed'
+        };
+      default:
+        return { 
+          status: 'unknown', 
+          label: invitation.status, 
+          variant: 'outline', 
+          icon: Clock,
+          progress: 0,
+          description: 'Status unknown'
+        };
+    }
+  };
+
+  const getDeadlineStatus = (deadline?: string) => {
+    if (!deadline) return null;
+    
+    const deadlineDate = new Date(deadline);
+    const now = new Date();
+    const daysUntil = Math.ceil((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysUntil < 0) return { status: 'overdue', days: Math.abs(daysUntil), urgent: true };
+    if (daysUntil <= 2) return { status: 'urgent', days: daysUntil, urgent: true };
+    return { status: 'normal', days: daysUntil, urgent: false };
+  };
+
+  const statusInfo = getStatusInfo();
+  const deadlineStatus = getDeadlineStatus(invitation.einreichungsfrist);
+  const StatusIcon = statusInfo.icon;
+  const isSubmitted = ['submitted', 'completed'].includes(invitation.status);
+  const isAccessible = invitation.rfps.status !== 'closed';
+  const canSubmit = !isSubmitted && isAccessible && invitation.conflict_check_completed;
+
+  return (
+    <Card className="hover:shadow-lg transition-all duration-200 border-blue-200 bg-blue-50/50">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="space-y-1">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <FileText className="w-5 h-5 text-blue-600" />
+              {invitation.invitation_title || 'RFP Proposal'}
+            </CardTitle>
+            <CardDescription className="text-sm">
+              {invitation.invitation_description || 'Request for Proposal'}
+            </CardDescription>
+          </div>
+          <Badge variant={statusInfo.variant as any} className="flex items-center gap-1">
+            <StatusIcon className="w-3 h-3" />
+            {statusInfo.label}
+          </Badge>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="space-y-4">
+        {/* RFP Details */}
+        <div className="space-y-2 text-sm">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Building className="w-4 h-4" />
+            <span>{invitation.anbieter.name}</span>
+          </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Calendar className="w-4 h-4" />
+            <span>Invited: {new Date(invitation.invited_at).toLocaleDateString()}</span>
+          </div>
+          {deadlineStatus && (
+            <div className={`flex items-center gap-2 ${deadlineStatus.urgent ? 'text-red-600' : 'text-muted-foreground'}`}>
+              <Clock className="w-4 h-4" />
+              <span>
+                Deadline: {deadlineStatus.status === 'overdue' 
+                  ? `${deadlineStatus.days} days overdue` 
+                  : `${deadlineStatus.days} days remaining`}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Process Flow Indicator */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Progress</span>
+            <span>{statusInfo.progress}%</span>
+          </div>
+          <Progress value={statusInfo.progress} className="h-2" />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span className="text-green-600">Conflict Check ✓</span>
+            <span className={statusInfo.progress >= 60 ? 'text-blue-600 font-medium' : 'text-muted-foreground'}>
+              RFP Work
+            </span>
+            <span className={statusInfo.progress === 100 ? 'text-green-600 font-medium' : 'text-muted-foreground'}>
+              Submission
+            </span>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-2 pt-2">
+          <Button 
+            className="w-full"
+            onClick={() => onAccessRFP(invitation)}
+            disabled={!isAccessible}
+            variant={invitation.status === 'pending' ? 'default' : 'secondary'}
+          >
+            {invitation.status === 'pending' ? (
+              <>
+                <FileText className="w-4 h-4 mr-2" />
+                Start Proposal
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            ) : (
+              <>
+                <Eye className="w-4 h-4 mr-2" />
+                Continue Working
+              </>
+            )}
+          </Button>
+          
+          {canSubmit && (
+            <Button 
+              variant="outline"
+              className="w-full border-green-600 text-green-600 hover:bg-green-50" 
+              onClick={() => onSubmitProposal(invitation)}
+              disabled={submitting}
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Submit Proposal
+            </Button>
+          )}
+        </div>
+
+        {/* Status Description */}
+        <div className="text-xs text-muted-foreground bg-white/50 p-2 rounded border">
+          {statusInfo.description}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
