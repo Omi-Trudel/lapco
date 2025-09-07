@@ -36,12 +36,16 @@ export class MandateService {
     // Enhance with owner and RFP status data
     const enhancedMandates = await Promise.all(
       mandatesData.map(async (mandate) => {
-        // Load owner profile
-        const { data: profile } = await SupabaseService.getSingle<any>(
+        // Load owner profile using user_id filter
+        const { data: profileData } = await SupabaseService.query<any>(
           'profiles',
-          mandate.owner_id,
-          'display_name'
+          {
+            select: 'display_name',
+            filters: { user_id: mandate.owner_id },
+            limit: 1
+          }
         );
+        const profile = profileData?.[0];
 
         // Load RFP status
         const { data: rfpData } = await SupabaseService.query<any>(

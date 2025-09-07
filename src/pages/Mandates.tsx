@@ -156,6 +156,9 @@ export default function Mandates() {
     // Owner can delete their own mandate
     if (mandate.owner_id === user.id) return true;
     
+    // Organization admin can delete mandates in their organization
+    if (activeOrg?.user_role === 'admin' && mandate.organization_id === activeOrg.org_id) return true;
+    
     return false;
   };
 
