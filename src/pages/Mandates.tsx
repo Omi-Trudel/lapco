@@ -332,27 +332,33 @@ export default function Mandates() {
     setSaving(true);
     
     try {
-      // Use mutateAsync for proper error handling
-      const newMandate = await createMandateFromService({
+      // Use transaction-like approach for mandate creation
+      const mandateData = {
         title: title.trim(),
         description: description.trim() || undefined,
         matter_type: selectedMatterType || getMatterType(title.trim()),
         owner_id: targetOwnerId,
         organization_id: activeOrgId,
         confidential: isConfidential
-      });
+      };
 
+      console.log("Creating mandate with data:", mandateData);
+      
+      // Create mandate
+      const newMandate = await createMandateFromService(mandateData);
       console.log("Mandate created successfully:", newMandate);
 
-      // Create matter template if template was selected
+      // Create and link matter template if template was selected
       if (selectedTemplate) {
         try {
+          console.log("Creating matter template from selected template:", selectedTemplate);
           const templateType = companyTemplates.find(t => t.id === selectedTemplate.id) ? 'company' : 'personal';
           const matterTemplate = await createMatterTemplate(newMandate.id, selectedTemplate, templateType);
-          console.log("Matter template created for mandate:", newMandate.id);
           
-          // Link the matter template back to the mandate
           if (matterTemplate) {
+            console.log("Matter template created:", matterTemplate.id);
+            
+            // Link the matter template back to the mandate in a transaction-like manner
             const { error: updateError } = await sb
               .from("mandates")
               .update({ template_id: matterTemplate.id })
@@ -360,26 +366,39 @@ export default function Mandates() {
             
             if (updateError) {
               console.error("Failed to link template to mandate:", updateError);
+              // Don't fail the whole process, just warn
+              toast({ 
+                title: "Template-Warnung", 
+                description: "Mandat erstellt, aber Template-Verknüpfung fehlgeschlagen.", 
+                variant: "default" 
+              });
             } else {
               console.log("Template successfully linked to mandate");
+              toast({ 
+                title: "Mandat mit Template erstellt", 
+                description: `Mandat "${title.trim()}" mit Template wurde erfolgreich erstellt.`, 
+                variant: "default" 
+              });
             }
+          } else {
+            throw new Error("Matter template creation returned null");
           }
         } catch (templateError: any) {
-          console.error("Failed to create matter template:", templateError);
+          console.error("Failed to create or link matter template:", templateError);
           toast({ 
             title: "Template-Warnung", 
             description: "Mandat wurde erstellt, aber Template konnte nicht kopiert werden.", 
             variant: "default" 
           });
         }
+      } else {
+        // Success feedback for mandate without template
+        toast({ 
+          title: "Mandat erstellt", 
+          description: `Mandat "${title.trim()}" wurde erfolgreich erstellt.`, 
+          variant: "default" 
+        });
       }
-
-      // Success feedback
-      toast({ 
-        title: "Mandat erstellt", 
-        description: `Mandat "${title.trim()}" wurde erfolgreich erstellt.`, 
-        variant: "default" 
-      });
 
       // Reset form
       setTitle("");

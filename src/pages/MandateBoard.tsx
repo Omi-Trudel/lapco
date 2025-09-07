@@ -143,20 +143,131 @@ export default function MandateBoard() {
     }
     setMandateData(mandate);
 
-    // Check for matter template if no direct template_id
-    if (!mandate.template_id) {
+    // Try to load from template first (priority: template_id, then matter_templates)
+    let templateData = null;
+    let templateId = mandate.template_id;
+
+    if (templateId) {
+      // Try to load matter template directly
       const { data: matterTemplate } = await sb
         .from("matter_templates")
-        .select("id")
-        .eq("mandate_id", id)
-        .single();
+        .select("*")
+        .eq("id", templateId)
+        .maybeSingle();
       
       if (matterTemplate) {
+        templateData = matterTemplate;
         setMatterTemplateId(matterTemplate.id);
-        console.log("Found matter template:", matterTemplate.id);
+        console.log("Found linked matter template:", matterTemplate.id);
+      }
+    } else {
+      // Check for matter template by mandate_id if no direct template_id
+      const { data: matterTemplate } = await sb
+        .from("matter_templates")
+        .select("*")
+        .eq("mandate_id", id)
+        .maybeSingle();
+      
+      if (matterTemplate) {
+        templateData = matterTemplate;
+        setMatterTemplateId(matterTemplate.id);
+        console.log("Found matter template by mandate_id:", matterTemplate.id);
       }
     }
 
+    // If we have template data, convert it to phases and work packages
+    if (templateData && templateData.phases) {
+      console.log("Loading from template structure:", templateData.phases);
+      
+      try {
+        await loadFromTemplate(templateData.phases);
+        return; // Exit early since we loaded from template
+      } catch (error) {
+        console.error("Failed to load from template, falling back to database:", error);
+      }
+    }
+
+    // Fallback: Load from database (legacy approach)
+    await loadFromDatabase();
+  };
+
+  const loadFromTemplate = async (templatePhases: any) => {
+    console.log("Loading data from template structure:", templatePhases);
+    
+    // Handle different template structures
+    let buckets = [];
+    let workPackages = [];
+    
+    if (templatePhases.phases && templatePhases.workPackages) {
+      // Company template structure
+      buckets = templatePhases.phases || [];
+      workPackages = templatePhases.workPackages || [];
+    } else if (Array.isArray(templatePhases)) {
+      // Direct phases array - need to extract work packages
+      buckets = templatePhases.map((phase: any) => ({
+        id: phase.id || `template-phase-${phase.name}`,
+        name: phase.name,
+        position: phase.position || 0
+      }));
+      
+      // Extract work packages from phases
+      workPackages = [];
+      templatePhases.forEach((phase: any) => {
+        if (phase.workPackages && Array.isArray(phase.workPackages)) {
+          phase.workPackages.forEach((wp: any) => {
+            workPackages.push({
+              ...wp,
+              phase_id: phase.id || `template-phase-${phase.name}`,
+              id: wp.id || `template-wp-${Math.random()}`
+            });
+          });
+        }
+      });
+    } else if (templatePhases.buckets && templatePhases.workPackages) {
+      // Direct bucket/workPackages structure
+      buckets = templatePhases.buckets || [];
+      workPackages = templatePhases.workPackages || [];
+    }
+
+    console.log("Converted template data - buckets:", buckets, "workPackages:", workPackages);
+
+    // Convert template buckets to Phase objects
+    const templatePhases_converted = buckets.map((bucket: any) => ({
+      id: bucket.id,
+      mandate_id: id!,
+      name: bucket.name,
+      position: bucket.position || 0
+    }));
+
+    // Convert template work packages to WorkPackage objects
+    const templateWorkPackages = workPackages.map((wp: any) => ({
+      id: wp.id,
+      phase_id: wp.phase_id,
+      title: wp.title || wp.name,
+      description: wp.description,
+      status: wp.status || "open",
+      in_scope: wp.in_scope || [],
+      out_of_scope: wp.out_of_scope || [],
+      pricing: wp.pricing,
+      currency: wp.currency,
+      total_amount: wp.total_amount,
+      cap_amount: wp.cap_amount,
+      owner_id: wp.owner_id,
+      deadline: wp.deadline
+    }));
+
+    setPhases(templatePhases_converted);
+    setPackages(templateWorkPackages);
+    
+    // Create empty activities for now (could load from template if needed)
+    setActivities([]);
+    
+    console.log("Template data loaded successfully");
+  };
+
+  const loadFromDatabase = async () => {
+    console.log("Loading data from database");
+    
     // Load phases
     const {
       data: phaseData,
