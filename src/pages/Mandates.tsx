@@ -230,15 +230,66 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   };
 
   const createMandate = async () => {
-    if (!user || !title.trim()) return;
+    if (!user || !title.trim()) {
+      toast({ 
+        title: "Validierungsfehler", 
+        description: "Bitte füllen Sie alle Pflichtfelder aus.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    if (!activeOrgId) {
+      toast({ 
+        title: "Organisationsfehler", 
+        description: "Keine aktive Organisation gefunden. Bitte kontaktieren Sie den Support.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Check permissions for selected owner
+    const targetOwnerId = selectedOwnerId || user.id;
+    if (selectedOwnerId && selectedOwnerId !== user.id) {
+      // In future: Add delegation check here
+      console.log("Creating mandate for different owner:", selectedOwnerId);
+    }
+
     setSaving(true);
+    
     try {
-      // Use the service to create mandate (organization context is handled in the hook)
-      createMandateFromService({
+      // Use mutateAsync for proper error handling
+      const newMandate = await createMandateFromService({
         title: title.trim(),
         description: description.trim() || undefined,
         matter_type: selectedMatterType || getMatterType(title.trim()),
-        owner_id: selectedOwnerId || user.id
+        owner_id: targetOwnerId,
+        organization_id: activeOrgId
+      });
+
+      console.log("Mandate created successfully:", newMandate);
+
+      // Create matter template if template was selected
+      if (selectedTemplate) {
+        try {
+          const templateType = companyTemplates.find(t => t.id === selectedTemplate.id) ? 'company' : 'personal';
+          await createMatterTemplate(newMandate.id, selectedTemplate, templateType);
+          console.log("Matter template created for mandate:", newMandate.id);
+        } catch (templateError: any) {
+          console.error("Failed to create matter template:", templateError);
+          toast({ 
+            title: "Template-Warnung", 
+            description: "Mandat wurde erstellt, aber Template konnte nicht kopiert werden.", 
+            variant: "default" 
+          });
+        }
+      }
+
+      // Success feedback
+      toast({ 
+        title: "Mandat erstellt", 
+        description: `Mandat "${title.trim()}" wurde erfolgreich erstellt.`, 
+        variant: "default" 
       });
 
       // Reset form
@@ -248,8 +299,14 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       setSelectedMatterType("");
       setSelectedOwnerId("");
       setShowForm(false);
-    } catch (e: any) {
-      toast({ title: "Fehler beim Erstellen", description: e.message, variant: "destructive" });
+      
+    } catch (error: any) {
+      console.error("Failed to create mandate:", error);
+      toast({ 
+        title: "Fehler beim Erstellen", 
+        description: error.message || "Unbekannter Fehler beim Erstellen des Mandats.", 
+        variant: "destructive" 
+      });
     } finally {
       setSaving(false);
     }

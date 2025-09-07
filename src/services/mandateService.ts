@@ -10,9 +10,15 @@ export class MandateService {
    * Load mandates for a specific user with enhanced data
    */
   static async getMandatesForUser(userId: string, organizationId?: string): Promise<Mandate[]> {
-    const filters: any = { owner_id: userId };
+    console.log('Loading mandates for user:', userId, 'in org:', organizationId);
+    
+    // Filter by organization only - user will see all mandates in their org
+    const filters: any = {};
     if (organizationId) {
       filters.organization_id = organizationId;
+    } else {
+      // Fallback: if no org specified, filter by user
+      filters.owner_id = userId;
     }
 
     const { data: mandatesData, error } = await SupabaseService.query<Mandate>(
@@ -65,20 +71,51 @@ export class MandateService {
     mandateData: CreateMandateData,
     user: User
   ): Promise<Mandate> {
+    console.log('Creating mandate with service data:', mandateData);
+    
+    // Validate required fields
+    if (!mandateData.title?.trim()) {
+      throw new Error('Titel ist erforderlich');
+    }
+    
+    if (!mandateData.organization_id) {
+      throw new Error('Organisation ist erforderlich');
+    }
+
+    // Validate UUIDs
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(mandateData.organization_id)) {
+      throw new Error('Ungültige Organisations-ID');
+    }
+
+    if (mandateData.owner_id && !uuidRegex.test(mandateData.owner_id)) {
+      throw new Error('Ungültige Benutzer-ID');
+    }
+
     const createData = {
       ...mandateData,
-      owner_id: mandateData.owner_id || user.id
+      owner_id: mandateData.owner_id || user.id,
+      title: mandateData.title.trim(),
+      description: mandateData.description?.trim() || null
     };
+
+    console.log('Final create data for database:', createData);
 
     const { data, error } = await SupabaseService.insert<Mandate>(
       'mandates',
       createData
     );
 
-    if (error || !data?.[0]) {
-      throw error || new Error('Failed to create mandate');
+    if (error) {
+      console.error('Database error creating mandate:', error);
+      throw new Error(`Datenbankfehler: ${error.message}`);
     }
 
+    if (!data?.[0]) {
+      throw new Error('Mandat wurde nicht erstellt - keine Daten zurückgegeben');
+    }
+
+    console.log('Mandate created successfully:', data[0]);
     return data[0];
   }
 

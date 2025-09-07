@@ -54,17 +54,27 @@ export function useMandatesQuery() {
   // Create mandate mutation
   const createMandateMutation = useMutation({
     mutationFn: (mandateData: CreateMandateData) => {
-      if (!user) throw new Error('User not authenticated');
-      if (!activeOrgId) throw new Error('No active organization');
-      const dataWithOrg = { ...mandateData, organization_id: activeOrgId };
-      return MandateService.createMandate(dataWithOrg, user);
+      console.log('Creating mandate with data:', mandateData);
+      
+      if (!user) throw new Error('Benutzer nicht authentifiziert');
+      if (!activeOrgId) throw new Error('Keine aktive Organisation verfügbar');
+      
+      // Validate organization_id is properly set
+      const finalData = { 
+        ...mandateData, 
+        organization_id: mandateData.organization_id || activeOrgId 
+      };
+      
+      console.log('Final mandate data:', finalData);
+      return MandateService.createMandate(finalData, user);
     },
     onSuccess: (newMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
       console.log('Mandate created successfully:', newMandate.title);
     },
     onError: (error: any) => {
-      console.error('Failed to create mandate:', error);
+      console.error('Failed to create mandate in mutation:', error);
+      throw error; // Re-throw to propagate to UI
     },
   });
 
@@ -135,7 +145,7 @@ export function useMandatesQuery() {
     
     // Actions
     refetch,
-    createMandate: createMandateMutation.mutate,
+    createMandate: createMandateMutation.mutateAsync,
     updateMandate: (id: string, data: Partial<Mandate>) =>
       updateMandateMutation.mutate({ id, data }),
     deleteMandate: deleteMandateMutation.mutate,
