@@ -1583,7 +1583,6 @@ export type Database = {
         Returns: {
           afa_rate: number
           description: string
-          experience_count: number
           id: string
           logo_url: string
           name: string
