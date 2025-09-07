@@ -58,12 +58,13 @@ interface Props {
   workPackage: WorkPackage | null;
   onSaved: () => void;
   isTemplateMode?: boolean;
+  isExternalMode?: boolean;
   onTemplateSave?: (updatedWorkPackage: Partial<WorkPackage>) => void;
 }
 
 const isValidUuid = (v?: string | null) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
 
-export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved, isTemplateMode = false, onTemplateSave }: Props) {
+export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved, isTemplateMode = false, isExternalMode = false, onTemplateSave }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
   const sb: any = supabase;
@@ -229,7 +230,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const save = async () => {
     // Handle template mode separately
-    if (isTemplateMode && onTemplateSave) {
+    if ((isTemplateMode || isExternalMode) && onTemplateSave) {
       const updatedWorkPackage = {
         title,
         description,
@@ -238,10 +239,12 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         out_of_scope: outOfScope,
         pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
         pricing_details: pricingDetails,
+        total_amount: pricingDetails.total_amount,
+        cap_amount: pricingDetails.cap_amount,
       };
-      console.log('Saving template work package:', updatedWorkPackage);
+      console.log('Saving work package:', updatedWorkPackage);
       onTemplateSave(updatedWorkPackage);
-      toast({ title: "Template gespeichert" });
+      toast({ title: isExternalMode ? "Angebot gespeichert" : "Template gespeichert" });
       onSaved();
       return;
     }

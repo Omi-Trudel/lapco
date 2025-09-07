@@ -2,38 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
-import { ArrowLeft, Save, Send, Euro, Clock, Building2 } from 'lucide-react';
+import { ArrowLeft, Clock, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
 
 interface WorkPackageTemplate {
   id: string;
   title: string;
   description: string;
-  fee_model?: string; // Legacy field
-  pricing_type?: string; // New field
+  fee_model: "Aufwand" | "Festpreis" | "Cap";
+  bucket_id: string;
+  phase_id?: string;
+  position: number;
   in_scope: string[];
   out_of_scope: string[];
-  assumptions?: string[];
-  bucket_id?: string; // Legacy field
-  phase_id?: string; // New field
-  phase_name?: string;
-  pricing_details?: any;
-  total_amount?: number;
-  cap_amount?: number;
-  annahme?: string;
-  deadline?: string;
-  status?: string;
-  pricing?: string;
-  currency?: string;
-  external_comments?: string;
+  assumptions: string;
+  pricing_details?: {
+    currency: string;
+    hourly_rates: Record<string, number>;
+    total_amount: number | null;
+    cap_amount: number | null;
+  };
 }
 
 interface BucketTemplate {
@@ -73,6 +66,10 @@ export default function ExternalAnbieterBoard() {
   const [submissions, setSubmissions] = useState<Record<string, AnbieterSubmission>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [templateData, setTemplateData] = useState<{
+    buckets: BucketTemplate[];
+    workPackages: WorkPackageTemplate[];
+  } | null>(null);
   
   const token = searchParams.get('token');
 
@@ -109,37 +106,67 @@ export default function ExternalAnbieterBoard() {
       console.log('Loaded anbieter board data:', boardData);
       setAnbieterBoard(boardData);
 
-      // Load existing submissions for this anbieter
-      if (externalUser && boardData.board_data) {
+      // Transform board data for TemplateWorkflowBoard
+      if (boardData.board_data) {
         const boardDataParsed = typeof boardData.board_data === 'string' 
           ? JSON.parse(boardData.board_data) 
           : boardData.board_data;
         
-        const workPackageIds = Array.isArray(boardDataParsed?.work_packages) 
-          ? boardDataParsed.work_packages.map((wp: any) => wp.id)
-          : [];
+        // Transform phases to buckets and work_packages to template format
+        const buckets: BucketTemplate[] = (boardDataParsed.phases || []).map((phase: any, index: number) => ({
+          id: phase.id,
+          title: phase.name,
+          position: index,
+          color: phase.color || `bg-blue-100 border-blue-200`
+        }));
 
-        if (workPackageIds.length > 0) {
-          const { data: submissionsData, error: submissionsError } = await supabase
-            .from('external_work_package_submissions')
-            .select('*')
-            .eq('external_user_id', externalUser.id)
-            .eq('rfp_invitation_id', invitationData.id)
-            .in('work_package_id', workPackageIds);
+        const workPackages: WorkPackageTemplate[] = (boardDataParsed.work_packages || []).map((wp: any) => ({
+          id: wp.id,
+          title: wp.title,
+          description: wp.description,
+          fee_model: wp.fee_model || wp.pricing_type || "Aufwand",
+          bucket_id: wp.phase_id || wp.bucket_id,
+          phase_id: wp.phase_id,
+          position: wp.position || 0,
+          in_scope: wp.in_scope || [],
+          out_of_scope: wp.out_of_scope || [],
+          assumptions: wp.assumptions || (Array.isArray(wp.annahme) ? wp.annahme.join('\n') : wp.annahme || ''),
+          pricing_details: wp.pricing_details || {
+            currency: 'EUR',
+            hourly_rates: {},
+            total_amount: null,
+            cap_amount: null
+          }
+        }));
 
-          if (submissionsError) throw submissionsError;
+        setTemplateData({ buckets, workPackages });
 
-          const submissionsMap: Record<string, AnbieterSubmission> = {};
-          submissionsData?.forEach((sub) => {
-            submissionsMap[sub.work_package_id] = {
-              work_package_id: sub.work_package_id,
-              pricing_data: sub.pricing_data,
-              assumptions: (sub.pricing_data as any)?.assumptions || [],
-              status: sub.status,
-              submitted_at: sub.submitted_at
-            };
-          });
-          setSubmissions(submissionsMap);
+        // Load existing submissions for this anbieter
+        if (externalUser) {
+          const workPackageIds = workPackages.map(wp => wp.id);
+          
+          if (workPackageIds.length > 0) {
+            const { data: submissionsData, error: submissionsError } = await supabase
+              .from('external_work_package_submissions')
+              .select('*')
+              .eq('external_user_id', externalUser.id)
+              .eq('rfp_invitation_id', invitationData.id)
+              .in('work_package_id', workPackageIds);
+
+            if (submissionsError) throw submissionsError;
+
+            const submissionsMap: Record<string, AnbieterSubmission> = {};
+            submissionsData?.forEach((sub) => {
+              submissionsMap[sub.work_package_id] = {
+                work_package_id: sub.work_package_id,
+                pricing_data: sub.pricing_data,
+                assumptions: (sub.pricing_data as any)?.assumptions || [],
+                status: sub.status,
+                submitted_at: sub.submitted_at
+              };
+            });
+            setSubmissions(submissionsMap);
+          }
         }
       }
     } catch (error) {
@@ -155,39 +182,8 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  const handlePricingChange = (workPackageId: string, field: string, value: string | string[]) => {
-    setSubmissions(prev => ({
-      ...prev,
-      [workPackageId]: {
-        ...prev[workPackageId],
-        work_package_id: workPackageId,
-        pricing_data: {
-          ...prev[workPackageId]?.pricing_data,
-          [field]: value
-        },
-        assumptions: prev[workPackageId]?.assumptions || [],
-        status: prev[workPackageId]?.status || 'draft'
-      }
-    }));
-  };
-
-  const handleAssumptionChange = (workPackageId: string, assumptions: string[]) => {
-    setSubmissions(prev => ({
-      ...prev,
-      [workPackageId]: {
-        ...prev[workPackageId],
-        work_package_id: workPackageId,
-        pricing_data: {
-          ...prev[workPackageId]?.pricing_data,
-          assumptions
-        },
-        assumptions,
-        status: prev[workPackageId]?.status || 'draft'
-      }
-    }));
-  };
-
-  const handleSaveSubmission = async (workPackageId: string, isFinal = false) => {
+  // Handle external submission saves
+  const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false) => {
     if (!externalUser || !anbieterBoard) return;
     
     setSaving(true);
@@ -202,30 +198,40 @@ export default function ExternalAnbieterBoard() {
 
       if (invError) throw invError;
 
-      const submission = submissions[workPackageId];
-      const submissionData = {
+      const dataToSave = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
-        pricing_data: submission?.pricing_data || {},
+        pricing_data: submissionData.pricing_data || {},
         status: isFinal ? 'final' : 'draft',
         ...(isFinal && { submitted_at: new Date().toISOString() })
       };
 
       const { error } = await supabase
         .from('external_work_package_submissions')
-        .upsert(submissionData, {
+        .upsert(dataToSave, {
           onConflict: 'work_package_id,external_user_id'
         });
 
       if (error) throw error;
+
+      // Update local submissions state
+      setSubmissions(prev => ({
+        ...prev,
+        [workPackageId]: {
+          work_package_id: workPackageId,
+          pricing_data: submissionData.pricing_data || {},
+          assumptions: submissionData.assumptions || [],
+          status: isFinal ? 'final' : 'draft',
+          submitted_at: isFinal ? new Date().toISOString() : undefined
+        }
+      }));
 
       toast({
         title: isFinal ? "Angebot eingereicht" : "Entwurf gespeichert",
         description: isFinal ? "Ihr Angebot wurde erfolgreich eingereicht" : "Ihre Änderungen wurden gespeichert",
       });
 
-      await loadAnbieterBoard(); // Reload to get updated data
     } catch (error) {
       console.error('Error saving submission:', error);
       toast({
@@ -233,119 +239,16 @@ export default function ExternalAnbieterBoard() {
         description: "Speichern fehlgeschlagen",
         variant: "destructive",
       });
+      throw error;
     } finally {
       setSaving(false);
     }
   };
 
-  const renderPricingFields = (workPackage: WorkPackageTemplate) => {
-    const submission = submissions[workPackage.id];
-    const pricingData = submission?.pricing_data || {};
-
-    switch (workPackage.pricing_type || workPackage.fee_model) {
-      case 'aufwand':
-        return (
-          <div className="space-y-4">
-            <h4 className="font-medium">Stundensätze</h4>
-            {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-              <div key={role} className="flex items-center space-x-2">
-                <Label className="w-32">{role}:</Label>
-                <Input
-                  type="number"
-                  placeholder="Stundensatz"
-                  value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
-                />
-                <Euro className="w-4 h-4" />
-              </div>
-            ))}
-          </div>
-        );
-      
-      case 'festpreis':
-        return (
-          <div className="space-y-2">
-            <Label>Festpreis</Label>
-            <div className="flex items-center space-x-2">
-              <Input
-                type="number"
-                placeholder="Gesamtpreis"
-                value={pricingData.fixed_price || ''}
-                onChange={(e) => handlePricingChange(workPackage.id, 'fixed_price', e.target.value)}
-              />
-              <Euro className="w-4 h-4" />
-            </div>
-          </div>
-        );
-      
-      case 'cap':
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Geschätzte Stunden nach Rolle</Label>
-              {['Partner', 'Senior Associate', 'Associate', 'Junior'].map((role) => (
-                <div key={role} className="flex items-center space-x-2">
-                  <Label className="w-32">{role}:</Label>
-                  <Input
-                    type="number"
-                    placeholder="Stunden"
-                    value={pricingData[`hours_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                    onChange={(e) => handlePricingChange(workPackage.id, `hours_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
-                  />
-                  <span className="text-sm text-muted-foreground">Std. à</span>
-                  <Input
-                    type="number"
-                    placeholder="Satz"
-                    value={pricingData[`rate_${role.toLowerCase().replace(' ', '_')}`] || ''}
-                    onChange={(e) => handlePricingChange(workPackage.id, `rate_${role.toLowerCase().replace(' ', '_')}`, e.target.value)}
-                  />
-                  <Euro className="w-4 h-4" />
-                </div>
-              ))}
-            </div>
-            <div className="space-y-2">
-              <Label>Cap-Betrag</Label>
-              <div className="flex items-center space-x-2">
-                <Input
-                  type="number"
-                  placeholder="Maximalbetrag"
-                  value={pricingData.cap_amount || ''}
-                  onChange={(e) => handlePricingChange(workPackage.id, 'cap_amount', e.target.value)}
-                />
-                <Euro className="w-4 h-4" />
-              </div>
-            </div>
-          </div>
-        );
-      
-      default:
-        return null;
-    }
-  };
-
-  const renderAssumptionsField = (workPackage: WorkPackageTemplate) => {
-    const submission = submissions[workPackage.id];
-    const assumptions = submission?.assumptions || workPackage.assumptions || [];
-
-    return (
-      <div className="space-y-2">
-        <Label>Annahmen (editierbar)</Label>
-        <Textarea
-          placeholder="Ihre Annahmen für dieses Arbeitspaket..."
-          value={assumptions.join('\n')}
-          onChange={(e) => {
-            const newAssumptions = e.target.value.split('\n').filter(a => a.trim());
-            handleAssumptionChange(workPackage.id, newAssumptions);
-          }}
-          rows={4}
-        />
-      </div>
-    );
-  };
-
-  const getWorkPackagesByPhase = (phaseId: string) => {
-    if (!anbieterBoard?.board_data?.work_packages) return [];
-    return anbieterBoard.board_data.work_packages.filter((wp: any) => wp.phase_id === phaseId) || [];
+  // Placeholder for template data saving (not used in external mode)
+  const handleTemplateSave = async (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => {
+    // External mode doesn't save template structure changes
+    console.log('Template save called in external mode - ignoring');
   };
 
   if (loading) {
@@ -389,7 +292,7 @@ export default function ExternalAnbieterBoard() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        {(!anbieterBoard.board_data?.phases || anbieterBoard.board_data.phases.length === 0) ? (
+        {!templateData ? (
           <Card>
             <CardContent className="p-8 text-center">
               <div className="space-y-4">
@@ -403,110 +306,17 @@ export default function ExternalAnbieterBoard() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-6">
-            {(anbieterBoard.board_data?.phases || []).map((phase: any) => {
-            const workPackages = getWorkPackagesByPhase(phase.id);
-            
-            return (
-              <Card key={phase.id} className="border-l-4" style={{ borderLeftColor: phase.color }}>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <div 
-                      className="w-3 h-3 rounded-full" 
-                      style={{ backgroundColor: phase.color }}
-                    />
-                     <span>{phase.name}</span>
-                     <Badge variant="outline">{workPackages.length} Arbeitspakete</Badge>
-                  </CardTitle>
-                </CardHeader>
-                
-                <CardContent>
-                  <div className="space-y-6">
-                    {workPackages.map((workPackage) => {
-                      const submission = submissions[workPackage.id];
-                      const isSubmitted = submission?.status === 'final';
-                      
-                      return (
-                        <Card key={workPackage.id} className={`${isSubmitted ? 'ring-2 ring-primary' : ''} border`}>
-                          <CardHeader>
-                            <div className="flex justify-between items-start">
-                              <div>
-                                 <CardTitle className="text-lg flex items-center space-x-2">
-                                   <span>{workPackage.title}</span>
-                                   <Badge variant="outline">{workPackage.pricing_type || workPackage.fee_model}</Badge>
-                                 </CardTitle>
-                                <CardDescription>{workPackage.description}</CardDescription>
-                              </div>
-                              {isSubmitted && (
-                                <Badge variant="default">Eingereicht</Badge>
-                              )}
-                            </div>
-                          </CardHeader>
-                          
-                          <CardContent className="space-y-6">
-                            {workPackage.in_scope.length > 0 && (
-                              <div>
-                                <h4 className="font-medium mb-2">Im Leistungsumfang:</h4>
-                                <ul className="list-disc list-inside text-sm space-y-1">
-                                  {workPackage.in_scope.map((item, idx) => (
-                                    <li key={idx}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            
-                            {workPackage.out_of_scope.length > 0 && (
-                              <div>
-                                <h4 className="font-medium mb-2">Nicht im Leistungsumfang:</h4>
-                                <ul className="list-disc list-inside text-sm space-y-1">
-                                  {workPackage.out_of_scope.map((item, idx) => (
-                                    <li key={idx}>{item}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            <div className="border-t pt-4">
-                              <h4 className="font-medium mb-4">Ihr Preisangebot</h4>
-                              {renderPricingFields(workPackage)}
-                            </div>
-
-                            {renderAssumptionsField(workPackage)}
-
-                            <div className="flex space-x-2 pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => handleSaveSubmission(workPackage.id, false)}
-                                disabled={saving || isSubmitted}
-                              >
-                                <Save className="w-4 h-4 mr-2" />
-                                Entwurf speichern
-                              </Button>
-                              
-                              <Button
-                                onClick={() => handleSaveSubmission(workPackage.id, true)}
-                                disabled={saving || isSubmitted}
-                              >
-                                <Send className="w-4 h-4 mr-2" />
-                                Final einreichen
-                              </Button>
-                            </div>
-                            
-                            {submission?.submitted_at && (
-                              <p className="text-xs text-muted-foreground">
-                                Eingereicht: {format(new Date(submission.submitted_at), 'PPP p', { locale: de })}
-                              </p>
-                            )}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-            })}
-          </div>
+          <TemplateWorkflowBoard
+            templateId={`external-${rfpId}-${anbieterId}`}
+            templateData={templateData}
+            onSave={handleTemplateSave}
+            readOnly={false}
+            externalMode={true}
+            externalSubmissions={submissions}
+            onExternalSubmissionSave={handleExternalSubmissionSave}
+            rfpInvitationId={rfpId}
+            externalUserId={externalUser?.id}
+          />
         )}
       </main>
     </div>

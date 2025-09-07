@@ -33,6 +33,7 @@ interface WorkPackageTemplate {
   description: string;
   fee_model: "Aufwand" | "Festpreis" | "Cap";
   bucket_id: string;
+  phase_id?: string;
   position: number;
   in_scope: string[];
   out_of_scope: string[];
@@ -60,6 +61,11 @@ interface TemplateWorkflowBoardProps {
   };
   onSave: (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => void;
   readOnly?: boolean;
+  externalMode?: boolean;
+  externalSubmissions?: Record<string, any>;
+  onExternalSubmissionSave?: (workPackageId: string, submissionData: any, isFinal?: boolean) => Promise<void>;
+  rfpInvitationId?: string;
+  externalUserId?: string;
 }
 
 const defaultBucketColors = [
@@ -88,7 +94,12 @@ export function TemplateWorkflowBoard({
   templateId, 
   templateData, 
   onSave, 
-  readOnly = false 
+  readOnly = false,
+  externalMode = false,
+  externalSubmissions = {},
+  onExternalSubmissionSave,
+  rfpInvitationId,
+  externalUserId
 }: TemplateWorkflowBoardProps) {
   const { toast } = useToast();
   
@@ -318,13 +329,18 @@ export function TemplateWorkflowBoard({
     
     setEditingWorkPackageId(workPackage.id);
     
+    // In external mode, populate with existing submission data
+    const existingSubmission = externalMode ? externalSubmissions[workPackage.id] : null;
+    
     // Convert template work package to the format expected by WorkPackageDrawer
     const drawerWorkPackage = {
       id: undefined,
-      phase_id: 'template', // Templates don't have real phases
+      phase_id: externalMode ? workPackage.phase_id || 'external' : 'template',
       title: workPackage.title,
       description: workPackage.description,
-      annahme: workPackage.assumptions,
+      annahme: externalMode ? 
+        (existingSubmission?.pricing_data?.assumptions?.join('\n') || workPackage.assumptions || '') :
+        workPackage.assumptions,
       owner_id: null,
       status: 'open' as const,
       deadline: null,
@@ -332,65 +348,94 @@ export function TemplateWorkflowBoard({
       out_of_scope: workPackage.out_of_scope,
       pricing: workPackage.fee_model,
       currency: workPackage.pricing_details?.currency || 'EUR',
-      total_amount: workPackage.pricing_details?.total_amount || null,
-      cap_amount: workPackage.pricing_details?.cap_amount || null,
+      total_amount: externalMode ? 
+        existingSubmission?.pricing_data?.fixed_price || workPackage.pricing_details?.total_amount || null :
+        workPackage.pricing_details?.total_amount || null,
+      cap_amount: externalMode ?
+        existingSubmission?.pricing_data?.cap_amount || workPackage.pricing_details?.cap_amount || null :
+        workPackage.pricing_details?.cap_amount || null,
       pricing_details: {
         currency: workPackage.pricing_details?.currency || 'EUR',
-        hourly_rates: workPackage.pricing_details?.hourly_rates || {},
-        total_amount: workPackage.pricing_details?.total_amount || null,
-        cap_amount: workPackage.pricing_details?.cap_amount || null,
+        hourly_rates: externalMode ? 
+          existingSubmission?.pricing_data || workPackage.pricing_details?.hourly_rates || {} :
+          workPackage.pricing_details?.hourly_rates || {},
+        total_amount: externalMode ?
+          existingSubmission?.pricing_data?.fixed_price || workPackage.pricing_details?.total_amount || null :
+          workPackage.pricing_details?.total_amount || null,
+        cap_amount: externalMode ?
+          existingSubmission?.pricing_data?.cap_amount || workPackage.pricing_details?.cap_amount || null :
+          workPackage.pricing_details?.cap_amount || null,
       },
       hourly_rates: [],
+      external_submission_data: externalMode ? existingSubmission : undefined,
     };
     
     setSelectedWorkPackageForDrawer(drawerWorkPackage);
     setIsWorkPackageDrawerOpen(true);
   };
 
-  // Handle saving changes from the WorkPackageDrawer back to template
+  // Handle saving changes from the WorkPackageDrawer back to template or external submission
   const handleTemplateSave = async (updatedData: any) => {
     if (!editingWorkPackageId) return;
     
     console.log('Template save data:', updatedData);
     
     try {
-      // Create the updated workPackages array
-      const updatedWorkPackages = workPackages.map(wp => {
-        if (wp.id === editingWorkPackageId) {
-          const updated = {
-            ...wp,
-            title: updatedData.title || wp.title,
-            description: updatedData.description || wp.description,
-            assumptions: updatedData.assumptions || wp.assumptions,
-            in_scope: updatedData.in_scope || wp.in_scope,
-            out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
-            fee_model: updatedData.pricing || wp.fee_model,
-            pricing_details: updatedData.pricing_details || wp.pricing_details,
-          };
-          console.log('Updated work package:', updated);
-          return updated;
-        }
-        return wp;
-      });
-      
-      // Create the complete updated template data
-      const updatedTemplateData = {
-        buckets,
-        workPackages: updatedWorkPackages
-      };
-      
-      console.log('Saving complete template data:', updatedTemplateData);
-      
-      // Save directly to database via parent callback
-      await onSave(updatedTemplateData);
-      
-      // Update local state after successful save
-      setWorkPackages(updatedWorkPackages);
-      setEditingWorkPackageId(null);
-      
-      console.log('Template work package saved successfully');
+      if (externalMode && onExternalSubmissionSave) {
+        // External mode: save submission data
+        const submissionData = {
+          pricing_data: {
+            ...updatedData.pricing_details?.hourly_rates,
+            fixed_price: updatedData.total_amount,
+            cap_amount: updatedData.cap_amount,
+            assumptions: updatedData.assumptions ? updatedData.assumptions.split('\n').filter((a: string) => a.trim()) : []
+          },
+          assumptions: updatedData.assumptions ? updatedData.assumptions.split('\n').filter((a: string) => a.trim()) : [],
+          status: 'draft'
+        };
+        
+        await onExternalSubmissionSave(editingWorkPackageId, submissionData, false);
+        setEditingWorkPackageId(null);
+        console.log('External submission saved successfully');
+      } else {
+        // Internal mode: save template data
+        const updatedWorkPackages = workPackages.map(wp => {
+          if (wp.id === editingWorkPackageId) {
+            const updated = {
+              ...wp,
+              title: updatedData.title || wp.title,
+              description: updatedData.description || wp.description,
+              assumptions: updatedData.assumptions || wp.assumptions,
+              in_scope: updatedData.in_scope || wp.in_scope,
+              out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
+              fee_model: updatedData.pricing || wp.fee_model,
+              pricing_details: updatedData.pricing_details || wp.pricing_details,
+            };
+            console.log('Updated work package:', updated);
+            return updated;
+          }
+          return wp;
+        });
+        
+        // Create the complete updated template data
+        const updatedTemplateData = {
+          buckets,
+          workPackages: updatedWorkPackages
+        };
+        
+        console.log('Saving complete template data:', updatedTemplateData);
+        
+        // Save directly to database via parent callback
+        await onSave(updatedTemplateData);
+        
+        // Update local state after successful save
+        setWorkPackages(updatedWorkPackages);
+        setEditingWorkPackageId(null);
+        
+        console.log('Template work package saved successfully');
+      }
     } catch (error) {
-      console.error('Error saving template work package:', error);
+      console.error('Error saving work package:', error);
       throw error; // Re-throw to let the caller handle it
     }
   };
@@ -436,12 +481,23 @@ export function TemplateWorkflowBoard({
       {!readOnly && (
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-legal-gray">Template Workflow Board</h2>
+            <h2 className="text-2xl font-bold text-legal-gray">
+              {externalMode ? 'RFP Angebots-Board' : 'Template Workflow Board'}
+            </h2>
             <p className="text-muted-foreground">
-              Drag & Drop Arbeitspakete zwischen Buckets und bearbeite Template-Struktur
+              {externalMode 
+                ? 'Bearbeiten Sie Ihr Angebot für die einzelnen Arbeitspakete'
+                : 'Drag & Drop Arbeitspakete zwischen Buckets und bearbeite Template-Struktur'
+              }
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {externalMode && hasChanges && (
+              <Button onClick={handleSave} variant="outline">
+                <Save className="h-4 w-4 mr-2" />
+                Änderungen speichern
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -638,7 +694,8 @@ export function TemplateWorkflowBoard({
         }}
         phaseId={null}
         workPackage={selectedWorkPackageForDrawer}
-        isTemplateMode={true}
+        isTemplateMode={!externalMode}
+        isExternalMode={externalMode}
         onTemplateSave={handleTemplateSave}
         onSaved={() => {
           setIsWorkPackageDrawerOpen(false);
