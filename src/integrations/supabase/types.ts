@@ -1674,6 +1674,10 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      link_orphaned_matter_templates: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       parse_de_number: {
         Args: { txt: string }
         Returns: number

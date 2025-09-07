@@ -267,9 +267,13 @@ export default function Mandates() {
   // Remove the old useMemo filters since we now get them from the query hook
 
   const createMatterTemplate = async (mandateId: string, sourceTemplate: any, templateType: 'company' | 'personal') => {
-    if (!activeOrgId) return null;
+    if (!activeOrgId) {
+      console.error("No active organization ID found");
+      return null;
+    }
     
     try {
+      console.log("Creating matter template for mandate:", mandateId, "from source:", sourceTemplate.id);
       const { data: matterTemplate, error } = await sb
         .from("matter_templates")
         .insert({
@@ -286,7 +290,12 @@ export default function Mandates() {
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error("Database error creating matter template:", error);
+        throw error;
+      }
+      
+      console.log("Matter template created successfully:", matterTemplate);
       return matterTemplate;
     } catch (error: any) {
       console.error("Error creating matter template:", error);

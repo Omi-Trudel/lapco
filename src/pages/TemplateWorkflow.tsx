@@ -35,9 +35,12 @@ export default function TemplateWorkflow() {
             .from('matter_templates')
             .select('*')
             .eq('id', id)
-            .single();
+            .maybeSingle();
 
-          if (matterData) {
+          if (matterError) {
+            console.error('Error loading matter template:', matterError);
+            error = matterError;
+          } else if (matterData) {
             data = { ...matterData, template_type: 'matter' };
             
             // Check if user has edit permissions for this matter template
@@ -45,10 +48,11 @@ export default function TemplateWorkflow() {
               .from('mandates')
               .select('owner_id')
               .eq('id', matterData.mandate_id)
-              .single();
+              .maybeSingle();
             
             setIsReadOnly(mandate?.owner_id !== user.id);
           } else {
+            console.log('No matter template found with ID:', id);
             error = matterError;
           }
         } else {
