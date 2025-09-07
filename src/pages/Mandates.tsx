@@ -159,24 +159,34 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     }
   }, [sb]);
 
-  const loadTemplates = useCallback(async () => {
+  const loadTemplates = useCallback(async (matterType?: string) => {
     if (!user || !activeOrgId) return;
     try {
-      // Load company templates from the user's organization
-      const { data: companyData, error: companyError } = await sb
+      // Build base queries
+      let companyQuery = sb
         .from("company_templates")
         .select("*")
         .eq("organization_id", activeOrgId)
         .eq("status_template", "active");
-      if (companyError) throw companyError;
-
-      // Load personal templates from the user's organization
-      const { data: personalData, error: personalError } = await sb
+      
+      let personalQuery = sb
         .from("personal_templates")
         .select("*")
         .eq("organization_id", activeOrgId)
         .eq("owner_id", user.id)
         .eq("status_template", "active");
+
+      // Add matter type filter if provided
+      if (matterType) {
+        companyQuery = companyQuery.eq("mandate_type", matterType);
+        personalQuery = personalQuery.eq("mandate_type", matterType);
+      }
+
+      // Execute queries
+      const { data: companyData, error: companyError } = await companyQuery;
+      if (companyError) throw companyError;
+
+      const { data: personalData, error: personalError } = await personalQuery;
       if (personalError) throw personalError;
 
       setCompanyTemplates(companyData || []);
@@ -195,9 +205,14 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
   useEffect(() => {
     if (activeOrgId && user?.id) {
-      loadTemplates();
+      loadTemplates(selectedMatterType);
     }
-  }, [activeOrgId, user?.id, loadTemplates]);
+  }, [activeOrgId, user?.id, selectedMatterType, loadTemplates]);
+
+  // Clear template selection when matter type changes
+  useEffect(() => {
+    setSelectedTemplate(null);
+  }, [selectedMatterType]);
 
   // Remove the old useMemo filters since we now get them from the query hook
 
@@ -616,9 +631,11 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                             ))}
                           </>
                         )}
-                        {companyTemplates.length === 0 && personalTemplates.length === 0 && (
-                          <div className="px-2 py-2 text-sm text-muted-foreground">Keine Vorlagen verfügbar</div>
-                        )}
+                         {companyTemplates.length === 0 && personalTemplates.length === 0 && (
+                           <div className="px-2 py-2 text-sm text-muted-foreground">
+                             {selectedMatterType ? `Keine Vorlagen für ${selectedMatterType} verfügbar` : "Keine Vorlagen verfügbar"}
+                           </div>
+                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
