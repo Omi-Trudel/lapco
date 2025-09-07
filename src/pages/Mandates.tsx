@@ -559,12 +559,12 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                        <SelectTrigger className="w-48">
                          <SelectValue placeholder="Mandatstyp" />
                        </SelectTrigger>
-                       <SelectContent>
-                         {matterTypes.map((type) => (
-                           <SelectItem key={type.id} value={type.matter_name}>
-                             {type.matter_name}
-                           </SelectItem>
-                         ))}
+                        <SelectContent>
+                          {matterTypes.map((type) => (
+                            <SelectItem key={type.id} value={type.matter_type}>
+                              {type.matter_name}
+                            </SelectItem>
+                          ))}
                        </SelectContent>
                      </Select>
 
@@ -581,13 +581,13 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                        </SelectContent>
                      </Select>
 
-                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-48">
-                          {selectedTemplate ? selectedTemplate.name : "Vorlage auswählen"}
-                          <ChevronDown className="h-4 w-4 ml-2" />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <DropdownMenu>
+                       <DropdownMenuTrigger asChild>
+                         <Button variant="outline" className="w-48">
+                           {selectedTemplate ? selectedTemplate.name : `Vorlage auswählen ${companyTemplates.length + personalTemplates.length > 0 ? `(${companyTemplates.length + personalTemplates.length})` : ''}`}
+                           <ChevronDown className="h-4 w-4 ml-2" />
+                         </Button>
+                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-64">
                         {selectedTemplate && (
                           <>
@@ -633,7 +633,10 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         )}
                          {companyTemplates.length === 0 && personalTemplates.length === 0 && (
                            <div className="px-2 py-2 text-sm text-muted-foreground">
-                             {selectedMatterType ? `Keine Vorlagen für ${selectedMatterType} verfügbar` : "Keine Vorlagen verfügbar"}
+                             {selectedMatterType ? 
+                               `Keine Vorlagen für ${matterTypes.find(t => t.matter_type === selectedMatterType)?.matter_name || selectedMatterType} verfügbar` : 
+                               "Keine Vorlagen verfügbar"
+                             }
                            </div>
                          )}
                       </DropdownMenuContent>

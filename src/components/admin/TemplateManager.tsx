@@ -652,32 +652,13 @@ const TemplateManager: React.FC = () => {
               </div>
               
               <div>
-                <Label htmlFor="mandate-type">Mandatstyp</Label>
-                <Select
-                  value={newTemplate.matter_type}
-                  onValueChange={(value: any) => setNewTemplate({...newTemplate, matter_type: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="contract">Vertrag</SelectItem>
-                    <SelectItem value="ma">M&A</SelectItem>
-                    <SelectItem value="litigation">Rechtsstreit</SelectItem>
-                    <SelectItem value="compliance">Compliance</SelectItem>
-                    <SelectItem value="employment">Arbeitsrecht</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div>
-                <Label htmlFor="matter-type">Rechtsgebiet</Label>
+                <Label htmlFor="matter-type">Mandatstyp *</Label>
                 <Select
                   value={newTemplate.matter_type}
                   onValueChange={(value) => setNewTemplate({...newTemplate, matter_type: value})}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Rechtsgebiet auswählen" />
+                    <SelectValue placeholder="Mandatstyp auswählen" />
                   </SelectTrigger>
                   <SelectContent>
                     {matterTypes.map((type) => (
@@ -710,7 +691,7 @@ const TemplateManager: React.FC = () => {
                 <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                   Abbrechen
                 </Button>
-                <Button onClick={handleCreateTemplate} disabled={!newTemplate.name}>
+                <Button onClick={handleCreateTemplate} disabled={!newTemplate.name || !newTemplate.matter_type}>
                   Erstellen
                 </Button>
               </div>
@@ -871,20 +852,20 @@ const TemplateManager: React.FC = () => {
             </div>
             
             <div>
-              <Label htmlFor="edit-mandate-type">Mandatstyp</Label>
+              <Label htmlFor="edit-mandate-type">Mandatstyp *</Label>
               <Select
                 value={editForm.matter_type}
-                onValueChange={(value: any) => setEditForm({...editForm, matter_type: value})}
+                onValueChange={(value) => setEditForm({...editForm, matter_type: value})}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Mandatstyp auswählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="contract">Vertrag</SelectItem>
-                  <SelectItem value="ma">M&A</SelectItem>
-                  <SelectItem value="litigation">Rechtsstreit</SelectItem>
-                  <SelectItem value="compliance">Compliance</SelectItem>
-                  <SelectItem value="employment">Arbeitsrecht</SelectItem>
+                  {matterTypes.map((type) => (
+                    <SelectItem key={type.id} value={type.matter_type}>
+                      {type.matter_name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
