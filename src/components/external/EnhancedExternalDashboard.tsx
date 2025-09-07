@@ -404,37 +404,43 @@ export default function EnhancedExternalDashboard() {
                               )}
                             </div>
                             
-                            <div className="space-y-2">
-                              <Button 
-                                className="w-full" 
-                                onClick={() => handleAccessRFP(invitation)}
-                                disabled={invitation.rfps.status === 'closed'}
-                              >
-                                {invitation.conflict_check_required && !invitation.conflict_check_completed ? (
-                                  <>
-                                    <Shield className="w-4 h-4 mr-2" />
-                                    Complete Conflict Check
-                                  </>
-                                ) : invitation.status === 'pending' ? (
-                                  'Start Proposal'
-                                ) : (
-                                  'Continue Working'
-                                )}
-                              </Button>
-                              
-                              {invitation.status !== 'submitted' && invitation.status !== 'completed' && 
-                               invitation.rfps.status !== 'closed' && invitation.conflict_check_completed && (
-                                <Button 
-                                  variant="outline"
-                                  className="w-full" 
-                                  onClick={() => handleSubmitProposal(invitation)}
-                                  disabled={submitting}
-                                >
-                                  <Send className="w-4 h-4 mr-2" />
-                                  Submit Proposal
-                                </Button>
-                              )}
-                            </div>
+                             <div className="space-y-2">
+                               <Button 
+                                 className="w-full" 
+                                 onClick={() => handleAccessRFP(invitation)}
+                                 disabled={invitation.rfps.status === 'closed'}
+                               >
+                                 {invitation.conflict_check_required && !invitation.conflict_check_completed ? (
+                                   <>
+                                     <Shield className="w-4 h-4 mr-2" />
+                                     Complete Conflict Check
+                                   </>
+                                 ) : invitation.status === 'pending' ? (
+                                   <>
+                                     <FileText className="w-4 h-4 mr-2" />
+                                     Start Proposal
+                                   </>
+                                 ) : (
+                                   <>
+                                     <Eye className="w-4 h-4 mr-2" />
+                                     Continue Working
+                                   </>
+                                 )}
+                               </Button>
+                               
+                               {invitation.status !== 'submitted' && invitation.status !== 'completed' && 
+                                invitation.rfps.status !== 'closed' && invitation.conflict_check_completed && (
+                                 <Button 
+                                   variant="outline"
+                                   className="w-full" 
+                                   onClick={() => handleSubmitProposal(invitation)}
+                                   disabled={submitting}
+                                 >
+                                   <Send className="w-4 h-4 mr-2" />
+                                   Submit Final Proposal
+                                 </Button>
+                               )}
+                             </div>
                           </CardContent>
                         </Card>
                       );

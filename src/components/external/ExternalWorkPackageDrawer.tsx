@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Euro } from "lucide-react";
+import { Euro, CheckCircle, Clock } from "lucide-react";
 
 interface WorkPackage {
   id: string;
@@ -190,9 +190,24 @@ export function ExternalWorkPackageDrawer({
       <SheetContent className="w-[800px] sm:max-w-[800px] z-50 bg-background border-border" side="right">
         <SheetHeader>
           <SheetTitle className="text-legal-gray">{workPackage.title}</SheetTitle>
-          {isSubmitted && (
-            <Badge variant="default" className="w-fit">Submitted</Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {isSubmitted && (
+              <Badge variant="default" className="w-fit">
+                <CheckCircle className="w-3 h-3 mr-1" />
+                Submitted
+              </Badge>
+            )}
+            {submission && submission.status === 'draft' && (
+              <Badge variant="outline" className="w-fit">
+                <Clock className="w-3 h-3 mr-1" />
+                Draft
+              </Badge>
+            )}
+            <Badge variant="secondary" className="w-fit">
+              {workPackage.pricing_type === 'aufwand' ? 'Hourly Rates' : 
+               workPackage.pricing_type === 'festpreis' ? 'Fixed Price' : 'Capped Amount'}
+            </Badge>
+          </div>
         </SheetHeader>
 
         <div className="py-6 space-y-6 overflow-y-auto max-h-[calc(100vh-200px)]">

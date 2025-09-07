@@ -4,11 +4,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Clock, Building2 } from 'lucide-react';
+import { ArrowLeft, Clock, Building2, CheckCircle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { Progress } from '@/components/ui/progress';
 import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
+import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 
 interface WorkPackageTemplate {
   id: string;
@@ -48,6 +50,7 @@ interface AnbieterBoard {
 }
 
 interface AnbieterSubmission {
+  id: string;
   work_package_id: string;
   pricing_data: any;
   assumptions: string[];
@@ -71,6 +74,11 @@ export default function ExternalAnbieterBoard() {
     workPackages: WorkPackageTemplate[];
   } | null>(null);
   
+  // External drawer states
+  const [selectedWorkPackage, setSelectedWorkPackage] = useState<WorkPackageTemplate | null>(null);
+  const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
+  const [autoSaveTimer, setAutoSaveTimer] = useState<NodeJS.Timeout | null>(null);
+  
   const token = searchParams.get('token');
 
   useEffect(() => {
@@ -78,6 +86,15 @@ export default function ExternalAnbieterBoard() {
       loadAnbieterBoard();
     }
   }, [rfpId, anbieterId, token, externalUser]);
+
+  // Cleanup auto-save timer on unmount
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+      }
+    };
+  }, [autoSaveTimer]);
 
   const loadAnbieterBoard = async () => {
     try {
@@ -158,6 +175,7 @@ export default function ExternalAnbieterBoard() {
             const submissionsMap: Record<string, AnbieterSubmission> = {};
             submissionsData?.forEach((sub) => {
               submissionsMap[sub.work_package_id] = {
+                id: sub.id,
                 work_package_id: sub.work_package_id,
                 pricing_data: sub.pricing_data,
                 assumptions: (sub.pricing_data as any)?.assumptions || [],
@@ -180,6 +198,63 @@ export default function ExternalAnbieterBoard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Handle work package editing with ExternalWorkPackageDrawer
+  const handleWorkPackageEdit = (workPackage: WorkPackageTemplate) => {
+    setSelectedWorkPackage(workPackage);
+    setIsExternalDrawerOpen(true);
+  };
+
+  // Handle pricing changes in the drawer with auto-save
+  const handlePricingChange = (workPackageId: string, field: string, value: string) => {
+    setSubmissions(prev => {
+      const currentSubmission = prev[workPackageId] || {
+        id: `temp-${workPackageId}`,
+        work_package_id: workPackageId,
+        pricing_data: {},
+        assumptions: [],
+        status: 'draft'
+      };
+      
+      return {
+        ...prev,
+        [workPackageId]: {
+          ...currentSubmission,
+          pricing_data: {
+            ...currentSubmission.pricing_data,
+            [field]: value
+          }
+        }
+      };
+    });
+
+    // Auto-save after 2 seconds of inactivity
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+    }
+    
+    const timer = setTimeout(async () => {
+      try {
+        const submission = submissions[workPackageId];
+        if (submission) {
+          await handleExternalSubmissionSave(workPackageId, submission, false);
+        }
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+      }
+    }, 2000);
+    
+    setAutoSaveTimer(timer);
+  };
+
+  // Handle save from drawer
+  const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
+    const submission = submissions[workPackageId];
+    if (!submission) return;
+    
+    await handleExternalSubmissionSave(workPackageId, submission, isFinal);
+    setIsExternalDrawerOpen(false);
   };
 
   // Handle external submission saves
@@ -219,6 +294,7 @@ export default function ExternalAnbieterBoard() {
       setSubmissions(prev => ({
         ...prev,
         [workPackageId]: {
+          id: prev[workPackageId]?.id || `temp-${workPackageId}`,
           work_package_id: workPackageId,
           pricing_data: submissionData.pricing_data || {},
           assumptions: submissionData.assumptions || [],
@@ -267,27 +343,62 @@ export default function ExternalAnbieterBoard() {
     );
   }
 
+  // Calculate progress
+  const totalWorkPackages = templateData?.workPackages.length || 0;
+  const completedWorkPackages = Object.values(submissions).filter(s => s.status === 'final').length;
+  const draftWorkPackages = Object.values(submissions).filter(s => s.status === 'draft').length;
+  const progressPercentage = totalWorkPackages > 0 ? (completedWorkPackages / totalWorkPackages) * 100 : 0;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex items-center space-x-4">
-          <Button variant="outline" size="sm" onClick={() => navigate('/external/dashboard')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Zurück zum Dashboard
-          </Button>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold">RFP Angebots-Board</h1>
-            <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-              <div className="flex items-center space-x-1">
-                <Building2 className="w-4 h-4" />
-                <span>RFP #{rfpId?.slice(-8)}</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Clock className="w-4 h-4" />
-                <span>Erstellt: {format(new Date(anbieterBoard.created_at), 'PPP', { locale: de })}</span>
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center space-x-4 mb-4">
+            <Button variant="outline" size="sm" onClick={() => navigate('/external/dashboard')}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Zurück zum Dashboard
+            </Button>
+            <div className="flex-1">
+              <h1 className="text-2xl font-bold">RFP Angebots-Board</h1>
+              <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                <div className="flex items-center space-x-1">
+                  <Building2 className="w-4 h-4" />
+                  <span>RFP #{rfpId?.slice(-8)}</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <Clock className="w-4 h-4" />
+                  <span>Erstellt: {format(new Date(anbieterBoard.created_at), 'PPP', { locale: de })}</span>
+                </div>
               </div>
             </div>
           </div>
+          
+          {/* Progress Section */}
+          {totalWorkPackages > 0 && (
+            <div className="bg-muted/30 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Proposal Progress</span>
+                <span className="text-sm text-muted-foreground">
+                  {completedWorkPackages}/{totalWorkPackages} work packages completed
+                </span>
+              </div>
+              <Progress value={progressPercentage} className="h-2 mb-3" />
+              <div className="flex items-center space-x-6 text-xs">
+                <div className="flex items-center space-x-1">
+                  <CheckCircle className="w-3 h-3 text-green-600" />
+                  <span>{completedWorkPackages} Completed</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <FileText className="w-3 h-3 text-blue-600" />
+                  <span>{draftWorkPackages} In Progress</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <Clock className="w-3 h-3 text-gray-500" />
+                  <span>{totalWorkPackages - completedWorkPackages - draftWorkPackages} Not Started</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
@@ -306,17 +417,56 @@ export default function ExternalAnbieterBoard() {
             </CardContent>
           </Card>
         ) : (
-          <TemplateWorkflowBoard
-            templateId={`external-${rfpId}-${anbieterId}`}
-            templateData={templateData}
-            onSave={handleTemplateSave}
-            readOnly={false}
-            externalMode={true}
-            externalSubmissions={submissions}
-            onExternalSubmissionSave={handleExternalSubmissionSave}
-            rfpInvitationId={rfpId}
-            externalUserId={externalUser?.id}
-          />
+          <>
+            <TemplateWorkflowBoard
+              templateId={`external-${rfpId}-${anbieterId}`}
+              templateData={templateData}
+              onSave={handleTemplateSave}
+              readOnly={false}
+              externalMode={true}
+              externalSubmissions={submissions}
+              onExternalSubmissionSave={handleExternalSubmissionSave}
+              onWorkPackageEdit={handleWorkPackageEdit}
+              rfpInvitationId={rfpId}
+              externalUserId={externalUser?.id}
+            />
+            
+            {/* External Work Package Drawer */}
+            <ExternalWorkPackageDrawer
+              open={isExternalDrawerOpen}
+              onClose={() => {
+                setIsExternalDrawerOpen(false);
+                setSelectedWorkPackage(null);
+              }}
+              workPackage={selectedWorkPackage ? {
+                ...selectedWorkPackage,
+                pricing_type: selectedWorkPackage.fee_model?.toLowerCase() || 'aufwand',
+                phase: {
+                  id: selectedWorkPackage.phase_id || '',
+                  name: templateData.buckets.find(b => b.id === selectedWorkPackage.bucket_id)?.title || 'Phase'
+                },
+                pricing: selectedWorkPackage.fee_model || 'Aufwand',
+                annahme: selectedWorkPackage.assumptions,
+                external_comments: '',
+                total_amount: selectedWorkPackage.pricing_details?.total_amount || 0,
+                cap_amount: selectedWorkPackage.pricing_details?.cap_amount || 0,
+                deadline: '',
+                pricing_details: selectedWorkPackage.pricing_details || {
+                  currency: 'EUR',
+                  hourly_rates: {},
+                  total_amount: null,
+                  cap_amount: null
+                }
+              } : null}
+              submission={selectedWorkPackage && submissions[selectedWorkPackage.id] ? {
+                ...submissions[selectedWorkPackage.id],
+                submitted_at: submissions[selectedWorkPackage.id].submitted_at || ''
+              } : null}
+              onPricingChange={handlePricingChange}
+              onSave={handleDrawerSave}
+              saving={saving}
+            />
+          </>
         )}
       </main>
     </div>

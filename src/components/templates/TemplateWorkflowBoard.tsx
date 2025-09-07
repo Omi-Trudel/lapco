@@ -64,6 +64,7 @@ interface TemplateWorkflowBoardProps {
   externalMode?: boolean;
   externalSubmissions?: Record<string, any>;
   onExternalSubmissionSave?: (workPackageId: string, submissionData: any, isFinal?: boolean) => Promise<void>;
+  onWorkPackageEdit?: (workPackage: WorkPackageTemplate) => void;
   rfpInvitationId?: string;
   externalUserId?: string;
 }
@@ -98,6 +99,7 @@ export function TemplateWorkflowBoard({
   externalMode = false,
   externalSubmissions = {},
   onExternalSubmissionSave,
+  onWorkPackageEdit,
   rfpInvitationId,
   externalUserId
 }: TemplateWorkflowBoardProps) {
@@ -519,7 +521,7 @@ export function TemplateWorkflowBoard({
               onEditBucket={() => openEditBucket(bucket)}
               onDeleteBucket={() => deleteBucket(bucket.id)}
               onAddWorkPackage={() => addNewWorkPackage(bucket.id)}
-              onEditWorkPackage={openWorkPackageDrawer}
+              onEditWorkPackage={externalMode && onWorkPackageEdit ? onWorkPackageEdit : openWorkPackageDrawer}
               onDeleteWorkPackage={deleteWorkPackage}
               readOnly={readOnly}
               canDeleteBucket={buckets.length > 1}
