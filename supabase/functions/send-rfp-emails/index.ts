@@ -154,6 +154,23 @@ const handler = async (req: Request): Promise<Response> => {
       console.warn("No rfpId provided, cannot create invitation links");
     }
 
+    // Fetch RFP data to extract conflict check settings and deadline
+    let rfpSettings = null;
+    if (rfpId) {
+      const { data: rfpData, error: rfpError } = await supabase
+        .from('rfps')
+        .select('step_data')
+        .eq('id', rfpId)
+        .single();
+      
+      if (!rfpError && rfpData) {
+        rfpSettings = rfpData.step_data;
+        console.log("RFP Settings loaded:", rfpSettings);
+      } else {
+        console.warn("Could not load RFP settings:", rfpError);
+      }
+    }
+
     // Send emails to each provider
     for (const provider of providers) {
       try {
@@ -225,6 +242,12 @@ const handler = async (req: Request): Promise<Response> => {
 
               console.log("Generated access token:", tokenData.substring(0, 10) + "...");
               
+              // Extract conflict check and deadline settings from RFP
+              const conflictCheckRequired = Boolean(rfpSettings?.conflictCheck);
+              const deadline = rfpSettings?.einreichungsfrist || rfpData.deadline;
+              
+              console.log("Creating invitation with conflict_check_required:", conflictCheckRequired, "deadline:", deadline);
+              
               const { data: newInv, error: insertError } = await supabase
                 .from('rfp_invitations')
                 .insert({
@@ -234,6 +257,8 @@ const handler = async (req: Request): Promise<Response> => {
                   invited_by: invitedBy || null,
                   invitation_title: rfpData.title,
                   invitation_description: rfpData.description,
+                  conflict_check_required: conflictCheckRequired,
+                  einreichungsfrist: deadline,
                 })
                 .select('id, access_token')
                 .single();
