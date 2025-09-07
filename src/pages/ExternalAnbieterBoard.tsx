@@ -140,31 +140,46 @@ export default function ExternalAnbieterBoard() {
           ? JSON.parse(boardData.board_data) 
           : boardData.board_data;
         
-        // Transform phases to buckets and work_packages to template format
+        // Enhanced transform for complete matter template fidelity
+        console.log('External board board_data structure:', boardDataParsed);
+        
         const buckets: BucketTemplate[] = (boardDataParsed.phases || []).map((phase: any, index: number) => ({
           id: phase.id,
-          title: phase.name,
-          position: index,
-          color: phase.color || `bg-blue-100 border-blue-200`
+          title: phase.name || phase.title,
+          position: phase.position || index,
+          color: phase.color || `bg-blue-100 border-blue-200`,
+          description: phase.description,
+          assumptions: phase.assumptions,
+          in_scope: phase.in_scope || [],
+          out_scope: phase.out_scope || []
         }));
 
         const workPackages: WorkPackageTemplate[] = (boardDataParsed.work_packages || []).map((wp: any) => ({
           id: wp.id,
           title: wp.title,
-          description: wp.description,
-          fee_model: wp.fee_model || wp.pricing_type || "Aufwand",
+          description: wp.description || wp.desc,
+          fee_model: wp.pricing || wp.pricing_type || wp.fee_model || "Aufwand",
           bucket_id: wp.phase_id || wp.bucket_id,
           phase_id: wp.phase_id,
           position: wp.position || 0,
           in_scope: wp.in_scope || [],
           out_of_scope: wp.out_of_scope || [],
-          assumptions: wp.assumptions || (Array.isArray(wp.annahme) ? wp.annahme.join('\n') : wp.annahme || ''),
+          assumptions: wp.annahme || wp.assumptions || '',
+          deadline: wp.deadline,
+          status: wp.status || 'open',
+          currency: wp.currency,
+          external_comments: wp.external_comments,
+          owner_id: wp.owner_id,
+          total_amount: wp.total_amount,
+          cap_amount: wp.cap_amount,
           pricing_details: wp.pricing_details || {
-            currency: 'EUR',
+            currency: wp.currency || 'EUR',
             hourly_rates: {},
-            total_amount: null,
-            cap_amount: null
-          }
+            fixed_fee: wp.total_amount || null,
+            cap_amount: wp.cap_amount || null
+          },
+          // Preserve all original data for complete fidelity
+          originalData: wp
         }));
 
         setTemplateData({ buckets, workPackages });

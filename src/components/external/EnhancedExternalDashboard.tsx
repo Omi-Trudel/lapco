@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ExternalService } from '@/services/externalService';
 import { supabase } from '@/integrations/supabase/client';
+import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
 import type { RFPInvitation, ConflictCheckData } from '@/types';
 
 export default function EnhancedExternalDashboard() {
@@ -304,9 +305,32 @@ export default function EnhancedExternalDashboard() {
                   Welcome, {externalUser?.name}{externalUser?.anbieter?.name ? ` (${externalUser.anbieter.name})` : ''}
                 </p>
               </div>
-              <Button variant="outline" onClick={() => signOut()}>
-                Sign Out
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const result = await repairAnbieterBoards();
+                      toast({
+                        title: "Board Repair Complete",
+                        description: `Repaired ${result.repaired}/${result.total} boards`,
+                      });
+                    } catch (error) {
+                      toast({
+                        title: "Repair Failed",
+                        description: "Failed to repair boards",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                >
+                  Repair Boards
+                </Button>
+                <Button variant="outline" onClick={() => signOut()}>
+                  Sign Out
+                </Button>
+              </div>
             </div>
 
             {/* Quick Stats */}

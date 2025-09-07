@@ -140,75 +140,125 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       let boardData;
 
       if (mandateData.template_id) {
-        // If mandate has a template, use the template structure
+        // CRITICAL FIX: First try matter_templates which is the correct source
         let templateData = null;
         
-        // Try system templates first
-        const { data: systemTemplate, error: sysError } = await supabase
-          .from('system_templates')
+        console.log('Looking for matter_template with ID:', mandateData.template_id);
+        
+        // Try matter_templates first (this is the correct primary source)
+        const { data: matterTemplate, error: matterError } = await supabase
+          .from('matter_templates')
           .select('phases')
           .eq('id', mandateData.template_id)
           .single();
           
-        if (!sysError && systemTemplate) {
-          templateData = systemTemplate;
+        if (!matterError && matterTemplate) {
+          templateData = matterTemplate;
+          console.log('Found matter_template:', templateData);
         } else {
-          // Try company templates
-          const { data: companyTemplate, error: compError } = await supabase
-            .from('company_templates')
+          console.log('Matter template not found, trying fallback templates. Error:', matterError);
+          
+          // Fallback to system templates
+          const { data: systemTemplate, error: sysError } = await supabase
+            .from('system_templates')
             .select('phases')
             .eq('id', mandateData.template_id)
             .single();
             
-          if (!compError && companyTemplate) {
-            templateData = companyTemplate;
+          if (!sysError && systemTemplate) {
+            templateData = systemTemplate;
+            console.log('Found system_template fallback:', templateData);
           } else {
-            // Try personal templates
-            const { data: personalTemplate, error: persError } = await supabase
-              .from('personal_templates')
+            // Try company templates
+            const { data: companyTemplate, error: compError } = await supabase
+              .from('company_templates')
               .select('phases')
               .eq('id', mandateData.template_id)
               .single();
               
-            if (!persError && personalTemplate) {
-              templateData = personalTemplate;
+            if (!compError && companyTemplate) {
+              templateData = companyTemplate;
+              console.log('Found company_template fallback:', templateData);
+            } else {
+              // Try personal templates
+              const { data: personalTemplate, error: persError } = await supabase
+                .from('personal_templates')
+                .select('phases')
+                .eq('id', mandateData.template_id)
+                .single();
+                
+              if (!persError && personalTemplate) {
+                templateData = personalTemplate;
+                console.log('Found personal_template fallback:', templateData);
+              }
             }
           }
         }
 
         if (templateData?.phases) {
-          // Use template structure directly
-          boardData = {
-            phases: templateData.phases.map((phase: any, index: number) => ({
-              id: phase.id || `phase-${index}`,
-              name: phase.name,
-              position: index,
-              color: getPhaseColor(phase.name),
-              buckets: phase.buckets || []
-            })),
-            work_packages: templateData.phases.flatMap((phase: any, phaseIndex: number) => 
-              (phase.work_packages || []).map((wp: any, wpIndex: number) => ({
-                id: wp.id || `wp-${phaseIndex}-${wpIndex}`,
-                title: wp.title,
-                description: wp.description,
-                phase_id: phase.id || `phase-${phaseIndex}`,
-                phase_name: phase.name,
-                pricing_type: wp.pricing_type || wp.fee_model,
-                pricing_details: wp.pricing_details,
-                total_amount: wp.total_amount,
-                cap_amount: wp.cap_amount,
-                in_scope: wp.in_scope || [],
-                out_of_scope: wp.out_of_scope || [],
-                annahme: wp.annahme || wp.assumptions,
-                deadline: wp.deadline,
-                status: wp.status || 'open',
-                pricing: wp.pricing || wp.fee_model,
-                currency: wp.currency,
-                external_comments: wp.external_comments,
-                buckets: wp.buckets || []
+          // ENHANCED: Ensure complete template data copying with better structure handling
+          console.log('Template phases structure:', templateData.phases);
+          
+          // Handle both modern bucket/workPackages structure and legacy phases structure
+          let phases, workPackages;
+          
+          if (templateData.phases.buckets && templateData.phases.workPackages) {
+            // Modern structure: {buckets: [...], workPackages: [...]}
+            phases = templateData.phases.buckets || [];
+            workPackages = templateData.phases.workPackages || [];
+          } else if (Array.isArray(templateData.phases)) {
+            // Legacy structure: [{id, name, workPackages: [...]}]
+            phases = templateData.phases;
+            workPackages = templateData.phases.flatMap((phase: any) => 
+              (phase.workPackages || phase.work_packages || []).map((wp: any) => ({
+                ...wp,
+                phase_id: phase.id,
+                phase_name: phase.name
               }))
-            )
+            );
+          } else {
+            // Handle other structures
+            phases = [];
+            workPackages = [];
+          }
+
+          boardData = {
+            phases: phases.map((phase: any, index: number) => ({
+              id: phase.id || `phase-${index}`,
+              name: phase.name || phase.title,
+              position: phase.position || index,
+              color: getPhaseColor(phase.name || phase.title),
+              title: phase.title || phase.name,
+              description: phase.description,
+              assumptions: phase.assumptions,
+              in_scope: phase.in_scope || [],
+              out_scope: phase.out_scope || []
+            })),
+            work_packages: workPackages.map((wp: any, wpIndex: number) => ({
+              id: wp.id || `wp-${wpIndex}`,
+              title: wp.title,
+              description: wp.description || wp.desc,
+              phase_id: wp.phase_id,
+              phase_name: wp.phase_name,
+              pricing_type: wp.pricing_type || wp.fee_model || wp.pricing,
+              pricing_details: wp.pricing_details,
+              total_amount: wp.total_amount,
+              cap_amount: wp.cap_amount,
+              in_scope: wp.in_scope || [],
+              out_of_scope: wp.out_of_scope || [],
+              annahme: wp.annahme || wp.assumptions,
+              deadline: wp.deadline,
+              status: wp.status || 'open',
+              pricing: wp.pricing || wp.fee_model || 'Aufwand',
+              currency: wp.currency,
+              external_comments: wp.external_comments,
+              owner_id: wp.owner_id,
+              // Preserve all original fields for complete fidelity
+              ...wp
+            }))
           };
+          
+          console.log('Generated board data:', boardData);
         } else {
           console.warn('Template not found, falling back to mandate structure');
           // Fallback to mandate structure
