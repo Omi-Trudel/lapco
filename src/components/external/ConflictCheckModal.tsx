@@ -26,7 +26,6 @@ export interface ConflictCheckData {
   unableToClearConflicts: boolean;
   hasConflictIdentified: boolean;
   conflictDetails?: string;
-  checkedEntities: string[];
   checkedBy: string;
   checkedAt: string;
 }
@@ -41,27 +40,10 @@ export function ConflictCheckModal({
   const [unableToClearConflicts, setUnableToClearConflicts] = useState(false);
   const [hasConflictIdentified, setHasConflictIdentified] = useState(false);
   const [conflictDetails, setConflictDetails] = useState('');
-  const [checkedEntities, setCheckedEntities] = useState<string[]>([]);
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Common entities to check for conflicts
-  const standardEntities = [
-    'Client/Mandant',
-    'Counterparty/Gegenpartei',
-    'Target Company/Zielunternehmen',
-    'Shareholders/Gesellschafter',
-    'Board Members/Geschäftsführung',
-    'Advisors/Berater',
-    'Financial Institutions/Finanzinstitute'
-  ];
 
-  const handleEntityCheck = (entity: string, checked: boolean) => {
-    if (checked) {
-      setCheckedEntities(prev => [...prev, entity]);
-    } else {
-      setCheckedEntities(prev => prev.filter(e => e !== entity));
-    }
-  };
 
   const handleCheckboxChange = (type: 'cleared' | 'unable' | 'identified') => {
     // Reset all checkboxes first
@@ -83,7 +65,7 @@ export function ConflictCheckModal({
       unableToClearConflicts,
       hasConflictIdentified,
       conflictDetails: hasConflictIdentified ? conflictDetails : undefined,
-      checkedEntities,
+      
       checkedBy: 'External User', // This could be enhanced with actual user info
       checkedAt: new Date().toISOString()
     };
@@ -97,8 +79,7 @@ export function ConflictCheckModal({
   };
 
   const canSubmit = (conflictsCleared || unableToClearConflicts || hasConflictIdentified) && 
-                   (!hasConflictIdentified || conflictDetails.trim().length > 0) &&
-                   checkedEntities.length >= 3; // Require checking at least 3 entities
+                   (!hasConflictIdentified || conflictDetails.trim().length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -123,31 +104,6 @@ export function ConflictCheckModal({
             </AlertDescription>
           </Alert>
 
-          {/* Entity Checklist */}
-          <div className="space-y-4">
-            <Label className="text-base font-medium">
-              Please confirm that you have checked for conflicts with the following entities:
-            </Label>
-            <div className="grid grid-cols-1 gap-3 p-4 bg-muted/50 rounded-lg">
-              {standardEntities.map((entity) => (
-                <div key={entity} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`entity-${entity}`}
-                    checked={checkedEntities.includes(entity)}
-                    onCheckedChange={(checked) => handleEntityCheck(entity, checked as boolean)}
-                  />
-                  <Label htmlFor={`entity-${entity}`} className="text-sm">
-                    {entity}
-                  </Label>
-                </div>
-              ))}
-            </div>
-            {checkedEntities.length > 0 && (
-              <div className="text-sm text-muted-foreground">
-                ✓ {checkedEntities.length} of {standardEntities.length} entities checked
-              </div>
-            )}
-          </div>
 
           {/* Conflict Declaration */}
           <div className="space-y-3">
