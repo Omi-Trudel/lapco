@@ -18,10 +18,15 @@ import { useForm } from "react-hook-form";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrganizationContext } from "@/hooks/useOrganizationContext";
+import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
+import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Mandate } from '@/types';
+import type { AccessManagementFormData } from '@/types/mandate';
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
 
 const defaultPhases = [
   { name: "preparation", position: 1 },
@@ -85,6 +90,33 @@ export default function Mandates() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
+
+  // Organization users and mandate members hooks
+  const { users: organizationUsers } = useOrganizationUsers();
+  const { members: mandateMembers, addMember, removeMember } = useMandateMembers(mandateToEdit?.id);
+
+  // Form schema for edit dialog
+  const editFormSchema = z.object({
+    title: z.string().min(1, "Titel ist erforderlich"),
+    description: z.string(),
+    matter_type: z.string(),
+    owner_id: z.string(),
+    confidential: z.boolean().default(false),
+    access_users: z.array(z.string()).default([]),
+  });
+
+  // Edit form
+  const form = useForm<AccessManagementFormData>({
+    resolver: zodResolver(editFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      matter_type: "",
+      owner_id: "",
+      confidential: false,
+      access_users: [],
+    },
+  });
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -456,62 +488,60 @@ export default function Mandates() {
     setEditDialogOpen(true);
   };
 
-  const form = useForm({
-    defaultValues: {
-      title: "",
-      description: "",
-      matter_type: "",
-      owner_id: "",
-      confidential: false,
-    },
-  });
-
-  const handleEditSave = async (values: any) => {
+  const handleEditSave = async (values: AccessManagementFormData) => {
     if (!mandateToEdit) return;
     
     try {
-      const { error } = await sb
-        .from("mandates")
-        .update({
-          title: values.title,
-          description: values.description,
-          matter_type: values.matter_type,
-          owner_id: values.owner_id,
-          confidential: values.confidential,
-        })
-        .eq("id", mandateToEdit.id);
-      
-      if (error) throw error;
-      
-      toast({ 
-        title: "Mandat aktualisiert", 
-        description: "Die Metadaten wurden erfolgreich gespeichert." 
+      // Update mandate basic info
+      await updateMandate(mandateToEdit.id, {
+        title: values.title,
+        description: values.description,
+        matter_type: values.matter_type,
+        owner_id: values.owner_id,
+        confidential: values.confidential,
       });
-      
+
+      // Handle access management for confidential mandates
+      if (values.confidential && mandateMembers) {
+        const currentMemberIds = mandateMembers.map(m => m.user_id);
+        const newMemberIds = values.access_users;
+
+        // Add new members
+        const toAdd = newMemberIds.filter(id => !currentMemberIds.includes(id));
+        for (const userId of toAdd) {
+          await addMember.mutateAsync({ userId, role: 'viewer' });
+        }
+
+        // Remove members no longer in the list
+        const toRemove = currentMemberIds.filter(id => !newMemberIds.includes(id));
+        for (const userId of toRemove) {
+          await removeMember.mutateAsync(userId);
+        }
+      }
+
       setEditDialogOpen(false);
       setMandateToEdit(null);
       form.reset();
+      toast({ title: "Mandat aktualisiert", description: "Die Änderungen wurden gespeichert.", variant: "default" });
     } catch (error: any) {
-      toast({ 
-        title: "Fehler beim Speichern", 
-        description: error.message, 
-        variant: "destructive" 
-      });
+      toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
     }
   };
 
   // Update form values when mandate to edit changes
   useEffect(() => {
     if (mandateToEdit && editDialogOpen) {
+      const currentMembers = mandateMembers?.map(m => m.user_id) || [];
       form.reset({
         title: mandateToEdit.title,
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
         owner_id: mandateToEdit.owner_id || "",
         confidential: mandateToEdit.confidential || false,
+        access_users: currentMembers,
       });
     }
-  }, [mandateToEdit, editDialogOpen, form]);
+  }, [mandateToEdit, editDialogOpen, form, mandateMembers]);
 
   const confirmDelete = async () => {
     if (!mandateToDelete) return;
@@ -961,6 +991,44 @@ export default function Mandates() {
                    </FormItem>
                  )}
                />
+
+               {form.watch("confidential") && (
+                 <FormField
+                   control={form.control}
+                   name="access_users"
+                   render={({ field }) => (
+                     <FormItem>
+                       <FormLabel>Zugriff gewähren für</FormLabel>
+                       <FormControl>
+                         <div className="space-y-2">
+                           <div className="text-xs text-muted-foreground mb-2">
+                             Wählen Sie Benutzer aus, die Zugriff auf dieses vertrauliche Mandat haben sollen:
+                           </div>
+                            {organizationUsers.map((user) => (
+                              <div key={user.user_id} className="flex items-center space-x-2">
+                                <Checkbox
+                                  checked={Array.isArray(field.value) && field.value.includes(user.user_id)}
+                                  onCheckedChange={(checked) => {
+                                    const currentValues = Array.isArray(field.value) ? field.value : [];
+                                    if (checked) {
+                                      field.onChange([...currentValues, user.user_id]);
+                                    } else {
+                                      field.onChange(currentValues.filter(id => id !== user.user_id));
+                                    }
+                                  }}
+                                />
+                                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                  {user.display_name} ({user.email})
+                                </label>
+                              </div>
+                            ))}
+                         </div>
+                       </FormControl>
+                       <FormMessage />
+                     </FormItem>
+                   )}
+                 />
+               )}
                
                <div className="flex justify-end space-x-2">
                 <Button 

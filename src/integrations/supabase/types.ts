@@ -1558,6 +1558,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_mandate_member: {
+        Args: {
+          _mandate_id: string
+          _role?: Database["public"]["Enums"]["mandate_member_role"]
+          _user_id: string
+        }
+        Returns: string
+      }
       can_create_mandate_for: {
         Args: { _delegate: string; _org: string; _owner: string }
         Returns: boolean
@@ -1597,6 +1605,17 @@ export type Database = {
       get_mandate_id_for_work_package: {
         Args: { _wp_id: string }
         Returns: string
+      }
+      get_mandate_members: {
+        Args: { _mandate_id: string }
+        Returns: {
+          created_at: string
+          member_id: string
+          role: Database["public"]["Enums"]["mandate_member_role"]
+          user_email: string
+          user_id: string
+          user_name: string
+        }[]
       }
       get_organization_users: {
         Args: { _org_id: string }
@@ -1658,6 +1677,10 @@ export type Database = {
       parse_de_number: {
         Args: { txt: string }
         Returns: number
+      }
+      remove_mandate_member: {
+        Args: { _mandate_id: string; _user_id: string }
+        Returns: boolean
       }
     }
     Enums: {
