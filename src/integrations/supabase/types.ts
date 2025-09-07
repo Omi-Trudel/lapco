@@ -1686,6 +1686,10 @@ export type Database = {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
       }
+      standardize_template_phases: {
+        Args: { phases_data: Json }
+        Returns: Json
+      }
     }
     Enums: {
       activity_status: "open" | "done"
