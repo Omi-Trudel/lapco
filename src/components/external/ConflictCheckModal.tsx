@@ -97,7 +97,8 @@ export function ConflictCheckModal({
   };
 
   const canSubmit = (conflictsCleared || unableToClearConflicts || hasConflictIdentified) && 
-                   (!hasConflictIdentified || conflictDetails.trim().length > 0);
+                   (!hasConflictIdentified || conflictDetails.trim().length > 0) &&
+                   checkedEntities.length >= 3; // Require checking at least 3 entities
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -124,6 +125,28 @@ export function ConflictCheckModal({
 
           {/* Entity Checklist */}
           <div className="space-y-4">
+            <Label className="text-base font-medium">
+              Please confirm that you have checked for conflicts with the following entities:
+            </Label>
+            <div className="grid grid-cols-1 gap-3 p-4 bg-muted/50 rounded-lg">
+              {standardEntities.map((entity) => (
+                <div key={entity} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`entity-${entity}`}
+                    checked={checkedEntities.includes(entity)}
+                    onCheckedChange={(checked) => handleEntityCheck(entity, checked as boolean)}
+                  />
+                  <Label htmlFor={`entity-${entity}`} className="text-sm">
+                    {entity}
+                  </Label>
+                </div>
+              ))}
+            </div>
+            {checkedEntities.length > 0 && (
+              <div className="text-sm text-muted-foreground">
+                ✓ {checkedEntities.length} of {standardEntities.length} entities checked
+              </div>
+            )}
           </div>
 
           {/* Conflict Declaration */}
