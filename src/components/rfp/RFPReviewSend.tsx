@@ -246,28 +246,39 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
               in_scope: phase.in_scope || [],
               out_scope: phase.out_scope || []
             })),
-            work_packages: workPackages.map((wp: any, wpIndex: number) => ({
-              id: wp.id || `wp-${wpIndex}`,
-              title: wp.title,
-              description: wp.description || wp.desc,
-              phase_id: wp.phase_id,
-              phase_name: wp.phase_name,
-              pricing_type: wp.pricing_type || wp.fee_model || wp.pricing,
-              pricing_details: wp.pricing_details,
-              total_amount: wp.total_amount,
-              cap_amount: wp.cap_amount,
-              in_scope: wp.in_scope || [],
-              out_of_scope: wp.out_of_scope || [],
-              annahme: wp.annahme || wp.assumptions,
-              deadline: wp.deadline,
-              status: wp.status || 'open',
-              pricing: wp.pricing || wp.fee_model || 'Aufwand',
-              currency: wp.currency,
-              external_comments: wp.external_comments,
-              owner_id: wp.owner_id,
-              // Preserve all original fields for complete fidelity
-              ...wp
-            }))
+            work_packages: workPackages.map((wp: any, wpIndex: number) => {
+              // Generate valid UUID for work packages without one
+              let workPackageId = wp.id;
+              if (!workPackageId || workPackageId.startsWith('wp-')) {
+                // Convert wp-prefix ID to valid UUID by removing prefix and generating if needed
+                const baseId = workPackageId?.replace('wp-', '') || crypto.randomUUID();
+                workPackageId = baseId.length === 36 && baseId.includes('-') ? baseId : crypto.randomUUID();
+              }
+              
+              return {
+                id: workPackageId,
+                original_template_id: wp.id, // Preserve original template ID for reference
+                title: wp.title,
+                description: wp.description || wp.desc,
+                phase_id: wp.phase_id,
+                phase_name: wp.phase_name,
+                pricing_type: wp.pricing_type || wp.fee_model || wp.pricing,
+                pricing_details: wp.pricing_details,
+                total_amount: wp.total_amount,
+                cap_amount: wp.cap_amount,
+                in_scope: wp.in_scope || [],
+                out_of_scope: wp.out_of_scope || [],
+                annahme: wp.annahme || wp.assumptions,
+                deadline: wp.deadline,
+                status: wp.status || 'open',
+                pricing: wp.pricing || wp.fee_model || 'Aufwand',
+                currency: wp.currency,
+                external_comments: wp.external_comments,
+                owner_id: wp.owner_id,
+                // Preserve all original fields for complete fidelity
+                ...wp
+              };
+            })
           };
           
           console.log('Generated board data:', boardData);

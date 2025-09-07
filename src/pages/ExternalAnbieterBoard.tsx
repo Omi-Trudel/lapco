@@ -187,27 +187,39 @@ export default function ExternalAnbieterBoard() {
         // Load existing submissions for this anbieter
         if (externalUser) {
           const workPackageIds = workPackages.map(wp => wp.id);
+          // Also try to match by original template ID in case of legacy data
+          const originalTemplateIds = workPackages
+            .map(wp => (wp as any).original_template_id)
+            .filter(Boolean);
+          const allPossibleIds = [...workPackageIds, ...originalTemplateIds];
           
-          if (workPackageIds.length > 0) {
+          if (allPossibleIds.length > 0) {
             const { data: submissionsData, error: submissionsError } = await supabase
               .from('external_work_package_submissions')
               .select('*')
               .eq('external_user_id', externalUser.id)
               .eq('rfp_invitation_id', invitationData.id)
-              .in('work_package_id', workPackageIds);
+              .in('work_package_id', allPossibleIds);
 
             if (submissionsError) throw submissionsError;
 
             const submissionsMap: Record<string, AnbieterSubmission> = {};
             submissionsData?.forEach((sub) => {
-              submissionsMap[sub.work_package_id] = {
-                id: sub.id,
-                work_package_id: sub.work_package_id,
-                pricing_data: sub.pricing_data,
-                assumptions: (sub.pricing_data as any)?.assumptions || [],
-                status: sub.status,
-                submitted_at: sub.submitted_at
-              };
+              // Map submission to current work package ID (might be different from stored ID)
+              const currentWorkPackage = workPackages.find(wp => 
+                wp.id === sub.work_package_id || (wp as any).original_template_id === sub.work_package_id
+              );
+              
+              if (currentWorkPackage) {
+                submissionsMap[currentWorkPackage.id] = {
+                  id: sub.id,
+                  work_package_id: currentWorkPackage.id,
+                  pricing_data: sub.pricing_data,
+                  assumptions: (sub.pricing_data as any)?.assumptions || [],
+                  status: sub.status,
+                  submitted_at: sub.submitted_at
+                };
+              }
             });
             setSubmissions(submissionsMap);
           }

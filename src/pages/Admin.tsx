@@ -9,6 +9,9 @@ import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
+import { runBoardRepair } from '@/utils/repairAnbieterBoards';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -57,6 +60,8 @@ export default function Admin() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isRepairing, setIsRepairing] = useState(false);
+  const { toast } = useToast();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
@@ -150,7 +155,11 @@ export default function Admin() {
       setAvailableSizes(uniqueSizes);
     } catch (error) {
       console.error('Error loading data:', error);
-      toast.error('Fehler beim Laden der Daten');
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Laden der Daten",
+        variant: "destructive",
+      });
     } finally {
       setLoadingData(false);
     }
@@ -173,7 +182,10 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast.success('Anbieter erfolgreich erstellt');
+      toast({
+        title: "Erfolg",
+        description: "Anbieter erfolgreich erstellt",
+      });
       setNewProvider({
         name: '',
         description: '',
@@ -187,7 +199,11 @@ export default function Admin() {
       loadData();
     } catch (error) {
       console.error('Error creating provider:', error);
-      toast.error('Fehler beim Erstellen des Anbieters');
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Erstellen des Anbieters",
+        variant: "destructive",
+      });
     }
   };
 
@@ -203,7 +219,10 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast.success('Benchmark erfolgreich erstellt');
+      toast({
+        title: "Erfolg", 
+        description: "Benchmark erfolgreich erstellt",
+      });
       setNewBenchmark({
         category: '',
         average_stars: 0,
@@ -212,7 +231,11 @@ export default function Admin() {
       loadData();
     } catch (error) {
       console.error('Error creating benchmark:', error);
-      toast.error('Fehler beim Erstellen des Benchmarks');
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Erstellen des Benchmarks", 
+        variant: "destructive",
+      });
     }
   };
 
@@ -225,11 +248,18 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast.success('Anbieter gelöscht');
+      toast({
+        title: "Erfolg",
+        description: "Anbieter gelöscht",
+      });
       loadData();
     } catch (error) {
       console.error('Error deleting provider:', error);
-      toast.error('Fehler beim Löschen des Anbieters');
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Löschen des Anbieters",
+        variant: "destructive", 
+      });
     }
   };
 
@@ -242,11 +272,41 @@ export default function Admin() {
 
       if (error) throw error;
 
-      toast.success('Benchmark gelöscht');
+      toast({
+        title: "Erfolg",
+        description: "Benchmark gelöscht",
+      });
       loadData();
     } catch (error) {
       console.error('Error deleting benchmark:', error);
-      toast.error('Fehler beim Löschen des Benchmarks');
+      toast({
+        title: "Fehler", 
+        description: "Fehler beim Löschen des Benchmarks",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRepairBoards = async () => {
+    setIsRepairing(true);
+    try {
+      // Run both repair utilities
+      const templateResult = await repairAnbieterBoards();
+      const idResult = await runBoardRepair();
+      
+      toast({
+        title: "Board-Reparatur abgeschlossen",
+        description: `Template-Reparatur: ${templateResult.repaired}/${templateResult.total} | ID-Reparatur: ${idResult.repaired}/${idResult.total}`,
+      });
+    } catch (error) {
+      console.error('Board repair failed:', error);
+      toast({
+        title: "Fehler bei der Reparatur",
+        description: "Board-Reparatur fehlgeschlagen. Siehe Konsole für Details.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRepairing(false);
     }
   };
 
@@ -287,6 +347,28 @@ export default function Admin() {
                 Verwaltung von Anbietern, Bewertungen und Benchmarks
               </p>
             </div>
+
+            {/* System Maintenance Section */}
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle>System-Wartung</CardTitle>
+                <CardDescription>
+                  Reparatur-Tools für Anbieter-Boards und Datenintegrität
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button 
+                  onClick={handleRepairBoards}
+                  disabled={isRepairing}
+                  variant="outline"
+                >
+                  {isRepairing ? "Repariere..." : "Anbieter-Boards reparieren"}
+                </Button>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Behebt Template-Daten und UUID-Formatprobleme in Anbieter-Boards
+                </p>
+              </CardContent>
+            </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
               <TabsList className="grid w-full grid-cols-7">
