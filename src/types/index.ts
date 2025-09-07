@@ -9,6 +9,7 @@ export interface Mandate {
   created_at: string;
   organization_id?: string;
   template_id?: string;
+  confidential?: boolean;
   owner?: {
     display_name: string | null;
   } | null;
@@ -21,6 +22,7 @@ export interface CreateMandateData {
   matter_type?: string;
   owner_id?: string;
   organization_id?: string;
+  confidential?: boolean;
 }
 
 export interface RFPInvitation {

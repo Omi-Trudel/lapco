@@ -704,6 +704,7 @@ export type Database = {
       }
       mandates: {
         Row: {
+          confidential: boolean
           created_at: string
           description: string | null
           id: string
@@ -716,6 +717,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          confidential?: boolean
           created_at?: string
           description?: string | null
           id?: string
@@ -728,6 +730,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          confidential?: boolean
           created_at?: string
           description?: string | null
           id?: string

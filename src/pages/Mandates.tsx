@@ -19,7 +19,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrganizationContext } from "@/hooks/useOrganizationContext";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit } from "lucide-react";
+import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Mandate } from '@/types';
 
 const defaultPhases = [
@@ -47,9 +48,9 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
    return allowedPhaseNames[index] ?? 'preparation';
  };
  
- export default function Mandates() {
+export default function Mandates() {
   const { user, loading } = useAuth();
-  const { activeOrgId, loading: orgLoading } = useOrganizationContext();
+  const { activeOrgId, loading: orgLoading, activeOrg } = useOrganizationContext();
   const navigate = useNavigate();
   const hasRedirected = useRef(false);
    const { toast } = useToast();
@@ -83,6 +84,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   const [mandateToEdit, setMandateToEdit] = useState<Mandate | null>(null);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
+  const [isConfidential, setIsConfidential] = useState<boolean>(false);
 
   useEffect(() => {
     document.title = "Mandate Übersicht – M&A Kanban";
@@ -111,6 +113,19 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
   }
 
   // Remove the old loadMandates function since we now use the query hook
+
+  // Permission checking functions
+  const canDeleteMandate = (mandate: Mandate): boolean => {
+    if (!user) return false;
+    
+    // System admin can delete any mandate
+    if (activeOrg?.user_role === 'systemadmin') return true;
+    
+    // Owner can delete their own mandate
+    if (mandate.owner_id === user.id) return true;
+    
+    return false;
+  };
 
   // Helper function to determine matter type based on title
   const getMatterType = (title: string): string => {
@@ -279,7 +294,8 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         description: description.trim() || undefined,
         matter_type: selectedMatterType || getMatterType(title.trim()),
         owner_id: targetOwnerId,
-        organization_id: activeOrgId
+        organization_id: activeOrgId,
+        confidential: isConfidential
       });
 
       console.log("Mandate created successfully:", newMandate);
@@ -313,6 +329,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       setSelectedTemplate(null);
       setSelectedMatterType("");
       setSelectedOwnerId("");
+      setIsConfidential(false);
       setShowForm(false);
       
     } catch (error: any) {
@@ -445,6 +462,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
       description: "",
       matter_type: "",
       owner_id: "",
+      confidential: false,
     },
   });
 
@@ -459,6 +477,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
           description: values.description,
           matter_type: values.matter_type,
           owner_id: values.owner_id,
+          confidential: values.confidential,
         })
         .eq("id", mandateToEdit.id);
       
@@ -489,6 +508,7 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
         owner_id: mandateToEdit.owner_id || "",
+        confidential: mandateToEdit.confidential || false,
       });
     }
   }, [mandateToEdit, editDialogOpen, form]);
@@ -497,10 +517,27 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
     if (!mandateToDelete) return;
     
     try {
-      deleteMandateFromService(mandateToDelete);
+      await deleteMandateFromService(mandateToDelete);
       setMandateToDelete(null);
+      toast({ 
+        title: "Mandat gelöscht", 
+        description: "Das Mandat wurde erfolgreich gelöscht." 
+      });
     } catch (error: any) {
-      toast({ title: "Löschen fehlgeschlagen", description: error.message, variant: "destructive" });
+      console.error('Delete error:', error);
+      let errorMessage = "Unbekannter Fehler beim Löschen";
+      
+      if (error?.message?.includes('permission') || error?.message?.includes('policy')) {
+        errorMessage = "Keine Berechtigung zum Löschen dieses Mandats";
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast({ 
+        title: "Löschen fehlgeschlagen", 
+        description: errorMessage, 
+        variant: "destructive" 
+      });
     }
   };
 
@@ -639,16 +676,30 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                              }
                            </div>
                          )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  
-                  <div className="flex gap-3">
-                    <Button onClick={createMandate} disabled={saving || !title.trim()}>
-                      {saving ? "Speichern..." : "Erstellen"}
-                    </Button>
-                    <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
-                  </div>
+                       </DropdownMenuContent>
+                     </DropdownMenu>
+                   </div>
+                   
+                   <div className="flex items-center space-x-2">
+                     <Checkbox 
+                       id="confidential" 
+                       checked={isConfidential} 
+                       onCheckedChange={(checked) => setIsConfidential(!!checked)}
+                     />
+                     <label 
+                       htmlFor="confidential" 
+                       className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                     >
+                       Vertraulich (nur für Eigentümer, Systeminadministratoren und Mandatsmitglieder sichtbar)
+                     </label>
+                   </div>
+                   
+                   <div className="flex gap-3">
+                     <Button onClick={createMandate} disabled={saving || !title.trim()}>
+                       {saving ? "Speichern..." : "Erstellen"}
+                     </Button>
+                     <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+                   </div>
                 </CardContent>
               )}
             </Card>
@@ -662,10 +713,18 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                 {activeMandates.map((m) => (
                   <Card key={m.id} className="shadow-card">
                     <CardContent className="p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                        <Badge variant="outline">Aktiv</Badge>
-                      </div>
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                           {m.confidential && (
+                             <Badge variant="secondary" className="text-xs">
+                               <Lock className="h-3 w-3 mr-1" />
+                               Vertraulich
+                             </Badge>
+                           )}
+                         </div>
+                         <Badge variant="outline">Aktiv</Badge>
+                       </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
                       {/* Owner, Matter Type, and RFP Status fields */}
@@ -691,12 +750,14 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
                           <Edit className="h-4 w-4 mr-2" /> Bearbeiten
                         </Button>
-                        <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
-                          <Archive className="h-4 w-4 mr-2" /> Archivieren
-                        </Button>
-                        <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
-                          <Trash2 className="h-4 w-4 mr-2" /> Löschen
-                        </Button>
+                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "archived")}> 
+                           <Archive className="h-4 w-4 mr-2" /> Archivieren
+                         </Button>
+                         {canDeleteMandate(m) && (
+                           <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
+                             <Trash2 className="h-4 w-4 mr-2" /> Löschen
+                           </Button>
+                         )}
                       </div>
                     </CardContent>
                   </Card>
@@ -723,10 +784,18 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                 {archivedMandates.map((m) => (
                   <Card key={m.id} className="shadow-card">
                     <CardContent className="p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                        <Badge variant="outline" className="text-xs">Archiviert</Badge>
-                      </div>
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                           {m.confidential && (
+                             <Badge variant="secondary" className="text-xs">
+                               <Lock className="h-3 w-3 mr-1" />
+                               Vertraulich
+                             </Badge>
+                           )}
+                         </div>
+                         <Badge variant="outline" className="text-xs">Archiviert</Badge>
+                       </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
                       {/* Owner and Matter Type fields */}
@@ -747,12 +816,14 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                         <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
                           <Edit className="h-4 w-4 mr-2" /> Bearbeiten
                         </Button>
-                        <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "active")}>
-                          Wiederherstellen
-                        </Button>
-                        <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
-                          <Trash2 className="h-4 w-4 mr-2" /> Löschen
-                        </Button>
+                         <Button size="sm" variant="secondary" onClick={() => updateStatus(m.id, "active")}>
+                           Wiederherstellen
+                         </Button>
+                         {canDeleteMandate(m) && (
+                           <Button size="sm" variant="destructive" onClick={() => handleDeleteClick(m.id)}>
+                             <Trash2 className="h-4 w-4 mr-2" /> Löschen
+                           </Button>
+                         )}
                       </div>
                     </CardContent>
                   </Card>
@@ -843,32 +914,55 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="owner_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Eigentümer</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Eigentümer wählen..." />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {profiles.map((profile) => (
-                          <SelectItem key={profile.user_id} value={profile.user_id}>
-                            {profile.display_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="flex justify-end space-x-2">
+               <FormField
+                 control={form.control}
+                 name="owner_id"
+                 render={({ field }) => (
+                   <FormItem>
+                     <FormLabel>Eigentümer</FormLabel>
+                     <Select onValueChange={field.onChange} value={field.value}>
+                       <FormControl>
+                         <SelectTrigger>
+                           <SelectValue placeholder="Eigentümer wählen..." />
+                         </SelectTrigger>
+                       </FormControl>
+                       <SelectContent>
+                         {profiles.map((profile) => (
+                           <SelectItem key={profile.user_id} value={profile.user_id}>
+                             {profile.display_name}
+                           </SelectItem>
+                         ))}
+                       </SelectContent>
+                     </Select>
+                     <FormMessage />
+                   </FormItem>
+                 )}
+               />
+
+               <FormField
+                 control={form.control}
+                 name="confidential"
+                 render={({ field }) => (
+                   <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                     <FormControl>
+                       <Checkbox
+                         checked={field.value}
+                         onCheckedChange={field.onChange}
+                       />
+                     </FormControl>
+                     <div className="space-y-1 leading-none">
+                       <FormLabel>
+                         Vertraulich
+                       </FormLabel>
+                       <div className="text-xs text-muted-foreground">
+                         Nur für Eigentümer, Systemadministratoren und Mandatsmitglieder sichtbar
+                       </div>
+                     </div>
+                   </FormItem>
+                 )}
+               />
+               
+               <div className="flex justify-end space-x-2">
                 <Button 
                   type="button" 
                   variant="outline" 

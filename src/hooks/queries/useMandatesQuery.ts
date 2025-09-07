@@ -100,6 +100,7 @@ export function useMandatesQuery() {
     },
     onError: (error: any) => {
       console.error('Failed to delete mandate:', error);
+      throw error; // Re-throw for better error handling
     },
   });
 
@@ -148,7 +149,7 @@ export function useMandatesQuery() {
     createMandate: createMandateMutation.mutateAsync,
     updateMandate: (id: string, data: Partial<Mandate>) =>
       updateMandateMutation.mutate({ id, data }),
-    deleteMandate: deleteMandateMutation.mutate,
+    deleteMandate: deleteMandateMutation.mutateAsync,
     archiveMandate: archiveMandateMutation.mutate,
     unarchiveMandate: unarchiveMandateMutation.mutate,
   };

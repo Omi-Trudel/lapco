@@ -96,7 +96,8 @@ export class MandateService {
       ...mandateData,
       owner_id: mandateData.owner_id || user.id,
       title: mandateData.title.trim(),
-      description: mandateData.description?.trim() || null
+      description: mandateData.description?.trim() || null,
+      confidential: mandateData.confidential || false
     };
 
     console.log('Final create data for database:', createData);
