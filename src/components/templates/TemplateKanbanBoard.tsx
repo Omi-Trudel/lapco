@@ -33,7 +33,7 @@ interface Template {
   description: string | null;
   status: string;
   status_template: string;
-  mandate_type: string;
+  matter_type: string;
   created_at: string;
   created_by?: string;
   owner_id?: string;
@@ -107,7 +107,7 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
           )}
           <div className="flex justify-between items-center mb-2">
             <Badge variant="outline" className="text-xs">
-              {template.mandate_type}
+              {template.matter_type}
             </Badge>
             <span className="text-xs text-muted-foreground">
               {new Date(template.created_at).toLocaleDateString()}
@@ -146,7 +146,7 @@ const TemplateCard = ({ template }: { template: Template }) => (
       )}
       <div className="flex justify-between items-center mb-2">
         <Badge variant="outline" className="text-xs">
-          {template.mandate_type}
+          {template.matter_type}
         </Badge>
         <span className="text-xs text-muted-foreground">
           {new Date(template.created_at).toLocaleDateString()}
@@ -303,7 +303,7 @@ const CreateTemplateDialog = ({
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    mandate_type: 'contract',
+    matter_type: 'contract',
     status: 'active',
     status_template: 'active',
     owner_id: ''
@@ -318,13 +318,13 @@ const CreateTemplateDialog = ({
       setFormData({
         name: editingTemplate.name || '',
         description: editingTemplate.description || '',
-        mandate_type: editingTemplate.mandate_type || 'contract',
+        matter_type: editingTemplate.matter_type || 'contract',
         status: editingTemplate.status || 'active',
         status_template: editingTemplate.status_template || 'active',
         owner_id: editingTemplate.owner_id || editingTemplate.created_by || ''
       });
     } else {
-      setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
+      setFormData({ name: '', description: '', matter_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
     }
   }, [isEditMode, editingTemplate, open]);
 
@@ -378,7 +378,7 @@ const CreateTemplateDialog = ({
       // For edit mode, keep dialog open - the parent will refresh the data
       if (!isEditMode) {
         // For new templates, reset form and close dialog
-        setFormData({ name: '', description: '', mandate_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
+        setFormData({ name: '', description: '', matter_type: 'contract', status: 'active', status_template: 'active', owner_id: '' });
         onOpenChange(false);
       }
     } catch (error) {
@@ -543,7 +543,7 @@ const CreateTemplateDialog = ({
             
             <div>
               <Label htmlFor="mandate_type">Mandatstyp</Label>
-              <Select value={formData.mandate_type} onValueChange={(value) => setFormData({ ...formData, mandate_type: value })}>
+              <Select value={formData.matter_type} onValueChange={(value) => setFormData({ ...formData, matter_type: value })}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -611,7 +611,7 @@ const CreateTemplateDialog = ({
                   // Navigate to template workflow board for existing template
                   if (editingTemplate?.id) {
                     // Check if template needs to be populated with M&A workflow data
-                    if (editingTemplate.mandate_type === 'ma' && (!editingTemplate.phases || editingTemplate.phases.length === 0 || !editingTemplate.phases[0]?.workflow)) {
+                    if (editingTemplate.matter_type === 'ma' && (!editingTemplate.phases || editingTemplate.phases.length === 0 || !editingTemplate.phases[0]?.workflow)) {
                       await handlePopulateMATemplate(editingTemplate.id);
                     } else {
                       navigate(`/template-workflow/${editingTemplate.id}`);
@@ -1219,7 +1219,7 @@ export function TemplateKanbanBoard({
         name: `${template.name} (Kopie)`,
         description: template.description,
         phases: template.phases || [],
-        mandate_type: template.mandate_type as any,
+        matter_type: template.matter_type as any,
         status: 'draft' as any,
         status_template: 'active',
         created_by: user?.id,
@@ -1257,7 +1257,7 @@ export function TemplateKanbanBoard({
           name: `${template.name} (Persönlich)`,
           description: template.description,
           phases: template.phases || [],
-          mandate_type: template.mandate_type as any,
+          matter_type: template.matter_type as any,
           status: 'active' as any,
           status_template: 'active',
           source_company_template_id: template.id
@@ -1297,7 +1297,7 @@ export function TemplateKanbanBoard({
         let updateData: any = {
           name: data.name,
           description: data.description,
-          mandate_type: data.mandate_type,
+          matter_type: data.matter_type,
           status: data.status,
           status_template: data.status_template
         };
@@ -1384,7 +1384,7 @@ export function TemplateKanbanBoard({
               phases: [],
               name: data.name,
               description: data.description,
-              mandate_type: data.mandate_type,
+              matter_type: data.matter_type,
               status: data.status,
               status_template: data.status_template
             } as any);
@@ -1398,7 +1398,7 @@ export function TemplateKanbanBoard({
               phases: [],
               name: data.name,
               description: data.description,
-              mandate_type: data.mandate_type,
+              matter_type: data.matter_type,
               status: data.status,
               status_template: data.status_template
             } as any);

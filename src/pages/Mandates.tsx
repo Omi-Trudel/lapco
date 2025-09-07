@@ -178,8 +178,8 @@ const allowedPhaseNames = ['preparation','due_diligence','negotiation','signing'
 
       // Add matter type filter if provided
       if (matterType) {
-        companyQuery = companyQuery.eq("mandate_type", matterType);
-        personalQuery = personalQuery.eq("mandate_type", matterType);
+        companyQuery = companyQuery.eq("matter_type", matterType);
+        personalQuery = personalQuery.eq("matter_type", matterType);
       }
 
       // Execute queries

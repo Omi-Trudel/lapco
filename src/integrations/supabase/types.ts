@@ -418,7 +418,7 @@ export type Database = {
           description: string | null
           id: string
           is_favorite: boolean | null
-          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           phases: Json
@@ -433,7 +433,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_favorite?: boolean | null
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           phases?: Json
@@ -448,7 +448,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_favorite?: boolean | null
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type?: string
           name?: string
           organization_id?: string
           phases?: Json
@@ -458,6 +458,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "company_templates_matter_type_fkey"
+            columns: ["matter_type"]
+            isOneToOne: false
+            referencedRelation: "matter_types"
+            referencedColumns: ["matter_type"]
+          },
           {
             foreignKeyName: "company_templates_organization_id_fkey"
             columns: ["organization_id"]
@@ -919,7 +926,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           owner_id: string
@@ -934,7 +941,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           owner_id: string
@@ -949,7 +956,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type?: string
           name?: string
           organization_id?: string
           owner_id?: string
@@ -961,6 +968,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "personal_templates_matter_type_fkey"
+            columns: ["matter_type"]
+            isOneToOne: false
+            referencedRelation: "matter_types"
+            referencedColumns: ["matter_type"]
+          },
           {
             foreignKeyName: "personal_templates_organization_id_fkey"
             columns: ["organization_id"]
@@ -1334,7 +1348,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           owner_id: string | null
           phases: Json
@@ -1346,7 +1360,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           owner_id?: string | null
           phases?: Json
@@ -1358,7 +1372,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type?: string
           name?: string
           owner_id?: string | null
           phases?: Json
@@ -1366,7 +1380,15 @@ export type Database = {
           status_template?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "system_templates_matter_type_fkey"
+            columns: ["matter_type"]
+            isOneToOne: false
+            referencedRelation: "matter_types"
+            referencedColumns: ["matter_type"]
+          },
+        ]
       }
       user_delegations: {
         Row: {

@@ -27,7 +27,7 @@ interface Template {
   id: string;
   name: string;
   description?: string;
-  mandate_type: string;
+  matter_type: string;
   phases: any;
   status_template: string;
   created_at: string;
@@ -54,8 +54,7 @@ const TemplateManager: React.FC = () => {
   const [newTemplate, setNewTemplate] = useState({
     name: '',
     description: '',
-    mandate_type: 'contract' as const,
-    matter_type: '',
+    matter_type: 'contract',
     template_type: 'personal' as 'system' | 'company' | 'personal'
   });
 
@@ -63,7 +62,7 @@ const TemplateManager: React.FC = () => {
   const [editForm, setEditForm] = useState({
     name: '',
     description: '',
-    mandate_type: 'contract' as const,
+    matter_type: 'contract',
     status_template: 'active'
   });
 
@@ -160,7 +159,7 @@ const TemplateManager: React.FC = () => {
       const templateData = {
         name: newTemplate.name,
         description: newTemplate.description,
-        mandate_type: newTemplate.mandate_type,
+        matter_type: newTemplate.matter_type,
         phases: defaultPhases,
         status_template: 'active'
       };
@@ -203,8 +202,7 @@ const TemplateManager: React.FC = () => {
       setNewTemplate({
         name: '',
         description: '',
-        mandate_type: 'contract',
-        matter_type: '',
+        matter_type: 'contract',
         template_type: 'personal'
       });
       loadData();
@@ -253,7 +251,7 @@ const TemplateManager: React.FC = () => {
       const templateData = {
         name: templateName,
         description: template.description,
-        mandate_type: template.mandate_type,
+        matter_type: template.matter_type,
         phases: template.phases,
         status_template: 'active'
       };
@@ -347,7 +345,7 @@ const TemplateManager: React.FC = () => {
       const templateData = {
         name: copyName,
         description: template.description,
-        mandate_type: template.mandate_type as any,
+        matter_type: template.matter_type as any,
         phases: template.phases,
         status_template: 'active',
         owner_id: userData.user?.id,
@@ -378,7 +376,7 @@ const TemplateManager: React.FC = () => {
     setEditForm({
       name: template.name,
       description: template.description || '',
-      mandate_type: template.mandate_type as any,
+      matter_type: template.matter_type as any,
       status_template: template.status_template
     });
     setIsEditDrawerOpen(true);
@@ -394,7 +392,7 @@ const TemplateManager: React.FC = () => {
         .update({
           name: editForm.name,
           description: editForm.description,
-          mandate_type: editForm.mandate_type,
+          matter_type: editForm.matter_type,
           status_template: editForm.status_template,
           updated_at: new Date().toISOString()
         })
@@ -420,7 +418,7 @@ const TemplateManager: React.FC = () => {
     setEditForm({
       name: '',
       description: '',
-      mandate_type: 'contract',
+      matter_type: 'contract',
       status_template: 'active'
     });
   };
@@ -517,7 +515,7 @@ const TemplateManager: React.FC = () => {
               
               <div className="flex items-center justify-between text-sm">
                 <Badge variant="outline" className="text-xs">
-                  {template.mandate_type}
+                  {template.matter_type}
                 </Badge>
               </div>
               
@@ -656,8 +654,8 @@ const TemplateManager: React.FC = () => {
               <div>
                 <Label htmlFor="mandate-type">Mandatstyp</Label>
                 <Select
-                  value={newTemplate.mandate_type}
-                  onValueChange={(value: any) => setNewTemplate({...newTemplate, mandate_type: value})}
+                  value={newTemplate.matter_type}
+                  onValueChange={(value: any) => setNewTemplate({...newTemplate, matter_type: value})}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -875,8 +873,8 @@ const TemplateManager: React.FC = () => {
             <div>
               <Label htmlFor="edit-mandate-type">Mandatstyp</Label>
               <Select
-                value={editForm.mandate_type}
-                onValueChange={(value: any) => setEditForm({...editForm, mandate_type: value})}
+                value={editForm.matter_type}
+                onValueChange={(value: any) => setEditForm({...editForm, matter_type: value})}
               >
                 <SelectTrigger>
                   <SelectValue />
