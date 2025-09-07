@@ -87,6 +87,91 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   const [activeMandates, setActiveMandates] = useState<any[]>([]);
   const [selectedMandate, setSelectedMandate] = useState<any>(null);
 
+  // Reusable function to load active mandates
+  const loadActiveMandates = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      // First get mandates that already have RFPs to exclude them
+      const { data: existingRfps } = await supabase
+        .from("rfps")
+        .select("mandate_id");
+      
+      const usedMandateIds = existingRfps?.map(rfp => rfp.mandate_id) || [];
+      
+      // Get mandates where user is owner
+      let ownerQuery = supabase
+        .from("mandates")
+        .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential")
+        .eq("status", "active")
+        .eq("owner_id", user.id);
+      
+      if (usedMandateIds.length > 0) {
+        ownerQuery = ownerQuery.not('id', 'in', `(${usedMandateIds.join(',')})`);
+      }
+
+      const { data: ownerMandates, error: ownerError } = await ownerQuery;
+      
+      if (ownerError) {
+        console.error("Error loading owner mandates:", ownerError);
+        toast.error("Fehler beim Laden der Mandate");
+        return;
+      }
+
+      // Get mandates where user is a member
+      const { data: memberMandates, error: memberError } = await supabase
+        .from("mandates")
+        .select(`
+          id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential,
+          mandate_members!inner(user_id)
+        `)
+        .eq("status", "active")
+        .eq("mandate_members.user_id", user.id)
+        .not('id', 'in', usedMandateIds.length > 0 ? `(${usedMandateIds.join(',')})` : '()');
+
+      if (memberError) {
+        console.error("Error loading member mandates:", memberError);
+      }
+
+      // Get org mandates (non-confidential) if user has organization
+      let orgMandates: any[] = [];
+      if (organizationId) {
+        const { data: orgMandatesData, error: orgError } = await supabase
+          .from("mandates")
+          .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential")
+          .eq("status", "active")
+          .eq("organization_id", organizationId)
+          .eq("confidential", false)
+          .neq("owner_id", user.id) // Exclude ones where user is already owner
+          .not('id', 'in', usedMandateIds.length > 0 ? `(${usedMandateIds.join(',')})` : '()');
+
+        if (orgError) {
+          console.error("Error loading org mandates:", orgError);
+        } else {
+          orgMandates = orgMandatesData || [];
+        }
+      }
+      
+      // Combine and deduplicate mandates
+      const allMandates = [
+        ...(ownerMandates || []),
+        ...(memberMandates || []).map(m => ({ ...m, mandate_members: undefined })), // Remove nested data
+        ...orgMandates
+      ];
+      
+      const uniqueMandates = Array.from(
+        new Map(allMandates.map(mandate => [mandate.id, mandate])).values()
+      );
+      
+      console.log("Loaded active mandates:", uniqueMandates);
+      setActiveMandates(uniqueMandates);
+    } catch (error) {
+      console.error("Error in loadActiveMandates:", error);
+      toast.error("Fehler beim Laden der Mandate");
+    }
+  };
+
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
@@ -163,25 +248,6 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
 
   // Fetch active mandates
   useEffect(() => {
-    const loadActiveMandates = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      
-      const { data: mandatesData, error } = await supabase
-        .from("mandates")
-        .select("id, title, description, matter_type, created_at, updated_at, status, organization_id")
-        .eq("status", "active")
-        .or(`owner_id.eq.${user.id},organization_id.eq.${organizationId}${organizationId ? '' : ',organization_id.is.null'}`);
-      
-      if (error) {
-        console.error("Error loading mandates:", error);
-        return;
-      }
-      
-      console.log("Loaded active mandates:", mandatesData);
-      setActiveMandates(mandatesData || []);
-    };
-    
     loadActiveMandates();
   }, [organizationId]);
 
@@ -260,6 +326,9 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
         // Set the current mandate ID for future updates
         setCurrentMandateId(data.id);
       }
+      
+      // Refresh the active mandates list to include the new mandate
+      await loadActiveMandates();
       
       // Keep form data - do not reset
       console.log("Mandate saved successfully, keeping form data");
