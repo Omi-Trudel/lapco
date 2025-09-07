@@ -113,6 +113,7 @@ export default function MandateBoard() {
   const [newPhaseId, setNewPhaseId] = useState<string | null>(null);
   const [mandateData, setMandateData] = useState<any>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [matterTemplateId, setMatterTemplateId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -141,6 +142,20 @@ export default function MandateBoard() {
       return;
     }
     setMandateData(mandate);
+
+    // Check for matter template if no direct template_id
+    if (!mandate.template_id) {
+      const { data: matterTemplate } = await sb
+        .from("matter_templates")
+        .select("id")
+        .eq("mandate_id", id)
+        .single();
+      
+      if (matterTemplate) {
+        setMatterTemplateId(matterTemplate.id);
+        console.log("Found matter template:", matterTemplate.id);
+      }
+    }
 
     // Load phases
     const {
@@ -618,10 +633,13 @@ export default function MandateBoard() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                {mandateData?.template_id && (
+                {(mandateData?.template_id || matterTemplateId) && (
                   <Button 
                     variant="outline" 
-                    onClick={() => navigate(`/template-workflow/${mandateData.template_id}?type=matter&mandate=${id}`)}
+                    onClick={() => {
+                      const templateId = mandateData?.template_id || matterTemplateId;
+                      navigate(`/template-workflow/${templateId}?templateType=matter&mandate=${id}`);
+                    }}
                     className="flex items-center gap-2"
                   >
                     Template bearbeiten

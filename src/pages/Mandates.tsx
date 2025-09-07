@@ -339,8 +339,22 @@ export default function Mandates() {
       if (selectedTemplate) {
         try {
           const templateType = companyTemplates.find(t => t.id === selectedTemplate.id) ? 'company' : 'personal';
-          await createMatterTemplate(newMandate.id, selectedTemplate, templateType);
+          const matterTemplate = await createMatterTemplate(newMandate.id, selectedTemplate, templateType);
           console.log("Matter template created for mandate:", newMandate.id);
+          
+          // Link the matter template back to the mandate
+          if (matterTemplate) {
+            const { error: updateError } = await sb
+              .from("mandates")
+              .update({ template_id: matterTemplate.id })
+              .eq("id", newMandate.id);
+            
+            if (updateError) {
+              console.error("Failed to link template to mandate:", updateError);
+            } else {
+              console.log("Template successfully linked to mandate");
+            }
+          }
         } catch (templateError: any) {
           console.error("Failed to create matter template:", templateError);
           toast({ 
