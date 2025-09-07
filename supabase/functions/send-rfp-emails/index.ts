@@ -243,8 +243,10 @@ const handler = async (req: Request): Promise<Response> => {
               console.log("Generated access token:", tokenData.substring(0, 10) + "...");
               
               // Extract conflict check and deadline settings from RFP
-              const conflictCheckRequired = Boolean(rfpSettings?.conflictCheck);
-              const deadline = rfpSettings?.einreichungsfrist || rfpData.deadline;
+              const conflictCheckRequired = (typeof (rfpSettings as any)?.conflictCheck !== 'undefined')
+                ? Boolean((rfpSettings as any).conflictCheck)
+                : Boolean((rfpData as any)?.conflictCheck);
+              const deadline = (rfpSettings as any)?.einreichungsfrist || rfpData.deadline;
               
               console.log("Creating invitation with conflict_check_required:", conflictCheckRequired, "deadline:", deadline);
               

@@ -71,6 +71,18 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         return;
       }
 
+      // Persist latest RFP data before generating boards/sending emails
+      try {
+        if (rfpId) {
+          await supabase
+            .from('rfps')
+            .update({ step_data: data, updated_at: new Date().toISOString() })
+            .eq('id', rfpId);
+        }
+      } catch (e) {
+        console.warn('Could not persist latest RFP data before send:', e);
+      }
+
       // Generate Anbieter-specific boards before sending emails
       await generateAnbieterBoards(selectedProviders);
 
