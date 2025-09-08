@@ -135,7 +135,7 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
                 <Label htmlFor="description">Beschreibung</Label>
                 <Textarea
                   id="description"
-                  value={editedItem.desc}
+                  value={(editedItem.desc || '').replace('Zeitplan und Meilensteine definieren', '').trim()}
                   onChange={(e) => setEditedItem(prev => ({ ...prev, desc: e.target.value }))}
                   rows={4}
                 />

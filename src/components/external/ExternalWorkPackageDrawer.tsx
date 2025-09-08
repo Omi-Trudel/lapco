@@ -218,7 +218,7 @@ export function ExternalWorkPackageDrawer({
               <Label className="text-sm font-medium text-legal-gray">Beschreibung</Label>
               <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                 <p className="text-sm text-muted-foreground">
-                  {workPackage.description || '-'}
+                  {(workPackage.description || '').replace('Zeitplan und Meilensteine definieren', '').trim() || '-'}
                 </p>
               </div>
             </div>
