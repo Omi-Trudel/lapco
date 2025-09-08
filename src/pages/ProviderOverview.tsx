@@ -192,9 +192,9 @@ const ProviderOverview = () => {
       <Header />
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 px-4 py-8">
+        <main className="flex-1 p-6">
           <OrganizationGuard>
-            <div className="mb-8">
+            <div className="max-w-6xl mx-auto mb-8">
               <div className="flex justify-between items-start">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
