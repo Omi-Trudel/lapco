@@ -407,7 +407,6 @@ export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
       </Card>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="shadow-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -467,7 +466,6 @@ export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
             </div>
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 };
