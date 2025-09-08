@@ -36,6 +36,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { KanbanBoard } from "@/components/ma-template/KanbanBoard";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
+import { RFPResponsesTab } from "@/components/rfp/RFPResponsesTab";
 
 interface RFP {
   id: string;
@@ -726,9 +727,10 @@ export default function RFPs() {
 
                       {/* Tabs with detailed information */}
                       <Tabs defaultValue="overview" className="w-full">
-                        <TabsList className={`grid w-full ${kanbanData ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                        <TabsList className={`grid w-full ${kanbanData ? 'grid-cols-5' : 'grid-cols-4'}`}>
                           <TabsTrigger value="overview">Übersicht</TabsTrigger>
                           <TabsTrigger value="recipients">Empfänger</TabsTrigger>
+                          <TabsTrigger value="responses">Antworten</TabsTrigger>
                           <TabsTrigger value="settings">Einstellungen</TabsTrigger>
                           {kanbanData && (
                             <TabsTrigger value="kanban">
@@ -834,6 +836,10 @@ export default function RFPs() {
                               )}
                             </CardContent>
                           </Card>
+                        </TabsContent>
+
+                        <TabsContent value="responses" className="space-y-4">
+                          <RFPResponsesTab rfpId={selectedRfp.id} />
                         </TabsContent>
 
                         <TabsContent value="settings" className="space-y-4">
