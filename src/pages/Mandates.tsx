@@ -820,49 +820,55 @@ export default function Mandates() {
                           <span>RfP Status: {m.rfp_status}</span>
                         </div>
                       )}
-                        <div className={`flex gap-2 ${isMobile ? 'flex-col' : 'flex-row flex-wrap lg:flex-nowrap'}`}>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => navigate(`/mandates/${m.id}`)}
-                         >
-                           <ExternalLink className="h-3 w-3 mr-1" /> Öffnen
-                         </Button>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           variant="default" 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
-                         >
-                           RFP erstellen
-                         </Button>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           variant="outline" 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => handleEditClick(m)}
-                         >
-                           <Edit className="h-3 w-3 mr-1" /> Bearbeiten
-                         </Button>
-                          <Button 
-                            size={isMobile ? "sm" : "sm"} 
-                            variant="secondary" 
-                            className={isMobile ? "h-8 text-xs" : ""}
-                            onClick={() => updateStatus(m.id, "archived")}
-                          > 
-                            <Archive className="h-3 w-3 mr-1" /> Archivieren
-                          </Button>
-                          {canDeleteMandate(m) && (
+                        <div className="space-y-2">
+                          {/* First row: Kanban, Bearbeiten, RFP erstellen */}
+                          <div className="flex gap-2">
                             <Button 
                               size={isMobile ? "sm" : "sm"} 
-                              variant="destructive" 
                               className={isMobile ? "h-8 text-xs" : ""}
-                              onClick={() => handleDeleteClick(m.id)}
+                              onClick={() => navigate(`/mandates/${m.id}`)}
                             >
-                              <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                             </Button>
-                          )}
-                       </div>
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="outline" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => handleEditClick(m)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                            </Button>
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="default" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
+                            >
+                              RFP erstellen
+                            </Button>
+                          </div>
+                          {/* Second row: Archivieren, Löschen */}
+                          <div className="flex gap-2">
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="secondary" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => updateStatus(m.id, "archived")}
+                            > 
+                              <Archive className="h-3 w-3 mr-1" /> Archivieren
+                            </Button>
+                            {canDeleteMandate(m) && (
+                              <Button 
+                                size={isMobile ? "sm" : "sm"} 
+                                variant="destructive" 
+                                className={isMobile ? "h-8 text-xs" : ""}
+                                onClick={() => handleDeleteClick(m.id)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -913,49 +919,55 @@ export default function Mandates() {
                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
                         </div>
                       </div>
-                        <div className={`flex gap-2 ${isMobile ? 'flex-col' : 'flex-row flex-wrap lg:flex-nowrap'}`}>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => navigate(`/mandates/${m.id}`)}
-                         >
-                           <ExternalLink className="h-3 w-3 mr-1" /> Öffnen
-                         </Button>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           variant="default" 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
-                         >
-                           RFP erstellen
-                         </Button>
-                         <Button 
-                           size={isMobile ? "sm" : "sm"} 
-                           variant="outline" 
-                           className={isMobile ? "h-8 text-xs" : ""}
-                           onClick={() => handleEditClick(m)}
-                         >
-                           <Edit className="h-3 w-3 mr-1" /> Bearbeiten
-                         </Button>
-                          <Button 
-                            size={isMobile ? "sm" : "sm"} 
-                            variant="secondary" 
-                            className={isMobile ? "h-8 text-xs" : ""}
-                            onClick={() => updateStatus(m.id, "active")}
-                          >
-                            Wiederherstellen
-                          </Button>
-                          {canDeleteMandate(m) && (
+                        <div className="space-y-2">
+                          {/* First row: Kanban, Bearbeiten, RFP erstellen */}
+                          <div className="flex gap-2">
                             <Button 
                               size={isMobile ? "sm" : "sm"} 
-                              variant="destructive" 
                               className={isMobile ? "h-8 text-xs" : ""}
-                              onClick={() => handleDeleteClick(m.id)}
+                              onClick={() => navigate(`/mandates/${m.id}`)}
                             >
-                              <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                             </Button>
-                          )}
-                       </div>
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="outline" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => handleEditClick(m)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                            </Button>
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="default" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
+                            >
+                              RFP erstellen
+                            </Button>
+                          </div>
+                          {/* Second row: Wiederherstellen, Löschen */}
+                          <div className="flex gap-2">
+                            <Button 
+                              size={isMobile ? "sm" : "sm"} 
+                              variant="secondary" 
+                              className={isMobile ? "h-8 text-xs" : ""}
+                              onClick={() => updateStatus(m.id, "active")}
+                            >
+                              Wiederherstellen
+                            </Button>
+                            {canDeleteMandate(m) && (
+                              <Button 
+                                size={isMobile ? "sm" : "sm"} 
+                                variant="destructive" 
+                                className={isMobile ? "h-8 text-xs" : ""}
+                                onClick={() => handleDeleteClick(m.id)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                     </CardContent>
                   </Card>
                 ))}
