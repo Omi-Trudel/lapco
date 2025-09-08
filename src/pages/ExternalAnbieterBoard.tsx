@@ -23,6 +23,7 @@ interface WorkPackageTemplate {
   position: number;
   in_scope: string[];
   out_of_scope: string[];
+  questions?: string[];
   assumptions: string;
   pricing_details?: {
     currency: string;
@@ -165,6 +166,7 @@ export default function ExternalAnbieterBoard() {
           position: wp.position || 0,
           in_scope: wp.in_scope || [],
           out_of_scope: wp.out_of_scope || [],
+          questions: wp.questions || [],
           assumptions: wp.annahme || wp.assumptions || '',
           deadline: wp.deadline,
           status: wp.status || 'open',
