@@ -818,9 +818,12 @@ export default function Mandates() {
                           <span>RfP Status: {m.rfp_status}</span>
                         </div>
                       )}
-                      <div className="flex gap-2">
+                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
+                        </Button>
+                        <Button size="sm" variant="default" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
+                          RFP erstellen
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
                           <Edit className="h-4 w-4 mr-2" /> Bearbeiten
@@ -884,9 +887,12 @@ export default function Mandates() {
                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => navigate(`/mandates/${m.id}`)}>
                           <ExternalLink className="h-4 w-4 mr-2" /> Öffnen
+                        </Button>
+                        <Button size="sm" variant="default" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
+                          RFP erstellen
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => handleEditClick(m)}>
                           <Edit className="h-4 w-4 mr-2" /> Bearbeiten

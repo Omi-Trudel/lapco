@@ -666,6 +666,16 @@ export default function RFPs() {
                                   <Eye className="h-4 w-4 mr-1" />
                                   Anzeigen
                                 </Button>
+                                {rfp.status === 'sent' && (
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="flex-1"
+                                    onClick={() => window.location.href = `/proposals?rfpId=${rfp.id}`}
+                                  >
+                                    Angebote vergleichen
+                                  </Button>
+                                )}
                               </div>
                             </CardContent>
                           </Card>
