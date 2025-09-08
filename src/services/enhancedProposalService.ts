@@ -64,7 +64,7 @@ export class EnhancedProposalService {
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
-      // Get RFP with mandate data
+      // Get RFP with mandate data to find the associated template
       const { data: rfpData, error: rfpError } = await supabase
         .from("rfps")
         .select(`
@@ -73,7 +73,8 @@ export class EnhancedProposalService {
           mandates!inner (
             id,
             title,
-            matter_type
+            matter_type,
+            template_id
           )
         `)
         .eq("id", rfpId)
@@ -81,15 +82,20 @@ export class EnhancedProposalService {
 
       if (rfpError) throw rfpError;
 
-      // Get matter template for this mandate (the structure source)
-      const { data: matterTemplate, error: templateError } = await supabase
-        .from("matter_templates")
-        .select("phases")
-        .eq("mandate_id", rfpData.mandate_id)
-        .single();
-
-      if (templateError) {
-        console.log("No matter template found, falling back to empty structure");
+      // Get matter template using the template_id from the mandate
+      const templateId = rfpData.mandates.template_id;
+      let matterTemplate = null;
+      
+      if (templateId) {
+        const { data: template, error: templateError } = await supabase
+          .from("matter_templates")
+          .select("phases")
+          .eq("id", templateId)
+          .single();
+        
+        if (!templateError) {
+          matterTemplate = template;
+        }
       }
 
       // Get invited anbieter for this RFP
@@ -132,8 +138,10 @@ export class EnhancedProposalService {
 
       // Transform template structure to our interface format
       const transformedPhases = buckets.map((bucket: any, index: number) => {
-        // Find work packages for this phase/bucket
-        const phaseWorkPackages = workPackages.filter((wp: any) => wp.phaseId === bucket.id);
+        // Find work packages for this phase/bucket using bucket_id
+        const phaseWorkPackages = workPackages.filter((wp: any) => 
+          wp.bucket_id === bucket.id || wp.phaseId === bucket.id || wp.phase_id === bucket.id
+        );
         
         return {
           id: bucket.id || `phase-${index}`,
@@ -142,14 +150,14 @@ export class EnhancedProposalService {
           work_packages: phaseWorkPackages.map((wp: any) => ({
             id: wp.id,
             title: wp.title,
-            description: wp.description,
+            description: wp.description || '',
             phase_id: bucket.id || `phase-${index}`,
             in_scope: Array.isArray(wp.in_scope) ? wp.in_scope : [],
             out_of_scope: Array.isArray(wp.out_of_scope) ? wp.out_of_scope : [],
             questions: Array.isArray(wp.questions) ? wp.questions : [],
-            pricing_type: (wp.pricing === 'Festpreis' || wp.pricing_type === 'festpreis') ? 'festpreis' as const : 'aufwand' as const,
+            pricing_type: (wp.fee_model === 'Festpreis' || wp.pricing === 'Festpreis' || wp.pricing_type === 'festpreis') ? 'festpreis' as const : 'aufwand' as const,
             pricing_details: wp.pricing_details,
-            annahme: wp.annahme
+            annahme: wp.assumptions || wp.annahme
           }))
         };
       });
