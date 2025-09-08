@@ -394,28 +394,28 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       ));
                                     })()}
 
-                                    {/* Question Rows */}
-                                    {workPackage.questions.map((question, qIndex) => (
-                                      <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
-                                        <TableCell className="pl-16 text-sm font-medium text-orange-700">
-                                          <HelpCircle className="h-4 w-4 inline mr-2" />
-                                          {question}
-                                        </TableCell>
-                                        {selected_anbieter.map((anbieter) => {
-                                          const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                          const wpData = submission?.submission_data[workPackage.id];
-                                          const answer = wpData?.question_answers?.[question];
-                                          
-                                          return (
-                                            <TableCell key={anbieter.id} className="text-left text-sm px-4">
-                                              <div className="max-w-xs text-gray-700">
-                                                {answer || 'n/a'}
-                                              </div>
-                                            </TableCell>
-                                          );
-                                        })}
-                                      </TableRow>
-                                    ))}
+                                     {/* Question Rows */}
+                                     {workPackage.questions.map((question, qIndex) => (
+                                       <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
+                                         <TableCell className="pl-16 text-sm font-medium text-orange-700">
+                                           <HelpCircle className="h-4 w-4 inline mr-2" />
+                                           {question}
+                                         </TableCell>
+                                         {selected_anbieter.map((anbieter) => {
+                                           const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                           const wpData = submission?.submission_data[workPackage.id];
+                                           const answer = wpData?.question_answers?.[question];
+                                           
+                                           return (
+                                             <TableCell key={anbieter.id} className="text-center">
+                                               <div className="text-sm text-orange-700">
+                                                 {answer || 'n/a'}
+                                               </div>
+                                             </TableCell>
+                                           );
+                                         })}
+                                       </TableRow>
+                                     ))}
                                   </CollapsibleContent>
                                 </Collapsible>
                               </React.Fragment>
