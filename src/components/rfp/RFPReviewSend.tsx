@@ -251,8 +251,8 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
               let workPackageId = wp.id;
               if (!workPackageId || workPackageId.startsWith('wp-')) {
                 // Convert wp-prefix ID to valid UUID by removing prefix and generating if needed
-                const baseId = workPackageId?.replace('wp-', '') || crypto.randomUUID();
-                workPackageId = baseId.length === 36 && baseId.includes('-') ? baseId : crypto.randomUUID();
+                const baseId = workPackageId?.replace('wp-', '') || '';
+                workPackageId = (baseId.length === 36 && baseId.includes('-')) ? baseId : crypto.randomUUID();
               }
               
               return {

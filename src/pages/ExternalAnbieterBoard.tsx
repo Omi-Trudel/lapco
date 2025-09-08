@@ -11,6 +11,7 @@ import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
+import { isValidUUID } from '@/utils/validateAndRepairBoardIds';
 
 interface WorkPackageTemplate {
   id: string;
@@ -194,34 +195,51 @@ export default function ExternalAnbieterBoard() {
           const allPossibleIds = [...workPackageIds, ...originalTemplateIds];
           
           if (allPossibleIds.length > 0) {
-            const { data: submissionsData, error: submissionsError } = await supabase
-              .from('external_work_package_submissions')
-              .select('*')
-              .eq('external_user_id', externalUser.id)
-              .eq('rfp_invitation_id', invitationData.id)
-              .in('work_package_id', allPossibleIds);
-
-            if (submissionsError) throw submissionsError;
-
-            const submissionsMap: Record<string, AnbieterSubmission> = {};
-            submissionsData?.forEach((sub) => {
-              // Map submission to current work package ID (might be different from stored ID)
-              const currentWorkPackage = workPackages.find(wp => 
-                wp.id === sub.work_package_id || (wp as any).original_template_id === sub.work_package_id
-              );
-              
-              if (currentWorkPackage) {
-                submissionsMap[currentWorkPackage.id] = {
-                  id: sub.id,
-                  work_package_id: currentWorkPackage.id,
-                  pricing_data: sub.pricing_data,
-                  assumptions: (sub.pricing_data as any)?.assumptions || [],
-                  status: sub.status,
-                  submitted_at: sub.submitted_at
-                };
-              }
+            // Filter out non-UUID values to prevent database errors
+            const validUuids = allPossibleIds.filter(id => {
+              // Check if it's a valid UUID format (36 chars with hyphens in right places)
+              return id && typeof id === 'string' && 
+                     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
             });
-            setSubmissions(submissionsMap);
+            
+            if (validUuids.length === 0) {
+              console.warn('No valid UUIDs found for work packages:', allPossibleIds);
+              setSubmissions({});
+            } else {
+              const { data: submissionsData, error: submissionsError } = await supabase
+                .from('external_work_package_submissions')
+                .select('*')
+                .eq('external_user_id', externalUser.id)
+                .eq('rfp_invitation_id', invitationData.id)
+                .in('work_package_id', validUuids);
+
+              if (submissionsError) {
+                console.error('Error loading submissions:', submissionsError);
+                setSubmissions({});
+              } else {
+                const submissionsMap: Record<string, AnbieterSubmission> = {};
+                submissionsData?.forEach((sub) => {
+                  // Map submission to current work package ID (might be different from stored ID)
+                  const currentWorkPackage = workPackages.find(wp => 
+                    wp.id === sub.work_package_id || (wp as any).original_template_id === sub.work_package_id
+                  );
+                  
+                  if (currentWorkPackage) {
+                    submissionsMap[currentWorkPackage.id] = {
+                      id: sub.id,
+                      work_package_id: currentWorkPackage.id,
+                      pricing_data: sub.pricing_data,
+                      assumptions: (sub.pricing_data as any)?.assumptions || [],
+                      status: sub.status,
+                      submitted_at: sub.submitted_at
+                    };
+                  }
+                });
+                setSubmissions(submissionsMap);
+              }
+            }
+          } else {
+            setSubmissions({});
           }
         }
       }
