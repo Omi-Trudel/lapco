@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { 
   ChevronDown, 
@@ -195,38 +196,32 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse table-fixed">
-              <colgroup>
-                <col className="w-96" />
-                {selected_anbieter.map((_, index) => (
-                  <col key={index} className="w-64" />
-                ))}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className="p-4 text-left border-b font-semibold">Phase / Arbeitspaket</th>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-96">Phase / Arbeitspaket</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
-                      <th key={anbieter.id} className="p-4 text-center border-b font-semibold">
+                      <TableHead key={anbieter.id} className="text-center w-64">
                         <div className="flex flex-col items-center gap-1">
                           <div className="font-semibold">{anbieter.name}</div>
                           {submission && getStatusBadge(submission.overall_status)}
                         </div>
-                      </th>
+                      </TableHead>
                     );
                   })}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {phases.map((phase) => {
                   const isPhaseExpanded = expandedPhases.has(phase.id);
                   
                   return (
                     <React.Fragment key={phase.id}>
                       {/* Phase Header Row */}
-                      <tr className="bg-muted/50 hover:bg-muted/70">
-                        <td className="p-4 border-b">
+                      <TableRow className="bg-muted/50 hover:bg-muted/70">
+                        <TableCell>
                           <Collapsible>
                             <CollapsibleTrigger 
                               className="flex items-center gap-2 w-full text-left font-semibold text-base"
@@ -243,15 +238,15 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                               </Badge>
                             </CollapsibleTrigger>
                           </Collapsible>
-                        </td>
+                        </TableCell>
                         {selected_anbieter.map((anbieter) => (
-                          <td key={anbieter.id} className="p-4 text-center border-b">
+                          <TableCell key={anbieter.id} className="text-center w-64">
                             <div className="font-medium text-muted-foreground">
                               Phase {phase.position}
                             </div>
-                          </td>
+                          </TableCell>
                         ))}
-                      </tr>
+                      </TableRow>
                       
                       {/* Work Package Rows */}
                       <Collapsible open={isPhaseExpanded}>
@@ -262,8 +257,8 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                             return (
                               <React.Fragment key={workPackage.id}>
                                 {/* Work Package Header */}
-                                <tr className="hover:bg-muted/30 border-l-4 border-l-primary/20">
-                                  <td className="p-4 pl-8 border-b">
+                                <TableRow className="hover:bg-muted/30 border-l-4 border-l-primary/20">
+                                  <TableCell className="pl-8">
                                     <Collapsible>
                                       <CollapsibleTrigger 
                                         className="flex items-center gap-2 w-full text-left"
@@ -293,71 +288,71 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                         </div>
                                       </CollapsibleTrigger>
                                     </Collapsible>
-                                  </td>
-                                  {selected_anbieter.map((anbieter) => {
-                                    const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                    const wpData = submission?.submission_data[workPackage.id];
-                                    
-                                    return (
-                                      <td key={anbieter.id} className="p-4 text-center border-b">
-                                        <div className="flex flex-col items-center gap-2 min-h-[80px] justify-center">
-                                          {wpData ? (
-                                            <>
-                                              {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
-                                                <div className="font-semibold text-success flex items-center">
-                                                  <Euro className="h-4 w-4 mr-1" />
-                                                  {formatCurrency(wpData.fixed_fee)}
-                                                </div>
-                                              )}
-                                              {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
-                                                <div className="font-semibold text-primary flex items-center">
-                                                  <Clock className="h-4 w-4 mr-1" />
-                                                  {wpData.hours_estimate} Std.
-                                                </div>
-                                              )}
-                                              <div className="mt-1">
-                                                {getStatusBadge(wpData.status)}
-                                              </div>
-                                            </>
-                                          ) : (
-                                            <div className="flex justify-center">
-                                              {getStatusBadge('not_provided')}
-                                            </div>
-                                          )}
-                                        </div>
-                                      </td>
-                                    );
-                                  })}
-                                </tr>
+                                  </TableCell>
+                                   {selected_anbieter.map((anbieter) => {
+                                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                     const wpData = submission?.submission_data[workPackage.id];
+                                     
+                                     return (
+                                       <TableCell key={anbieter.id} className="text-center align-top w-64">
+                                         <div className="flex flex-col items-center gap-2 min-h-[80px] justify-center px-4">
+                                           {wpData ? (
+                                             <>
+                                               {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
+                                                 <div className="font-semibold text-success flex items-center">
+                                                   <Euro className="h-4 w-4 mr-1" />
+                                                   {formatCurrency(wpData.fixed_fee)}
+                                                 </div>
+                                               )}
+                                               {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
+                                                 <div className="font-semibold text-primary flex items-center">
+                                                   <Clock className="h-4 w-4 mr-1" />
+                                                   {wpData.hours_estimate} Std.
+                                                 </div>
+                                               )}
+                                               <div className="mt-1">
+                                                 {getStatusBadge(wpData.status)}
+                                               </div>
+                                             </>
+                                           ) : (
+                                             <div className="flex justify-center">
+                                               {getStatusBadge('not_provided')}
+                                             </div>
+                                           )}
+                                         </div>
+                                       </TableCell>
+                                     );
+                                   })}
+                                </TableRow>
                                 
-                                {/* Work Package Content Details */}
+                                 {/* Work Package Content Details */}
                                 <Collapsible open={isWpExpanded}>
                                   <CollapsibleContent>
                                     {/* Pricing Row - Fixed Fee */}
                                     {workPackage.pricing_type === 'festpreis' && (
-                                      <tr className="bg-blue-50/50">
-                                        <td className="p-4 pl-16 text-sm font-medium text-blue-700 border-b">
+                                      <TableRow className="bg-blue-50/50">
+                                        <TableCell className="pl-16 text-sm font-medium text-blue-700">
                                           <Euro className="h-4 w-4 inline mr-2" />
                                           Festpreis
-                                        </td>
-                                        {selected_anbieter.map((anbieter) => {
-                                          const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                          const wpData = submission?.submission_data[workPackage.id];
-                                          
-                                          return (
-                                            <td key={anbieter.id} className="p-4 text-center border-b">
-                                              <div className="flex flex-col items-center gap-1 py-2">
-                                                <div className="font-semibold text-blue-700">
-                                                  {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
-                                                </div>
-                                                <div className="text-xs">
-                                                  {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
-                                                </div>
-                                              </div>
-                                            </td>
-                                          );
-                                        })}
-                                      </tr>
+                                        </TableCell>
+                                         {selected_anbieter.map((anbieter) => {
+                                           const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                           const wpData = submission?.submission_data[workPackage.id];
+                                           
+                                           return (
+                                             <TableCell key={anbieter.id} className="text-center align-top w-64">
+                                               <div className="flex flex-col items-center gap-1 py-2">
+                                                 <div className="font-semibold text-blue-700">
+                                                   {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
+                                                 </div>
+                                                 <div className="text-xs">
+                                                   {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
+                                                 </div>
+                                               </div>
+                                             </TableCell>
+                                           );
+                                         })}
+                                      </TableRow>
                                     )}
                                     
                                     {/* Pricing Rows - Hourly Rates by Seniority */}
@@ -388,60 +383,60 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       const levelsToShow = standardSeniorityLevels.filter(level => activeLevels.has(level));
                                       
                                       return levelsToShow.map(seniorityLevel => (
-                                        <tr key={seniorityLevel} className="bg-green-50/50">
-                                          <td className="p-4 pl-16 text-sm font-medium text-green-700 border-b">
+                                        <TableRow key={seniorityLevel} className="bg-green-50/50">
+                                          <TableCell className="pl-16 text-sm font-medium text-green-700">
                                             <Users className="h-4 w-4 inline mr-2" />
                                             {seniorityLevel}
-                                          </td>
+                                          </TableCell>
+                                           {selected_anbieter.map((anbieter) => {
+                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                             const wpData = submission?.submission_data[workPackage.id];
+                                             const rate = wpData?.hourly_rates?.[seniorityLevel];
+                                             
+                                             return (
+                                               <TableCell key={anbieter.id} className="text-center align-top w-64">
+                                                 <div className="flex flex-col items-center gap-1 py-2">
+                                                   <div className="font-semibold text-green-700">
+                                                     {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                   </div>
+                                                   <div className="text-xs">
+                                                     {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
+                                                   </div>
+                                                 </div>
+                                               </TableCell>
+                                             );
+                                           })}
+                                        </TableRow>
+                                      ));
+                                    })()}
+
+                                     {/* Question Rows */}
+                                     {workPackage.questions.map((question, qIndex) => (
+                                       <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
+                                         <TableCell className="pl-16 text-sm font-medium text-orange-700">
+                                           <HelpCircle className="h-4 w-4 inline mr-2" />
+                                           {question}
+                                         </TableCell>
                                           {selected_anbieter.map((anbieter) => {
                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                             const wpData = submission?.submission_data[workPackage.id];
-                                            const rate = wpData?.hourly_rates?.[seniorityLevel];
+                                            const answer = wpData?.question_answers?.[question];
                                             
                                             return (
-                                              <td key={anbieter.id} className="p-4 text-center border-b">
+                                              <TableCell key={anbieter.id} className="text-center align-top w-64">
                                                 <div className="flex flex-col items-center gap-1 py-2">
-                                                  <div className="font-semibold text-green-700">
-                                                    {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                  <div className="text-sm text-orange-700">
+                                                    {answer || 'n/a'}
                                                   </div>
                                                   <div className="text-xs">
                                                     {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
                                                   </div>
                                                 </div>
-                                              </td>
+                                              </TableCell>
                                             );
                                           })}
-                                        </tr>
-                                      ));
-                                    })()}
-
-                                    {/* Question Rows */}
-                                    {workPackage.questions.map((question, qIndex) => (
-                                      <tr key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
-                                        <td className="p-4 pl-16 text-sm font-medium text-orange-700 border-b">
-                                          <HelpCircle className="h-4 w-4 inline mr-2" />
-                                          {question}
-                                        </td>
-                                        {selected_anbieter.map((anbieter) => {
-                                          const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                          const wpData = submission?.submission_data[workPackage.id];
-                                          const answer = wpData?.question_answers?.[question];
-                                          
-                                          return (
-                                            <td key={anbieter.id} className="p-4 text-center border-b">
-                                              <div className="flex flex-col items-center gap-1 py-2">
-                                                <div className="text-sm text-orange-700">
-                                                  {answer || 'n/a'}
-                                                </div>
-                                                <div className="text-xs">
-                                                  {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
-                                                </div>
-                                              </div>
-                                            </td>
-                                          );
-                                        })}
-                                      </tr>
-                                    ))}
+                                       </TableRow>
+                                     ))}
                                   </CollapsibleContent>
                                 </Collapsible>
                               </React.Fragment>
@@ -452,11 +447,12 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                     </React.Fragment>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
+
     </div>
   );
 };
