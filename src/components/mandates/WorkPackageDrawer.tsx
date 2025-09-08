@@ -131,6 +131,25 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     loadProfiles();
   }, []);
 
+  // Normalize questions from potentially malformed data
+  const normalizeQuestions = (questionsData: any): string[] => {
+    if (Array.isArray(questionsData)) {
+      return questionsData;
+    }
+    if (typeof questionsData === 'string' && questionsData.trim()) {
+      return [questionsData];
+    }
+    if (questionsData && typeof questionsData === 'object' && questionsData.value) {
+      if (Array.isArray(questionsData.value)) {
+        return questionsData.value;
+      }
+      if (typeof questionsData.value === 'string' && questionsData.value.trim()) {
+        return [questionsData.value];
+      }
+    }
+    return [];
+  };
+
   useEffect(() => {
     if (workPackage) {
       console.log('Loading workPackage data, questions:', workPackage.questions);
@@ -144,11 +163,11 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
       
-      // Only reset questions if not already initialized or if explicitly different
-      const newQuestions = workPackage.questions || [];
-      if (!questionsInitialized || JSON.stringify(questions) !== JSON.stringify(newQuestions)) {
-        console.log('Setting questions from workPackage:', newQuestions);
-        setQuestions(newQuestions);
+      // Normalize and set questions
+      const normalizedQuestions = normalizeQuestions(workPackage.questions);
+      if (!questionsInitialized || JSON.stringify(questions) !== JSON.stringify(normalizedQuestions)) {
+        console.log('Setting normalized questions from workPackage:', normalizedQuestions);
+        setQuestions(normalizedQuestions);
         setQuestionsInitialized(true);
       }
 

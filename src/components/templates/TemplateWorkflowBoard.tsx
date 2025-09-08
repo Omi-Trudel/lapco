@@ -37,6 +37,7 @@ interface WorkPackageTemplate {
   position: number;
   in_scope: string[];
   out_of_scope: string[];
+  questions?: string[];
   assumptions: string;
   pricing_details?: {
     currency: string;
@@ -348,6 +349,7 @@ export function TemplateWorkflowBoard({
       deadline: null,
       in_scope: workPackage.in_scope,
       out_of_scope: workPackage.out_of_scope,
+      questions: workPackage.questions || [],
       pricing: workPackage.fee_model,
       currency: workPackage.pricing_details?.currency || 'EUR',
       total_amount: externalMode ? 
@@ -410,6 +412,7 @@ export function TemplateWorkflowBoard({
               assumptions: updatedData.assumptions || wp.assumptions,
               in_scope: updatedData.in_scope || wp.in_scope,
               out_of_scope: updatedData.out_of_scope || wp.out_of_scope,
+              questions: Array.isArray(updatedData.questions) ? updatedData.questions : (wp.questions || []),
               fee_model: updatedData.pricing || wp.fee_model,
               pricing_details: updatedData.pricing_details || wp.pricing_details,
             };

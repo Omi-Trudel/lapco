@@ -157,6 +157,7 @@ export default function MandateBoard() {
               position: wp.position ?? wpIndex,
               in_scope: wp.in_scope || [],
               out_of_scope: wp.out_of_scope || [],
+              questions: wp.questions || [],
               assumptions: wp.assumptions || "",
               pricing_details: wp.pricing_details || {
                 currency: 'EUR',
