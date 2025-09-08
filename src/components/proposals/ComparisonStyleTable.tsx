@@ -335,18 +335,18 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           <Euro className="h-4 w-4 inline mr-2" />
                                           Festpreis
                                         </TableCell>
-                                        {selected_anbieter.map((anbieter) => {
-                                          const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                          const wpData = submission?.submission_data[workPackage.id];
-                                          
-                                          return (
-                                            <TableCell key={anbieter.id} className="text-center">
-                                              <div className="font-semibold text-blue-700">
-                                                {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
-                                              </div>
-                                            </TableCell>
-                                          );
-                                        })}
+                                         {selected_anbieter.map((anbieter) => {
+                                           const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                           const wpData = submission?.submission_data[workPackage.id];
+                                           
+                                           return (
+                                             <TableCell key={anbieter.id} className="text-center align-top">
+                                               <div className="font-semibold text-blue-700">
+                                                 {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
+                                               </div>
+                                             </TableCell>
+                                           );
+                                         })}
                                       </TableRow>
                                     )}
                                     
@@ -383,19 +383,19 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                             <Users className="h-4 w-4 inline mr-2" />
                                             {seniorityLevel}
                                           </TableCell>
-                                          {selected_anbieter.map((anbieter) => {
-                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                            const wpData = submission?.submission_data[workPackage.id];
-                                            const rate = wpData?.hourly_rates?.[seniorityLevel];
-                                            
-                                            return (
-                                              <TableCell key={anbieter.id} className="text-center">
-                                                <div className="font-semibold text-green-700">
-                                                  {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
-                                                </div>
-                                              </TableCell>
-                                            );
-                                          })}
+                                           {selected_anbieter.map((anbieter) => {
+                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                             const wpData = submission?.submission_data[workPackage.id];
+                                             const rate = wpData?.hourly_rates?.[seniorityLevel];
+                                             
+                                             return (
+                                               <TableCell key={anbieter.id} className="text-center align-top">
+                                                 <div className="font-semibold text-green-700">
+                                                   {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                 </div>
+                                               </TableCell>
+                                             );
+                                           })}
                                         </TableRow>
                                       ));
                                     })()}
@@ -407,19 +407,19 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                            <HelpCircle className="h-4 w-4 inline mr-2" />
                                            {question}
                                          </TableCell>
-                                         {selected_anbieter.map((anbieter) => {
-                                           const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                           const wpData = submission?.submission_data[workPackage.id];
-                                           const answer = wpData?.question_answers?.[question];
-                                           
-                                           return (
-                                             <TableCell key={anbieter.id} className="text-center">
-                                               <div className="text-sm text-orange-700">
-                                                 {answer || 'n/a'}
-                                               </div>
-                                             </TableCell>
-                                           );
-                                         })}
+                                          {selected_anbieter.map((anbieter) => {
+                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                            const wpData = submission?.submission_data[workPackage.id];
+                                            const answer = wpData?.question_answers?.[question];
+                                            
+                                            return (
+                                              <TableCell key={anbieter.id} className="text-center align-top">
+                                                <div className="text-sm text-orange-700">
+                                                  {answer || 'n/a'}
+                                                </div>
+                                              </TableCell>
+                                            );
+                                          })}
                                        </TableRow>
                                      ))}
                                   </CollapsibleContent>
