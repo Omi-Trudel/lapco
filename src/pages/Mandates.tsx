@@ -129,64 +129,6 @@ export default function Mandates() {
     }
   }, [user, loading, navigate]);
 
-  // Early return if still loading organization context
-  if (orgLoading || !activeOrgId) {
-    return (
-      <div className="flex h-screen bg-background">
-        <Sidebar />
-        <div className="flex-1 flex flex-col">
-          <Header />
-          <main className="flex-1 p-6">
-            <div className="text-center">Lade Organisation...</div>
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  // Remove the old loadMandates function since we now use the query hook
-
-  // Permission checking functions
-  const canDeleteMandate = (mandate: Mandate): boolean => {
-    if (!user) return false;
-    
-    // System admin can delete any mandate
-    if (activeOrg?.user_role === 'systemadmin') return true;
-    
-    // Owner can delete their own mandate
-    if (mandate.owner_id === user.id) return true;
-    
-    // Organization admin can delete mandates in their organization
-    if (activeOrg?.user_role === 'admin' && mandate.organization_id === activeOrg.org_id) return true;
-    
-    return false;
-  };
-
-  // Helper function to determine matter type based on title
-  const getMatterType = (title: string): string => {
-    const titleLower = title.toLowerCase();
-    if (titleLower.includes("m&a") || titleLower.includes("merger") || titleLower.includes("acquisition") || titleLower.includes("übernahme")) {
-      return "M&A";
-    } else if (titleLower.includes("litigation") || titleLower.includes("dispute") || titleLower.includes("streit") || titleLower.includes("prozess")) {
-      return "Litigation";
-    } else if (titleLower.includes("contract") || titleLower.includes("vertrag")) {
-      return "Contract";
-    } else if (titleLower.includes("compliance") || titleLower.includes("regulatory")) {
-      return "Compliance";
-    } else if (titleLower.includes("employment") || titleLower.includes("arbeitsrecht")) {
-      return "Employment";
-    } else if (titleLower.includes("corporate") || titleLower.includes("gesellschaftsrecht")) {
-      return "Corporate";
-    } else if (titleLower.includes("real estate") || titleLower.includes("immobilien")) {
-      return "Real Estate";
-    } else if (titleLower.includes("tax") || titleLower.includes("steuer")) {
-      return "Tax";
-    } else if (titleLower.includes("ip") || titleLower.includes("intellectual property") || titleLower.includes("patent")) {
-      return "IP";
-    }
-    return "General";
-  };
-
   const loadMatterTypes = useCallback(async () => {
     try {
       const { data, error } = await sb.from("matter_types").select("*").order("matter_type");
@@ -196,8 +138,6 @@ export default function Mandates() {
       console.error("Error loading matter types:", error);
     }
   }, [sb]);
-
-  // Remove the old loadOrganizationId function since we now use useOrganizationContext
 
   const loadProfiles = useCallback(async () => {
     try {
@@ -263,6 +203,66 @@ export default function Mandates() {
   useEffect(() => {
     setSelectedTemplate(null);
   }, [selectedMatterType]);
+
+  // Early return if still loading organization context - MOVED AFTER ALL HOOKS
+  if (orgLoading || !activeOrgId) {
+    return (
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 p-6">
+            <div className="text-center">Lade Organisation...</div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // Remove the old loadMandates function since we now use the query hook
+
+  // Permission checking functions
+  const canDeleteMandate = (mandate: Mandate): boolean => {
+    if (!user) return false;
+    
+    // System admin can delete any mandate
+    if (activeOrg?.user_role === 'systemadmin') return true;
+    
+    // Owner can delete their own mandate
+    if (mandate.owner_id === user.id) return true;
+    
+    // Organization admin can delete mandates in their organization
+    if (activeOrg?.user_role === 'admin' && mandate.organization_id === activeOrg.org_id) return true;
+    
+    return false;
+  };
+
+  // Helper function to determine matter type based on title
+  const getMatterType = (title: string): string => {
+    const titleLower = title.toLowerCase();
+    if (titleLower.includes("m&a") || titleLower.includes("merger") || titleLower.includes("acquisition") || titleLower.includes("übernahme")) {
+      return "M&A";
+    } else if (titleLower.includes("litigation") || titleLower.includes("dispute") || titleLower.includes("streit") || titleLower.includes("prozess")) {
+      return "Litigation";
+    } else if (titleLower.includes("contract") || titleLower.includes("vertrag")) {
+      return "Contract";
+    } else if (titleLower.includes("compliance") || titleLower.includes("regulatory")) {
+      return "Compliance";
+    } else if (titleLower.includes("employment") || titleLower.includes("arbeitsrecht")) {
+      return "Employment";
+    } else if (titleLower.includes("corporate") || titleLower.includes("gesellschaftsrecht")) {
+      return "Corporate";
+    } else if (titleLower.includes("real estate") || titleLower.includes("immobilien")) {
+      return "Real Estate";
+    } else if (titleLower.includes("tax") || titleLower.includes("steuer")) {
+      return "Tax";
+    } else if (titleLower.includes("ip") || titleLower.includes("intellectual property") || titleLower.includes("patent")) {
+      return "IP";
+    }
+    return "General";
+  };
+
+  // Remove the old loadMandates function since we now use the query hook
 
   // Remove the old useMemo filters since we now get them from the query hook
 
