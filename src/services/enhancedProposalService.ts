@@ -54,6 +54,7 @@ export interface EnhancedRFPComparison {
 export class EnhancedProposalService {
   /**
    * Get detailed RFP comparison data with real anbieter names and work package details
+   * Parses RFP structure from step_data.phases JSON instead of database tables
    */
   static async getRFPComparisonData(rfpId: string | null): Promise<ApiResponse<EnhancedRFPComparison>> {
     try {
@@ -62,7 +63,8 @@ export class EnhancedProposalService {
         console.log("Invalid or missing RFP ID:", rfpId);
         return { data: null, error: "Invalid or missing RFP ID" };
       }
-      // Get RFP with mandate and template data
+
+      // Get RFP with mandate and step_data (containing phases structure)
       const { data: rfpData, error: rfpError } = await supabase
         .from("rfps")
         .select(`
@@ -72,8 +74,7 @@ export class EnhancedProposalService {
           mandates!inner (
             id,
             title,
-            matter_type,
-            template_id
+            matter_type
           )
         `)
         .eq("id", rfpId)
@@ -102,30 +103,6 @@ export class EnhancedProposalService {
         return { data: null, error: "No anbieter selected for this RFP" };
       }
 
-      // Get phases and work packages from the mandate template
-      const { data: phases, error: phasesError } = await supabase
-        .from("phases")
-        .select(`
-          id,
-          name,
-          position,
-          work_packages (
-            id,
-            title,
-            description,
-            in_scope,
-            out_of_scope,
-            questions,
-            pricing_type,
-            pricing_details,
-            annahme
-          )
-        `)
-        .eq("mandate_id", rfpData.mandates.id)
-        .order("position");
-
-      if (phasesError) throw phasesError;
-
       // Get all work package submissions for this RFP
       const invitationIds = invitations.map(inv => inv.id);
       const { data: submissions, error: submissionsError } = await supabase
@@ -135,13 +112,39 @@ export class EnhancedProposalService {
 
       if (submissionsError) throw submissionsError;
 
-      // Transform data into structured format
+      // Parse phases structure from step_data JSON
+      const stepData = rfpData.step_data as any;
+      const phasesFromJSON = stepData?.phases || [];
+
+      console.log("Step data phases:", phasesFromJSON);
+      console.log("Submissions:", submissions);
+
+      // Transform JSON phases to our interface format
+      const transformedPhases = phasesFromJSON.map((phase: any, index: number) => ({
+        id: phase.id || `phase-${index}`,
+        name: phase.name || phase.title || `Phase ${index + 1}`,
+        position: index + 1,
+        work_packages: (phase.work_packages || []).map((wp: any) => ({
+          id: wp.id,
+          title: wp.title,
+          description: wp.description,
+          phase_id: phase.id || `phase-${index}`,
+          in_scope: Array.isArray(wp.in_scope) ? wp.in_scope : [],
+          out_of_scope: Array.isArray(wp.out_of_scope) ? wp.out_of_scope : [],
+          questions: Array.isArray(wp.questions) ? wp.questions : [],
+          pricing_type: (wp.pricing_type === 'festpreis' || wp.pricing_type === 'aufwand') ? wp.pricing_type : 'aufwand',
+          pricing_details: wp.pricing_details,
+          annahme: wp.annahme
+        }))
+      }));
+
+      // Transform submissions into structured format
       const anbieterSubmissions: AnbieterSubmission[] = invitations.map(invitation => {
         const relatedSubmissions = (submissions || []).filter(
           sub => sub.rfp_invitation_id === invitation.id
         );
 
-        // Build submission data by work package
+        // Build submission data by work package ID
         const submissionData: { [work_package_id: string]: any } = {};
         
         relatedSubmissions.forEach(sub => {
@@ -172,24 +175,18 @@ export class EnhancedProposalService {
         };
       });
 
-      // Transform phases data
-      const transformedPhases = (phases || []).map(phase => ({
-        id: phase.id,
-        name: phase.name as string,
-        position: phase.position,
-        work_packages: (phase.work_packages || []).map(wp => ({
-          id: wp.id,
-          title: wp.title,
-          description: wp.description,
-          phase_id: phase.id,
-          in_scope: wp.in_scope || [],
-          out_of_scope: wp.out_of_scope || [],
-          questions: wp.questions || [],
-          pricing_type: (wp.pricing_type === 'festpreis' || wp.pricing_type === 'aufwand') ? wp.pricing_type : 'aufwand',
-          pricing_details: wp.pricing_details,
-          annahme: wp.annahme
-        }))
-      }));
+      // Add 'not_provided' status for work packages without submissions
+      anbieterSubmissions.forEach(anbieterSubmission => {
+        transformedPhases.forEach(phase => {
+          phase.work_packages.forEach(wp => {
+            if (!anbieterSubmission.submission_data[wp.id]) {
+              anbieterSubmission.submission_data[wp.id] = {
+                status: 'not_provided'
+              };
+            }
+          });
+        });
+      });
 
       const selectedAnbieter = invitations.map(inv => ({
         id: inv.anbieter.id,
@@ -206,6 +203,7 @@ export class EnhancedProposalService {
         selected_anbieter: selectedAnbieter
       };
 
+      console.log("Final comparison data:", comparison);
       return { data: comparison, error: null };
     } catch (error: any) {
       console.error("Error fetching enhanced RFP comparison:", error);

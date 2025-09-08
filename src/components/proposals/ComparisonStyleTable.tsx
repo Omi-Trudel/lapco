@@ -17,7 +17,8 @@ import {
   Target,
   HelpCircle,
   Euro,
-  Users
+  Users,
+  X
 } from 'lucide-react';
 import { EnhancedProposalService, type EnhancedRFPComparison } from '@/services/enhancedProposalService';
 import { useToast } from '@/hooks/use-toast';
@@ -96,11 +97,13 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   const getStatusBadge = (status: 'submitted' | 'draft' | 'not_provided') => {
     switch (status) {
       case 'submitted':
-        return <Badge variant="default" className="text-xs"><CheckCircle className="h-3 w-3 mr-1" />Eingereicht</Badge>;
+        return <Badge variant="default" className="text-xs bg-green-100 text-green-800 border-green-200"><CheckCircle className="h-3 w-3 mr-1" />Eingereicht</Badge>;
       case 'draft':
-        return <Badge variant="outline" className="text-xs"><Clock className="h-3 w-3 mr-1" />Entwurf</Badge>;
+        return <Badge variant="outline" className="text-xs bg-yellow-100 text-yellow-800 border-yellow-200"><Clock className="h-3 w-3 mr-1" />Entwurf</Badge>;
+      case 'not_provided':
+        return <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600 border-gray-200"><AlertTriangle className="h-3 w-3 mr-1" />Nicht bereitgestellt</Badge>;
       default:
-        return <Badge variant="secondary" className="text-xs"><AlertTriangle className="h-3 w-3 mr-1" />Nicht bereitgestellt</Badge>;
+        return <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600 border-gray-200"><AlertTriangle className="h-3 w-3 mr-1" />n/a</Badge>;
     }
   };
 
