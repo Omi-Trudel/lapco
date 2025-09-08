@@ -22,13 +22,13 @@ import {
 import { EnhancedProposalService, type EnhancedRFPComparison } from '@/services/enhancedProposalService';
 import { useToast } from '@/hooks/use-toast';
 
-interface PersuItStyleTableProps {
+interface ComparisonStyleTableProps {
   rfpId: string | null;
   rfpTitle?: string;
   matterType?: string;
 }
 
-export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
+export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   rfpId,
   rfpTitle = "RFP Comparison",
   matterType = "Legal Matter"

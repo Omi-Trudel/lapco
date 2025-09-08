@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProposalColumn } from '@/components/proposals/ProposalColumn';
 import { ProposalTableView } from '@/components/proposals/ProposalTableView';
-import { PersuItStyleTable } from '@/components/proposals/PersuItStyleTable';
+import { ComparisonStyleTable } from '@/components/proposals/ComparisonStyleTable';
 import { MarketIntelligencePanel } from '@/components/proposals/MarketIntelligencePanel';
 import { DeltaBar } from '@/components/proposals/DeltaBar';
 import { Heatmap } from '@/components/proposals/Heatmap';
@@ -290,17 +290,17 @@ export default function ProposalComparison() {
 
                 {/* Main Content */}
                 <div className="min-h-[600px]">
-                  <Tabs defaultValue="persuit" className="h-full flex flex-col">
+                  <Tabs defaultValue="comparison" className="h-full flex flex-col">
                      <TabsList className="grid w-full grid-cols-5">
-                       <TabsTrigger value="persuit">Comparison</TabsTrigger>
+                       <TabsTrigger value="comparison">Comparison</TabsTrigger>
                        <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
                        <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
                        <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
                        <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
                      </TabsList>
                     
-                    <TabsContent value="persuit" className="flex-1 mt-4">
-                      <PersuItStyleTable 
+                    <TabsContent value="comparison" className="flex-1 mt-4">
+                      <ComparisonStyleTable
                         rfpId={rfpId}
                         rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
                         matterType={proposalComparison?.matter_type || "M&A Transaction"}
