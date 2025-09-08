@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -112,8 +112,9 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [capAmountDisplay, setCapAmountDisplay] = useState("");
   const [hourlyRatesDisplay, setHourlyRatesDisplay] = useState<Record<string, string>>({});
   
-  // Questions state
+  // Questions state with persistence tracking
   const [questions, setQuestions] = useState<string[]>([]);
+  const [questionsInitialized, setQuestionsInitialized] = useState(false);
   const [newQuestion, setNewQuestion] = useState("");
   const [questionType, setQuestionType] = useState<"text" | "checkbox" | "multiple_choice">("text");
   const [editingQuestion, setEditingQuestion] = useState<number | null>(null);
@@ -132,6 +133,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   useEffect(() => {
     if (workPackage) {
+      console.log('Loading workPackage data, questions:', workPackage.questions);
       setTitle(workPackage.title || "");
       setDescription(workPackage.description || "");
       setAnnahme(workPackage.annahme || "");
@@ -141,7 +143,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricing(workPackage.pricing || "Aufwand");
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
-      setQuestions(workPackage.questions || []);
+      
+      // Only reset questions if not already initialized or if explicitly different
+      const newQuestions = workPackage.questions || [];
+      if (!questionsInitialized || JSON.stringify(questions) !== JSON.stringify(newQuestions)) {
+        console.log('Setting questions from workPackage:', newQuestions);
+        setQuestions(newQuestions);
+        setQuestionsInitialized(true);
+      }
 
       // Use normalized columns if available, fall back to JSONB
       const currency = workPackage.currency || workPackage.pricing_details?.currency || "EUR";
@@ -185,7 +194,9 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         setHourlyRatesData([]);
         setActivities([]);
       }
-    } else {
+    } else if (open) {
+      // Only reset state when opening the drawer for a new work package
+      console.log('Resetting form for new work package');
       setTitle("");
       setDescription("");
       setAnnahme("");
@@ -196,6 +207,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setInScope([]);
       setOutOfScope([]);
       setQuestions([]);
+      setQuestionsInitialized(false);
       setActivities([]);
       setPricingDetails({
         currency: "EUR",
@@ -313,6 +325,11 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       };
 
       if (workPackage && workPackage.id) {
+        // Final validation before save
+        console.log('FINAL SAVE VALIDATION - Questions to save:', questions);
+        console.log('FINAL SAVE VALIDATION - Questions count:', questions.length);
+        console.log('FINAL SAVE VALIDATION - Questions stringify:', JSON.stringify(questions));
+        
         const { error } = await sb.from("work_packages").update({ 
           title, 
           description, 
@@ -329,7 +346,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).eq("id", workPackage.id);
-        console.log('Updating work package - questions array:', questions);
+        console.log('UPDATE RESULT - questions array sent:', questions);
         if (error) throw error;
         // Delete old hourly rates and upsert new ones
         await sb.from("work_package_hourly_rates").delete().eq("work_package_id", workPackage.id);
@@ -342,7 +359,11 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           }
         }
       } else {
-        const { data, error } = await sb.from("work_packages").insert({ 
+        // Final validation before insert
+        console.log('FINAL INSERT VALIDATION - Questions to save:', questions);
+        console.log('FINAL INSERT VALIDATION - Questions count:', questions.length);
+        
+        const { data, error } = await sb.from("work_packages").insert({
           title, 
           description, 
           annahme,
@@ -359,7 +380,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).select().single();
-        console.log('Inserting work package - questions array:', questions);
+        console.log('INSERT RESULT - questions array sent:', questions);
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
@@ -373,7 +394,19 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           }
         }
       }
-      toast({ title: "Gespeichert" });
+      
+      // Clear localStorage backup after successful save
+      try {
+        localStorage.removeItem('workpackage_questions_backup');
+        console.log('Questions backup cleared after successful save');
+      } catch (error) {
+        console.warn('Failed to clear questions backup:', error);
+      }
+      
+      toast({ 
+        title: "Arbeitspaket gespeichert",
+        description: `${questions.length} Frage(n) erfolgreich gespeichert`
+      });
       onSaved();
     } catch (e: any) {
       toast({ title: "Speichern fehlgeschlagen", description: e.message, variant: "destructive" });
@@ -486,8 +519,11 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setMultipleChoiceOptionsList(prev => prev.filter((_, i) => i !== index));
   };
 
-  const addQuestion = () => {
-    if (!newQuestion.trim()) return;
+  const addQuestion = useCallback(() => {
+    if (!newQuestion.trim()) {
+      console.warn('Attempted to add empty question');
+      return;
+    }
     
     let questionText = newQuestion.trim();
     
@@ -506,13 +542,28 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     
     setQuestions(prev => {
       const newQuestions = [...prev, questionText];
-      console.log('New questions array:', newQuestions);
+      console.log('New questions array after add:', newQuestions);
+      
+      // Store in localStorage as backup
+      try {
+        localStorage.setItem('workpackage_questions_backup', JSON.stringify(newQuestions));
+        console.log('Questions backed up to localStorage');
+      } catch (error) {
+        console.warn('Failed to backup questions to localStorage:', error);
+      }
+      
       return newQuestions;
     });
+    
     setNewQuestion("");
     setMultipleChoiceOptionsList([]);
     setMultipleChoiceOptions("");
-  };
+    
+    toast({
+      title: "Frage hinzugefügt",
+      description: `Frage "${questionText.substring(0, 50)}${questionText.length > 50 ? '...' : ''}" wurde hinzugefügt.`
+    });
+  }, [newQuestion, questionType, multipleChoiceOptionsList, questions]);
 
   const moveQuestion = (index: number, direction: 'up' | 'down') => {
     if ((direction === 'up' && index === 0) || (direction === 'down' && index === questions.length - 1)) return;
@@ -1079,9 +1130,18 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
         </div>
 
-        <SheetFooter>
-          <Button variant="outline" onClick={onClose}>Abbrechen</Button>
-          <Button onClick={save} disabled={saving || !title.trim()}>{saving ? 'Speichern…' : 'Speichern'}</Button>
+        <SheetFooter className="flex-col gap-2">
+          {questions.length > 0 && (
+            <div className="text-sm text-muted-foreground text-center">
+              {questions.length} Frage(n) werden gespeichert
+            </div>
+          )}
+          <div className="flex gap-2 w-full">
+            <Button variant="outline" onClick={onClose}>Abbrechen</Button>
+            <Button onClick={save} disabled={saving || !title.trim()}>
+              {saving ? 'Speichern…' : `Speichern${questions.length > 0 ? ` (${questions.length} Fragen)` : ''}`}
+            </Button>
+          </div>
         </SheetFooter>
       </SheetContent>
     </Sheet>
