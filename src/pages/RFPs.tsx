@@ -429,7 +429,11 @@ export default function RFPs() {
                   const stepData = rfp.step_data || {};
                   
                   return (
-                    <Card key={rfp.id} className="shadow-card hover:shadow-lg transition-shadow">
+                     <Card 
+                       key={rfp.id} 
+                       className="shadow-card hover:shadow-lg transition-shadow cursor-pointer" 
+                       onClick={() => handleViewRFP(rfp)}
+                     >
                       <CardHeader className="pb-3">
                         <div className="flex items-start justify-between">
                           <div className="space-y-1">
