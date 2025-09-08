@@ -16,6 +16,7 @@ import { DeltaBar } from '@/components/proposals/DeltaBar';
 import { Heatmap } from '@/components/proposals/Heatmap';
 import { WhatIfPanel } from '@/components/proposals/WhatIfPanel';
 import { ExportDialog } from '@/components/proposals/ExportDialog';
+import { RFPSelector } from '@/components/proposals/RFPSelector';
 import { useToast } from '@/hooks/use-toast';
 import { ProposalService, type ProposalData, type ProposalComparison, type MarketBenchmark } from '@/services/proposalService';
 import { proposalData } from '@/data/proposalFixtures';
@@ -25,13 +26,12 @@ import { Download, Eye, EyeOff, Brain, Calculator, Filter, ArrowLeft, MessageSqu
 type MetricType = 'comparison_value' | 'total_price' | 'normalized_estimate' | 'blended_rate';
 
 export default function ProposalComparison() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   
   // URL parameters
   const rfpId = searchParams.get('rfpId');
-  const useFixtures = searchParams.get('demo') === 'true' || !rfpId;
   
   // Component state
   const [selectedMetric, setSelectedMetric] = useState<MetricType>('comparison_value');
@@ -48,10 +48,10 @@ export default function ProposalComparison() {
 
   // Load real proposal data
   useEffect(() => {
-    if (rfpId && !useFixtures) {
+    if (rfpId) {
       loadProposalData();
     }
-  }, [rfpId, useFixtures]);
+  }, [rfpId]);
 
   const loadProposalData = async () => {
     if (!rfpId) return;
@@ -80,8 +80,17 @@ export default function ProposalComparison() {
     }
   };
 
-  // Use either real data or fixtures
-  const currentProposals = useFixtures || !proposalComparison ? proposalData.proposals : 
+  const handleRFPSelect = (selectedRfpId: string | null) => {
+    if (selectedRfpId) {
+      setSearchParams({ rfpId: selectedRfpId });
+    } else {
+      setSearchParams({});
+      setProposalComparison(null);
+    }
+  };
+
+  // Only use real data, no fixtures
+  const currentProposals = proposalComparison ? 
     proposalComparison.proposals.map(p => ({
       id: p.id,
       firm: p.anbieter.name,
@@ -100,7 +109,7 @@ export default function ProposalComparison() {
         cap: p.pricing_data?.total_fixed_price || null,
         exclusions: []
       }
-    }));
+    })) : [];
 
   const metrics = useMemo(() => {
     return calculateMetrics(currentProposals, selectedMetric);
@@ -163,7 +172,12 @@ export default function ProposalComparison() {
         
         <ScrollArea className="flex-1 w-full">
           <div className="p-6 space-y-6 min-w-max">
-            {/* Page Title & Toolbar */}
+            {/* RFP Selector */}
+            <RFPSelector selectedRFPId={rfpId} onRFPSelect={handleRFPSelect} />
+            
+            {rfpId && (
+              <>
+                {/* Page Title & Toolbar */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <Button variant="outline" onClick={handleBackToRFPs}>
@@ -175,7 +189,7 @@ export default function ProposalComparison() {
                   <p className="text-sm text-muted-foreground">
                     {proposalComparison ? 
                       `${proposalComparison.total_proposals} Angebote • ${proposalComparison.mandate_title}` :
-                      `${proposalData.proposals.length} Angebote • Demo-Mandat`
+                      'Laden...'
                     }
                   </p>
                 </div>
@@ -274,93 +288,95 @@ export default function ProposalComparison() {
               metricLabel={metricLabels[selectedMetric]}
             />
 
-            {/* Main Content */}
-            <div className="min-h-[600px]">
-              <Tabs defaultValue="persuit" className="h-full flex flex-col">
-                 <TabsList className="grid w-full grid-cols-5">
-                   <TabsTrigger value="persuit">Comparison</TabsTrigger>
-                   <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
-                   <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
-                   <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
-                   <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
-                 </TabsList>
-                
-                <TabsContent value="persuit" className="flex-1 mt-4">
-                  <PersuItStyleTable 
-                    rfpId={rfpId}
-                    rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
-                    matterType={proposalComparison?.matter_type || "M&A Transaction"}
-                  />
-                </TabsContent>
-                
-                <TabsContent value="table" className="flex-1 mt-4">
-                  {proposalComparison && !loading ? (
-                    <ProposalTableView
-                      proposals={proposalComparison.proposals}
-                      onViewProposal={handleViewProposal}
-                      onNegotiate={handleNegotiate}
-                    />
-                  ) : loading ? (
-                    <div className="flex items-center justify-center h-64">
-                      <div className="text-center">
-                        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-                        <p className="text-muted-foreground">Lade Angebotsdaten...</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center h-64">
-                      <div className="text-center">
-                        <p className="text-muted-foreground mb-4">Keine Angebotsdaten verfügbar</p>
-                        <Button onClick={loadProposalData} disabled={!rfpId}>
-                          Daten neu laden
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </TabsContent>
-                
-                <TabsContent value="columns" className="flex-1 mt-4">
-                  <ScrollArea className="h-[500px] w-full">
-                    <div className="flex gap-4 min-w-max p-1">
-                      {sortedProposals.map((proposal, index) => (
-                        <ProposalColumn
-                          key={proposal.id}
-                          proposal={proposal}
-                          phases={proposalData.phases}
-                          rank={index + 1}
-                          metrics={metrics.proposalMetrics[proposal.id]}
-                          selectedMetric={selectedMetric}
-                          metricLabel={metricLabels[selectedMetric]}
-                          showRates={showRates}
-                          isShortlisted={shortlistedProposals.includes(proposal.id)}
-                          onShortlist={() => handleShortlist(proposal.id)}
+                {/* Main Content */}
+                <div className="min-h-[600px]">
+                  <Tabs defaultValue="persuit" className="h-full flex flex-col">
+                     <TabsList className="grid w-full grid-cols-5">
+                       <TabsTrigger value="persuit">Comparison</TabsTrigger>
+                       <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
+                       <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
+                       <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
+                       <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
+                     </TabsList>
+                    
+                    <TabsContent value="persuit" className="flex-1 mt-4">
+                      <PersuItStyleTable 
+                        rfpId={rfpId}
+                        rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
+                        matterType={proposalComparison?.matter_type || "M&A Transaction"}
+                      />
+                    </TabsContent>
+                    
+                    <TabsContent value="table" className="flex-1 mt-4">
+                      {proposalComparison && !loading ? (
+                        <ProposalTableView
+                          proposals={proposalComparison.proposals}
+                          onViewProposal={handleViewProposal}
+                          onNegotiate={handleNegotiate}
                         />
-                      ))}
-                    </div>
-                  </ScrollArea>
-                </TabsContent>
-                
-                <TabsContent value="intelligence" className="flex-1 mt-4">
-                  {proposalComparison && (
-                    <MarketIntelligencePanel
-                      proposals={proposalComparison.proposals}
-                      benchmarks={marketBenchmarks}
-                      matterType={proposalComparison.matter_type}
-                    />
-                  )}
-                </TabsContent>
-                
-                <TabsContent value="heatmap" className="flex-1 mt-4">
-                  <ScrollArea className="h-[500px] w-full">
-                    <Heatmap 
-                      proposals={sortedProposals}
-                      phases={proposalData.phases}
-                      selectedMetric={selectedMetric}
-                    />
-                  </ScrollArea>
-                </TabsContent>
-              </Tabs>
-            </div>
+                      ) : loading ? (
+                        <div className="flex items-center justify-center h-64">
+                          <div className="text-center">
+                            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                            <p className="text-muted-foreground">Lade Angebotsdaten...</p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center h-64">
+                          <div className="text-center">
+                            <p className="text-muted-foreground mb-4">Keine Angebotsdaten verfügbar</p>
+                            <Button onClick={loadProposalData} disabled={!rfpId}>
+                              Daten neu laden
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </TabsContent>
+                    
+                    <TabsContent value="columns" className="flex-1 mt-4">
+                      <ScrollArea className="h-[500px] w-full">
+                        <div className="flex gap-4 min-w-max p-1">
+                          {sortedProposals.map((proposal, index) => (
+                            <ProposalColumn
+                              key={proposal.id}
+                              proposal={proposal}
+                              phases={proposalData.phases}
+                              rank={index + 1}
+                              metrics={metrics.proposalMetrics[proposal.id]}
+                              selectedMetric={selectedMetric}
+                              metricLabel={metricLabels[selectedMetric]}
+                              showRates={showRates}
+                              isShortlisted={shortlistedProposals.includes(proposal.id)}
+                              onShortlist={() => handleShortlist(proposal.id)}
+                            />
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    </TabsContent>
+                    
+                    <TabsContent value="intelligence" className="flex-1 mt-4">
+                      {proposalComparison && (
+                        <MarketIntelligencePanel
+                          proposals={proposalComparison.proposals}
+                          benchmarks={marketBenchmarks}
+                          matterType={proposalComparison.matter_type}
+                        />
+                      )}
+                    </TabsContent>
+                    
+                    <TabsContent value="heatmap" className="flex-1 mt-4">
+                      <ScrollArea className="h-[500px] w-full">
+                        <Heatmap 
+                          proposals={sortedProposals}
+                          phases={proposalData.phases}
+                          selectedMetric={selectedMetric}
+                        />
+                      </ScrollArea>
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              </>
+            )}
           </div>
         </ScrollArea>
       </div>

@@ -60,7 +60,7 @@ export class EnhancedProposalService {
       // Validate UUID format
       if (!isValidUUID(rfpId)) {
         console.log("Invalid or missing RFP ID:", rfpId);
-        return this.getDemoRFPComparisonData();
+        return { data: null, error: "Invalid or missing RFP ID" };
       }
       // Get RFP with mandate and template data
       const { data: rfpData, error: rfpError } = await supabase
