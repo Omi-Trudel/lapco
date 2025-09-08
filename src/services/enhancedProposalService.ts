@@ -166,29 +166,47 @@ export class EnhancedProposalService {
       const anbieterSubmissions: AnbieterSubmission[] = invitations.map(invitation => {
         const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === invitation.anbieter_id);
         const boardData = (anbieterBoard?.board_data as any) || {};
-        const boardWorkPackages = (boardData.workPackages || []) as any[];
+        const boardWorkPackages = (boardData.work_packages || []) as any[];
+
+        console.log(`Processing anbieter ${invitation.anbieter.name}:`, {
+          boardData: boardData,
+          workPackagesCount: boardWorkPackages.length
+        });
 
         // Build submission data by work package ID
         const submissionData: { [work_package_id: string]: any } = {};
         
-        boardWorkPackages.forEach((wp: any) => {
-          const pricingDetails = wp.pricing_details || {};
+        // Map anbieter board work packages to submission data
+        boardWorkPackages.forEach((boardWp: any) => {
           const questionAnswers: { [question: string]: string } = {};
           
-          // Extract question answers
-          if (Array.isArray(wp.questions)) {
-            wp.questions.forEach((q: any, qIndex: number) => {
+          // Extract question answers from board work package
+          if (Array.isArray(boardWp.questions)) {
+            boardWp.questions.forEach((q: any) => {
               if (q.question && q.answer) {
                 questionAnswers[q.question] = q.answer;
               }
             });
           }
+
+          // Extract pricing information
+          const pricingDetails = boardWp.pricing_details || {};
+          let fixedFee: number | undefined;
+          let hourlyRates: { [role: string]: number } = {};
+
+          if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
+            fixedFee = Number(pricingDetails.total_amount);
+          }
+
+          if (boardWp.fee_model === 'Aufwand' && pricingDetails.hourly_rates) {
+            hourlyRates = pricingDetails.hourly_rates;
+          }
           
-          submissionData[wp.id] = {
-            fixed_fee: (wp.pricing === 'Festpreis' && pricingDetails.total_amount) ? Number(pricingDetails.total_amount) : undefined,
-            hourly_rates: pricingDetails.hourly_rates || {},
+          submissionData[boardWp.id] = {
+            fixed_fee: fixedFee,
+            hourly_rates: hourlyRates,
             question_answers: questionAnswers,
-            assumptions: wp.annahme,
+            assumptions: boardWp.assumptions || boardWp.annahme,
             cap_amount: pricingDetails.cap_amount ? Number(pricingDetails.cap_amount) : undefined,
             hours_estimate: pricingDetails.hours_estimate ? Number(pricingDetails.hours_estimate) : undefined,
             status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
