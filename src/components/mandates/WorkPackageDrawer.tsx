@@ -468,7 +468,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     
     setQuestions(prev => [...prev, questionText]);
     setNewQuestion("");
-    setQuestionType("text");
     setMultipleChoiceOptions("");
   };
 
