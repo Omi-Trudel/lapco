@@ -340,11 +340,18 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                            const wpData = submission?.submission_data[workPackage.id];
                                            
                                            return (
-                                             <TableCell key={anbieter.id} className="text-center align-top">
-                                               <div className="font-semibold text-blue-700">
-                                                 {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
-                                               </div>
-                                             </TableCell>
+                                             <React.Fragment key={anbieter.id}>
+                                               <TableCell className="text-center align-top border-r">
+                                                 <div className="font-semibold text-blue-700">
+                                                   {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
+                                                 </div>
+                                               </TableCell>
+                                               <TableCell className="text-center align-top">
+                                                 <div className="text-xs text-muted-foreground">
+                                                   {wpData?.status ? getStatusBadge(wpData.status) : '-'}
+                                                 </div>
+                                               </TableCell>
+                                             </React.Fragment>
                                            );
                                          })}
                                       </TableRow>
