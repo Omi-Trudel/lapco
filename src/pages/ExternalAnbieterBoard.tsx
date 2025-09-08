@@ -11,7 +11,7 @@ import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
-import { isValidUUID } from '@/utils/validateAndRepairBoardIds';
+
 
 interface WorkPackageTemplate {
   id: string;
@@ -194,24 +194,13 @@ export default function ExternalAnbieterBoard() {
             .filter(Boolean);
           const allPossibleIds = [...workPackageIds, ...originalTemplateIds];
           
-          if (allPossibleIds.length > 0) {
-            // Filter out non-UUID values to prevent database errors
-            const validUuids = allPossibleIds.filter(id => {
-              // Check if it's a valid UUID format (36 chars with hyphens in right places)
-              return id && typeof id === 'string' && 
-                     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-            });
-            
-            if (validUuids.length === 0) {
-              console.warn('No valid UUIDs found for work packages:', allPossibleIds);
-              setSubmissions({});
-            } else {
+            if (allPossibleIds.length > 0) {
               const { data: submissionsData, error: submissionsError } = await supabase
                 .from('external_work_package_submissions')
                 .select('*')
                 .eq('external_user_id', externalUser.id)
                 .eq('rfp_invitation_id', invitationData.id)
-                .in('work_package_id', validUuids);
+                .in('work_package_id', allPossibleIds);
 
               if (submissionsError) {
                 console.error('Error loading submissions:', submissionsError);
@@ -237,10 +226,9 @@ export default function ExternalAnbieterBoard() {
                 });
                 setSubmissions(submissionsMap);
               }
+            } else {
+              setSubmissions({});
             }
-          } else {
-            setSubmissions({});
-          }
         }
       }
     } catch (error) {
