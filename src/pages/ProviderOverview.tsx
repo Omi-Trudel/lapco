@@ -194,7 +194,8 @@ const ProviderOverview = () => {
         <Sidebar />
         <main className="flex-1 p-6">
           <OrganizationGuard>
-            <div className="max-w-6xl mx-auto mb-8">
+            <div className="max-w-6xl mx-auto space-y-6">
+              {/* Header */}
               <div className="flex justify-between items-start">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
@@ -202,59 +203,62 @@ const ProviderOverview = () => {
                     Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
                   </p>
                 </div>
-            <ProviderCrudDialog
-              mode="create"
-              onSuccess={loadData}
-              trigger={
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Neuer Anbieter
-                </Button>
-              }
-            />
-          </div>
-          <div className="flex gap-2 mt-4">
-            <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
-            <Badge variant="outline">{ratings.length} Bewertungen</Badge>
-          </div>
-        </div>
+                <ProviderCrudDialog
+                  mode="create"
+                  onSuccess={loadData}
+                  trigger={
+                    <Button>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Neuer Anbieter
+                    </Button>
+                  }
+                />
+              </div>
+              
+              <div className="flex gap-2">
+                <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
+                <Badge variant="outline">{ratings.length} Bewertungen</Badge>
+              </div>
 
-        <FilterControls
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          filterSize={filterSize}
-          onFilterSizeChange={setFilterSize}
-          filterCategory={filterCategory}
-          onFilterCategoryChange={setFilterCategory}
-          filterSpecialty={filterSpecialty}
-          onFilterSpecialtyChange={setFilterSpecialty}
-          minAfa={minAfa}
-          onMinAfaChange={setMinAfa}
-        />
-
-        <ScrollArea className="w-full">
-          <div className="flex gap-6 pb-4" style={{ width: `${filteredProviders.length * 400}px` }}>
-            {filteredProviders.map((provider) => (
-              <ProviderCard
-                key={provider.id}
-                provider={provider}
-                ratings={ratings.filter(r => r.anbieter_id === provider.id)}
-                benchmarks={benchmarks}
-                score={getProviderScore(provider.id)}
-                rank={getProviderRank(provider.id)}
-                onUpdate={loadData}
+              {/* Filter Controls */}
+              <FilterControls
+                sortBy={sortBy}
+                onSortChange={setSortBy}
+                filterSize={filterSize}
+                onFilterSizeChange={setFilterSize}
+                filterCategory={filterCategory}
+                onFilterCategoryChange={setFilterCategory}
+                filterSpecialty={filterSpecialty}
+                onFilterSpecialtyChange={setFilterSpecialty}
+                minAfa={minAfa}
+                onMinAfaChange={setMinAfa}
               />
-            ))}
-          </div>
-        </ScrollArea>
 
-        {filteredProviders.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
-              Keine Anbieter gefunden, die Ihren Filterkriterien entsprechen.
-            </p>
-          </div>
-        )}
+              {/* Provider Cards */}
+              <ScrollArea className="w-full">
+                <div className="flex gap-6 pb-4" style={{ width: `${filteredProviders.length * 400}px` }}>
+                  {filteredProviders.map((provider) => (
+                    <ProviderCard
+                      key={provider.id}
+                      provider={provider}
+                      ratings={ratings.filter(r => r.anbieter_id === provider.id)}
+                      benchmarks={benchmarks}
+                      score={getProviderScore(provider.id)}
+                      rank={getProviderRank(provider.id)}
+                      onUpdate={loadData}
+                    />
+                  ))}
+                </div>
+              </ScrollArea>
+
+              {filteredProviders.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">
+                    Keine Anbieter gefunden, die Ihren Filterkriterien entsprechen.
+                  </p>
+                </div>
+              )}
+            </div>
           </OrganizationGuard>
         </main>
       </div>
