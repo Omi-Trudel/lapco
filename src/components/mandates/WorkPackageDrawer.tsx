@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Edit2, Trash2, Plus, Check, X } from "lucide-react";
+import { Edit2, Trash2, Plus, Check, X, FileText, CheckSquare, List, Copy, ArrowUp, ArrowDown } from "lucide-react";
 
 interface WorkPackage {
   id?: string;
@@ -119,6 +119,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [editingQuestion, setEditingQuestion] = useState<number | null>(null);
   const [editQuestionValue, setEditQuestionValue] = useState("");
   const [multipleChoiceOptions, setMultipleChoiceOptions] = useState("");
+  const [multipleChoiceOptionsList, setMultipleChoiceOptionsList] = useState<string[]>([]);
+  const [newMCOption, setNewMCOption] = useState("");
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -449,7 +451,39 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     setOutOfScope(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Question type configurations
+  const questionTypeConfig = {
+    text: { 
+      icon: FileText, 
+      label: "Text", 
+      color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      placeholder: "Geben Sie Ihre Textfrage ein..."
+    },
+    checkbox: { 
+      icon: CheckSquare, 
+      label: "Checkbox", 
+      color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+      placeholder: "Geben Sie Ihre Ja/Nein-Frage ein..."
+    },
+    multiple_choice: { 
+      icon: List, 
+      label: "Multiple Choice", 
+      color: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+      placeholder: "Geben Sie Ihre Multiple-Choice-Frage ein..."
+    }
+  };
+
   // Questions management functions
+  const addMCOption = () => {
+    if (!newMCOption.trim()) return;
+    setMultipleChoiceOptionsList(prev => [...prev, newMCOption.trim()]);
+    setNewMCOption("");
+  };
+
+  const removeMCOption = (index: number) => {
+    setMultipleChoiceOptionsList(prev => prev.filter((_, i) => i !== index));
+  };
+
   const addQuestion = () => {
     if (!newQuestion.trim()) return;
     
@@ -458,17 +492,35 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     if (questionType === "checkbox") {
       questionText = `[CHECKBOX] ${questionText}`;
     } else if (questionType === "multiple_choice") {
-      const options = multipleChoiceOptions.split(',').map(opt => opt.trim()).filter(Boolean);
-      if (options.length < 2) {
-        toast({ title: "Multiple Choice benötigt mindestens 2 Optionen", variant: "destructive" });
+      if (multipleChoiceOptionsList.length < 2) {
+        toast({ title: "Mindestens 2 Optionen erforderlich", description: "Für Multiple-Choice-Fragen müssen mindestens 2 Optionen angegeben werden.", variant: "destructive" });
         return;
       }
-      questionText = `[MULTIPLE_CHOICE] ${questionText} | ${options.join(' | ')}`;
+      questionText = `[MULTIPLE_CHOICE] ${questionText} | ${multipleChoiceOptionsList.join(' | ')}`;
     }
     
     setQuestions(prev => [...prev, questionText]);
     setNewQuestion("");
+    setMultipleChoiceOptionsList([]);
     setMultipleChoiceOptions("");
+  };
+
+  const moveQuestion = (index: number, direction: 'up' | 'down') => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === questions.length - 1)) return;
+    
+    const newQuestions = [...questions];
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    [newQuestions[index], newQuestions[targetIndex]] = [newQuestions[targetIndex], newQuestions[index]];
+    setQuestions(newQuestions);
+  };
+
+  const duplicateQuestion = (index: number) => {
+    const questionToDuplicate = questions[index];
+    setQuestions(prev => {
+      const newQuestions = [...prev];
+      newQuestions.splice(index + 1, 0, questionToDuplicate);
+      return newQuestions;
+    });
   };
 
   const startEditQuestion = (index: number) => {
@@ -511,9 +563,9 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const getQuestionType = (question: string) => {
-    if (question.startsWith('[CHECKBOX]')) return 'Checkbox';
-    if (question.startsWith('[MULTIPLE_CHOICE]')) return 'Multiple Choice';
-    return 'Text';
+    if (question.startsWith('[CHECKBOX]')) return 'checkbox';
+    if (question.startsWith('[MULTIPLE_CHOICE]')) return 'multiple_choice';
+    return 'text';
   };
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
@@ -728,75 +780,183 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           </div>
 
           <div className="space-y-2">
-            <Label>Questions</Label>
+            <div className="flex items-center justify-between">
+              <Label>Questions</Label>
+              {questions.length > 0 && (
+                <Badge variant="secondary" className="text-xs">
+                  {questions.length} Frage{questions.length !== 1 ? 'n' : ''}
+                </Badge>
+              )}
+            </div>
             <div className="space-y-2">
-              {questions.map((question, index) => (
-                <Card key={index} className="shadow-card">
-                  <CardContent className="p-3 flex items-center justify-between">
-                    {editingQuestion === index ? (
-                      <div className="flex-1 flex items-center gap-2">
-                        <Input 
-                          value={editQuestionValue} 
-                          onChange={(e) => setEditQuestionValue(e.target.value)}
-                          className="flex-1"
-                        />
-                        <Button size="sm" onClick={saveEditQuestion}>
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={cancelEditQuestion}>
-                          <X className="h-4 w-4" />
-                        </Button>
+              {questions.map((question, index) => {
+                const type = getQuestionType(question);
+                const config = questionTypeConfig[type as keyof typeof questionTypeConfig] || questionTypeConfig.text;
+                const IconComponent = config.icon;
+                
+                return (
+                  <Card key={index} className="shadow-card">
+                    <CardContent className="p-3">
+                      {editingQuestion === index ? (
+                        <div className="flex items-center gap-2">
+                          <Input 
+                            value={editQuestionValue} 
+                            onChange={(e) => setEditQuestionValue(e.target.value)}
+                            className="flex-1"
+                          />
+                          <Button size="sm" onClick={saveEditQuestion}>
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={cancelEditQuestion}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 flex items-center gap-2">
+                            <Badge className={`${config.color} flex items-center gap-1`}>
+                              <IconComponent className="h-3 w-3" />
+                              <span className="text-xs">{config.label}</span>
+                            </Badge>
+                            <span className="text-sm text-foreground">{getQuestionDisplayText(question)}</span>
+                          </div>
+                          <div className="flex gap-1">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              onClick={() => moveQuestion(index, 'up')}
+                              disabled={index === 0}
+                              title="Nach oben verschieben"
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              onClick={() => moveQuestion(index, 'down')}
+                              disabled={index === questions.length - 1}
+                              title="Nach unten verschieben"
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              onClick={() => duplicateQuestion(index)}
+                              title="Duplizieren"
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => startEditQuestion(index)}>
+                              <Edit2 className="h-4 w-4" />
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => deleteQuestion(index)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+              
+              <Card className="border-2 border-dashed border-muted-foreground/25">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Select value={questionType} onValueChange={(value: "text" | "checkbox" | "multiple_choice") => setQuestionType(value)}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue>
+                          <div className="flex items-center gap-2">
+                            {(() => {
+                              const config = questionTypeConfig[questionType];
+                              const IconComponent = config.icon;
+                              return (
+                                <>
+                                  <IconComponent className="h-4 w-4" />
+                                  <span>{config.label}</span>
+                                </>
+                              );
+                            })()}
+                          </div>
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(questionTypeConfig).map(([key, config]) => {
+                          const IconComponent = config.icon;
+                          return (
+                            <SelectItem key={key} value={key}>
+                              <div className="flex items-center gap-2">
+                                <IconComponent className="h-4 w-4" />
+                                <span>{config.label}</span>
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                    <Badge className={questionTypeConfig[questionType].color}>
+                      Ausgewählt: {questionTypeConfig[questionType].label}
+                    </Badge>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Input 
+                      value={newQuestion} 
+                      onChange={(e) => setNewQuestion(e.target.value)} 
+                      placeholder={questionTypeConfig[questionType].placeholder}
+                      className="flex-1"
+                    />
+                    <Button 
+                      onClick={addQuestion} 
+                      disabled={!newQuestion.trim() || (questionType === "multiple_choice" && multipleChoiceOptionsList.length < 2)}
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span className="ml-1">Hinzufügen</span>
+                    </Button>
+                  </div>
+                  
+                  {questionType === "multiple_choice" && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium">Antwortoptionen (mindestens 2)</Label>
+                      <div className="space-y-2">
+                        {multipleChoiceOptionsList.map((option, index) => (
+                          <div key={index} className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                            <span className="flex-1 text-sm">{option}</span>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              onClick={() => removeMCOption(index)}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                        <div className="flex gap-2">
+                          <Input
+                            value={newMCOption}
+                            onChange={(e) => setNewMCOption(e.target.value)}
+                            placeholder="Neue Option hinzufügen"
+                            className="flex-1"
+                          />
+                          <Button 
+                            size="sm" 
+                            onClick={addMCOption} 
+                            disabled={!newMCOption.trim()}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                    ) : (
-                      <>
-                        <div className="flex-1">
-                          <span className="text-sm text-legal-gray">{getQuestionDisplayText(question)}</span>
-                          <Badge variant="outline" className="ml-2 text-xs">
-                            {getQuestionType(question)}
-                          </Badge>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button size="sm" variant="outline" onClick={() => startEditQuestion(index)}>
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => deleteQuestion(index)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-              <div className="space-y-2">
-                <Select value={questionType} onValueChange={(value: "text" | "checkbox" | "multiple_choice") => setQuestionType(value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Question Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="text">Text</SelectItem>
-                    <SelectItem value="checkbox">Checkbox</SelectItem>
-                    <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-2">
-                  <Input 
-                    value={newQuestion} 
-                    onChange={(e) => setNewQuestion(e.target.value)} 
-                    placeholder="Neue Frage hinzufügen" 
-                  />
-                  <Button onClick={addQuestion} disabled={!newQuestion.trim()}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                {questionType === "multiple_choice" && (
-                  <Input
-                    value={multipleChoiceOptions}
-                    onChange={(e) => setMultipleChoiceOptions(e.target.value)}
-                    placeholder="Optionen komma-getrennt eingeben"
-                  />
-                )}
-              </div>
+                      {multipleChoiceOptionsList.length < 2 && (
+                        <p className="text-xs text-muted-foreground">
+                          Fügen Sie mindestens 2 Optionen hinzu, um die Frage zu erstellen.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
           </div>
 
