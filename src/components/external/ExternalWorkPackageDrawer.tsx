@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
@@ -287,10 +288,10 @@ export function ExternalWorkPackageDrawer({
           {/* Comments section */}
           <div className="space-y-2">
             <Label className="text-sm font-medium text-legal-gray">Comments (Optional)</Label>
-            <Textarea
+            <RichTextEditor
               placeholder="Add any comments or clarifications..."
               value={pricingData.comments || ''}
-              onChange={(e) => onPricingChange(workPackage.id, 'comments', e.target.value)}
+              onChange={(value) => onPricingChange(workPackage.id, 'comments', value)}
               disabled={isSubmitted}
               rows={4}
             />

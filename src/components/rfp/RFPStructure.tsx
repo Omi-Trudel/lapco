@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -234,12 +235,11 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 />
               </div>
 
-          <div className="space-y-2">
+           <div className="space-y-2">
                 <Label htmlFor="description">Ausgangssituation</Label>
-                <Textarea
-                  id="description"
+                <RichTextEditor
                   value={summary.description}
-                  onChange={(e) => setSummary(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, description: value }))}
                   placeholder="Detaillierte Beschreibung der Ausgangssituation..."
                   rows={4}
                 />
@@ -247,10 +247,9 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
               
               <div className="space-y-2">
                 <Label htmlFor="goals">Zielsetzung</Label>
-                <Textarea
-                  id="goals"
+                <RichTextEditor
                   value={summary.goals}
-                  onChange={(e) => setSummary(prev => ({ ...prev, goals: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, goals: value }))}
                   placeholder="Detaillierte Beschreibung der Zielsetzung des Mandats..."
                   rows={4}
                 />
@@ -258,10 +257,9 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
               
               <div className="space-y-2">
                 <Label htmlFor="assumptions">Annahmen</Label>
-                <Textarea
-                  id="assumptions"
+                <RichTextEditor
                   value={summary.assumptions}
-                  onChange={(e) => setSummary(prev => ({ ...prev, assumptions: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, assumptions: value }))}
                   placeholder="Detaillierte Beschreibung der Annahmen..."
                   rows={4}
                 />
@@ -269,10 +267,9 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
 
               <div className="space-y-2">
                 <Label htmlFor="inScope">Im Leistungsumfang enthalten</Label>
-                <Textarea
-                  id="inScope"
+                <RichTextEditor
                   value={summary.inScope}
-                  onChange={(e) => setSummary(prev => ({ ...prev, inScope: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, inScope: value }))}
                   placeholder="Zusammenfassung der geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
@@ -280,10 +277,9 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
 
               <div className="space-y-2">
                 <Label htmlFor="outOfScope">Nicht im Leistungsumfang enthalten</Label>
-                <Textarea
-                  id="outOfScope"
+                <RichTextEditor
                   value={summary.outOfScope}
-                  onChange={(e) => setSummary(prev => ({ ...prev, outOfScope: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, outOfScope: value }))}
                   placeholder="Zusammenfassung der nicht geforderten Leistungen, Details in den Arbeitspaketen..."
                   rows={4}
                 />
@@ -319,10 +315,9 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
 
               <div className="space-y-2">
                 <Label htmlFor="special">Besondere Anforderungen</Label>
-                <Textarea
-                  id="special"
+                <RichTextEditor
                   value={summary.specialRequirements}
-                  onChange={(e) => setSummary(prev => ({ ...prev, specialRequirements: e.target.value }))}
+                  onChange={(value) => setSummary(prev => ({ ...prev, specialRequirements: value }))}
                   placeholder="Compliance-Anforderungen, Deadlines, Stakeholder, etc."
                   rows={3}
                 />
@@ -392,10 +387,10 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                           )}
                         </div>
                         
-                        <Textarea
+                        <RichTextEditor
                           placeholder="Beschreibung der Phase und Deliverables"
                           value={phase.description}
-                          onChange={(e) => updatePhase(index, "description", e.target.value)}
+                          onChange={(value) => updatePhase(index, "description", value)}
                           rows={2}
                         />
                         
@@ -437,10 +432,10 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 <Card key={question.id} className="p-4 border">
                   <div className="space-y-3">
                     <div className="flex gap-2">
-                      <Textarea
+                      <RichTextEditor
                         placeholder="Ihre Frage eingeben..."
                         value={question.text}
-                        onChange={(e) => updateQuestion(question.id, "text", e.target.value)}
+                        onChange={(value) => updateQuestion(question.id, "text", value)}
                         rows={2}
                         className="flex-1"
                       />
