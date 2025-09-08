@@ -199,11 +199,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-80">Phase / Arbeitspaket</TableHead>
+                  <TableHead className="w-96">Phase / Arbeitspaket</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
-                      <TableHead key={anbieter.id} className="text-center" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                      <TableHead key={anbieter.id} className="text-center w-64">
                         <div className="flex flex-col items-center gap-1">
                           <div className="font-semibold">{anbieter.name}</div>
                           {submission && getStatusBadge(submission.overall_status)}
@@ -240,7 +240,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                           </Collapsible>
                         </TableCell>
                         {selected_anbieter.map((anbieter) => (
-                          <TableCell key={anbieter.id} className="text-center" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                          <TableCell key={anbieter.id} className="text-center w-64">
                             <div className="font-medium text-muted-foreground">
                               Phase {phase.position}
                             </div>
@@ -294,8 +294,8 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                      const wpData = submission?.submission_data[workPackage.id];
                                      
                                      return (
-                                       <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
-                                         <div className="flex flex-col items-center gap-2 min-h-[80px] justify-center px-2">
+                                       <TableCell key={anbieter.id} className="text-center align-top w-64">
+                                         <div className="flex flex-col items-center gap-2 min-h-[80px] justify-center px-4">
                                            {wpData ? (
                                              <>
                                                {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
@@ -340,7 +340,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                            const wpData = submission?.submission_data[workPackage.id];
                                            
                                            return (
-                                             <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                             <TableCell key={anbieter.id} className="text-center align-top w-64">
                                                <div className="flex flex-col items-center gap-1 py-2">
                                                  <div className="font-semibold text-blue-700">
                                                    {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
@@ -394,7 +394,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                              const rate = wpData?.hourly_rates?.[seniorityLevel];
                                              
                                              return (
-                                               <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                               <TableCell key={anbieter.id} className="text-center align-top w-64">
                                                  <div className="flex flex-col items-center gap-1 py-2">
                                                    <div className="font-semibold text-green-700">
                                                      {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
@@ -423,7 +423,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                             const answer = wpData?.question_answers?.[question];
                                             
                                             return (
-                                              <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                              <TableCell key={anbieter.id} className="text-center align-top w-64">
                                                 <div className="flex flex-col items-center gap-1 py-2">
                                                   <div className="text-sm text-orange-700">
                                                     {answer || 'n/a'}
