@@ -333,53 +333,38 @@ export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
                                       </TableRow>
                                     )}
                                     
-                                    {/* Hourly Rates Row */}
-                                    {workPackage.pricing_type === 'aufwand' && (
-                                      <>
-                                        <TableRow className="bg-muted/20">
-                                          <TableCell className="pl-16 text-sm text-muted-foreground">
-                                            <Clock className="h-4 w-4 inline mr-2" />
-                                            Stundenschätzung
-                                          </TableCell>
-                                          {selected_anbieter.map((anbieter) => {
-                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                            const wpData = submission?.submission_data[workPackage.id];
-                                            
-                                            return (
-                                              <TableCell key={anbieter.id} className="text-center">
-                                                {wpData?.hours_estimate ? `${wpData.hours_estimate} Stunden` : 'Nicht angegeben'}
-                                              </TableCell>
-                                            );
-                                          })}
-                                        </TableRow>
-                                        
-                                        <TableRow className="bg-muted/20">
-                                          <TableCell className="pl-16 text-sm text-muted-foreground">
-                                            <Users className="h-4 w-4 inline mr-2" />
-                                            Stundensätze
-                                          </TableCell>
-                                          {selected_anbieter.map((anbieter) => {
-                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                            const wpData = submission?.submission_data[workPackage.id];
-                                            
-                                            return (
-                                              <TableCell key={anbieter.id} className="text-center">
-                                                {wpData?.hourly_rates && Object.keys(wpData.hourly_rates).length > 0 ? (
-                                                  <div className="text-xs space-y-1">
-                                                    {Object.entries(wpData.hourly_rates).map(([role, rate]) => (
-                                                      <div key={role} className="flex justify-between">
-                                                        <span>{role}:</span>
-                                                        <span className="font-medium">{formatCurrency(Number(rate))}</span>
-                                                      </div>
-                                                    ))}
-                                                  </div>
-                                                ) : 'Nicht angegeben'}
-                                              </TableCell>
-                                            );
-                                          })}
-                                        </TableRow>
-                                      </>
-                                    )}
+                                     {/* Individual Seniority Level Rows for Hourly Rates */}
+                                     {workPackage.pricing_type === 'aufwand' && (() => {
+                                       // Collect all unique seniority levels from all submissions for this work package
+                                       const allSeniorityLevels = new Set<string>();
+                                       selected_anbieter.forEach(anbieter => {
+                                         const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                         const wpData = submission?.submission_data[workPackage.id];
+                                         if (wpData?.hourly_rates) {
+                                           Object.keys(wpData.hourly_rates).forEach(level => allSeniorityLevels.add(level));
+                                         }
+                                       });
+                                       
+                                       return Array.from(allSeniorityLevels).map(seniorityLevel => (
+                                         <TableRow key={seniorityLevel} className="bg-muted/20">
+                                           <TableCell className="pl-16 text-sm text-muted-foreground">
+                                             <Users className="h-4 w-4 inline mr-2" />
+                                             {seniorityLevel}
+                                           </TableCell>
+                                           {selected_anbieter.map((anbieter) => {
+                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                             const wpData = submission?.submission_data[workPackage.id];
+                                             const rate = wpData?.hourly_rates?.[seniorityLevel];
+                                             
+                                             return (
+                                               <TableCell key={anbieter.id} className="text-center">
+                                                 {rate ? formatCurrency(Number(rate)) : 'Nicht angegeben'}
+                                               </TableCell>
+                                             );
+                                           })}
+                                         </TableRow>
+                                       ));
+                                     })()}
                                     
                                     {/* Questions & Answers */}
                                     {workPackage.questions.map((question, qIndex) => (
@@ -402,22 +387,6 @@ export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
                                       </TableRow>
                                     ))}
                                     
-                                    {/* Assumptions */}
-                                    <TableRow className="bg-muted/10">
-                                      <TableCell className="pl-16 text-sm text-muted-foreground">
-                                        Annahmen
-                                      </TableCell>
-                                      {selected_anbieter.map((anbieter) => {
-                                        const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                        const wpData = submission?.submission_data[workPackage.id];
-                                        
-                                        return (
-                                          <TableCell key={anbieter.id} className="text-center text-sm">
-                                            {wpData?.assumptions || 'Keine Annahmen'}
-                                          </TableCell>
-                                        );
-                                      })}
-                                    </TableRow>
                                   </CollapsibleContent>
                                 </Collapsible>
                               </React.Fragment>

@@ -277,13 +277,13 @@ export default function ProposalComparison() {
             {/* Main Content */}
             <div className="min-h-[600px]">
               <Tabs defaultValue="persuit" className="h-full flex flex-col">
-                <TabsList className="grid w-full grid-cols-5">
-                  <TabsTrigger value="persuit">Persuit-Style</TabsTrigger>
-                  <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
-                  <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
-                  <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
-                  <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
-                </TabsList>
+                 <TabsList className="grid w-full grid-cols-5">
+                   <TabsTrigger value="persuit">Comparison</TabsTrigger>
+                   <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
+                   <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
+                   <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
+                   <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
+                 </TabsList>
                 
                 <TabsContent value="persuit" className="flex-1 mt-4">
                   <PersuItStyleTable 
