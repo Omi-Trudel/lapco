@@ -7,8 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { Euro, CheckCircle, Clock } from "lucide-react";
+import { Euro, CheckCircle, Clock, HelpCircle } from "lucide-react";
 
 interface WorkPackage {
   id: string;
@@ -22,6 +24,7 @@ interface WorkPackage {
   cap_amount: number;
   in_scope: string[];
   out_of_scope: string[];
+  questions?: string[];
   external_comments: string;
   deadline: string;
   phase: {
@@ -278,6 +281,76 @@ export function ExternalWorkPackageDrawer({
               </div>
             </div>
           </div>
+
+          {/* Questions section */}
+          {workPackage.questions && workPackage.questions.length > 0 && (
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium text-legal-gray mb-4 flex items-center gap-2">
+                <HelpCircle className="w-5 h-5" />
+                Questions
+              </h3>
+              <div className="space-y-4">
+                {workPackage.questions.map((question, index) => {
+                  const questionKey = `question_${index}`;
+                  
+                  if (question.startsWith('[CHECKBOX]')) {
+                    const questionText = question.replace('[CHECKBOX] ', '');
+                    return (
+                      <div key={index} className="space-y-2">
+                        <Label className="text-sm font-medium">{questionText}</Label>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={questionKey}
+                            checked={pricingData[questionKey] === 'true'}
+                            onCheckedChange={(checked) => 
+                              onPricingChange(workPackage.id, questionKey, checked ? 'true' : 'false')
+                            }
+                            disabled={isSubmitted}
+                          />
+                          <Label htmlFor={questionKey} className="text-sm">Yes</Label>
+                        </div>
+                      </div>
+                    );
+                  } else if (question.startsWith('[MULTIPLE_CHOICE]')) {
+                    const parts = question.replace('[MULTIPLE_CHOICE] ', '').split(' | ');
+                    const questionText = parts[0];
+                    const options = parts.slice(1);
+                    return (
+                      <div key={index} className="space-y-2">
+                        <Label className="text-sm font-medium">{questionText}</Label>
+                        <RadioGroup
+                          value={pricingData[questionKey] || ''}
+                          onValueChange={(value) => onPricingChange(workPackage.id, questionKey, value)}
+                          disabled={isSubmitted}
+                        >
+                          {options.map((option, optIndex) => (
+                            <div key={optIndex} className="flex items-center space-x-2">
+                              <RadioGroupItem value={option} id={`${questionKey}_${optIndex}`} />
+                              <Label htmlFor={`${questionKey}_${optIndex}`} className="text-sm">{option}</Label>
+                            </div>
+                          ))}
+                        </RadioGroup>
+                      </div>
+                    );
+                  } else {
+                    // Text question
+                    return (
+                      <div key={index} className="space-y-2">
+                        <Label className="text-sm font-medium">{question}</Label>
+                        <Textarea
+                          placeholder="Your answer..."
+                          value={pricingData[questionKey] || ''}
+                          onChange={(e) => onPricingChange(workPackage.id, questionKey, e.target.value)}
+                          disabled={isSubmitted}
+                          rows={3}
+                        />
+                      </div>
+                    );
+                  }
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Editable pricing section */}
           <div className="border-t pt-6">

@@ -23,6 +23,7 @@ interface WorkPackage {
   deadline: string | null;
   in_scope: string[];
   out_of_scope: string[];
+  questions?: string[];
   pricing?: string;
   currency?: string;
   total_amount?: number | null;
@@ -110,6 +111,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [totalAmountDisplay, setTotalAmountDisplay] = useState("");
   const [capAmountDisplay, setCapAmountDisplay] = useState("");
   const [hourlyRatesDisplay, setHourlyRatesDisplay] = useState<Record<string, string>>({});
+  
+  // Questions state
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [newQuestion, setNewQuestion] = useState("");
+  const [questionType, setQuestionType] = useState<"text" | "checkbox" | "multiple_choice">("text");
+  const [editingQuestion, setEditingQuestion] = useState<number | null>(null);
+  const [editQuestionValue, setEditQuestionValue] = useState("");
+  const [multipleChoiceOptions, setMultipleChoiceOptions] = useState("");
 
   useEffect(() => {
     const loadProfiles = async () => {
@@ -130,6 +139,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricing(workPackage.pricing || "Aufwand");
       setInScope(workPackage.in_scope || []);
       setOutOfScope(workPackage.out_of_scope || []);
+      setQuestions(workPackage.questions || []);
 
       // Use normalized columns if available, fall back to JSONB
       const currency = workPackage.currency || workPackage.pricing_details?.currency || "EUR";
@@ -183,6 +193,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       setPricing("Aufwand");
       setInScope([]);
       setOutOfScope([]);
+      setQuestions([]);
       setActivities([]);
       setPricingDetails({
         currency: "EUR",
@@ -237,6 +248,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         assumptions: annahme,
         in_scope: inScope,
         out_of_scope: outOfScope,
+        questions: questions,
         pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
         pricing_details: pricingDetails,
         total_amount: pricingDetails.total_amount,
@@ -308,6 +320,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           owner_id: ownerId, 
           in_scope: inScope,
           out_of_scope: outOfScope,
+          questions: questions,
           pricing: pricing,
           currency: pricingDetails.currency,
           total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
@@ -336,6 +349,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           phase_id: phaseId,
           in_scope: inScope,
           out_of_scope: outOfScope,
+          questions: questions,
           pricing: pricing,
           currency: pricingDetails.currency,
           total_amount: pricing === "Festpreis" ? pricingDetails.total_amount : null,
@@ -433,6 +447,74 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const deleteOutOfScopeItem = (index: number) => {
     setOutOfScope(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Questions management functions
+  const addQuestion = () => {
+    if (!newQuestion.trim()) return;
+    
+    let questionText = newQuestion.trim();
+    
+    if (questionType === "checkbox") {
+      questionText = `[CHECKBOX] ${questionText}`;
+    } else if (questionType === "multiple_choice") {
+      const options = multipleChoiceOptions.split(',').map(opt => opt.trim()).filter(Boolean);
+      if (options.length < 2) {
+        toast({ title: "Multiple Choice benötigt mindestens 2 Optionen", variant: "destructive" });
+        return;
+      }
+      questionText = `[MULTIPLE_CHOICE] ${questionText} | ${options.join(' | ')}`;
+    }
+    
+    setQuestions(prev => [...prev, questionText]);
+    setNewQuestion("");
+    setQuestionType("text");
+    setMultipleChoiceOptions("");
+  };
+
+  const startEditQuestion = (index: number) => {
+    setEditingQuestion(index);
+    const question = questions[index];
+    if (question.startsWith('[CHECKBOX]')) {
+      setEditQuestionValue(question.replace('[CHECKBOX] ', ''));
+    } else if (question.startsWith('[MULTIPLE_CHOICE]')) {
+      const parts = question.replace('[MULTIPLE_CHOICE] ', '').split(' | ');
+      setEditQuestionValue(parts[0]);
+    } else {
+      setEditQuestionValue(question);
+    }
+  };
+
+  const saveEditQuestion = () => {
+    if (editingQuestion !== null && editQuestionValue.trim()) {
+      setQuestions(prev => prev.map((item, i) => i === editingQuestion ? editQuestionValue.trim() : item));
+      setEditingQuestion(null);
+      setEditQuestionValue("");
+    }
+  };
+
+  const cancelEditQuestion = () => {
+    setEditingQuestion(null);
+    setEditQuestionValue("");
+  };
+
+  const deleteQuestion = (index: number) => {
+    setQuestions(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const getQuestionDisplayText = (question: string) => {
+    if (question.startsWith('[CHECKBOX]')) {
+      return question.replace('[CHECKBOX] ', '');
+    } else if (question.startsWith('[MULTIPLE_CHOICE]')) {
+      return question.replace('[MULTIPLE_CHOICE] ', '').split(' | ')[0];
+    }
+    return question;
+  };
+
+  const getQuestionType = (question: string) => {
+    if (question.startsWith('[CHECKBOX]')) return 'Checkbox';
+    if (question.startsWith('[MULTIPLE_CHOICE]')) return 'Multiple Choice';
+    return 'Text';
   };
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
@@ -642,6 +724,79 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                 <Button onClick={addOutOfScopeItem} disabled={!newOutOfScopeItem.trim()}>
                   <Plus className="h-4 w-4" />
                 </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Questions</Label>
+            <div className="space-y-2">
+              {questions.map((question, index) => (
+                <Card key={index} className="shadow-card">
+                  <CardContent className="p-3 flex items-center justify-between">
+                    {editingQuestion === index ? (
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input 
+                          value={editQuestionValue} 
+                          onChange={(e) => setEditQuestionValue(e.target.value)}
+                          className="flex-1"
+                        />
+                        <Button size="sm" onClick={saveEditQuestion}>
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={cancelEditQuestion}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex-1">
+                          <span className="text-sm text-legal-gray">{getQuestionDisplayText(question)}</span>
+                          <Badge variant="outline" className="ml-2 text-xs">
+                            {getQuestionType(question)}
+                          </Badge>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="outline" onClick={() => startEditQuestion(index)}>
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => deleteQuestion(index)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+              <div className="space-y-2">
+                <Select value={questionType} onValueChange={(value: "text" | "checkbox" | "multiple_choice") => setQuestionType(value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Question Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="text">Text</SelectItem>
+                    <SelectItem value="checkbox">Checkbox</SelectItem>
+                    <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="flex gap-2">
+                  <Input 
+                    value={newQuestion} 
+                    onChange={(e) => setNewQuestion(e.target.value)} 
+                    placeholder="Neue Frage hinzufügen" 
+                  />
+                  <Button onClick={addQuestion} disabled={!newQuestion.trim()}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                {questionType === "multiple_choice" && (
+                  <Input
+                    value={multipleChoiceOptions}
+                    onChange={(e) => setMultipleChoiceOptions(e.target.value)}
+                    placeholder="Optionen komma-getrennt eingeben"
+                  />
+                )}
               </div>
             </div>
           </div>

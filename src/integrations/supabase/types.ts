@@ -552,6 +552,7 @@ export type Database = {
           last_activity_at: string | null
           pricing_data: Json
           progress_percentage: number | null
+          question_answers: Json | null
           rfp_invitation_id: string
           status: string
           submitted_at: string | null
@@ -565,6 +566,7 @@ export type Database = {
           last_activity_at?: string | null
           pricing_data?: Json
           progress_percentage?: number | null
+          question_answers?: Json | null
           rfp_invitation_id: string
           status?: string
           submitted_at?: string | null
@@ -578,6 +580,7 @@ export type Database = {
           last_activity_at?: string | null
           pricing_data?: Json
           progress_percentage?: number | null
+          question_answers?: Json | null
           rfp_invitation_id?: string
           status?: string
           submitted_at?: string | null
@@ -1489,6 +1492,7 @@ export type Database = {
           pricing: string | null
           pricing_details: Json | null
           pricing_type: Database["public"]["Enums"]["pricing_type"] | null
+          questions: string[] | null
           status: string | null
           title: string
           total_amount: number | null
@@ -1510,6 +1514,7 @@ export type Database = {
           pricing?: string | null
           pricing_details?: Json | null
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
+          questions?: string[] | null
           status?: string | null
           title: string
           total_amount?: number | null
@@ -1531,6 +1536,7 @@ export type Database = {
           pricing?: string | null
           pricing_details?: Json | null
           pricing_type?: Database["public"]["Enums"]["pricing_type"] | null
+          questions?: string[] | null
           status?: string | null
           title?: string
           total_amount?: number | null
