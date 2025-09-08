@@ -406,66 +406,6 @@ export const PersuItStyleTable: React.FC<PersuItStyleTableProps> = ({
         </CardContent>
       </Card>
 
-      {/* Summary Cards */}
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calculator className="h-5 w-5" />
-              Zusammenfassung
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center p-3 bg-success/10 rounded-lg">
-                <span className="text-sm font-medium">Eingereichte Angebote</span>
-                <span className="font-semibold text-success">
-                  {anbieter_submissions.filter(s => s.overall_status === 'submitted').length} von {selected_anbieter.length}
-                </span>
-              </div>
-              <div className="flex justify-between items-center p-3 bg-primary/10 rounded-lg">
-                <span className="text-sm font-medium">Verfügbare Phasen</span>
-                <span className="font-semibold text-primary">{phases.length}</span>
-              </div>
-              <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
-                <span className="text-sm font-medium">Arbeitspakete gesamt</span>
-                <span className="font-semibold">
-                  {phases.reduce((sum, phase) => sum + phase.work_packages.length, 0)}
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5" />
-              Anbieter Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {anbieter_submissions.map((submission) => {
-                const anbieter = selected_anbieter.find(a => a.id === submission.anbieter_id);
-                const submittedWpCount = Object.values(submission.submission_data)
-                  .filter(wp => wp.status === 'submitted').length;
-                const totalWpCount = phases.reduce((sum, phase) => sum + phase.work_packages.length, 0);
-                
-                return (
-                  <div key={submission.anbieter_id} className="flex justify-between items-center p-3 border rounded-lg">
-                    <div>
-                      <div className="font-medium text-sm">{anbieter?.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {submittedWpCount} von {totalWpCount} Arbeitspaketen
-                      </div>
-                    </div>
-                    {getStatusBadge(submission.overall_status)}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
     </div>
   );
 };
