@@ -287,10 +287,9 @@ export default function ProposalComparison() {
                 
                 <TabsContent value="persuit" className="flex-1 mt-4">
                   <PersuItStyleTable 
-                    proposals={proposalData.proposals}
-                    phases={proposalData.phases}
-                    rfpTitle={`RFP ${rfpId || 'M6'} - Strategic Acquisition`}
-                    matterType="M&A Transaction"
+                    rfpId={rfpId || 'demo'}
+                    rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
+                    matterType={proposalComparison?.matter_type || "M&A Transaction"}
                   />
                 </TabsContent>
                 
