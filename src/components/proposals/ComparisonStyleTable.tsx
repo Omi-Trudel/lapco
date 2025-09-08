@@ -203,21 +203,12 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
-                      <React.Fragment key={anbieter.id}>
-                        <TableHead className="text-center min-w-32">
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="font-semibold">{anbieter.name}</div>
-                            <div className="text-xs text-muted-foreground">Wert</div>
-                            {submission && getStatusBadge(submission.overall_status)}
-                          </div>
-                        </TableHead>
-                        <TableHead className="text-center min-w-24">
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="font-semibold text-transparent">.</div>
-                            <div className="text-xs text-muted-foreground">Status</div>
-                          </div>
-                        </TableHead>
-                      </React.Fragment>
+                      <TableHead key={anbieter.id} className="text-center" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="font-semibold">{anbieter.name}</div>
+                          {submission && getStatusBadge(submission.overall_status)}
+                        </div>
+                      </TableHead>
                     );
                   })}
                 </TableRow>
@@ -249,18 +240,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                           </Collapsible>
                         </TableCell>
                         {selected_anbieter.map((anbieter) => (
-                          <React.Fragment key={anbieter.id}>
-                            <TableCell className="text-center">
-                              <div className="font-medium text-muted-foreground">
-                                Phase {phase.position}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="font-medium text-muted-foreground text-xs">
-                                -
-                              </div>
-                            </TableCell>
-                          </React.Fragment>
+                          <TableCell key={anbieter.id} className="text-center" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                            <div className="font-medium text-muted-foreground">
+                              Phase {phase.position}
+                            </div>
+                          </TableCell>
                         ))}
                       </TableRow>
                       
@@ -310,43 +294,33 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                      const wpData = submission?.submission_data[workPackage.id];
                                      
                                      return (
-                                       <React.Fragment key={anbieter.id}>
-                                         <TableCell className="text-center align-top border-r">
-                                           <div className="flex flex-col items-center gap-1 min-h-[60px] justify-center">
-                                             {wpData ? (
-                                               <>
-                                                 {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
-                                                   <div className="font-semibold text-success flex items-center">
-                                                     <Euro className="h-4 w-4 mr-1" />
-                                                     {formatCurrency(wpData.fixed_fee)}
-                                                   </div>
-                                                 )}
-                                                 {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
-                                                   <div className="font-semibold text-primary flex items-center">
-                                                     <Clock className="h-4 w-4 mr-1" />
-                                                     {wpData.hours_estimate} Std.
-                                                   </div>
-                                                 )}
-                                               </>
-                                             ) : (
-                                               <div className="text-muted-foreground text-xs">n/a</div>
-                                             )}
-                                           </div>
-                                         </TableCell>
-                                         <TableCell className="text-center align-top">
-                                           <div className="flex flex-col items-center gap-1 min-h-[60px] justify-center">
-                                             {wpData ? (
+                                       <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                         <div className="flex flex-col items-center gap-2 min-h-[80px] justify-center px-2">
+                                           {wpData ? (
+                                             <>
+                                               {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
+                                                 <div className="font-semibold text-success flex items-center">
+                                                   <Euro className="h-4 w-4 mr-1" />
+                                                   {formatCurrency(wpData.fixed_fee)}
+                                                 </div>
+                                               )}
+                                               {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
+                                                 <div className="font-semibold text-primary flex items-center">
+                                                   <Clock className="h-4 w-4 mr-1" />
+                                                   {wpData.hours_estimate} Std.
+                                                 </div>
+                                               )}
                                                <div className="mt-1">
                                                  {getStatusBadge(wpData.status)}
                                                </div>
-                                             ) : (
-                                               <div className="flex justify-center">
-                                                 {getStatusBadge('not_provided')}
-                                               </div>
-                                             )}
-                                           </div>
-                                         </TableCell>
-                                       </React.Fragment>
+                                             </>
+                                           ) : (
+                                             <div className="flex justify-center">
+                                               {getStatusBadge('not_provided')}
+                                             </div>
+                                           )}
+                                         </div>
+                                       </TableCell>
                                      );
                                    })}
                                 </TableRow>
@@ -366,18 +340,16 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                            const wpData = submission?.submission_data[workPackage.id];
                                            
                                            return (
-                                             <React.Fragment key={anbieter.id}>
-                                               <TableCell className="text-center align-top border-r">
+                                             <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                               <div className="flex flex-col items-center gap-1 py-2">
                                                  <div className="font-semibold text-blue-700">
                                                    {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
                                                  </div>
-                                               </TableCell>
-                                               <TableCell className="text-center align-top">
-                                                 <div className="text-xs text-muted-foreground">
-                                                   {wpData?.status ? getStatusBadge(wpData.status) : '-'}
+                                                 <div className="text-xs">
+                                                   {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
                                                  </div>
-                                               </TableCell>
-                                             </React.Fragment>
+                                               </div>
+                                             </TableCell>
                                            );
                                          })}
                                       </TableRow>
@@ -422,18 +394,16 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                              const rate = wpData?.hourly_rates?.[seniorityLevel];
                                              
                                              return (
-                                               <React.Fragment key={anbieter.id}>
-                                                 <TableCell className="text-center align-top border-r">
+                                               <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                                 <div className="flex flex-col items-center gap-1 py-2">
                                                    <div className="font-semibold text-green-700">
                                                      {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
                                                    </div>
-                                                 </TableCell>
-                                                 <TableCell className="text-center align-top">
-                                                   <div className="text-xs text-muted-foreground">
-                                                     {wpData?.status ? getStatusBadge(wpData.status) : '-'}
+                                                   <div className="text-xs">
+                                                     {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
                                                    </div>
-                                                 </TableCell>
-                                               </React.Fragment>
+                                                 </div>
+                                               </TableCell>
                                              );
                                            })}
                                         </TableRow>
@@ -453,18 +423,16 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                             const answer = wpData?.question_answers?.[question];
                                             
                                             return (
-                                              <React.Fragment key={anbieter.id}>
-                                                <TableCell className="text-center align-top border-r">
+                                              <TableCell key={anbieter.id} className="text-center align-top" style={{ width: `${Math.floor(100 / selected_anbieter.length)}%` }}>
+                                                <div className="flex flex-col items-center gap-1 py-2">
                                                   <div className="text-sm text-orange-700">
                                                     {answer || 'n/a'}
                                                   </div>
-                                                </TableCell>
-                                                <TableCell className="text-center align-top">
-                                                  <div className="text-xs text-muted-foreground">
-                                                    {wpData?.status ? getStatusBadge(wpData.status) : '-'}
+                                                  <div className="text-xs">
+                                                    {wpData?.status ? getStatusBadge(wpData.status) : getStatusBadge('not_provided')}
                                                   </div>
-                                                </TableCell>
-                                              </React.Fragment>
+                                                </div>
+                                              </TableCell>
                                             );
                                           })}
                                        </TableRow>
