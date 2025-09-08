@@ -19,6 +19,7 @@ import {
   Search,
   Filter,
   Mail,
+  MailOpen,
   Clock,
   CheckCircle,
   Send,
@@ -50,6 +51,10 @@ interface RFP {
     description: string;
     matter_type: string;
   } | null;
+  invitation_stats?: {
+    invited_count: number;
+    submitted_count: number;
+  };
 }
 
 export default function RFPs() {
@@ -97,9 +102,35 @@ export default function RFPs() {
 
       if (error) throw error;
 
+      // Fetch invitation statistics for each RFP
+      const rfpIds = (rfpsData || []).map(rfp => rfp.id);
+      const { data: invitationStats, error: invitationError } = await supabase
+        .from("rfp_invitations")
+        .select("rfp_id, status")
+        .in("rfp_id", rfpIds);
+
+      if (invitationError) {
+        console.error("Error loading invitation stats:", invitationError);
+      }
+
+      // Calculate invitation statistics
+      const statsMap = new Map();
+      (invitationStats || []).forEach(invitation => {
+        const rfpId = invitation.rfp_id;
+        if (!statsMap.has(rfpId)) {
+          statsMap.set(rfpId, { invited_count: 0, submitted_count: 0 });
+        }
+        const stats = statsMap.get(rfpId);
+        stats.invited_count++;
+        if (invitation.status === 'submitted') {
+          stats.submitted_count++;
+        }
+      });
+
       const formattedRfps = (rfpsData || []).map(rfp => ({
         ...rfp,
-        mandate: rfp.mandates
+        mandate: rfp.mandates,
+        invitation_stats: statsMap.get(rfp.id) || { invited_count: 0, submitted_count: 0 }
       }));
 
       setRfps(formattedRfps);
@@ -484,10 +515,16 @@ export default function RFPs() {
                             </div>
                           )}
 
-                          {stepData.selectedFirms?.length > 0 && (
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <Mail className="h-4 w-4" />
-                              <span>{stepData.selectedFirms.length} Kanzlei(en) ausgewählt</span>
+                          {(rfp.invitation_stats?.invited_count > 0 || stepData.selectedFirms?.length > 0) && (
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 text-muted-foreground">
+                                <MailOpen className="h-4 w-4" />
+                                <span>{rfp.invitation_stats?.invited_count || stepData.selectedFirms?.length || 0} Kanzlei(en) ausgewählt</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-muted-foreground">
+                                <Mail className="h-4 w-4" />
+                                <span>{rfp.invitation_stats?.submitted_count || 0} Anbieter eingereicht</span>
+                              </div>
                             </div>
                           )}
 
