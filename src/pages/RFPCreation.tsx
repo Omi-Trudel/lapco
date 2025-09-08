@@ -120,6 +120,39 @@ export default function RFPCreation() {
         forceCreate
       });
 
+      // Look for existing RFP for this mandate if no rfpId exists
+      if (!rfpId && !forceCreate) {
+        const { data: existingRFP, error: existingError } = await supabase
+          .from('rfps')
+          .select('id')
+          .eq('mandate_id', currentMandateId)
+          .eq('user_id', user.id)
+          .eq('status', 'open')
+          .maybeSingle();
+
+        if (existingError) {
+          console.log('Error checking for existing RFP:', existingError);
+        } else if (existingRFP) {
+          console.log('Found existing RFP, using:', existingRFP.id);
+          setRFPId(existingRFP.id);
+          
+          // Update existing RFP
+          const { error } = await supabase
+            .from('rfps')
+            .update({
+              step_data: updatedData,
+              current_step: currentStepToSave,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existingRFP.id);
+
+          if (error) throw error;
+          console.log('Successfully updated existing RFP');
+          setRFPData(updatedData);
+          return;
+        }
+      }
+
       if (rfpId && !forceCreate) {
         // Update existing RFP
         const { error } = await supabase
@@ -133,8 +166,8 @@ export default function RFPCreation() {
 
         if (error) throw error;
         console.log('Successfully updated RFP');
-      } else if (forceCreate || (!rfpId && rfpIdParam)) {
-        // Create new RFP only when explicitly requested or when editing existing without rfpId
+      } else {
+        // Create new RFP 
         const { data: newRFP, error } = await supabase
           .from('rfps')
           .insert({
@@ -151,6 +184,10 @@ export default function RFPCreation() {
         if (newRFP) {
           setRFPId(newRFP.id);
           console.log('Successfully created new RFP:', newRFP.id);
+          // Update URL to include the new RFP ID
+          const newUrl = new URL(window.location.href);
+          newUrl.searchParams.set('rfpId', newRFP.id);
+          window.history.replaceState({}, '', newUrl.toString());
         }
       }
       

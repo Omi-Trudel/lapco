@@ -23,7 +23,7 @@ import { EnhancedProposalService, type EnhancedRFPComparison } from '@/services/
 import { useToast } from '@/hooks/use-toast';
 
 interface PersuItStyleTableProps {
-  rfpId: string;
+  rfpId: string | null;
   rfpTitle?: string;
   matterType?: string;
 }

@@ -405,6 +405,11 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   };
 
   const handleNext = async () => {
+    if (!selectedMandate) {
+      toast.error("Bitte wählen Sie ein Mandat aus, bevor Sie fortfahren.");
+      return;
+    }
+    
     if (selectedOption === "template" && selectedKanbanTemplate && currentMandateId) {
       try {
         // Create matter template from selected template
@@ -422,11 +427,25 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
         window.location.href = "/ma-template";
         return;
       }
-      onNext({ startOption: selectedOption, template: selectedTemplate });
+      onNext({ 
+        startOption: selectedOption, 
+        template: selectedTemplate,
+        selectedMandate: selectedMandate,
+        mandateId: selectedMandate.id
+      });
     } else if (selectedOption === "template" && selectedKanbanTemplate) {
-      onNext({ startOption: selectedOption, kanbanTemplate: selectedKanbanTemplate });
+      onNext({ 
+        startOption: selectedOption, 
+        kanbanTemplate: selectedKanbanTemplate,
+        selectedMandate: selectedMandate,
+        mandateId: selectedMandate.id
+      });
     } else if (selectedOption === "scratch") {
-      onNext({ startOption: selectedOption });
+      onNext({ 
+        startOption: selectedOption,
+        selectedMandate: selectedMandate,
+        mandateId: selectedMandate.id
+      });
     }
   };
 
@@ -788,7 +807,7 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
         <Button
           variant="professional"
           onClick={handleNext}
-          disabled={!selectedOption || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate) || (selectedOption === "template" && selectedKanbanTemplate && !currentMandateId)}
+          disabled={!selectedOption || !selectedMandate || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate) || (selectedOption === "template" && selectedKanbanTemplate && !currentMandateId)}
         >
           Weiter
         </Button>

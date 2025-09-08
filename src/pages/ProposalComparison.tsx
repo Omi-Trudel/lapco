@@ -31,7 +31,7 @@ export default function ProposalComparison() {
   
   // URL parameters
   const rfpId = searchParams.get('rfpId');
-  const useFixtures = searchParams.get('demo') === 'true';
+  const useFixtures = searchParams.get('demo') === 'true' || !rfpId;
   
   // Component state
   const [selectedMetric, setSelectedMetric] = useState<MetricType>('comparison_value');
@@ -287,7 +287,7 @@ export default function ProposalComparison() {
                 
                 <TabsContent value="persuit" className="flex-1 mt-4">
                   <PersuItStyleTable 
-                    rfpId={rfpId || 'demo'}
+                    rfpId={rfpId}
                     rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
                     matterType={proposalComparison?.matter_type || "M&A Transaction"}
                   />
