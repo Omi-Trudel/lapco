@@ -271,6 +271,9 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                         )}
                                         <div>
                                           <div className="font-medium">{workPackage.title}</div>
+                                          {workPackage.description && (
+                                            <div className="text-xs text-muted-foreground mt-1">{workPackage.description}</div>
+                                          )}
                                           <div className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
                                             <Badge variant="outline" className="text-xs">
                                               {workPackage.pricing_type === 'festpreis' ? 'Festpreis' : 'Aufwand'}
@@ -316,13 +319,13 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                   })}
                                 </TableRow>
                                 
-                                 {/* Detailed Work Package Data - Only Editable Fields */}
+                                 {/* Work Package Content Details */}
                                 <Collapsible open={isWpExpanded}>
                                   <CollapsibleContent>
-                                    {/* Fixed Fee Row */}
+                                    {/* Pricing Row - Fixed Fee */}
                                     {workPackage.pricing_type === 'festpreis' && (
-                                      <TableRow className="bg-muted/20">
-                                        <TableCell className="pl-16 text-sm text-muted-foreground">
+                                      <TableRow className="bg-blue-50/50">
+                                        <TableCell className="pl-16 text-sm font-medium text-blue-700">
                                           <Euro className="h-4 w-4 inline mr-2" />
                                           Festpreis
                                         </TableCell>
@@ -332,7 +335,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           
                                           return (
                                             <TableCell key={anbieter.id} className="text-center">
-                                              <div className="font-semibold text-success">
+                                              <div className="font-semibold text-blue-700">
                                                 {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
                                               </div>
                                             </TableCell>
@@ -341,59 +344,60 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       </TableRow>
                                     )}
                                     
-                                     {/* Individual Seniority Level Rows for Hourly Rates */}
-                                     {workPackage.pricing_type === 'aufwand' && (() => {
-                                       // Standard seniority levels for hourly rates breakdown
-                                       const standardSeniorityLevels = [
-                                         'Partner', 'Equity Partner', 'Senior Associate', 
-                                         'Associate', 'Associate 1', 'Associate 2', 'Associate 3', 
-                                         'Associate 4', 'Associate 5', 'Associate 6', 'Associate 7', 'Associate 8'
-                                       ];
-                                       
-                                       // Collect unique levels that actually have data
-                                       const activeLevels = new Set<string>();
-                                       selected_anbieter.forEach(anbieter => {
-                                         const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                         const wpData = submission?.submission_data[workPackage.id];
-                                         if (wpData?.hourly_rates) {
-                                           Object.keys(wpData.hourly_rates).forEach(level => {
-                                             if (wpData.hourly_rates[level] && wpData.hourly_rates[level] > 0) {
-                                               activeLevels.add(level);
-                                             }
-                                           });
-                                         }
-                                       });
-                                       
-                                       // Show rows for levels that have data, in standard order
-                                       const levelsToShow = standardSeniorityLevels.filter(level => activeLevels.has(level));
-                                       
-                                       return levelsToShow.map(seniorityLevel => (
-                                         <TableRow key={seniorityLevel} className="bg-muted/20">
-                                           <TableCell className="pl-16 text-sm text-muted-foreground">
-                                             <Users className="h-4 w-4 inline mr-2" />
-                                             {seniorityLevel}
-                                           </TableCell>
-                                           {selected_anbieter.map((anbieter) => {
-                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                             const wpData = submission?.submission_data[workPackage.id];
-                                             const rate = wpData?.hourly_rates?.[seniorityLevel];
-                                             
-                                             return (
-                                               <TableCell key={anbieter.id} className="text-center">
-                                                 <div className="font-semibold text-primary">
-                                                   {rate && rate > 0 ? formatCurrency(rate) + '/Std.' : 'n/a'}
-                                                 </div>
-                                               </TableCell>
-                                             );
-                                           })}
-                                         </TableRow>
-                                       ));
-                                     })()}
+                                    {/* Pricing Rows - Hourly Rates by Seniority */}
+                                    {workPackage.pricing_type === 'aufwand' && (() => {
+                                      // Standard seniority levels
+                                      const standardSeniorityLevels = [
+                                        'Partner', 'Equity Partner', 'Senior Associate', 'Associate',
+                                        'Associate 1', 'Associate 2', 'Associate 3', 'Associate 4',
+                                        'Associate 5', 'Associate 6', 'Associate 7', 'Associate 8'
+                                      ];
+                                      
+                                      // Find which levels have actual data
+                                      const activeLevels = new Set<string>();
+                                      selected_anbieter.forEach(anbieter => {
+                                        const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                        const wpData = submission?.submission_data[workPackage.id];
+                                        if (wpData?.hourly_rates) {
+                                          Object.keys(wpData.hourly_rates).forEach(level => {
+                                            const rate = wpData.hourly_rates[level];
+                                            if (rate && rate > 0) {
+                                              activeLevels.add(level);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      
+                                      // Show only levels that have data
+                                      const levelsToShow = standardSeniorityLevels.filter(level => activeLevels.has(level));
+                                      
+                                      return levelsToShow.map(seniorityLevel => (
+                                        <TableRow key={seniorityLevel} className="bg-green-50/50">
+                                          <TableCell className="pl-16 text-sm font-medium text-green-700">
+                                            <Users className="h-4 w-4 inline mr-2" />
+                                            {seniorityLevel}
+                                          </TableCell>
+                                          {selected_anbieter.map((anbieter) => {
+                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                            const wpData = submission?.submission_data[workPackage.id];
+                                            const rate = wpData?.hourly_rates?.[seniorityLevel];
+                                            
+                                            return (
+                                              <TableCell key={anbieter.id} className="text-center">
+                                                <div className="font-semibold text-green-700">
+                                                  {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                </div>
+                                              </TableCell>
+                                            );
+                                          })}
+                                        </TableRow>
+                                      ));
+                                    })()}
 
                                     {/* Question Rows */}
                                     {workPackage.questions.map((question, qIndex) => (
-                                      <TableRow key={`${workPackage.id}-question-${qIndex}`} className="bg-muted/10">
-                                        <TableCell className="pl-16 text-sm text-muted-foreground">
+                                      <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
+                                        <TableCell className="pl-16 text-sm font-medium text-orange-700">
                                           <HelpCircle className="h-4 w-4 inline mr-2" />
                                           {question}
                                         </TableCell>
@@ -403,8 +407,8 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           const answer = wpData?.question_answers?.[question];
                                           
                                           return (
-                                            <TableCell key={anbieter.id} className="text-center text-sm">
-                                              <div className="max-w-48 text-left">
+                                            <TableCell key={anbieter.id} className="text-left text-sm px-4">
+                                              <div className="max-w-xs text-gray-700">
                                                 {answer || 'n/a'}
                                               </div>
                                             </TableCell>
@@ -412,7 +416,6 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                         })}
                                       </TableRow>
                                     ))}
-                                    
                                   </CollapsibleContent>
                                 </Collapsible>
                               </React.Fragment>
