@@ -329,6 +329,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).eq("id", workPackage.id);
+        console.log('Updating work package - questions array:', questions);
         if (error) throw error;
         // Delete old hourly rates and upsert new ones
         await sb.from("work_package_hourly_rates").delete().eq("work_package_id", workPackage.id);
@@ -358,6 +359,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).select().single();
+        console.log('Inserting work package - questions array:', questions);
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
@@ -499,7 +501,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       questionText = `[MULTIPLE_CHOICE] ${questionText} | ${multipleChoiceOptionsList.join(' | ')}`;
     }
     
-    setQuestions(prev => [...prev, questionText]);
+    console.log('Adding question:', questionText);
+    console.log('Current questions before add:', questions);
+    
+    setQuestions(prev => {
+      const newQuestions = [...prev, questionText];
+      console.log('New questions array:', newQuestions);
+      return newQuestions;
+    });
     setNewQuestion("");
     setMultipleChoiceOptionsList([]);
     setMultipleChoiceOptions("");
