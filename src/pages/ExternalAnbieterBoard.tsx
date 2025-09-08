@@ -11,7 +11,7 @@ import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
-import { isValidUUID, convertToValidUUID } from '@/utils/validateAndRepairBoardIds';
+import { isValidUUID } from '@/utils/validateAndRepairBoardIds';
 
 interface WorkPackageTemplate {
   id: string;
@@ -319,59 +319,7 @@ export default function ExternalAnbieterBoard() {
     
     setSaving(true);
     try {
-      let currentWorkPackageId = workPackageId;
-
-      // 1) Ensure we use a valid UUID for work_package_id; if not, repair the board on-the-fly
-      if (!isValidUUID(currentWorkPackageId)) {
-        const newId = convertToValidUUID(currentWorkPackageId);
-        try {
-          const parsedBoard = typeof anbieterBoard.board_data === 'string'
-            ? JSON.parse(anbieterBoard.board_data as any)
-            : (anbieterBoard.board_data as any);
-
-          if (parsedBoard?.work_packages && Array.isArray(parsedBoard.work_packages)) {
-            const wpIndex = parsedBoard.work_packages.findIndex((wp: any) => wp.id === currentWorkPackageId);
-            if (wpIndex !== -1) {
-              const oldId = currentWorkPackageId;
-              const wp = parsedBoard.work_packages[wpIndex];
-              parsedBoard.work_packages[wpIndex] = {
-                ...wp,
-                id: newId,
-                original_template_id: wp.original_template_id || oldId,
-              };
-
-              // Persist the repaired board
-              const { error: boardUpdateError } = await supabase
-                .from('anbieter_rfp_boards')
-                .update({ board_data: parsedBoard, updated_at: new Date().toISOString() })
-                .eq('id', anbieterBoard.id);
-
-              if (boardUpdateError) {
-                console.warn('Board repair update failed (continuing save anyway):', boardUpdateError);
-              } else {
-                // Update local state so future operations use the repaired ID
-                setAnbieterBoard(prev => prev ? { ...prev, board_data: parsedBoard, updated_at: new Date().toISOString() } : prev);
-                setTemplateData(prev => prev ? {
-                  ...prev,
-                  workPackages: prev.workPackages.map(wp => wp.id === oldId ? { ...(wp as any), id: newId, original_template_id: (wp as any).original_template_id || oldId } : wp)
-                } : prev);
-                setSubmissions(prev => {
-                  const { [oldId]: oldSub, ...rest } = prev;
-                  return oldSub ? { ...rest, [newId]: { ...oldSub, work_package_id: newId } } : prev;
-                });
-                setSelectedWorkPackage(prev => prev && prev.id === oldId ? { ...prev, id: newId } as any : prev);
-              }
-
-              currentWorkPackageId = newId;
-            }
-          }
-        } catch (repairErr) {
-          console.warn('On-the-fly board ID repair failed (continuing save with converted ID):', repairErr);
-          currentWorkPackageId = newId;
-        }
-      }
-
-      // 2) Get the correct RFP invitation ID
+      // Get the correct RFP invitation ID
       const { data: invitationData, error: invError } = await supabase
         .from('rfp_invitations')
         .select('id')
@@ -382,13 +330,13 @@ export default function ExternalAnbieterBoard() {
       if (invError) throw invError;
 
       const dataToSave = {
-        work_package_id: currentWorkPackageId,
+        work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
         pricing_data: submissionData.pricing_data || {},
         status: isFinal ? 'final' : 'draft',
         ...(isFinal && { submitted_at: new Date().toISOString() })
-      } as const;
+      };
 
       const { error } = await supabase
         .from('external_work_package_submissions')
@@ -401,9 +349,9 @@ export default function ExternalAnbieterBoard() {
       // Update local submissions state
       setSubmissions(prev => ({
         ...prev,
-        [currentWorkPackageId]: {
-          id: prev[currentWorkPackageId]?.id || `temp-${currentWorkPackageId}`,
-          work_package_id: currentWorkPackageId,
+        [workPackageId]: {
+          id: prev[workPackageId]?.id || `temp-${workPackageId}`,
+          work_package_id: workPackageId,
           pricing_data: submissionData.pricing_data || {},
           assumptions: submissionData.assumptions || [],
           status: isFinal ? 'final' : 'draft',

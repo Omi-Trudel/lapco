@@ -599,13 +599,6 @@ export type Database = {
             referencedRelation: "rfp_invitations"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "external_work_package_submissions_work_package_id_fkey"
-            columns: ["work_package_id"]
-            isOneToOne: false
-            referencedRelation: "work_packages"
-            referencedColumns: ["id"]
-          },
         ]
       }
       login_attempts: {
