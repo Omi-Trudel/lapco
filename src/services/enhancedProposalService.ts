@@ -53,8 +53,8 @@ export interface EnhancedRFPComparison {
 
 export class EnhancedProposalService {
   /**
-   * Get detailed RFP comparison data with real anbieter names and work package details
-   * Parses RFP structure from step_data.phases JSON instead of database tables
+   * Get detailed RFP comparison data using matter template structure and anbieter board responses
+   * Uses the matter template attached to the RFP mandate for left column structure
    */
   static async getRFPComparisonData(rfpId: string | null): Promise<ApiResponse<EnhancedRFPComparison>> {
     try {
@@ -64,13 +64,12 @@ export class EnhancedProposalService {
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
-      // Get RFP with mandate and step_data (containing phases structure)
+      // Get RFP with mandate data
       const { data: rfpData, error: rfpError } = await supabase
         .from("rfps")
         .select(`
           id,
           mandate_id,
-          step_data,
           mandates!inner (
             id,
             title,
@@ -81,6 +80,17 @@ export class EnhancedProposalService {
         .single();
 
       if (rfpError) throw rfpError;
+
+      // Get matter template for this mandate (the structure source)
+      const { data: matterTemplate, error: templateError } = await supabase
+        .from("matter_templates")
+        .select("phases")
+        .eq("mandate_id", rfpData.mandate_id)
+        .single();
+
+      if (templateError) {
+        console.log("No matter template found, falling back to empty structure");
+      }
 
       // Get invited anbieter for this RFP
       const { data: invitations, error: invitationsError } = await supabase
@@ -103,75 +113,86 @@ export class EnhancedProposalService {
         return { data: null, error: "No anbieter selected for this RFP" };
       }
 
-      // Get all work package submissions for this RFP
-      const invitationIds = invitations.map(inv => inv.id);
-      const { data: submissions, error: submissionsError } = await supabase
-        .from("external_work_package_submissions")
+      // Get anbieter board data (their filled responses)
+      const { data: anbieterBoards, error: boardsError } = await supabase
+        .from("anbieter_rfp_boards")
         .select("*")
-        .in("rfp_invitation_id", invitationIds);
+        .eq("rfp_id", rfpId);
 
-      if (submissionsError) throw submissionsError;
+      if (boardsError) throw boardsError;
 
-      // Parse phases structure from step_data JSON
-      const stepData = rfpData.step_data as any;
-      const phasesFromJSON = stepData?.phases || [];
+      // Parse template structure (phases and work packages)
+      const templatePhases = matterTemplate?.phases as any || { buckets: [], workPackages: [] };
+      const buckets = (templatePhases.buckets || []) as any[];
+      const workPackages = (templatePhases.workPackages || []) as any[];
 
-      console.log("Step data phases:", phasesFromJSON);
-      console.log("Submissions:", submissions);
+      console.log("Template buckets:", buckets);
+      console.log("Template work packages:", workPackages);
+      console.log("Anbieter boards:", anbieterBoards);
 
-      // Transform JSON phases to our interface format
-      const transformedPhases = phasesFromJSON.map((phase: any, index: number) => ({
-        id: phase.id || `phase-${index}`,
-        name: phase.name || phase.title || `Phase ${index + 1}`,
-        position: index + 1,
-        work_packages: (phase.work_packages || []).map((wp: any) => ({
-          id: wp.id,
-          title: wp.title,
-          description: wp.description,
-          phase_id: phase.id || `phase-${index}`,
-          in_scope: Array.isArray(wp.in_scope) ? wp.in_scope : [],
-          out_of_scope: Array.isArray(wp.out_of_scope) ? wp.out_of_scope : [],
-          questions: Array.isArray(wp.questions) ? wp.questions : [],
-          pricing_type: (wp.pricing_type === 'festpreis' || wp.pricing_type === 'aufwand') ? wp.pricing_type : 'aufwand',
-          pricing_details: wp.pricing_details,
-          annahme: wp.annahme
-        }))
-      }));
+      // Transform template structure to our interface format
+      const transformedPhases = buckets.map((bucket: any, index: number) => {
+        // Find work packages for this phase/bucket
+        const phaseWorkPackages = workPackages.filter((wp: any) => wp.phaseId === bucket.id);
+        
+        return {
+          id: bucket.id || `phase-${index}`,
+          name: bucket.title || bucket.name || `Phase ${index + 1}`,
+          position: index + 1,
+          work_packages: phaseWorkPackages.map((wp: any) => ({
+            id: wp.id,
+            title: wp.title,
+            description: wp.description,
+            phase_id: bucket.id || `phase-${index}`,
+            in_scope: Array.isArray(wp.in_scope) ? wp.in_scope : [],
+            out_of_scope: Array.isArray(wp.out_of_scope) ? wp.out_of_scope : [],
+            questions: Array.isArray(wp.questions) ? wp.questions : [],
+            pricing_type: (wp.pricing === 'Festpreis' || wp.pricing_type === 'festpreis') ? 'festpreis' as const : 'aufwand' as const,
+            pricing_details: wp.pricing_details,
+            annahme: wp.annahme
+          }))
+        };
+      });
 
-      // Transform submissions into structured format
+      // Transform anbieter board responses into structured format
       const anbieterSubmissions: AnbieterSubmission[] = invitations.map(invitation => {
-        const relatedSubmissions = (submissions || []).filter(
-          sub => sub.rfp_invitation_id === invitation.id
-        );
+        const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === invitation.anbieter_id);
+        const boardData = (anbieterBoard?.board_data as any) || {};
+        const boardWorkPackages = (boardData.workPackages || []) as any[];
 
         // Build submission data by work package ID
         const submissionData: { [work_package_id: string]: any } = {};
         
-        relatedSubmissions.forEach(sub => {
-          const pricingData = (sub.pricing_data as any) || {};
-          const questionAnswers = (sub.question_answers as any) || {};
+        boardWorkPackages.forEach((wp: any) => {
+          const pricingDetails = wp.pricing_details || {};
+          const questionAnswers: { [question: string]: string } = {};
           
-          submissionData[sub.work_package_id] = {
-            fixed_fee: pricingData.fixed_fee ? Number(pricingData.fixed_fee) : undefined,
-            hourly_rates: pricingData.hourly_rates || {},
+          // Extract question answers
+          if (Array.isArray(wp.questions)) {
+            wp.questions.forEach((q: any, qIndex: number) => {
+              if (q.question && q.answer) {
+                questionAnswers[q.question] = q.answer;
+              }
+            });
+          }
+          
+          submissionData[wp.id] = {
+            fixed_fee: (wp.pricing === 'Festpreis' && pricingDetails.total_amount) ? Number(pricingDetails.total_amount) : undefined,
+            hourly_rates: pricingDetails.hourly_rates || {},
             question_answers: questionAnswers,
-            assumptions: pricingData.assumptions || pricingData.annahme,
-            cap_amount: pricingData.cap_amount ? Number(pricingData.cap_amount) : undefined,
-            hours_estimate: pricingData.hours_estimate ? Number(pricingData.hours_estimate) : undefined,
-            status: sub.submitted_at ? 'submitted' : 'draft'
+            assumptions: wp.annahme,
+            cap_amount: pricingDetails.cap_amount ? Number(pricingDetails.cap_amount) : undefined,
+            hours_estimate: pricingDetails.hours_estimate ? Number(pricingDetails.hours_estimate) : undefined,
+            status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
           };
         });
-
-        const hasSubmitted = relatedSubmissions.some(sub => sub.submitted_at);
 
         return {
           anbieter_id: invitation.anbieter_id,
           anbieter_name: invitation.anbieter.name,
           submission_data: submissionData,
-          overall_status: hasSubmitted ? 'submitted' : 'draft',
-          submitted_at: hasSubmitted 
-            ? relatedSubmissions.find(sub => sub.submitted_at)?.submitted_at 
-            : undefined
+          overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft',
+          submitted_at: anbieterBoard?.status === 'submitted' ? anbieterBoard.updated_at : undefined
         };
       });
 
@@ -203,7 +224,7 @@ export class EnhancedProposalService {
         selected_anbieter: selectedAnbieter
       };
 
-      console.log("Final comparison data:", comparison);
+      console.log("Final comparison data from matter template:", comparison);
       return { data: comparison, error: null };
     } catch (error: any) {
       console.error("Error fetching enhanced RFP comparison:", error);

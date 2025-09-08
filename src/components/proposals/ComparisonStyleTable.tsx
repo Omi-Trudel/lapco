@@ -316,7 +316,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                   })}
                                 </TableRow>
                                 
-                                {/* Detailed Work Package Data */}
+                                 {/* Detailed Work Package Data - Only Editable Fields */}
                                 <Collapsible open={isWpExpanded}>
                                   <CollapsibleContent>
                                     {/* Fixed Fee Row */}
@@ -332,7 +332,9 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           
                                           return (
                                             <TableCell key={anbieter.id} className="text-center">
-                                              {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'Nicht angegeben'}
+                                              <div className="font-semibold text-success">
+                                                {wpData?.fixed_fee ? formatCurrency(wpData.fixed_fee) : 'n/a'}
+                                              </div>
                                             </TableCell>
                                           );
                                         })}
@@ -341,17 +343,31 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                     
                                      {/* Individual Seniority Level Rows for Hourly Rates */}
                                      {workPackage.pricing_type === 'aufwand' && (() => {
-                                       // Collect all unique seniority levels from all submissions for this work package
-                                       const allSeniorityLevels = new Set<string>();
+                                       // Standard seniority levels for hourly rates breakdown
+                                       const standardSeniorityLevels = [
+                                         'Partner', 'Equity Partner', 'Senior Associate', 
+                                         'Associate', 'Associate 1', 'Associate 2', 'Associate 3', 
+                                         'Associate 4', 'Associate 5', 'Associate 6', 'Associate 7', 'Associate 8'
+                                       ];
+                                       
+                                       // Collect unique levels that actually have data
+                                       const activeLevels = new Set<string>();
                                        selected_anbieter.forEach(anbieter => {
                                          const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                          const wpData = submission?.submission_data[workPackage.id];
                                          if (wpData?.hourly_rates) {
-                                           Object.keys(wpData.hourly_rates).forEach(level => allSeniorityLevels.add(level));
+                                           Object.keys(wpData.hourly_rates).forEach(level => {
+                                             if (wpData.hourly_rates[level] && wpData.hourly_rates[level] > 0) {
+                                               activeLevels.add(level);
+                                             }
+                                           });
                                          }
                                        });
                                        
-                                       return Array.from(allSeniorityLevels).map(seniorityLevel => (
+                                       // Show rows for levels that have data, in standard order
+                                       const levelsToShow = standardSeniorityLevels.filter(level => activeLevels.has(level));
+                                       
+                                       return levelsToShow.map(seniorityLevel => (
                                          <TableRow key={seniorityLevel} className="bg-muted/20">
                                            <TableCell className="pl-16 text-sm text-muted-foreground">
                                              <Users className="h-4 w-4 inline mr-2" />
@@ -364,17 +380,19 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                              
                                              return (
                                                <TableCell key={anbieter.id} className="text-center">
-                                                 {rate ? formatCurrency(Number(rate)) : 'Nicht angegeben'}
+                                                 <div className="font-semibold text-primary">
+                                                   {rate && rate > 0 ? formatCurrency(rate) + '/Std.' : 'n/a'}
+                                                 </div>
                                                </TableCell>
                                              );
                                            })}
                                          </TableRow>
                                        ));
                                      })()}
-                                    
-                                    {/* Questions & Answers */}
+
+                                    {/* Question Rows */}
                                     {workPackage.questions.map((question, qIndex) => (
-                                      <TableRow key={qIndex} className="bg-muted/10">
+                                      <TableRow key={`${workPackage.id}-question-${qIndex}`} className="bg-muted/10">
                                         <TableCell className="pl-16 text-sm text-muted-foreground">
                                           <HelpCircle className="h-4 w-4 inline mr-2" />
                                           {question}
@@ -386,7 +404,9 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           
                                           return (
                                             <TableCell key={anbieter.id} className="text-center text-sm">
-                                              {answer || 'Nicht beantwortet'}
+                                              <div className="max-w-48 text-left">
+                                                {answer || 'n/a'}
+                                              </div>
                                             </TableCell>
                                           );
                                         })}
