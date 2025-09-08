@@ -289,34 +289,40 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       </CollapsibleTrigger>
                                     </Collapsible>
                                   </TableCell>
-                                  {selected_anbieter.map((anbieter) => {
-                                    const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                    const wpData = submission?.submission_data[workPackage.id];
-                                    
-                                    return (
-                                      <TableCell key={anbieter.id} className="text-center">
-                                        {wpData ? (
-                                          <div className="space-y-1">
-                                            {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
-                                              <div className="font-semibold text-success">
-                                                <Euro className="h-4 w-4 inline mr-1" />
-                                                {formatCurrency(wpData.fixed_fee)}
-                                              </div>
-                                            )}
-                                            {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
-                                              <div className="font-semibold text-primary">
-                                                <Clock className="h-4 w-4 inline mr-1" />
-                                                {wpData.hours_estimate} Std.
-                                              </div>
-                                            )}
-                                            {getStatusBadge(wpData.status)}
-                                          </div>
-                                        ) : (
-                                          getStatusBadge('not_provided')
-                                        )}
-                                      </TableCell>
-                                    );
-                                  })}
+                                   {selected_anbieter.map((anbieter) => {
+                                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                     const wpData = submission?.submission_data[workPackage.id];
+                                     
+                                     return (
+                                       <TableCell key={anbieter.id} className="text-center align-top">
+                                         <div className="flex flex-col items-center gap-1 min-h-[60px] justify-center">
+                                           {wpData ? (
+                                             <>
+                                               {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
+                                                 <div className="font-semibold text-success flex items-center">
+                                                   <Euro className="h-4 w-4 mr-1" />
+                                                   {formatCurrency(wpData.fixed_fee)}
+                                                 </div>
+                                               )}
+                                               {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
+                                                 <div className="font-semibold text-primary flex items-center">
+                                                   <Clock className="h-4 w-4 mr-1" />
+                                                   {wpData.hours_estimate} Std.
+                                                 </div>
+                                               )}
+                                               <div className="mt-1">
+                                                 {getStatusBadge(wpData.status)}
+                                               </div>
+                                             </>
+                                           ) : (
+                                             <div className="flex justify-center">
+                                               {getStatusBadge('not_provided')}
+                                             </div>
+                                           )}
+                                         </div>
+                                       </TableCell>
+                                     );
+                                   })}
                                 </TableRow>
                                 
                                  {/* Work Package Content Details */}
