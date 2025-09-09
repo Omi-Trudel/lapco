@@ -103,6 +103,7 @@ export type Database = {
           id: string
           rfp_id: string
           status: string
+          total_festpreis_amount: number | null
           updated_at: string
         }
         Insert: {
@@ -113,6 +114,7 @@ export type Database = {
           id?: string
           rfp_id: string
           status?: string
+          total_festpreis_amount?: number | null
           updated_at?: string
         }
         Update: {
@@ -123,6 +125,7 @@ export type Database = {
           id?: string
           rfp_id?: string
           status?: string
+          total_festpreis_amount?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -1564,6 +1567,10 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      calculate_festpreis_total: {
+        Args: { _anbieter_id: string; _board_data: Json; _rfp_id: string }
+        Returns: number
       }
       can_create_mandate_for: {
         Args: { _delegate: string; _org: string; _owner: string }

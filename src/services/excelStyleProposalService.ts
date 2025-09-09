@@ -65,7 +65,7 @@ export class ExcelStyleProposalService {
       // Get anbieter board data (their filled responses)
       const { data: anbieterBoards, error: boardsError } = await supabase
         .from("anbieter_rfp_boards")
-        .select("*")
+        .select("*, total_festpreis_amount")
         .eq("rfp_id", rfpId);
 
       console.log('[ExcelStyleProposalService] boards fetched', { count: anbieterBoards?.length || 0 });
@@ -121,12 +121,16 @@ export class ExcelStyleProposalService {
       // Build anbieter columns with proper ID mapping
       let anbieterColumns: AnbieterColumn[] = [];
       if (invitations && invitations.length > 0) {
-        anbieterColumns = invitations.map(invitation => ({
-          id: invitation.anbieter_id,
-          name: invitation.anbieter?.name || 'Anbieter',
-          logo_url: invitation.anbieter?.logo_url,
-          overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft'
-        }));
+        anbieterColumns = invitations.map(invitation => {
+          const board = anbieterBoards?.find(b => b.anbieter_id === invitation.anbieter_id);
+          return {
+            id: invitation.anbieter_id,
+            name: invitation.anbieter?.name || 'Anbieter',
+            logo_url: invitation.anbieter?.logo_url,
+            overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
+            total_festpreis_amount: board?.total_festpreis_amount || 0
+          };
+        });
       } else {
         const uniqueIds = Array.from(new Set((anbieterBoards || []).map((b: any) => b.anbieter_id).filter(Boolean)));
         console.log('[ExcelStyleProposalService] deriving columns from boards', { uniqueIds });
@@ -138,12 +142,16 @@ export class ExcelStyleProposalService {
           if (anbieterErr) {
             console.warn('[ExcelStyleProposalService] failed to load anbieter info for columns', anbieterErr);
           }
-          anbieterColumns = (anbieterList || uniqueIds.map(id => ({ id, name: 'Anbieter', logo_url: null }))).map((a: any) => ({
-            id: a.id,
-            name: a.name,
-            logo_url: a.logo_url,
-            overall_status: 'draft'
-          }));
+          anbieterColumns = (anbieterList || uniqueIds.map(id => ({ id, name: 'Anbieter', logo_url: null }))).map((a: any) => {
+            const board = anbieterBoards?.find(b => b.anbieter_id === a.id);
+            return {
+              id: a.id,
+              name: a.name,
+              logo_url: a.logo_url,
+              overall_status: 'draft',
+              total_festpreis_amount: board?.total_festpreis_amount || 0
+            };
+          });
         }
       }
       console.log('[ExcelStyleProposalService] anbieterColumns built', { count: anbieterColumns.length, names: anbieterColumns.map(a => a.name) });

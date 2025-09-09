@@ -74,7 +74,7 @@ export class EnhancedProposalService {
       // Get anbieter board data (their filled responses)
       const { data: anbieterBoards, error: boardsError } = await supabase
         .from("anbieter_rfp_boards")
-        .select("*")
+        .select("*, total_festpreis_amount")
         .eq("rfp_id", rfpId);
 
       if (boardsError) throw boardsError;
@@ -255,11 +255,15 @@ export class EnhancedProposalService {
         });
       });
 
-      const selectedAnbieter = invitations.map(inv => ({
-        id: inv.anbieter.id,
-        name: inv.anbieter.name,
-        logo_url: inv.anbieter.logo_url
-      }));
+      const selectedAnbieter = invitations.map(inv => {
+        const board = anbieterBoards?.find(b => b.anbieter_id === inv.anbieter_id);
+        return {
+          id: inv.anbieter.id,
+          name: inv.anbieter.name,
+          logo_url: inv.anbieter.logo_url,
+          total_festpreis_amount: board?.total_festpreis_amount || 0
+        };
+      });
 
       const comparison: EnhancedRFPComparison = {
         rfp_id: rfpId,

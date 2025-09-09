@@ -44,6 +44,7 @@ export interface EnhancedRFPComparison {
     id: string;
     name: string;
     logo_url?: string;
+    total_festpreis_amount?: number;
   }>;
 }
 
@@ -69,6 +70,7 @@ export interface AnbieterColumn {
   name: string;
   logo_url?: string;
   overall_status: 'submitted' | 'draft';
+  total_festpreis_amount?: number;
 }
 
 export interface ExcelStyleTableData {

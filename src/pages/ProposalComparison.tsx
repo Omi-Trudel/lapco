@@ -152,7 +152,7 @@ export default function ProposalComparison() {
         status: submission.overall_status === 'submitted' ? 'complete' : 'incomplete',
         mask: anbieter?.name || 'Unknown',
         currency: 'EUR',
-        total_price: totalPrice,
+        total_price: anbieter?.total_festpreis_amount || 0, // Use pre-calculated total
         rate_matrix: rateMatrix,
         items: items,
         terms: {
