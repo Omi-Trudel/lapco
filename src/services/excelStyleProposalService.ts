@@ -228,11 +228,22 @@ export class ExcelStyleProposalService {
                   const boardWorkPackages = (boardData.work_packages || []) as any[];
                   const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  if (boardWp && Array.isArray(boardWp.questions)) {
-                    const answer = boardWp.questions.find((q: any) => q.question === question);
-                    return {
-                      text: answer?.answer || 'Keine Antwort'
-                    };
+                  if (boardWp) {
+                    // Handle question answers - look for exact question match or index-based
+                    const questionAnswers = boardWp.question_answers || boardWp.questions || {};
+                    
+                    if (Array.isArray(questionAnswers)) {
+                      const answer = questionAnswers.find((q: any) => q.question === question);
+                      return {
+                        text: answer?.answer || 'Keine Antwort'
+                      };
+                    } else if (typeof questionAnswers === 'object') {
+                      // Try direct lookup by question text or index
+                      const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                      return {
+                        text: answer || 'Keine Antwort'
+                      };
+                    }
                   }
 
                   return {
@@ -260,7 +271,7 @@ export class ExcelStyleProposalService {
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
               return {
-                text: boardWp?.assumptions || boardWp?.annahme || 'Keine Annahmen'
+                text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Annahmen'
               };
             })
           };
@@ -310,17 +321,28 @@ export class ExcelStyleProposalService {
             };
             rows.push(fixedFeeRow);
           } else {
-            // Hourly rate pricing items
-            const seniorityLevels = ['Partner', 'Senior Associate', 'Associate', 'Junior'];
+            // Hourly rate pricing items - use exact RFP structure with proper sorting
+            const seniorityLevels = [
+              { field: 'equity_partner', display: 'Equity Partner' },
+              { field: 'partner', display: 'Partner' },
+              { field: 'associate_8', display: 'Associate 8' },
+              { field: 'associate_7', display: 'Associate 7' },
+              { field: 'associate_6', display: 'Associate 6' },
+              { field: 'associate_5', display: 'Associate 5' },
+              { field: 'associate_4', display: 'Associate 4' },
+              { field: 'associate_3', display: 'Associate 3' },
+              { field: 'associate_2', display: 'Associate 2' },
+              { field: 'associate_1', display: 'Associate 1' }
+            ];
             
-            seniorityLevels.forEach(level => {
-              const hourlyRateId = `${pricingId}_${level.toLowerCase().replace(' ', '_')}`;
+            seniorityLevels.forEach(levelConfig => {
+              const hourlyRateId = `${pricingId}_${levelConfig.field}`;
               const hourlyRateRow: TableRow = {
                 id: hourlyRateId,
                 type: 'pricing_item',
                 level: 3,
                 parent_id: pricingId,
-                title: level,
+                title: levelConfig.display,
                 expandable: false,
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
@@ -328,10 +350,10 @@ export class ExcelStyleProposalService {
                   const boardWorkPackages = (boardData.work_packages || []) as any[];
                   const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  if (boardWp && boardWp.fee_model === 'Aufwand') {
+                  if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
                     const pricingDetails = boardWp.pricing_details || {};
                     const hourlyRates = pricingDetails.hourly_rates || {};
-                    const rate = hourlyRates[level];
+                    const rate = hourlyRates[levelConfig.field]; // Use exact field name
                     
                     if (rate) {
                       return {
@@ -340,15 +362,12 @@ export class ExcelStyleProposalService {
                     }
                   }
 
-                  return { rate: null };
+                  return { rate: 'n/a' }; // Always show row, display n/a for missing data
                 })
               };
               
-              // Only add row if at least one anbieter has data for this level
-              const hasData = hourlyRateRow.anbieter_data.some(data => data?.rate);
-              if (hasData) {
-                rows.push(hourlyRateRow);
-              }
+              // Always add the row - show structure even without data
+              rows.push(hourlyRateRow);
             });
           }
         });

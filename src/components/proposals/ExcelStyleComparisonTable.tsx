@@ -186,7 +186,22 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       case 'pricing_item':
         return (
           <div className="font-medium text-sm">
-            {cellData.amount ? formatCurrency(cellData.amount) : cellData.rate || 'n/a'}
+            {cellData.amount !== null && cellData.amount !== undefined 
+              ? formatCurrency(cellData.amount) 
+              : cellData.rate && cellData.rate !== 'n/a' 
+                ? cellData.rate 
+                : <span className="text-muted-foreground">n/a</span>
+            }
+          </div>
+        );
+        
+      case 'comments':
+        return (
+          <div className="text-sm">
+            {cellData.text && cellData.text !== 'Keine Annahmen' 
+              ? cellData.text 
+              : <span className="text-muted-foreground italic">Keine Annahmen</span>
+            }
           </div>
         );
         
