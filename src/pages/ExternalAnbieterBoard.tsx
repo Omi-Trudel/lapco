@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
@@ -80,6 +80,7 @@ export default function ExternalAnbieterBoard() {
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<WorkPackageTemplate | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
   const [autoSaveTimer, setAutoSaveTimer] = useState<NodeJS.Timeout | null>(null);
+  const submissionsRef = useRef<Record<string, AnbieterSubmission>>({});
   
   const token = searchParams.get('token');
 
@@ -88,6 +89,11 @@ export default function ExternalAnbieterBoard() {
       loadAnbieterBoard();
     }
   }, [rfpId, anbieterId, token, externalUser]);
+
+  // Keep ref in sync with submissions state
+  useEffect(() => {
+    submissionsRef.current = submissions;
+  }, [submissions]);
 
   // Cleanup auto-save timer on unmount
   useEffect(() => {
@@ -263,7 +269,7 @@ export default function ExternalAnbieterBoard() {
         status: 'draft'
       };
       
-      return {
+      const newSubmissions = {
         ...prev,
         [workPackageId]: {
           ...currentSubmission,
@@ -273,6 +279,10 @@ export default function ExternalAnbieterBoard() {
           }
         }
       };
+      
+      // Update the ref with current submissions
+      submissionsRef.current = newSubmissions;
+      return newSubmissions;
     });
 
     // Auto-save after 2 seconds of inactivity
@@ -282,7 +292,8 @@ export default function ExternalAnbieterBoard() {
     
     const timer = setTimeout(async () => {
       try {
-        const submission = submissions[workPackageId];
+        // Use the ref to get the current submissions state
+        const submission = submissionsRef.current[workPackageId];
         if (submission) {
           await handleExternalSubmissionSave(workPackageId, submission, false);
         }
