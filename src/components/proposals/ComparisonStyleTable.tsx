@@ -205,10 +205,10 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                 ))}
               </colgroup>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
-                  <TableHead className="text-center">Anzahl</TableHead>
-                  {selected_anbieter.map((anbieter) => {
+                 <TableRow>
+                   <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
+                   <TableHead className="text-center">Anzahl</TableHead>
+                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
                       <TableHead key={anbieter.id} className="text-center">
@@ -240,16 +240,16 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                               ) : (
                                 <ChevronRight className="h-5 w-5" />
                               )}
-                              {phase.name}
+                               {phase.name}
                             </CollapsibleTrigger>
                           </Collapsible>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge variant="outline" className="text-xs">
-                            {phase.work_packages.length} Arbeitspakete
-                          </Badge>
-                        </TableCell>
-                        {selected_anbieter.map((anbieter) => (
+                         </TableCell>
+                         <TableCell className="text-center">
+                           <Badge variant="outline" className="text-xs">
+                             {phase.work_packages.length} Arbeitspakete
+                           </Badge>
+                         </TableCell>
+                         {selected_anbieter.map((anbieter) => (
                           <TableCell key={anbieter.id} className="text-center">
                             <div className="font-medium text-muted-foreground whitespace-nowrap">
                               Phase {phase.position}
@@ -298,8 +298,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                         </div>
                                       </CollapsibleTrigger>
                                     </Collapsible>
-                                  </TableCell>
-                                    {selected_anbieter.map((anbieter) => {
+                                   </TableCell>
+                                   <TableCell className="text-center">
+                                     <div className="text-xs text-muted-foreground">-</div>
+                                   </TableCell>
+                                     {selected_anbieter.map((anbieter) => {
                                       const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                       const wpData = submission?.submission_data[workPackage.id];
                                       
@@ -340,10 +343,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                     {/* Pricing Row - Fixed Fee */}
                                     {workPackage.pricing_type === 'festpreis' && (
                                       <TableRow className="bg-blue-50/50">
-                                        <TableCell className="pl-16 text-sm font-medium text-blue-700">
-                                          <Euro className="h-4 w-4 inline mr-2" />
-                                          Festpreis
-                                        </TableCell>
+                                         <TableCell className="pl-16 text-sm font-medium text-blue-700">
+                                           <Euro className="h-4 w-4 inline mr-2" />
+                                           Festpreis
+                                         </TableCell>
+                                         <TableCell></TableCell>
                                          {selected_anbieter.map((anbieter) => {
                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                            const wpData = submission?.submission_data[workPackage.id];
@@ -395,10 +399,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       
                                       return levelsToShow.map(seniorityLevel => (
                                         <TableRow key={seniorityLevel} className="bg-green-50/50">
-                                          <TableCell className="pl-16 text-sm font-medium text-green-700">
-                                            <Users className="h-4 w-4 inline mr-2" />
-                                            {seniorityLevel}
-                                          </TableCell>
+                                           <TableCell className="pl-16 text-sm font-medium text-green-700">
+                                             <Users className="h-4 w-4 inline mr-2" />
+                                             {seniorityLevel}
+                                           </TableCell>
+                                           <TableCell></TableCell>
                                            {selected_anbieter.map((anbieter) => {
                                              const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                              const wpData = submission?.submission_data[workPackage.id];
@@ -426,10 +431,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                      {/* Question Rows */}
                                      {workPackage.questions.map((question, qIndex) => (
                                        <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
-                                         <TableCell className="pl-16 text-sm font-medium text-orange-700">
-                                           <HelpCircle className="h-4 w-4 inline mr-2" />
-                                           {question}
-                                         </TableCell>
+                                          <TableCell className="pl-16 text-sm font-medium text-orange-700">
+                                            <HelpCircle className="h-4 w-4 inline mr-2" />
+                                            {question}
+                                          </TableCell>
+                                          <TableCell></TableCell>
                                           {selected_anbieter.map((anbieter) => {
                                             const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                                             const wpData = submission?.submission_data[workPackage.id];
