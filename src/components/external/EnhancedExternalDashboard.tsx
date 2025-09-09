@@ -16,7 +16,8 @@ import {
   Calendar,
   Shield,
   AlertTriangle,
-  Eye
+  Eye,
+  Edit
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Header } from '@/components/layout/Header';
@@ -45,8 +46,12 @@ export default function EnhancedExternalDashboard() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [conflictCheckOpen, setConflictCheckOpen] = useState(false);
   const [selectedInvitation, setSelectedInvitation] = useState<RFPInvitation | null>(null);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
+  const [retryFunction, setRetryFunction] = useState<(() => void) | null>(null);
   const [activeTab, setActiveTab] = useState('conflict_check');
   const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
   const navigate = useNavigate();
@@ -63,6 +68,7 @@ export default function EnhancedExternalDashboard() {
     if (user && !externalUser) return;
     if (externalUser) {
       loadInvitations();
+      checkAdminStatus();
     }
   }, [externalUser, user, authLoading]);
 
@@ -85,6 +91,25 @@ export default function EnhancedExternalDashboard() {
       setLoading(false);
     }
   };
+
+  const checkAdminStatus = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const { data } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .single();
+
+      setIsAdmin(!!data);
+    } catch (error) {
+      console.error('Error checking admin status:', error);
+      setIsAdmin(false);
+    }
+  };
+
 
   const isConflictRequired = (inv: RFPInvitation) => Boolean(inv.conflict_check_required || (inv.rfps?.step_data as any)?.conflictCheck);
   const isConflictCompleted = (inv: RFPInvitation) => Boolean(inv.conflict_check_completed);
@@ -557,7 +582,22 @@ export default function EnhancedExternalDashboard() {
                             <CardTitle className="text-lg text-green-800">
                               {invitation.invitation_title || 'RFP Proposal'}
                             </CardTitle>
-                            {getStatusBadge(invitation)}
+                            <div className="flex items-center gap-2">
+                              {isAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    // Navigate to admin edit view for this invitation
+                                    window.open(`/admin?edit=${invitation.id}`, '_blank');
+                                  }}
+                                  className="h-8 w-8 p-0 text-green-700 hover:text-green-900 hover:bg-green-100"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {getStatusBadge(invitation)}
+                            </div>
                           </div>
                           <CardDescription className="text-green-600">
                             {invitation.invitation_description || 'Request for Proposal'}
