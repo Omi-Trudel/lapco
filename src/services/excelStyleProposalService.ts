@@ -212,9 +212,15 @@ export class ExcelStyleProposalService {
                 
                 if (hasExternalData) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
+                  console.log('[ExcelStyleProposalService] Pricing summary check:', {
+                    anbieter: anbieter.name,
+                    workPackage: wp.title,
+                    pricingData,
+                    fixed_price: pricingData.fixed_price
+                  });
                   
-                  if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
-                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.total_amount))}`;
+                  if (pricingData.fixed_price) {
+                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.fixed_price))}`;
                   } else if (pricingData.fee_model === 'Aufwand' && pricingData.hours_estimate) {
                     pricingSummary = `${pricingData.hours_estimate} Std.`;
                   }
@@ -414,9 +420,17 @@ export class ExcelStyleProposalService {
 
                 if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
-                  if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
+                  console.log('[ExcelStyleProposalService] Fixed price check:', {
+                    anbieter: anbieter.name,
+                    workPackage: wp.title,
+                    pricingData,
+                    fixed_price: pricingData.fixed_price
+                  });
+                  
+                  // Look for fixed_price field (not total_amount)
+                  if (pricingData.fixed_price) {
                     return {
-                      amount: Number(pricingData.total_amount)
+                      amount: Number(pricingData.fixed_price)
                     };
                   }
                 } else if (boardWp && boardWp.fee_model === 'Festpreis') {
