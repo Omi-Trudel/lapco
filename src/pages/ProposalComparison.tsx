@@ -63,17 +63,10 @@ export default function ProposalComparison() {
       const { data: comparison, error } = await EnhancedProposalService.getRFPComparisonData(rfpId);
       if (error) throw new Error(error);
       
-      console.log('Loaded enhanced proposal comparison data:', comparison);
-      console.log('Anbieter submissions:', comparison?.anbieter_submissions);
-      console.log('Selected anbieter:', comparison?.selected_anbieter);
+      // Enhanced proposal comparison data loaded
       
       if (comparison) {
-        console.log('Status breakdown:', {
-          submitted: comparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length,
-          draft: comparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length,
-          pending: comparison.selected_anbieter.length - comparison.anbieter_submissions.length,
-          total: comparison.selected_anbieter.length
-        });
+        // Calculate status breakdown
       }
       
       setProposalComparison(comparison);
@@ -136,14 +129,7 @@ export default function ProposalComparison() {
     const pendingCount = Math.max(0, totalInvited - proposalComparison.anbieter_submissions.length);
     const completionRate = totalInvited > 0 ? Math.round((submittedCount / totalInvited) * 100) : 0;
     
-    console.log('Status stats calculated:', {
-      totalInvited,
-      submittedCount,
-      draftCount,
-      pendingCount,
-      completionRate,
-      submissionsLength: proposalComparison.anbieter_submissions.length
-    });
+    // Status stats calculated
     
     return {
       totalInvited,

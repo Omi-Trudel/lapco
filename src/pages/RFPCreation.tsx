@@ -60,7 +60,7 @@ export default function RFPCreation() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      console.log('Loading RFP by ID:', rfpId);
+      // Load RFP by ID
 
       const { data: existingRFP, error } = await supabase
         .from('rfps')
@@ -75,7 +75,7 @@ export default function RFPCreation() {
       }
 
       if (existingRFP) {
-        console.log('Found existing RFP by ID:', existingRFP);
+        // Found existing RFP by ID
         setRFPId(existingRFP.id);
         setRFPData(existingRFP.step_data || {});
         // Only set step from database if no step parameter in URL
@@ -91,34 +91,28 @@ export default function RFPCreation() {
   const loadExistingRFP = async () => {
     // This function is no longer used - we only load RFPs by specific ID
     // when editing, not when creating new RFPs
-    console.log('loadExistingRFP called but not loading anything - new RFP mode');
+    // No longer loading existing RFPs in new mode
   };
 
   const saveRFPData = async (newData: any, step?: number, forceCreate: boolean = false) => {
     const currentMandateId = mandateId || newData.mandateId;
-    console.log('saveRFPData called with:', { newData, step, currentMandateId, mandateId, forceCreate });
+    // Save RFP data to database
     if (!currentMandateId) {
-      console.log('No mandateId, cannot save - mandateId:', mandateId, 'newData.mandateId:', newData.mandateId);
+      // No mandateId available, cannot save
       return;
     }
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        console.log('No user, cannot save');
+        // No authenticated user, cannot save
         return;
       }
 
       const updatedData = { ...rfpData, ...newData };
       const currentStepToSave = step || currentStep;
 
-      console.log('Saving RFP data:', {
-        updatedData,
-        currentStepToSave,
-        rfpId,
-        mandateId,
-        forceCreate
-      });
+      // Prepare RFP data for saving
 
       // Look for existing RFP for this mandate if no rfpId exists
       if (!rfpId && !forceCreate) {
@@ -131,9 +125,9 @@ export default function RFPCreation() {
           .maybeSingle();
 
         if (existingError) {
-          console.log('Error checking for existing RFP:', existingError);
+          // Error checking for existing RFP
         } else if (existingRFP) {
-          console.log('Found existing RFP, using:', existingRFP.id);
+          // Found existing RFP, updating
           setRFPId(existingRFP.id);
           
           // Update existing RFP
@@ -147,7 +141,7 @@ export default function RFPCreation() {
             .eq('id', existingRFP.id);
 
           if (error) throw error;
-          console.log('Successfully updated existing RFP');
+          // Successfully updated existing RFP
           setRFPData(updatedData);
           return;
         }
@@ -165,7 +159,7 @@ export default function RFPCreation() {
           .eq('id', rfpId);
 
         if (error) throw error;
-        console.log('Successfully updated RFP');
+        // Successfully updated RFP
       } else {
         // Create new RFP 
         const { data: newRFP, error } = await supabase
@@ -183,7 +177,7 @@ export default function RFPCreation() {
         if (error) throw error;
         if (newRFP) {
           setRFPId(newRFP.id);
-          console.log('Successfully created new RFP:', newRFP.id);
+          // Successfully created new RFP
           // Update URL to include the new RFP ID
           const newUrl = new URL(window.location.href);
           newUrl.searchParams.set('rfpId', newRFP.id);
@@ -204,13 +198,11 @@ export default function RFPCreation() {
   };
 
   const handleNextStep = async (data: any) => {
-    console.log('handleNextStep called with data:', data);
-    console.log('Current mandateId from URL:', mandateId);
-    console.log('Current rfpData state:', rfpData);
+    // Handle next step in RFP creation process
     
     // Merge new data with existing data
     const updatedData = { ...rfpData, ...data };
-    console.log('Updated data after merge:', updatedData);
+    // Merge new data with existing data
     setRFPData(updatedData);
     
     // Always save data including mandate info - force create when no existing RFP
@@ -219,17 +211,17 @@ export default function RFPCreation() {
       mandateId: mandateId || data.mandateId
     };
     
-    console.log('Data to save:', dataToSave);
+    // Prepare data to save
     
     // Check if we should skip to a specific step
     if (data.startWithStep) {
       const newStep = data.startWithStep;
-      console.log('Jumping to step:', newStep);
+      // Jump to specific step
       setCurrentStep(newStep);
       await saveRFPData(dataToSave, newStep, !rfpId);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
-      console.log('Moving to next step:', newStep);
+      // Move to next step
       setCurrentStep(newStep);
       await saveRFPData(dataToSave, newStep, !rfpId);
     }

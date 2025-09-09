@@ -39,7 +39,7 @@ export default function MandateBoard() {
     setIsLoading(true);
     
     try {
-      console.log("Loading data for mandate:", id);
+      // Loading mandate data
 
       // Load mandate data first
       const { data: mandate, error: mandateError } = await sb
@@ -62,14 +62,14 @@ export default function MandateBoard() {
       const templateData = await loadTemplateData(mandate);
       if (templateData) {
         setTemplateData(templateData);
-        console.log("Template data loaded successfully");
+        // Template data loaded successfully
       } else {
         // Create default empty template structure for fallback
         setTemplateData({
           buckets: [],
           workPackages: []
         });
-        console.log("No template found, using empty structure");
+        // No template found, using empty structure
       }
     } catch (error) {
       console.error("Error loading mandate data:", error);
@@ -98,7 +98,7 @@ export default function MandateBoard() {
       if (matterTemplate) {
         templateRecord = matterTemplate;
         setMatterTemplateId(matterTemplate.id);
-        console.log("Found linked matter template:", matterTemplate.id);
+        // Found linked matter template
       }
     }
     
@@ -113,7 +113,7 @@ export default function MandateBoard() {
       if (matterTemplate) {
         templateRecord = matterTemplate;
         setMatterTemplateId(matterTemplate.id);
-        console.log("Found matter template by mandate_id:", matterTemplate.id);
+        // Found matter template by mandate_id
       }
     }
     
@@ -126,7 +126,7 @@ export default function MandateBoard() {
   };
 
   const parseTemplatePhases = (templatePhases: any): TemplateData => {
-    console.log("Parsing template phases:", templatePhases);
+    // Process template phases
     
     let buckets = [];
     let workPackages = [];
@@ -175,7 +175,7 @@ export default function MandateBoard() {
       workPackages = templatePhases.workPackages || [];
     }
     
-    console.log("Parsed template data - buckets:", buckets.length, "workPackages:", workPackages.length);
+    // Template data parsed successfully
     
     return { buckets, workPackages };
   };

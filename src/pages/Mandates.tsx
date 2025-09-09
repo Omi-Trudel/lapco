@@ -275,7 +275,7 @@ export default function Mandates() {
     }
     
     try {
-      console.log("Creating matter template for mandate:", mandateId, "from source:", sourceTemplate.id);
+      // Create matter template from source
       const { data: matterTemplate, error } = await sb
         .from("matter_templates")
         .insert({
@@ -297,7 +297,7 @@ export default function Mandates() {
         throw error;
       }
       
-      console.log("Matter template created successfully:", matterTemplate);
+      // Matter template created successfully
       return matterTemplate;
     } catch (error: any) {
       console.error("Error creating matter template:", error);
@@ -328,7 +328,7 @@ export default function Mandates() {
     const targetOwnerId = selectedOwnerId || user.id;
     if (selectedOwnerId && selectedOwnerId !== user.id) {
       // In future: Add delegation check here
-      console.log("Creating mandate for different owner:", selectedOwnerId);
+      // Creating mandate for different owner
     }
 
     setSaving(true);
@@ -344,21 +344,21 @@ export default function Mandates() {
         confidential: isConfidential
       };
 
-      console.log("Creating mandate with data:", mandateData);
+      // Create mandate with validated data
       
       // Create mandate
       const newMandate = await createMandateFromService(mandateData);
-      console.log("Mandate created successfully:", newMandate);
+      // Mandate created successfully
 
       // Create and link matter template if template was selected
       if (selectedTemplate) {
         try {
-          console.log("Creating matter template from selected template:", selectedTemplate);
+          // Create matter template from selected template
           const templateType = companyTemplates.find(t => t.id === selectedTemplate.id) ? 'company' : 'personal';
           const matterTemplate = await createMatterTemplate(newMandate.id, selectedTemplate, templateType);
           
           if (matterTemplate) {
-            console.log("Matter template created:", matterTemplate.id);
+            // Matter template created successfully
             
             // Link the matter template back to the mandate in a transaction-like manner
             const { error: updateError } = await sb
@@ -375,7 +375,7 @@ export default function Mandates() {
                 variant: "default" 
               });
             } else {
-              console.log("Template successfully linked to mandate");
+              // Template successfully linked to mandate
               toast({ 
                 title: "Mandat mit Template erstellt", 
                 description: `Mandat "${title.trim()}" mit Template wurde erfolgreich erstellt.`, 
@@ -424,7 +424,7 @@ export default function Mandates() {
   };
 
   const createDefaultWorkPackages = async (phases: any[], mandateId: string) => {
-    console.log("Creating default M&A work packages");
+    // Create default M&A work packages
     const defaultWorkPackages = [
       // Preparation phase
       {

@@ -52,7 +52,7 @@ export default function TemplateWorkflow() {
             
             setIsReadOnly(mandate?.owner_id !== user.id);
           } else {
-            console.log('No matter template found with ID:', id);
+            // No matter template found with specified ID
             error = matterError;
           }
         } else {
@@ -135,8 +135,7 @@ export default function TemplateWorkflow() {
           throw error;
         }
 
-        console.log('Template loaded:', data);
-        console.log('Template phases structure:', data?.phases);
+        // Template loaded successfully
         setTemplateData(data);
       } catch (error) {
         console.error('Error loading template:', error);
@@ -259,7 +258,7 @@ export default function TemplateWorkflow() {
             <TemplateWorkflowBoard
               templateId={id!}
               templateData={(() => {
-                console.log('Transforming template data for board:', templateData);
+                // Transform template data for board display
                 
                 // Handle company template nested structure
                 if (templateData?.phases?.phases && templateData?.phases?.workPackages) {
@@ -267,19 +266,19 @@ export default function TemplateWorkflow() {
                     buckets: templateData.phases.phases || [],
                     workPackages: templateData.phases.workPackages || []
                   };
-                  console.log('Using company template structure:', transformedData);
+                  // Using company template structure
                   return transformedData;
                 }
                 
                 // Handle direct phases structure
                 if (templateData?.phases) {
-                  console.log('Using direct phases structure:', templateData.phases);
+                  // Using direct phases structure
                   return templateData.phases;
                 }
                 
                 // Fallback
                 const fallback = { buckets: [], workPackages: [] };
-                console.log('Using fallback structure:', fallback);
+                // Using fallback structure
                 return fallback;
               })()}
               onSave={handleSave}

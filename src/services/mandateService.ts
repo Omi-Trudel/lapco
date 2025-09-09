@@ -10,7 +10,7 @@ export class MandateService {
    * Load mandates for a specific user with enhanced data
    */
   static async getMandatesForUser(userId: string, organizationId?: string): Promise<Mandate[]> {
-    console.log('Loading mandates for user:', userId, 'in org:', organizationId);
+    // Load mandates for user in organization
     
     // Filter by organization only - user will see all mandates in their org
     const filters: any = {};
@@ -75,7 +75,7 @@ export class MandateService {
     mandateData: CreateMandateData,
     user: User
   ): Promise<Mandate> {
-    console.log('Creating mandate with service data:', mandateData);
+    // Create mandate with validated service data
     
     // Validate required fields
     if (!mandateData.title?.trim()) {
@@ -104,7 +104,7 @@ export class MandateService {
       confidential: mandateData.confidential || false
     };
 
-    console.log('Final create data for database:', createData);
+    // Prepare final data for database insertion
 
     const { data, error } = await SupabaseService.insert<Mandate>(
       'mandates',
@@ -120,7 +120,7 @@ export class MandateService {
       throw new Error('Mandat wurde nicht erstellt - keine Daten zurückgegeben');
     }
 
-    console.log('Mandate created successfully:', data[0]);
+    // Mandate created successfully
     return data[0];
   }
 

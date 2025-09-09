@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ErrorHandler } from '@/utils/errorHandler';
 import type { User } from "@supabase/supabase-js";
 
 /**
@@ -41,9 +42,16 @@ export class SupabaseService {
       }
       
       const { data, error } = await queryBuilder;
-      return { data: data as T[] | null, error };
+      if (error) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { data: data as T[] | null, error: null };
     } catch (error) {
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -61,10 +69,16 @@ export class SupabaseService {
         .select(select)
         .eq('id', id)
         .single();
-      
-      return { data: data as T | null, error };
+      if (error) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { data: data as T | null, error: null };
     } catch (error) {
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -80,10 +94,16 @@ export class SupabaseService {
         .from(table as any)
         .insert(data)
         .select();
-      
-      return { data: result as T[] | null, error };
+      if (error) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { data: result as T[] | null, error: null };
     } catch (error) {
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -101,10 +121,16 @@ export class SupabaseService {
         .update(data)
         .eq('id', id)
         .select();
-      
-      return { data: result as T[] | null, error };
+      if (error) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { data: result as T[] | null, error: null };
     } catch (error) {
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -121,10 +147,16 @@ export class SupabaseService {
         .from(table as any)
         .upsert(data, onConflict ? { onConflict } : undefined)
         .select();
-      
-      return { data: result as T[] | null, error };
+      if (error) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { data: result as T[] | null, error: null };
     } catch (error) {
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -140,10 +172,16 @@ export class SupabaseService {
         .from(table as any)
         .delete()
         .eq('id', id);
-      
-      return { error };
+      if (error) {
+        return { error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { error: null };
     } catch (error) {
-      return { error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { error: formattedError };
     }
   }
 
@@ -153,9 +191,16 @@ export class SupabaseService {
   static async getCurrentUser(): Promise<{ user: User | null; error: any | null }> {
     try {
       const { data: { user }, error } = await supabase.auth.getUser();
-      return { user, error };
+      if (error) {
+        return { user: null, error: ErrorHandler.handleSupabaseError(error) };
+      }
+      return { user, error: null };
     } catch (error) {
-      return { user: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        logError: true,
+        showToast: false
+      });
+      return { user: null, error: formattedError };
     }
   }
 }

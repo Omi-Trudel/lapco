@@ -133,7 +133,7 @@ export default function ExternalAnbieterBoard() {
 
       if (boardError) throw boardError;
       
-      console.log('Loaded anbieter board data:', boardData);
+      // Anbieter board data loaded
       setAnbieterBoard(boardData);
 
       // Transform board data for TemplateWorkflowBoard
@@ -143,7 +143,7 @@ export default function ExternalAnbieterBoard() {
           : boardData.board_data;
         
         // Enhanced transform for complete matter template fidelity
-        console.log('External board board_data structure:', boardDataParsed);
+        // External board data structure processed
         
         const buckets: BucketTemplate[] = (boardDataParsed.phases || []).map((phase: any, index: number) => ({
           id: phase.id,
@@ -370,7 +370,7 @@ export default function ExternalAnbieterBoard() {
   // Placeholder for template data saving (not used in external mode)
   const handleTemplateSave = async (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => {
     // External mode doesn't save template structure changes
-    console.log('Template save called in external mode - ignoring');
+    // Template save ignored in external mode
   };
 
   if (loading) {

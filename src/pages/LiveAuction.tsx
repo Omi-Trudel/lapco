@@ -131,7 +131,7 @@ const LiveAuction = () => {
           filter: `auction_id=eq.${id}`
         },
         (payload) => {
-          console.log('New bid received:', payload);
+          // New bid received via realtime
           const newBid = payload.new as Bid;
           setBids(prev => [...prev, newBid]);
           
@@ -150,7 +150,7 @@ const LiveAuction = () => {
           filter: `id=eq.${id}`
         },
         (payload) => {
-          console.log('Auction updated:', payload);
+          // Auction updated via realtime
           const updatedAuction = payload.new as Auction;
           setAuction(updatedAuction);
           

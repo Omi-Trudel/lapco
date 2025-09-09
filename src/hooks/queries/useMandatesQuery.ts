@@ -54,7 +54,7 @@ export function useMandatesQuery() {
   // Create mandate mutation
   const createMandateMutation = useMutation({
     mutationFn: (mandateData: CreateMandateData) => {
-      console.log('Creating mandate with data:', mandateData);
+      // Create mandate with validated data
       
       if (!user) throw new Error('Benutzer nicht authentifiziert');
       if (!activeOrgId) throw new Error('Keine aktive Organisation verfügbar');
@@ -65,12 +65,12 @@ export function useMandatesQuery() {
         organization_id: mandateData.organization_id || activeOrgId 
       };
       
-      console.log('Final mandate data:', finalData);
+      // Finalize mandate data with organization
       return MandateService.createMandate(finalData, user);
     },
     onSuccess: (newMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      console.log('Mandate created successfully:', newMandate.title);
+      // Mandate created successfully
     },
     onError: (error: any) => {
       console.error('Failed to create mandate in mutation:', error);
@@ -84,7 +84,7 @@ export function useMandatesQuery() {
       MandateService.updateMandate(id, data),
     onSuccess: (updatedMandate) => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      console.log('Mandate updated successfully:', updatedMandate.title);
+      // Mandate updated successfully
     },
     onError: (error: any) => {
       console.error('Failed to update mandate:', error);
@@ -96,7 +96,7 @@ export function useMandatesQuery() {
     mutationFn: (mandateId: string) => MandateService.deleteMandate(mandateId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      console.log('Mandate deleted successfully');
+      // Mandate deleted successfully
     },
     onError: (error: any) => {
       console.error('Failed to delete mandate:', error);
@@ -110,7 +110,7 @@ export function useMandatesQuery() {
       MandateService.toggleMandateStatus(mandateId, 'archived'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      console.log('Mandate archived successfully');
+      // Mandate archived successfully
     },
     onError: (error: any) => {
       console.error('Failed to archive mandate:', error);
@@ -122,7 +122,7 @@ export function useMandatesQuery() {
       MandateService.toggleMandateStatus(mandateId, 'active'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      console.log('Mandate unarchived successfully');
+      // Mandate unarchived successfully
     },
     onError: (error: any) => {
       console.error('Failed to unarchive mandate:', error);
