@@ -153,14 +153,12 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
 
   const renderCellContent = (row: ServiceTableRow, anbieterIndex: number): React.ReactNode => {
     if (!tableData || anbieterIndex >= tableData.anbieter_columns.length) {
-      console.log('Invalid anbieter index:', anbieterIndex, 'max:', tableData?.anbieter_columns.length);
       return <span className="text-muted-foreground">-</span>;
     }
 
     const cellData = row.anbieter_data?.[anbieterIndex];
     
     if (!cellData) {
-      console.log('No cell data for row:', row.id, 'anbieter:', anbieterIndex);
       return <span className="text-muted-foreground">n/a</span>;
     }
 

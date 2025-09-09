@@ -326,7 +326,7 @@ export function TemplateWorkflowBoard({
     // Defensive check: prevent opening drawer if work package no longer exists
     const workPackageExists = workPackages.find(wp => wp.id === workPackage.id);
     if (!workPackageExists) {
-      console.log('Work package no longer exists, not opening drawer');
+      // Work package no longer exists, skip opening drawer
       return;
     }
     
@@ -382,7 +382,7 @@ export function TemplateWorkflowBoard({
   const handleTemplateSave = async (updatedData: any) => {
     if (!editingWorkPackageId) return;
     
-    console.log('Template save data:', updatedData);
+    // Process template save data
     
     try {
       if (externalMode && onExternalSubmissionSave) {
@@ -400,7 +400,7 @@ export function TemplateWorkflowBoard({
         
         await onExternalSubmissionSave(editingWorkPackageId, submissionData, false);
         setEditingWorkPackageId(null);
-        console.log('External submission saved successfully');
+        // External submission saved successfully
       } else {
         // Internal mode: save template data
         const updatedWorkPackages = workPackages.map(wp => {
@@ -416,7 +416,7 @@ export function TemplateWorkflowBoard({
               fee_model: updatedData.pricing || wp.fee_model,
               pricing_details: updatedData.pricing_details || wp.pricing_details,
             };
-            console.log('Updated work package:', updated);
+            // Work package updated
             return updated;
           }
           return wp;
@@ -428,7 +428,7 @@ export function TemplateWorkflowBoard({
           workPackages: updatedWorkPackages
         };
         
-        console.log('Saving complete template data:', updatedTemplateData);
+        // Save complete template data
         
         // Save directly to database via parent callback
         await onSave(updatedTemplateData);
@@ -437,7 +437,7 @@ export function TemplateWorkflowBoard({
         setWorkPackages(updatedWorkPackages);
         setEditingWorkPackageId(null);
         
-        console.log('Template work package saved successfully');
+        // Template work package saved successfully
       }
     } catch (error) {
       console.error('Error saving work package:', error);

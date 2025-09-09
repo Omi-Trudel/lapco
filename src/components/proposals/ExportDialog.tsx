@@ -133,9 +133,7 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
     const exportData = generateExportData();
     
     // In a real implementation, this would generate and download the actual file
-    console.log('Export Data:', exportData);
-    console.log('Format:', exportFormat);
-    console.log('Selected Options:', selectedExports);
+    // Process export data
 
     // Mock file generation
     const fileName = `angebote_vergleich_${new Date().toISOString().split('T')[0]}.${exportFormat}`;

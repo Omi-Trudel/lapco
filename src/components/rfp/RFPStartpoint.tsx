@@ -164,7 +164,7 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
         new Map(allMandates.map(mandate => [mandate.id, mandate])).values()
       );
       
-      console.log("Loaded active mandates:", uniqueMandates);
+      // Successfully loaded mandates
       setActiveMandates(uniqueMandates);
     } catch (error) {
       console.error("Error in loadActiveMandates:", error);
@@ -175,7 +175,7 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into RFPStartpoint:', data);
+      // Load RFP data into form
       if (data.selectedMandate) {
         setSelectedMandate(data.selectedMandate);
       }
@@ -255,12 +255,12 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   useEffect(() => {
     const hasContent = !!(title.trim() || description.trim() || leadCounsel || mandateType !== "contract");
     setHasUnsavedChanges(hasContent);
-    console.log("Form state changed:", { title, description, leadCounsel, mandateType, hasContent });
+    // Track form state changes
   }, [title, description, leadCounsel, mandateType]);
 
   const handleCreateOrUpdateMandate = async () => {
     const currentIsFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
-    console.log("Button clicked! Form state:", { title, description, leadCounsel, mandateType, currentIsFormValid, isSaving, currentMandateId });
+    // Validate form before proceeding
     if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
       toast.error("Bitte füllen Sie alle Felder aus");
       return;
@@ -331,7 +331,7 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
       await loadActiveMandates();
       
       // Keep form data - do not reset
-      console.log("Mandate saved successfully, keeping form data");
+      // Mandate saved successfully, keeping form data
       
     } catch (error) {
       console.error("Error saving mandate:", error);
@@ -349,7 +349,7 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
     setMandateType("contract");
     setCurrentMandateId(null);
     setHasUnsavedChanges(false);
-    console.log("Form reset for new mandate");
+    // Form reset for new mandate
   };
 
   const handleTemplateSelect = async (template: any) => {

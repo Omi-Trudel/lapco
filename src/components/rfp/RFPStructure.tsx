@@ -51,7 +51,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into RFPStructure:', data);
+      // Load RFP data
       
       // Load summary data
       if (data.summary) {

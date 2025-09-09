@@ -46,7 +46,7 @@ export function RFPSettings({ data, onNext, onPrev }: RFPSettingsProps) {
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into RFPSettings:', data);
+      // Load RFP data
       
       if (data.deadline) {
         setDeadline(new Date(data.deadline));

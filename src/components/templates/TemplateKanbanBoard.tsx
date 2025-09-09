@@ -363,14 +363,11 @@ const CreateTemplateDialog = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('=== FORM SUBMIT DEBUG ===');
-    console.log('Form data being submitted:', formData);
-    console.log('Is edit mode:', isEditMode);
-    console.log('Editing template:', editingTemplate);
+    // Submit form data
     
     try {
       await onSubmit(formData);
-      console.log('Template saved successfully');
+      // Template saved successfully
       
       // Show success message
       toast.success(isEditMode ? 'Vorlage erfolgreich aktualisiert' : 'Vorlage erfolgreich erstellt');
@@ -674,7 +671,7 @@ export function TemplateKanbanBoard({
 
   // Function to populate M&A templates with standard workflow data
   const populateMATemplate = async (templateId: string) => {
-    console.log('Populating M&A template with default phases and workpackages');
+    // Populate M&A template with default structure
     
     try {
       // Define M&A phases and workpackages structure
@@ -1043,26 +1040,26 @@ export function TemplateKanbanBoard({
   // Refresh when component mounts to ensure fresh data
   useEffect(() => {
     if (user && userOrganization) {
-      console.log('User organization loaded:', userOrganization);
+      // User organization loaded
     }
   }, [user, userOrganization]);
 
   const checkUserRole = async () => {
     try {
-      console.log('Checking user role for user:', user?.id);
+      // Check user role
       const { data: orgUsers } = await supabase
         .from('organization_users')
         .select('organization_id, role')
         .eq('user_id', user?.id)
         .single();
 
-      console.log('User org data:', orgUsers);
+      // Load user organization data
       if (orgUsers) {
         setUserRole(orgUsers.role as 'admin' | 'user');
         setUserOrganization(orgUsers.organization_id);
-        console.log('Set user role:', orgUsers.role, 'org:', orgUsers.organization_id);
+        // Set user role and organization
       } else {
-        console.log('No organization found for user');
+        // No organization found for user
       }
     } catch (error) {
       console.error('Error checking user role:', error);
@@ -1161,16 +1158,16 @@ export function TemplateKanbanBoard({
     setActiveId(null);
     setDraggedTemplate(null);
 
-    console.log('Drag end event:', { active: active.id, over: over?.id, userRole });
+    // Handle drag end event
 
     if (!over || !draggedTemplate) {
-      console.log('No drop target or no dragged template');
+      // No valid drop target
       return;
     }
 
     // Check if template is closed
     if (draggedTemplate.status_template === 'closed') {
-      console.log('Cannot move closed template');
+      // Cannot move closed template
       toast.error('Geschlossene Vorlagen können nicht bewegt werden');
       return;
     }
@@ -1178,17 +1175,17 @@ export function TemplateKanbanBoard({
     const sourceColumn = getTemplateColumn(active.id as string);
     const targetColumn = over.id as string;
 
-    console.log('Drag operation:', { sourceColumn, targetColumn, userRole });
+    // Process drag operation
 
     // Only allow specific drag operations
     if (sourceColumn === 'system' && targetColumn === 'company') {
-      console.log('Duplicating system to company template');
+      // Duplicate system to company template
       await duplicateSystemToCompany(draggedTemplate);
     } else if (sourceColumn === 'company' && targetColumn === 'personal') {
-      console.log('Duplicating company to personal template');
+      // Duplicate company to personal template
       await duplicateCompanyToPersonal(draggedTemplate);
     } else {
-      console.log('Action not allowed:', { sourceColumn, targetColumn, userRole });
+      // Action not allowed for current user role
       toast.error('Diese Aktion ist nicht erlaubt');
     }
   };
@@ -1201,14 +1198,10 @@ export function TemplateKanbanBoard({
   };
 
   const duplicateSystemToCompany = async (template: Template) => {
-    console.log('duplicateSystemToCompany called with:', { 
-      template: template.name, 
-      userOrganization, 
-      userId: user?.id 
-    });
+    // Duplicate system template to company template
     
     if (!userOrganization) {
-      console.log('No user organization - cannot duplicate');
+      // No user organization - cannot duplicate
       toast.error('Keine Organisation gefunden');
       return;
     }
@@ -1226,14 +1219,14 @@ export function TemplateKanbanBoard({
         source_system_template_id: template.id
       };
       
-      console.log('Inserting template data:', insertData);
+      // Insert template data
       
       const { error, data } = await supabase
         .from('company_templates')
         .insert(insertData)
         .select();
 
-      console.log('Insert result:', { data, error });
+      // Check insert result
 
       if (error) throw error;
       
@@ -1274,12 +1267,7 @@ export function TemplateKanbanBoard({
   };
 
   const handleCreateTemplate = async (data: any) => {
-    console.log('=== CREATE/UPDATE TEMPLATE DEBUG ===');
-    console.log('User organization:', userOrganization);
-    console.log('Is edit mode:', isEditMode);
-    console.log('Editing template:', editingTemplate);
-    console.log('Dialog type:', createDialogType);
-    console.log('Form data received:', data);
+    // Process create/update template request
     
     if (!userOrganization) {
       console.error('No user organization found');
@@ -1290,8 +1278,7 @@ export function TemplateKanbanBoard({
     try {
       let updatedRow: any = null;
       if (isEditMode && editingTemplate) {
-        console.log('=== UPDATING EXISTING TEMPLATE ===');
-        console.log('Template ID to update:', editingTemplate.id);
+        // Update existing template
         
         // Prepare update data based on template type
         let updateData: any = {
@@ -1315,10 +1302,10 @@ export function TemplateKanbanBoard({
           }
         }
         
-        console.log('Update data:', updateData);
+        // Prepare update data
         
         if (createDialogType === 'system') {
-          console.log('Updating system template...');
+          // Update system template
           
           const { data: result, error } = await supabase
             .from('system_templates')
@@ -1326,16 +1313,15 @@ export function TemplateKanbanBoard({
             .eq('id', editingTemplate.id)
             .select();
           
-          console.log('System template update result:', result);
+          // Process system template update result
           updatedRow = result?.[0] || updatedRow;
-          console.log('System template update error:', error);
           
           if (error) {
             console.error('System template update error details:', error);
             throw error;
           }
         } else if (createDialogType === 'company') {
-          console.log('Updating company template...');
+          // Update company template
           
           const { data: result, error } = await supabase
             .from('company_templates')
@@ -1343,16 +1329,15 @@ export function TemplateKanbanBoard({
             .eq('id', editingTemplate.id)
             .select();
           
-          console.log('Company template update result:', result);
+          // Process company template update result
           updatedRow = result?.[0] || updatedRow;
-          console.log('Company template update error:', error);
           
           if (error) {
             console.error('Company template update error details:', error);
             throw error;
           }
         } else {
-          console.log('Updating personal template...');
+          // Update personal template
           
           const { data: result, error } = await supabase
             .from('personal_templates')
@@ -1360,9 +1345,8 @@ export function TemplateKanbanBoard({
             .eq('id', editingTemplate.id)
             .select();
           
-          console.log('Personal template update result:', result);
+          // Process personal template update result
           updatedRow = result?.[0] || updatedRow;
-          console.log('Personal template update error:', error);
           
           if (error) {
             console.error('Personal template update error details:', error);
@@ -1370,10 +1354,10 @@ export function TemplateKanbanBoard({
           }
         }
         
-        console.log('Template updated successfully');
+        // Template updated successfully
         toast.success('Vorlage erfolgreich aktualisiert');
       } else {
-        console.log('=== CREATING NEW TEMPLATE ===');
+        // Create new template
         // Create new template logic remains the same
         if (createDialogType === 'company') {
           const { error } = await supabase
@@ -1408,7 +1392,7 @@ export function TemplateKanbanBoard({
       }
       
       // Reset edit state and reload
-      console.log('Resetting state and reloading templates...');
+      // Reset state and reload templates
       
       // For edit mode, keep dialog open and reload data
       if (isEditMode) {
@@ -1424,7 +1408,7 @@ export function TemplateKanbanBoard({
         setCreateDialogOpen(false);
         await loadTemplates();
       }
-      console.log('Templates reloaded');
+      // Templates reloaded successfully
       
     } catch (error: any) {
       console.error('=== ERROR DETAILS ===');
@@ -1441,11 +1425,7 @@ export function TemplateKanbanBoard({
 
 
   const handleEditTemplate = (template: Template) => {
-    console.log('=== EDIT TEMPLATE DEBUG ===');
-    console.log('Template to edit:', template);
-    console.log('User role:', userRole);
-    console.log('User organization:', userOrganization);
-    console.log('User ID:', user?.id);
+    // Prepare template for editing
     
     setEditingTemplate(template);
     setIsEditMode(true);
@@ -1453,13 +1433,13 @@ export function TemplateKanbanBoard({
     // Determine template type based on table structure
     if (template.created_by && !template.owner_id) {
       setCreateDialogType('company');
-      console.log('Setting dialog type to: company');
+      // Set dialog type to company
     } else if (template.owner_id) {
       setCreateDialogType('personal');
-      console.log('Setting dialog type to: personal');
+      // Set dialog type to personal
     } else {
       setCreateDialogType('company'); // fallback
-      console.log('Setting dialog type to: company (fallback)');
+      // Set dialog type to company (fallback)
     }
     
     setCreateDialogOpen(true);
@@ -1467,9 +1447,7 @@ export function TemplateKanbanBoard({
 
 
   const handleEditSystemTemplate = (template: Template) => {
-    console.log('=== EDIT SYSTEM TEMPLATE DEBUG ===');
-    console.log('System template to edit:', template);
-    console.log('User role:', userRole);
+    // Prepare system template for editing
     
     setEditingTemplate(template);
     setIsEditMode(true);

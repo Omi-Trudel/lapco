@@ -92,7 +92,7 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
 
   const handleExport = () => {
     // Mock export functionality
-    console.log("Exporting:", { selectedExports, exportFormat });
+    // Export data with selected options
     // In real implementation, this would trigger the actual export
   };
 

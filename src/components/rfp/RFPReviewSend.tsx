@@ -33,7 +33,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into RFPReviewSend:', data);
+      // Load RFP data
       // RFPReviewSend is mainly a read-only component that displays all collected data
       // No specific state needs to be restored here as it displays data from props
     }
@@ -155,7 +155,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         // CRITICAL FIX: First try matter_templates which is the correct source
         let templateData = null;
         
-        console.log('Looking for matter_template with ID:', mandateData.template_id);
+        // Look for matter template with the mandate's template ID
         
         // Try matter_templates first (this is the correct primary source)
         const { data: matterTemplate, error: matterError } = await supabase
@@ -166,9 +166,9 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
           
         if (!matterError && matterTemplate) {
           templateData = matterTemplate;
-          console.log('Found matter_template:', templateData);
+          // Successfully found matter template
         } else {
-          console.log('Matter template not found, trying fallback templates. Error:', matterError);
+          // Matter template not found, trying fallback templates
           
           // Fallback to system templates
           const { data: systemTemplate, error: sysError } = await supabase
@@ -179,7 +179,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             
           if (!sysError && systemTemplate) {
             templateData = systemTemplate;
-            console.log('Found system_template fallback:', templateData);
+            // Successfully found system template fallback
           } else {
             // Try company templates
             const { data: companyTemplate, error: compError } = await supabase
@@ -190,7 +190,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
               
             if (!compError && companyTemplate) {
               templateData = companyTemplate;
-              console.log('Found company_template fallback:', templateData);
+              // Successfully found company template fallback
             } else {
               // Try personal templates
               const { data: personalTemplate, error: persError } = await supabase
@@ -201,7 +201,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                 
               if (!persError && personalTemplate) {
                 templateData = personalTemplate;
-                console.log('Found personal_template fallback:', templateData);
+                // Successfully found personal template fallback
               }
             }
           }
@@ -209,7 +209,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
         if (templateData?.phases) {
           // ENHANCED: Ensure complete template data copying with better structure handling
-          console.log('Template phases structure:', templateData.phases);
+          // Process template phases structure
           
           // Handle both modern bucket/workPackages structure and legacy phases structure
           let phases, workPackages;
@@ -281,7 +281,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             })
           };
           
-          console.log('Generated board data:', boardData);
+          // Board data generated successfully
         } else {
           console.warn('Template not found, falling back to mandate structure');
           // Fallback to mandate structure

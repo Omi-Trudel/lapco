@@ -1,4 +1,5 @@
 import { SupabaseService } from './supabaseService';
+import { ErrorHandler } from '@/utils/errorHandler';
 import type { RFPInvitation, ConflictCheckData, ApiResponse } from '@/types';
 
 export class ExternalService {
@@ -19,8 +20,12 @@ export class ExternalService {
 
       return { data: data || [], error };
     } catch (error) {
-      console.error('Error loading RFP invitations:', error);
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        ...ErrorHandler.getOperationErrorMessage('load', 'RFP-Einladungen'),
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -41,8 +46,12 @@ export class ExternalService {
       const { error } = await SupabaseService.update('rfp_invitations', invitationId, updateData);
       return { data: null, error };
     } catch (error) {
-      console.error('Error completing conflict check:', error);
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        ...ErrorHandler.getOperationErrorMessage('update', 'Konfliktprüfung'),
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -57,8 +66,12 @@ export class ExternalService {
 
       return { data: null, error };
     } catch (error) {
-      console.error('Error submitting proposal:', error);
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        ...ErrorHandler.getOperationErrorMessage('save', 'Angebot'),
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 
@@ -73,8 +86,12 @@ export class ExternalService {
       const { error } = await SupabaseService.update('rfp_invitations', invitationId, { status });
       return { data: null, error };
     } catch (error) {
-      console.error('Error updating invitation status:', error);
-      return { data: null, error };
+      const formattedError = ErrorHandler.handle(error, {
+        ...ErrorHandler.getOperationErrorMessage('update', 'Einladungsstatus'),
+        logError: true,
+        showToast: false
+      });
+      return { data: null, error: formattedError };
     }
   }
 }

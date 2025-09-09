@@ -40,7 +40,7 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into InviteLawFirms:', data);
+      // Load RFP data
       
       if (data.selectedFirms) {
         setSelectedFirms(data.selectedFirms);

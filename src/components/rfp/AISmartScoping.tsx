@@ -27,7 +27,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      console.log('Loading RFP data into AISmartScoping:', data);
+      // Load RFP data
       if (data.useAI !== undefined) {
         setUseAI(data.useAI);
       }
@@ -118,7 +118,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
   };
 
   const handleNext = () => {
-    console.log('AISmartScoping handleNext clicked!');
+    // Handle next step
     // Remove startWithStep from data to allow normal progression
     const { startWithStep, ...dataWithoutStartStep } = data || {};
     const nextData = {
@@ -128,7 +128,7 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
       documents: documents.map(d => d.name),
       generatedStructure
     };
-    console.log('AISmartScoping calling onNext with data:', nextData);
+    // Pass data to next step
     onNext(nextData);
   };
 

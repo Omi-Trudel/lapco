@@ -53,7 +53,7 @@ export default function EnhancedExternalDashboard() {
   const { toast } = useToast();
 
   useEffect(() => {
-    console.log('EnhancedExternalDashboard - Auth state:', { user: !!user, externalUser: !!externalUser, authLoading });
+    // Monitor auth state changes
     
     if (authLoading) return;
     if (!user) {
