@@ -79,6 +79,25 @@ export class EnhancedProposalService {
 
       if (boardsError) throw boardsError;
 
+      // Also get external work package submissions which contain the actual pricing data
+      const { data: externalSubmissions, error: submissionsError } = await supabase
+        .from("external_work_package_submissions")
+        .select(`
+          *,
+          external_users!inner (
+            id,
+            user_id
+          ),
+          rfp_invitations!inner (
+            id,
+            anbieter_id,
+            rfp_id
+          )
+        `)
+        .eq("rfp_invitations.rfp_id", rfpId);
+
+      if (submissionsError) throw submissionsError;
+
       // Parse template structure (phases and work packages)
       const templatePhases = matterTemplate?.phases as any || { buckets: [], workPackages: [] };
       const buckets = (templatePhases.buckets || []) as any[];
@@ -120,8 +139,45 @@ export class EnhancedProposalService {
         // Build submission data by work package ID
         const submissionData: { [work_package_id: string]: any } = {};
         
-        // Map anbieter board work packages to submission data
+        // First, get external submissions for this anbieter
+        const anbieterExternalSubmissions = externalSubmissions?.filter(sub => 
+          sub.rfp_invitations?.anbieter_id === invitation.anbieter_id
+        ) || [];
+
+        // Process external submissions first (they have the latest data)
+        anbieterExternalSubmissions.forEach((extSub: any) => {
+          const questionAnswers = extSub.question_answers || {};
+          const pricingData = (extSub.pricing_data as any) || {};
+          
+          let fixedFee: number | undefined;
+          let hourlyRates: { [role: string]: number } = {};
+
+          if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
+            fixedFee = Number(pricingData.total_amount);
+          }
+
+          if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
+            hourlyRates = pricingData.hourly_rates;
+          }
+
+          submissionData[extSub.work_package_id] = {
+            fixed_fee: fixedFee,
+            hourly_rates: hourlyRates,
+            question_answers: questionAnswers,
+            assumptions: pricingData.assumptions || pricingData.annahme,
+            cap_amount: pricingData.cap_amount ? Number(pricingData.cap_amount) : undefined,
+            hours_estimate: pricingData.hours_estimate ? Number(pricingData.hours_estimate) : undefined,
+            status: extSub.status === 'submitted' ? 'submitted' : 'draft'
+          };
+        });
+
+        // Then map anbieter board work packages to submission data (fallback for items not in external submissions)
         boardWorkPackages.forEach((boardWp: any) => {
+          // Skip if we already have external submission data for this work package
+          if (submissionData[boardWp.id]) {
+            return;
+          }
+
           const questionAnswers: { [question: string]: string } = {};
           
           // Extract question answers from board work package

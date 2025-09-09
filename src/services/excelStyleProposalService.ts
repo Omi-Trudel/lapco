@@ -72,6 +72,27 @@ export class ExcelStyleProposalService {
 
       if (boardsError) throw boardsError;
 
+      // Also get external work package submissions which contain the actual pricing data
+      const { data: externalSubmissions, error: submissionsError } = await supabase
+        .from("external_work_package_submissions")
+        .select(`
+          *,
+          external_users!inner (
+            id,
+            user_id
+          ),
+          rfp_invitations!inner (
+            id,
+            anbieter_id,
+            rfp_id
+          )
+        `)
+        .eq("rfp_invitations.rfp_id", rfpId);
+
+      console.log('[ExcelStyleProposalService] external submissions fetched', { count: externalSubmissions?.length || 0 });
+
+      if (submissionsError) throw submissionsError;
+
       // Always derive structure from anbieter board_data (not matter templates)
       // Prefer a submitted provider's board for the canonical structure, fall back to any with data
       const submittedIds = invitations
@@ -177,14 +198,35 @@ export class ExcelStyleProposalService {
                 const boardWorkPackages = (boardData.work_packages || []) as any[];
                 const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                if (boardWp) {
-                  const pricingDetails = boardWp.pricing_details || {};
-                  let pricingSummary = '';
+                // Also check external submissions for this anbieter and work package
+                const externalSubmission = externalSubmissions?.find(sub => 
+                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                  sub.work_package_id === wp.id
+                );
 
-                  if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
-                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
-                  } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
-                    pricingSummary = `${pricingDetails.hours_estimate} Std.`;
+                // Use external submission data if available, otherwise fall back to board data
+                const hasExternalData = externalSubmission && externalSubmission.status === 'submitted';
+                const hasBoardData = boardWp;
+
+                if (hasExternalData || hasBoardData) {
+                  let pricingSummary = '';
+                  
+                  if (hasExternalData) {
+                    const pricingData = (externalSubmission.pricing_data as any) || {};
+                    
+                    if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
+                      pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.total_amount))}`;
+                    } else if (pricingData.fee_model === 'Aufwand' && pricingData.hours_estimate) {
+                      pricingSummary = `${pricingData.hours_estimate} Std.`;
+                    }
+                  } else if (hasBoardData) {
+                    const pricingDetails = boardWp.pricing_details || {};
+                    
+                    if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
+                      pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
+                    } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
+                      pricingSummary = `${pricingDetails.hours_estimate} Std.`;
+                    }
                   }
 
                   return {
@@ -236,7 +278,20 @@ export class ExcelStyleProposalService {
                     const boardWorkPackages = (boardData.work_packages || []) as any[];
                     const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                    if (boardWp) {
+                    // Also check external submissions for answers
+                    const externalSubmission = externalSubmissions?.find(sub => 
+                      sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                      sub.work_package_id === wp.id
+                    );
+
+                    // Try external submission first, then board data
+                    if (externalSubmission && externalSubmission.status === 'submitted') {
+                      const questionAnswers = externalSubmission.question_answers || {};
+                      const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                      return {
+                        text: answer || 'Keine Antwort'
+                      };
+                    } else if (boardWp) {
                       // Handle question answers - look for exact question match or index-based
                       const questionAnswers = boardWp.question_answers || boardWp.questions || {};
                       
@@ -331,7 +386,20 @@ export class ExcelStyleProposalService {
                   const boardWorkPackages = (boardData.work_packages || []) as any[];
                   const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  if (boardWp && boardWp.fee_model === 'Festpreis') {
+                  // Check external submissions first
+                  const externalSubmission = externalSubmissions?.find(sub => 
+                    sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                    sub.work_package_id === wp.id
+                  );
+
+                  if (externalSubmission && externalSubmission.status === 'submitted') {
+                    const pricingData = (externalSubmission.pricing_data as any) || {};
+                    if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
+                      return {
+                        amount: Number(pricingData.total_amount)
+                      };
+                    }
+                  } else if (boardWp && boardWp.fee_model === 'Festpreis') {
                     const pricingDetails = boardWp.pricing_details || {};
                     return {
                       amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
@@ -377,7 +445,23 @@ export class ExcelStyleProposalService {
                     const boardWorkPackages = (boardData.work_packages || []) as any[];
                     const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                    if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
+                    // Check external submissions first
+                    const externalSubmission = externalSubmissions?.find(sub => 
+                      sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                      sub.work_package_id === wp.id
+                    );
+
+                    if (externalSubmission && externalSubmission.status === 'submitted') {
+                      const pricingData = (externalSubmission.pricing_data as any) || {};
+                      if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
+                        const rate = pricingData.hourly_rates[levelConfig.field];
+                        if (rate) {
+                          return {
+                            rate: `€${rate}/hr`
+                          };
+                        }
+                      }
+                    } else if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
                       const pricingDetails = boardWp.pricing_details || {};
                       const hourlyRates = pricingDetails.hourly_rates || {};
                       const rate = hourlyRates[levelConfig.field]; // Use exact field name
