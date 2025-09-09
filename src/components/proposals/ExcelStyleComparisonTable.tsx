@@ -324,21 +324,22 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               </AlertDescription>
             </Alert>
           )}
-          <div className="overflow-x-auto">
-            <Table className="table-fixed border-collapse">
-              <colgroup>
-                <col className="w-[40%]" />
-                {tableData.anbieter_columns?.map((_, index) => (
-                  <col key={index} className="w-[15%] min-w-[200px]" />
-                )) || null}
-              </colgroup>
+          <div className="overflow-x-auto overflow-y-visible">
+            <div className="min-w-max">
+              <Table className="w-full border-collapse">
+                <colgroup>
+                  <col className="w-[350px]" />
+                  {tableData.anbieter_columns?.map((_, index) => (
+                    <col key={index} className="w-[250px]" />
+                  )) || null}
+                </colgroup>
               <TableHeader>
                 <UITableRow className="border-b-2">
-                  <TableHead className="text-left font-semibold border-r-2 border-border">RFP Struktur</TableHead>
+                  <TableHead className="text-left font-semibold border-r-2 border-border sticky left-0 bg-background z-10">RFP Struktur</TableHead>
                   {tableData.anbieter_columns?.map((anbieter, index) => (
-                    <TableHead key={index} className="text-center border-r border-border">
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="font-semibold whitespace-nowrap">{anbieter.name}</div>
+                    <TableHead key={index} className="text-center border-r border-border min-w-[250px]">
+                      <div className="flex flex-col items-center gap-1 px-2">
+                        <div className="font-semibold whitespace-nowrap text-sm">{anbieter.name}</div>
                         {getStatusBadge(anbieter.overall_status)}
                       </div>
                     </TableHead>
@@ -356,7 +357,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                       ${row.level >= 2 ? 'bg-background' : ''}
                     `}
                   >
-                    <TableCell className={`border-r-2 border-border ${getPaddingClass(row.level)}`}>
+                    <TableCell className={`border-r-2 border-border sticky left-0 bg-background z-10 ${getPaddingClass(row.level)}`}>
                       <div className="flex items-center gap-2">
                         {row.expandable && (
                           <button
@@ -384,8 +385,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                       </div>
                     </TableCell>
                     {tableData.anbieter_columns?.map((_, index) => (
-                      <TableCell key={index} className="text-center border-r border-border align-top">
-                        <div className="min-h-[40px] flex items-center justify-center">
+                      <TableCell key={index} className="text-center border-r border-border align-top min-w-[250px] max-w-[250px]">
+                        <div className="min-h-[40px] flex items-center justify-center px-2">
                           {renderCellContent(row, index)}
                         </div>
                       </TableCell>
@@ -393,7 +394,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                   </UITableRow>
                 ))}
               </TableBody>
-            </Table>
+              </Table>
+            </div>
           </div>
         </CardContent>
       </Card>
