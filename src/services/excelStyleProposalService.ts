@@ -123,14 +123,14 @@ export class ExcelStyleProposalService {
         console.log("Building anbieter column for:", invitation.anbieter.name, "Board found:", !!anbieterBoard);
         
         return {
-          id: invitation.anbieter_id, // Use anbieter_id instead of anbieter.id for consistency
+          id: invitation.anbieter_id,
           name: invitation.anbieter.name,
           logo_url: invitation.anbieter.logo_url,
           overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
         };
       });
 
-      console.log("Built anbieter columns:", anbieterColumns);
+      console.log("Built anbieter columns:", anbieterColumns.length, "columns");
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -148,11 +148,6 @@ export class ExcelStyleProposalService {
           expandable: true,
           anbieter_data: anbieterColumns.map(anbieter => {
             const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-            console.log(`Phase ${bucket.title} - Anbieter ${anbieter.name}:`, {
-              board_found: !!anbieterBoard,
-              status: anbieterBoard?.status
-            });
-            
             return {
               status: anbieterBoard?.status === 'submitted' ? 'submitted' as const : 
                      anbieterBoard?.status === 'draft' ? 'draft' as const : 'not_provided' as const
@@ -183,11 +178,6 @@ export class ExcelStyleProposalService {
               const boardWorkPackages = (boardData.work_packages || []) as any[];
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-              console.log(`WP ${wp.title} - Anbieter ${anbieter.name}:`, {
-                board_found: !!anbieterBoard,
-                board_wp_found: !!boardWp,
-                fee_model: boardWp?.fee_model
-              });
 
               if (boardWp) {
                 const pricingDetails = boardWp.pricing_details || {};
