@@ -588,8 +588,8 @@ export default function EnhancedExternalDashboard() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => {
-                                    // Navigate to admin edit view for this invitation
-                                    window.open(`/admin?edit=${invitation.id}`, '_blank');
+                                    // Navigate to anbieter board for editing
+                                    navigate(`/external/anbieter-board/${invitation.rfp_id}/${invitation.anbieter.id}?token=${invitation.access_token}&admin=true`);
                                   }}
                                   className="h-8 w-8 p-0 text-green-700 hover:text-green-900 hover:bg-green-100"
                                 >
