@@ -37,12 +37,15 @@ export class ExcelStyleProposalService {
       const templateId = rfpData.mandates.template_id;
       let matterTemplate = null;
       
+      
       if (templateId) {
         const { data: template, error: templateError } = await supabase
           .from("matter_templates")
           .select("phases")
           .eq("id", templateId)
           .single();
+        
+        
         
         if (!templateError) {
           matterTemplate = template;
@@ -64,6 +67,8 @@ export class ExcelStyleProposalService {
         `)
         .eq("rfp_id", rfpId);
 
+      
+
       if (invitationsError) throw invitationsError;
 
       if (!invitations || invitations.length === 0) {
@@ -84,12 +89,24 @@ export class ExcelStyleProposalService {
         .select("*")
         .eq("rfp_id", rfpId);
 
+      
+
       if (boardsError) throw boardsError;
 
-      // Parse template structure
-      const templatePhases = matterTemplate?.phases as any || { buckets: [], workPackages: [] };
+      // Parse template structure - handle both direct phases object and nested structure
+      let templatePhases = matterTemplate?.phases as any;
+      
+      // If matterTemplate.phases is the direct object, use it
+      // If it's nested inside another structure, extract it
+      if (templatePhases && !templatePhases.buckets && !templatePhases.workPackages) {
+        // Check if phases might be nested
+        templatePhases = templatePhases.phases || templatePhases;
+      }
+      
+      templatePhases = templatePhases || { buckets: [], workPackages: [] };
       const buckets = (templatePhases.buckets || []) as any[];
       const workPackages = (templatePhases.workPackages || []) as any[];
+      
 
       // Build anbieter columns with proper ID mapping
       const anbieterColumns: AnbieterColumn[] = invitations.map(invitation => {
@@ -355,6 +372,7 @@ export class ExcelStyleProposalService {
         anbieter_columns: anbieterColumns,
         rows: rows
       };
+
 
       return { data: tableData, error: null };
 

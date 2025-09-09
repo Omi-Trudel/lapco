@@ -40,12 +40,14 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   }, [rfpId]);
 
   const loadTableData = async () => {
+    
     setLoading(true);
     try {
       const { data, error } = await ExcelStyleProposalService.getExcelStyleTableData(rfpId);
       if (error) throw new Error(error);
       setTableData(data);
     } catch (error: any) {
+      
       toast({
         title: 'Fehler beim Laden',
         description: 'Vergleichsdaten konnten nicht geladen werden.',
