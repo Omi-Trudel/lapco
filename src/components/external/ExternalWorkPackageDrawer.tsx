@@ -133,16 +133,16 @@ export function ExternalWorkPackageDrawer({
         return (
           <div className="space-y-2">
             <Label>Fixed Price</Label>
-            <div className="flex items-center space-x-2">
-              <Input
-                type="number"
-                placeholder="Total fixed price"
-                value={pricingData.fixed_price || ''}
-                onChange={(e) => onPricingChange(workPackage.id, { 'fixed_price': e.target.value })}
-                disabled={isSubmitted}
-              />
-              <Euro className="w-4 h-4" />
-            </div>
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="text"
+                  placeholder="0,00"
+                  value={formatCurrency(pricingData.fixed_price || '')}
+                  onChange={(e) => handleCurrencyChange('fixed_price', e.target.value)}
+                  disabled={isSubmitted}
+                />
+                <Euro className="w-4 h-4" />
+              </div>
           </div>
         );
       
