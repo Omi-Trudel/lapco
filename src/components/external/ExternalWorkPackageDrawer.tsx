@@ -37,6 +37,7 @@ interface ExternalSubmission {
   id: string;
   work_package_id: string;
   pricing_data: any;
+  question_answers: any;
   status: string;
   submitted_at: string;
 }
@@ -46,7 +47,7 @@ interface Props {
   onClose: () => void;
   workPackage: WorkPackage | null;
   submission: ExternalSubmission | null;
-  onPricingChange: (workPackageId: string, field: string, value: string) => void;
+  onPricingChange: (workPackageId: string, data: Record<string, any>) => void;
   onSave: (workPackageId: string, isFinal: boolean) => void;
   saving: boolean;
 }
@@ -83,9 +84,13 @@ export function ExternalWorkPackageDrawer({
     return formattedValue.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
   };
 
-  const handleCurrencyChange = (workPackageId: string, field: string, value: string) => {
-    const parsedValue = parseCurrency(value);
-    onPricingChange(workPackageId, field, parsedValue);
+  const handleCurrencyChange = (field: string, value: string) => {
+    const numericValue = parseCurrency(value);
+    onPricingChange(workPackage.id, { [field]: numericValue });
+  };
+
+  const handleQuestionChange = (questionKey: string, value: any) => {
+    onPricingChange(workPackage.id, { [questionKey]: value });
   };
 
   // Exact seniority levels from original mandate board
@@ -115,7 +120,7 @@ export function ExternalWorkPackageDrawer({
                   type="text"
                   placeholder="0,00"
                   value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
-                  onChange={(e) => handleCurrencyChange(workPackage.id, `rate_${level.key}`, e.target.value)}
+                  onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
                   disabled={isSubmitted}
                 />
                 <Euro className="w-4 h-4" />
@@ -133,7 +138,7 @@ export function ExternalWorkPackageDrawer({
                 type="number"
                 placeholder="Total fixed price"
                 value={pricingData.fixed_price || ''}
-                onChange={(e) => onPricingChange(workPackage.id, 'fixed_price', e.target.value)}
+                onChange={(e) => onPricingChange(workPackage.id, { 'fixed_price': e.target.value })}
                 disabled={isSubmitted}
               />
               <Euro className="w-4 h-4" />
@@ -153,7 +158,7 @@ export function ExternalWorkPackageDrawer({
                     type="number"
                     placeholder="Hours"
                     value={pricingData[`hours_${level.key}`] || ''}
-                    onChange={(e) => onPricingChange(workPackage.id, `hours_${level.key}`, e.target.value)}
+                    onChange={(e) => onPricingChange(workPackage.id, { [`hours_${level.key}`]: e.target.value })}
                     disabled={isSubmitted}
                   />
                   <span className="text-sm text-muted-foreground">hrs @</span>
@@ -161,7 +166,7 @@ export function ExternalWorkPackageDrawer({
                     type="text"
                     placeholder="0,00"
                     value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
-                    onChange={(e) => handleCurrencyChange(workPackage.id, `rate_${level.key}`, e.target.value)}
+                    onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
                     disabled={isSubmitted}
                   />
                   <Euro className="w-4 h-4" />
@@ -175,7 +180,7 @@ export function ExternalWorkPackageDrawer({
                   type="number"
                   placeholder="Maximum amount"
                   value={pricingData.cap_amount || ''}
-                  onChange={(e) => onPricingChange(workPackage.id, 'cap_amount', e.target.value)}
+                  onChange={(e) => onPricingChange(workPackage.id, { 'cap_amount': e.target.value })}
                   disabled={isSubmitted}
                 />
                 <Euro className="w-4 h-4" />
@@ -301,10 +306,10 @@ export function ExternalWorkPackageDrawer({
                         <div className="flex items-center space-x-2">
                           <Checkbox
                             id={questionKey}
-                            checked={pricingData[questionKey] === true || pricingData[questionKey] === 'true'}
-                            onCheckedChange={(checked) => 
-                              onPricingChange(workPackage.id, questionKey, String(checked))
-                            }
+                            checked={submission?.question_answers?.[questionKey] === "true" || submission?.question_answers?.[questionKey] === true}
+                            onCheckedChange={(checked) => {
+                              handleQuestionChange(questionKey, checked);
+                            }}
                             disabled={isSubmitted}
                           />
                           <Label htmlFor={questionKey} className="text-sm">Yes</Label>
@@ -319,8 +324,8 @@ export function ExternalWorkPackageDrawer({
                       <div key={index} className="space-y-2">
                         <Label className="text-sm font-medium">{questionText}</Label>
                         <RadioGroup
-                          value={pricingData[questionKey] || ''}
-                          onValueChange={(value) => onPricingChange(workPackage.id, questionKey, value)}
+                          value={submission?.question_answers?.[questionKey] || ''}
+                          onValueChange={(value) => handleQuestionChange(questionKey, value)}
                           disabled={isSubmitted}
                         >
                           {options.map((option, optIndex) => (
@@ -339,8 +344,10 @@ export function ExternalWorkPackageDrawer({
                         <Label className="text-sm font-medium">{question}</Label>
                         <Textarea
                           placeholder="Your answer..."
-                          value={pricingData[questionKey] || ''}
-                          onChange={(e) => onPricingChange(workPackage.id, questionKey, e.target.value)}
+                          value={submission?.question_answers?.[questionKey] || ""}
+                          onChange={(e) => {
+                            handleQuestionChange(questionKey, e.target.value);
+                          }}
                           disabled={isSubmitted}
                           rows={3}
                         />
@@ -364,7 +371,7 @@ export function ExternalWorkPackageDrawer({
             <RichTextEditor
               placeholder="Add any comments or clarifications..."
               value={pricingData.comments || ''}
-              onChange={(value) => onPricingChange(workPackage.id, 'comments', value)}
+              onChange={(value) => onPricingChange(workPackage.id, { 'comments': value })}
               disabled={isSubmitted}
               rows={4}
             />

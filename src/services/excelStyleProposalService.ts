@@ -286,9 +286,19 @@ export class ExcelStyleProposalService {
                   // Try external submission first, then board data
                   if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
                     const questionAnswers = externalSubmission.question_answers || {};
-                    const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                    let answerText = questionAnswers[`question_${qIndex}`];
+                    
+                    // Handle boolean checkbox values
+                    if (answerText === true || answerText === "true") {
+                      answerText = "Ja";
+                    } else if (answerText === false || answerText === "false") {
+                      answerText = "Nein";
+                    } else if (!answerText) {
+                      answerText = "Nicht beantwortet";
+                    }
+                    
                     return {
-                      text: answer || 'Keine Antwort'
+                      text: answerText
                     };
                   } else if (boardWp) {
                     // Handle question answers - look for exact question match or index-based
@@ -335,8 +345,27 @@ export class ExcelStyleProposalService {
               const boardWorkPackages = (boardData.work_packages || []) as any[];
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
+              // Check external submissions first for comments
+              const externalSubmission = externalSubmissions?.find(sub => 
+                sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                sub.work_package_id === wp.id
+              );
+
+              let commentsText = 'Keine Anmerkungen';
+              
+              if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                commentsText = (externalSubmission.pricing_data as any)?.comments || 'Keine Anmerkungen';
+              } else if (boardWp) {
+                commentsText = boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Anmerkungen';
+              } else if (!invitation) {
+                commentsText = 'n/a';
+              }
+
+              // Strip HTML tags for display
+              const cleanText = commentsText.replace(/<[^>]*>/g, '');
+
               return {
-                text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || (invitation ? 'Keine Annahmen' : 'n/a')
+                text: cleanText
               };
             })
           };
@@ -442,27 +471,45 @@ export class ExcelStyleProposalService {
 
                   if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
                     const pricingData = (externalSubmission.pricing_data as any) || {};
-                    if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
-                      const rate = pricingData.hourly_rates[levelConfig.field];
-                      if (rate) {
-                        return {
-                          rate: `€${rate}/hr`
-                        };
-                      }
+                    // Look for rate directly in pricing_data with the correct field names
+                    const rateFieldName = `rate_${levelConfig.field}`;
+                    const rate = pricingData[rateFieldName];
+                    
+                    if (rate && rate > 0) {
+                      return {
+                        amount: Number(rate),
+                        rate: `${rate} €/h`,
+                        status: externalSubmission.status as any
+                      };
+                    } else {
+                      return {
+                        text: "Nicht angegeben",
+                        status: externalSubmission.status as any
+                      };
                     }
                   } else if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
                     const pricingDetails = boardWp.pricing_details || {};
                     const hourlyRates = pricingDetails.hourly_rates || {};
                     const rate = hourlyRates[levelConfig.field]; // Use exact field name
                     
-                    if (rate) {
+                    if (rate && rate > 0) {
                       return {
-                        rate: `€${rate}/hr`
+                        amount: Number(rate),
+                        rate: `${rate} €/h`,
+                        status: 'draft' as any
+                      };
+                    } else {
+                      return {
+                        text: "Nicht angegeben",
+                        status: 'draft' as any
                       };
                     }
                   }
 
-                  return { rate: 'n/a' }; // Always show row, display n/a for missing data
+                  return { 
+                    text: "Nicht angegeben", 
+                    status: invitation?.status === 'pending' ? 'draft' as any : 'not_provided' as any
+                  };
                 })
               };
               

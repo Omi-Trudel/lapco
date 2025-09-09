@@ -55,6 +55,7 @@ interface AnbieterSubmission {
   id: string;
   work_package_id: string;
   pricing_data: any;
+  question_answers: any;
   assumptions: string[];
   status: string;
   submitted_at?: string;
@@ -226,6 +227,7 @@ export default function ExternalAnbieterBoard() {
                       id: sub.id,
                       work_package_id: currentWorkPackage.id,
                       pricing_data: sub.pricing_data,
+                      question_answers: sub.question_answers || {},
                       assumptions: (sub.pricing_data as any)?.assumptions || [],
                       status: sub.status,
                       submitted_at: sub.submitted_at
@@ -259,23 +261,40 @@ export default function ExternalAnbieterBoard() {
   };
 
   // Handle pricing changes in the drawer with auto-save
-  const handlePricingChange = (workPackageId: string, field: string, value: string) => {
+  const handlePricingChange = (workPackageId: string, pricingData: Record<string, any>) => {
     setSubmissions(prev => {
       const currentSubmission = prev[workPackageId] || {
         id: `temp-${workPackageId}`,
         work_package_id: workPackageId,
         pricing_data: {},
+        question_answers: {},
         assumptions: [],
         status: 'draft'
       };
       
+      // Separate question answers from pricing data
+      const questionAnswers: Record<string, any> = {};
+      const actualPricingData: Record<string, any> = {};
+      
+      Object.entries(pricingData).forEach(([key, value]) => {
+        if (key.startsWith('question_')) {
+          questionAnswers[key] = value;
+        } else {
+          actualPricingData[key] = value;
+        }
+      });
+
       const newSubmissions = {
         ...prev,
         [workPackageId]: {
           ...currentSubmission,
           pricing_data: {
             ...currentSubmission.pricing_data,
-            [field]: value
+            ...actualPricingData
+          },
+          question_answers: {
+            ...currentSubmission.question_answers,
+            ...questionAnswers
           }
         }
       };
@@ -335,6 +354,7 @@ export default function ExternalAnbieterBoard() {
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
         pricing_data: submissionData.pricing_data || {},
+        question_answers: submissionData.question_answers || {},
         status: isFinal ? 'final' : 'draft',
         ...(isFinal && { submitted_at: new Date().toISOString() })
       };
@@ -354,6 +374,7 @@ export default function ExternalAnbieterBoard() {
           id: prev[workPackageId]?.id || `temp-${workPackageId}`,
           work_package_id: workPackageId,
           pricing_data: submissionData.pricing_data || {},
+          question_answers: submissionData.question_answers || {},
           assumptions: submissionData.assumptions || [],
           status: isFinal ? 'final' : 'draft',
           submitted_at: isFinal ? new Date().toISOString() : undefined
