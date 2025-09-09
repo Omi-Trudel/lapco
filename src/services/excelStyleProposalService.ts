@@ -98,8 +98,16 @@ export class ExcelStyleProposalService {
       if (invitationsError) throw invitationsError;
 
       if (!invitations || invitations.length === 0) {
-        console.log("❌ No anbieter found for RFP:", rfpId);
-        return { data: null, error: "No anbieter selected for this RFP" };
+        console.log("❌ No anbieter found for RFP:", rfpId, "- returning empty structure");
+        // Return empty structure instead of error so table can still render
+        const emptyTableData: ExcelStyleTableData = {
+          rfp_id: rfpId || '',
+          mandate_title: rfpData?.mandates?.title || 'Unknown Mandate',
+          matter_type: rfpData?.mandates?.matter_type || 'Unknown',
+          anbieter_columns: [],
+          rows: []
+        };
+        return { data: emptyTableData, error: null };
       }
 
       console.log("✅ Found", invitations.length, "anbieter invitations");

@@ -239,22 +239,14 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     );
   }
 
-  if (!tableData || !tableData.anbieter_columns || tableData.anbieter_columns.length === 0) {
-    console.log('Table data check:', {
-      hasTableData: !!tableData,
-      hasAnbieterColumns: !!tableData?.anbieter_columns,
-      anbieterColumnsLength: tableData?.anbieter_columns?.length || 0
-    });
-    
+  if (!tableData) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertTriangle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">
-            {!tableData ? 'Keine Vergleichsdaten verfügbar' : 'Keine Anbieter-Spalten verfügbar'}
-          </p>
+          <p className="text-muted-foreground mb-4">Keine Vergleichsdaten verfügbar</p>
           <p className="text-sm text-muted-foreground">
-            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten oder keine Anbieter gefunden.'}
+            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten.'}
           </p>
         </div>
       </div>
@@ -320,18 +312,14 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
             <Table className="table-fixed border-collapse">
               <colgroup>
                 <col className="w-[40%]" />
-                {tableData.anbieter_columns && tableData.anbieter_columns.length > 0 ? (
-                  tableData.anbieter_columns.map((_, index) => (
-                    <col key={index} className="w-[15%] min-w-[200px]" />
-                  ))
-                ) : (
-                  <col className="w-[60%]" />
-                )}
+                {tableData.anbieter_columns?.map((_, index) => (
+                  <col key={index} className="w-[15%] min-w-[200px]" />
+                )) || null}
               </colgroup>
               <TableHeader>
                 <UITableRow className="border-b-2">
                   <TableHead className="text-left font-semibold border-r-2 border-border">RFP Struktur</TableHead>
-                  {tableData.anbieter_columns.map((anbieter, index) => (
+                  {tableData.anbieter_columns?.map((anbieter, index) => (
                     <TableHead key={index} className="text-center border-r border-border">
                       <div className="flex flex-col items-center gap-1">
                         <div className="font-semibold whitespace-nowrap">{anbieter.name}</div>
@@ -379,7 +367,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                         </div>
                       </div>
                     </TableCell>
-                    {tableData.anbieter_columns.map((_, index) => (
+                    {tableData.anbieter_columns?.map((_, index) => (
                       <TableCell key={index} className="text-center border-r border-border align-top">
                         <div className="min-h-[40px] flex items-center justify-center">
                           {renderCellContent(row, index)}
