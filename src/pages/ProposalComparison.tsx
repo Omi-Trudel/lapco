@@ -18,7 +18,7 @@ import { WhatIfPanel } from '@/components/proposals/WhatIfPanel';
 import { ExportDialog } from '@/components/proposals/ExportDialog';
 import { RFPSelector } from '@/components/proposals/RFPSelector';
 import { useToast } from '@/hooks/use-toast';
-import { ProposalService, type ProposalData, type ProposalComparison, type MarketBenchmark } from '@/services/proposalService';
+import { EnhancedProposalService, type EnhancedRFPComparison } from '@/services/enhancedProposalService';
 import { proposalData } from '@/data/proposalFixtures';
 import { calculateMetrics } from '@/lib/proposalCalculations';
 import { Download, Eye, EyeOff, Brain, Calculator, Filter, ArrowLeft, MessageSquare, Target } from 'lucide-react';
@@ -41,10 +41,10 @@ export default function ProposalComparison() {
   const [shortlistedProposals, setShortlistedProposals] = useState<string[]>([]);
   
   // Real data state
-  const [proposalComparison, setProposalComparison] = useState<ProposalComparison | null>(null);
-  const [marketBenchmarks, setMarketBenchmarks] = useState<MarketBenchmark[]>([]);
+  const [proposalComparison, setProposalComparison] = useState<EnhancedRFPComparison | null>(null);
+  const [marketBenchmarks, setMarketBenchmarks] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedProposal, setSelectedProposal] = useState<ProposalData | null>(null);
+  const [selectedProposal, setSelectedProposal] = useState<any | null>(null);
 
   // Load real proposal data
   useEffect(() => {
@@ -58,16 +58,15 @@ export default function ProposalComparison() {
     
     setLoading(true);
     try {
-      const { data: comparison, error } = await ProposalService.getProposalsForRFP(rfpId);
+      // Use EnhancedProposalService which matches the actual API structure
+      const { data: comparison, error } = await EnhancedProposalService.getRFPComparisonData(rfpId);
       if (error) throw new Error(error);
       
+      console.log('Loaded enhanced proposal comparison data:', comparison);
       setProposalComparison(comparison);
       
-      // Load market benchmarks
-      if (comparison?.matter_type) {
-        const { data: benchmarks } = await ProposalService.getMarketBenchmarks(comparison.matter_type);
-        setMarketBenchmarks(benchmarks || []);
-      }
+      // Load market benchmarks (keeping this for now)
+      // Note: Market benchmarks might need to be implemented in EnhancedProposalService
     } catch (error: any) {
       console.error('Error loading proposal data:', error);
       toast({
@@ -89,27 +88,27 @@ export default function ProposalComparison() {
     }
   };
 
-  // Only use real data, no fixtures
+  // Transform enhanced data for legacy components
   const currentProposals = proposalComparison ? 
-    proposalComparison.proposals.map(p => ({
-      id: p.id,
-      firm: p.anbieter.name,
-      submitted_at: p.submitted_at || p.created_at,
-      status: p.status === 'submitted' ? 'complete' : 'incomplete',
-      mask: p.anbieter.name,
-      currency: 'EUR',
-      total_price: p.pricing_data?.total_fixed_price || 0,
-      rate_matrix: p.pricing_data?.hourly_rates?.reduce((acc: any, rate: number, idx: number) => {
-        acc[`role_${idx}`] = rate;
-        return acc;
-      }, {}) || {},
-      items: [], // TODO: Transform work package submissions to items
-      terms: {
-        payment_terms: 'Net 30',
-        cap: p.pricing_data?.total_fixed_price || null,
-        exclusions: []
-      }
-    })) : [];
+    proposalComparison.anbieter_submissions.map((submission) => {
+      const anbieter = proposalComparison.selected_anbieter.find(a => a.id === submission.anbieter_id);
+      return {
+        id: submission.anbieter_id,
+        firm: anbieter?.name || 'Unknown',
+        submitted_at: submission.submitted_at || new Date().toISOString(),
+        status: submission.overall_status === 'submitted' ? 'complete' : 'incomplete',
+        mask: anbieter?.name || 'Unknown',
+        currency: 'EUR',
+        total_price: 0, // TODO: Calculate from work package submissions
+        rate_matrix: {}, // TODO: Extract from work package submissions
+        items: [], // TODO: Transform work package submissions to items
+        terms: {
+          payment_terms: 'Net 30',
+          cap: null,
+          exclusions: []
+        }
+      };
+    }) : [];
 
   const metrics = useMemo(() => {
     return calculateMetrics(currentProposals, selectedMetric);
@@ -136,19 +135,19 @@ export default function ProposalComparison() {
     );
   };
 
-  const handleViewProposal = (proposal: ProposalData) => {
+  const handleViewProposal = (proposal: any) => {
     setSelectedProposal(proposal);
     // TODO: Open proposal detail modal
     toast({
       title: 'Angebot öffnen',
-      description: `Detailansicht für ${proposal.anbieter.name} wird geöffnet.`
+      description: `Detailansicht für ${proposal.firm} wird geöffnet.`
     });
   };
 
-  const handleNegotiate = (proposal: ProposalData) => {
+  const handleNegotiate = (proposal: any) => {
     toast({
       title: 'Verhandlung starten',
-      description: `Verhandlung mit ${proposal.anbieter.name} wird eingeleitet.`
+      description: `Verhandlung mit ${proposal.firm} wird eingeleitet.`
     });
   };
 
@@ -184,15 +183,15 @@ export default function ProposalComparison() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Zurück zu RFPs
                 </Button>
-                <div>
-                  <h1 className="text-2xl font-semibold text-foreground">Angebotsvergleich</h1>
-                  <p className="text-sm text-muted-foreground">
-                    {proposalComparison ? 
-                      `${proposalComparison.total_proposals} Angebote • ${proposalComparison.mandate_title}` :
-                      'Laden...'
-                    }
-                  </p>
-                </div>
+                  <div>
+                    <h1 className="text-2xl font-semibold text-foreground">Angebotsvergleich</h1>
+                    <p className="text-sm text-muted-foreground">
+                      {proposalComparison ? 
+                        `${proposalComparison.selected_anbieter.length} Anbieter • ${proposalComparison.mandate_title}` :
+                        'Laden...'
+                      }
+                    </p>
+                  </div>
               </div>
               
               <div className="flex items-center gap-3">
@@ -260,19 +259,25 @@ export default function ProposalComparison() {
                 <CardContent className="pt-6">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-primary">{proposalComparison.total_proposals}</div>
+                      <div className="text-2xl font-bold text-primary">{proposalComparison.selected_anbieter.length}</div>
                       <div className="text-sm text-muted-foreground">Eingeladen</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-success">{proposalComparison.submitted_proposals}</div>
+                      <div className="text-2xl font-bold text-success">
+                        {proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length}
+                      </div>
                       <div className="text-sm text-muted-foreground">Eingereicht</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-warning">{proposalComparison.draft_proposals}</div>
+                      <div className="text-2xl font-bold text-warning">
+                        {proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length}
+                      </div>
                       <div className="text-sm text-muted-foreground">In Bearbeitung</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold">{proposalComparison.completion_rate}%</div>
+                      <div className="text-2xl font-bold">
+                        {Math.round((proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length / proposalComparison.selected_anbieter.length) * 100)}%
+                      </div>
                       <div className="text-sm text-muted-foreground">Vollständigkeitsrate</div>
                     </div>
                   </div>
@@ -310,7 +315,7 @@ export default function ProposalComparison() {
                     <TabsContent value="table" className="flex-1 mt-4">
                       {proposalComparison && !loading ? (
                         <ProposalTableView
-                          proposals={proposalComparison.proposals}
+                          proposals={currentProposals as any}
                           onViewProposal={handleViewProposal}
                           onNegotiate={handleNegotiate}
                         />
@@ -357,7 +362,7 @@ export default function ProposalComparison() {
                     <TabsContent value="intelligence" className="flex-1 mt-4">
                       {proposalComparison && (
                         <MarketIntelligencePanel
-                          proposals={proposalComparison.proposals}
+                          proposals={currentProposals as any}
                           benchmarks={marketBenchmarks}
                           matterType={proposalComparison.matter_type}
                         />
