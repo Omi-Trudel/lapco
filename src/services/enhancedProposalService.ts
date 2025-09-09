@@ -213,12 +213,34 @@ export class EnhancedProposalService {
           };
         });
 
+        // Determine overall status more robustly
+        let overallStatus: 'submitted' | 'draft' = 'draft';
+        let submittedAt: string | undefined = undefined;
+        
+        if (anbieterBoard) {
+          // Check if anbieter board exists and has status
+          if (anbieterBoard.status === 'submitted') {
+            overallStatus = 'submitted';
+            submittedAt = anbieterBoard.updated_at;
+          } else if (anbieterBoard.status === 'draft' || anbieterBoard.status === 'in_progress') {
+            overallStatus = 'draft';
+          }
+        }
+        // If no anbieter board exists, status remains 'draft' (not started)
+        
+        console.log(`Anbieter ${invitation.anbieter.name} status:`, {
+          hasBoard: !!anbieterBoard,
+          boardStatus: anbieterBoard?.status,
+          finalStatus: overallStatus,
+          submissionCount: Object.keys(submissionData).length
+        });
+
         return {
           anbieter_id: invitation.anbieter_id,
           anbieter_name: invitation.anbieter.name,
           submission_data: submissionData,
-          overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft',
-          submitted_at: anbieterBoard?.status === 'submitted' ? anbieterBoard.updated_at : undefined
+          overall_status: overallStatus,
+          submitted_at: submittedAt
         };
       });
 

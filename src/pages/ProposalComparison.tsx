@@ -63,6 +63,18 @@ export default function ProposalComparison() {
       if (error) throw new Error(error);
       
       console.log('Loaded enhanced proposal comparison data:', comparison);
+      console.log('Anbieter submissions:', comparison?.anbieter_submissions);
+      console.log('Selected anbieter:', comparison?.selected_anbieter);
+      
+      if (comparison) {
+        console.log('Status breakdown:', {
+          submitted: comparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length,
+          draft: comparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length,
+          pending: comparison.selected_anbieter.length - comparison.anbieter_submissions.length,
+          total: comparison.selected_anbieter.length
+        });
+      }
+      
       setProposalComparison(comparison);
       
       // Load market benchmarks (keeping this for now)
@@ -88,9 +100,11 @@ export default function ProposalComparison() {
     }
   };
 
-  // Transform enhanced data for legacy components
-  const currentProposals = proposalComparison ? 
-    proposalComparison.anbieter_submissions.map((submission) => {
+  // Transform enhanced data for legacy components - memoized to prevent re-renders
+  const currentProposals = useMemo(() => {
+    if (!proposalComparison) return [];
+    
+    return proposalComparison.anbieter_submissions.map((submission) => {
       const anbieter = proposalComparison.selected_anbieter.find(a => a.id === submission.anbieter_id);
       return {
         id: submission.anbieter_id,
@@ -108,7 +122,36 @@ export default function ProposalComparison() {
           exclusions: []
         }
       };
-    }) : [];
+    });
+  }, [proposalComparison]);
+
+  // Memoized status calculations to prevent unnecessary recalculations
+  const statusStats = useMemo(() => {
+    if (!proposalComparison) return null;
+    
+    const totalInvited = proposalComparison.selected_anbieter.length;
+    const submittedCount = proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length;
+    const draftCount = proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length;
+    const pendingCount = Math.max(0, totalInvited - proposalComparison.anbieter_submissions.length);
+    const completionRate = totalInvited > 0 ? Math.round((submittedCount / totalInvited) * 100) : 0;
+    
+    console.log('Status stats calculated:', {
+      totalInvited,
+      submittedCount,
+      draftCount,
+      pendingCount,
+      completionRate,
+      submissionsLength: proposalComparison.anbieter_submissions.length
+    });
+    
+    return {
+      totalInvited,
+      submitted: submittedCount,
+      draft: draftCount,
+      pending: pendingCount,
+      completionRate
+    };
+  }, [proposalComparison]);
 
   const metrics = useMemo(() => {
     return calculateMetrics(currentProposals, selectedMetric);
@@ -254,32 +297,61 @@ export default function ProposalComparison() {
             </div>
 
             {/* Status Summary */}
-            {proposalComparison && (
+            {proposalComparison && statusStats && (
               <Card className="shadow-card">
                 <CardContent className="pt-6">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-primary">{proposalComparison.selected_anbieter.length}</div>
+                      <div className="text-2xl font-bold text-primary">{statusStats.totalInvited}</div>
                       <div className="text-sm text-muted-foreground">Eingeladen</div>
                     </div>
                     <div className="text-center">
                       <div className="text-2xl font-bold text-success">
-                        {proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length}
+                        {statusStats.submitted}
                       </div>
                       <div className="text-sm text-muted-foreground">Eingereicht</div>
                     </div>
                     <div className="text-center">
                       <div className="text-2xl font-bold text-warning">
-                        {proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length}
+                        {statusStats.draft + statusStats.pending}
                       </div>
                       <div className="text-sm text-muted-foreground">In Bearbeitung</div>
                     </div>
                     <div className="text-center">
                       <div className="text-2xl font-bold">
-                        {Math.round((proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'submitted').length / proposalComparison.selected_anbieter.length) * 100)}%
+                        {statusStats.completionRate}%
                       </div>
                       <div className="text-sm text-muted-foreground">Vollständigkeitsrate</div>
                     </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Loading State for Status Summary */}
+            {loading && !proposalComparison && (
+              <Card className="shadow-card">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mr-3"></div>
+                    <span className="text-muted-foreground">Lade Angebotsdaten...</span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Error State for Status Summary */}
+            {!loading && !proposalComparison && rfpId && (
+              <Card className="shadow-card border-destructive/20">
+                <CardContent className="pt-6">
+                  <div className="text-center py-8">
+                    <div className="text-lg font-medium text-destructive mb-2">Keine Daten verfügbar</div>
+                    <div className="text-sm text-muted-foreground mb-4">
+                      Für dieses RFP konnten keine Angebotsdaten geladen werden.
+                    </div>
+                    <Button onClick={loadProposalData} variant="outline" size="sm">
+                      Erneut laden
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
