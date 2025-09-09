@@ -209,24 +209,22 @@ export class EnhancedProposalService {
             assumptions: boardWp.assumptions || boardWp.annahme,
             cap_amount: pricingDetails.cap_amount ? Number(pricingDetails.cap_amount) : undefined,
             hours_estimate: pricingDetails.hours_estimate ? Number(pricingDetails.hours_estimate) : undefined,
-            status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
+            status: (anbieterBoard?.status === 'submitted' || anbieterBoard?.status === 'completed' || invitation.status === 'submitted' || invitation.status === 'completed') ? 'submitted' : 'draft'
           };
         });
 
-        // Determine overall status more robustly
+        // Determine overall status more robustly (consider invitation and board)
         let overallStatus: 'submitted' | 'draft' = 'draft';
         let submittedAt: string | undefined = undefined;
-        
-        if (anbieterBoard) {
-          // Check if anbieter board exists and has status
-          if (anbieterBoard.status === 'submitted') {
-            overallStatus = 'submitted';
-            submittedAt = anbieterBoard.updated_at;
-          } else if (anbieterBoard.status === 'draft' || anbieterBoard.status === 'in_progress') {
-            overallStatus = 'draft';
-          }
+
+        const isSubmitted = (anbieterBoard?.status === 'submitted' || anbieterBoard?.status === 'completed' || invitation.status === 'submitted' || invitation.status === 'completed');
+        if (isSubmitted) {
+          overallStatus = 'submitted';
+          submittedAt = anbieterBoard?.updated_at || submittedAt;
+        } else {
+          overallStatus = 'draft';
         }
-        // If no anbieter board exists, status remains 'draft' (not started)
+        // If no anbieter board exists and no invitation submitted, status remains 'draft'
         
         console.log(`Anbieter ${invitation.anbieter.name} status:`, {
           hasBoard: !!anbieterBoard,

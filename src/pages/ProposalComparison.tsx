@@ -300,28 +300,14 @@ export default function ProposalComparison() {
             {proposalComparison && statusStats && (
               <Card className="shadow-card">
                 <CardContent className="pt-6">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="text-center">
                       <div className="text-2xl font-bold text-primary">{statusStats.totalInvited}</div>
                       <div className="text-sm text-muted-foreground">Eingeladen</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-success">
-                        {statusStats.submitted}
-                      </div>
+                      <div className="text-2xl font-bold text-success">{statusStats.submitted}</div>
                       <div className="text-sm text-muted-foreground">Eingereicht</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-warning">
-                        {statusStats.draft + statusStats.pending}
-                      </div>
-                      <div className="text-sm text-muted-foreground">In Bearbeitung</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold">
-                        {statusStats.completionRate}%
-                      </div>
-                      <div className="text-sm text-muted-foreground">Vollständigkeitsrate</div>
                     </div>
                   </div>
                 </CardContent>
