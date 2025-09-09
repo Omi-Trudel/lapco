@@ -1,38 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
-
-export interface TableRow {
-  id: string;
-  type: 'phase' | 'work_package' | 'questions' | 'comments' | 'pricing' | 'question_item' | 'pricing_item';
-  level: number; // 0=Phase, 1=Work Package, 2=Section, 3=Item
-  parent_id: string | null;
-  title: string;
-  description?: string;
-  expandable: boolean;
-  anbieter_data: Array<{
-    text?: string;
-    amount?: number;
-    rate?: string;
-    status?: 'submitted' | 'draft' | 'not_provided';
-    pricing_summary?: string;
-  } | null>;
-}
-
-export interface AnbieterColumn {
-  id: string;
-  name: string;
-  logo_url?: string;
-  overall_status: 'submitted' | 'draft';
-}
-
-export interface ExcelStyleTableData {
-  rfp_id: string;
-  mandate_title: string;
-  matter_type: string;
-  anbieter_columns: AnbieterColumn[];
-  rows: TableRow[];
-}
+import { ErrorHandler } from '@/utils/errorHandler';
+import type { TableRow, AnbieterColumn, ExcelStyleTableData } from '@/types/proposal';
 
 export class ExcelStyleProposalService {
   /**
@@ -42,7 +12,6 @@ export class ExcelStyleProposalService {
     try {
       // Validate UUID format
       if (!isValidUUID(rfpId)) {
-        console.log("Invalid or missing RFP ID:", rfpId);
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
@@ -98,7 +67,6 @@ export class ExcelStyleProposalService {
       if (invitationsError) throw invitationsError;
 
       if (!invitations || invitations.length === 0) {
-        console.log("❌ No anbieter found for RFP:", rfpId, "- returning empty structure");
         // Return empty structure instead of error so table can still render
         const emptyTableData: ExcelStyleTableData = {
           rfp_id: rfpId || '',
@@ -109,8 +77,6 @@ export class ExcelStyleProposalService {
         };
         return { data: emptyTableData, error: null };
       }
-
-      console.log("✅ Found", invitations.length, "anbieter invitations");
 
       // Get anbieter board data (their filled responses)
       const { data: anbieterBoards, error: boardsError } = await supabase
@@ -125,13 +91,9 @@ export class ExcelStyleProposalService {
       const buckets = (templatePhases.buckets || []) as any[];
       const workPackages = (templatePhases.workPackages || []) as any[];
 
-      console.log("Template data:", { buckets, workPackages });
-      console.log("Anbieter boards:", anbieterBoards);
-
       // Build anbieter columns with proper ID mapping
       const anbieterColumns: AnbieterColumn[] = invitations.map(invitation => {
         const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === invitation.anbieter_id);
-        console.log("Building anbieter column for:", invitation.anbieter.name, "Board found:", !!anbieterBoard);
         
         return {
           id: invitation.anbieter_id,
@@ -140,8 +102,6 @@ export class ExcelStyleProposalService {
           overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
         };
       });
-
-      console.log("Built anbieter columns:", anbieterColumns.length, "columns:", anbieterColumns.map(a => a.name));
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -396,16 +356,17 @@ export class ExcelStyleProposalService {
         rows: rows
       };
 
-      console.log("📊 RETURNING EXCEL-STYLE TABLE DATA:", {
-        anbieter_columns_count: tableData.anbieter_columns.length,
-        anbieter_names: tableData.anbieter_columns.map(a => a.name),
-        rows_count: tableData.rows.length
-      });
       return { data: tableData, error: null };
 
     } catch (error: any) {
-      console.error("Error fetching excel-style table data:", error);
-      return { data: null, error: error.message };
+      return { 
+        data: null, 
+        error: ErrorHandler.handle(error, {
+          showToast: false,
+          title: "Fehler beim Laden der Tabellendaten",
+          description: "Die Excel-Stil Vergleichsdaten konnten nicht abgerufen werden."
+        }).message 
+      };
     }
   }
 }

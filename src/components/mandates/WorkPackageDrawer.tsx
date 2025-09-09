@@ -152,7 +152,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   useEffect(() => {
     if (workPackage) {
-      console.log('Loading workPackage data, questions:', workPackage.questions);
       setTitle(workPackage.title || "");
       setDescription(workPackage.description || "");
       setAnnahme(workPackage.annahme || "");
@@ -166,7 +165,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       // Normalize and set questions
       const normalizedQuestions = normalizeQuestions(workPackage.questions);
       if (!questionsInitialized || JSON.stringify(questions) !== JSON.stringify(normalizedQuestions)) {
-        console.log('Setting normalized questions from workPackage:', normalizedQuestions);
         setQuestions(normalizedQuestions);
         setQuestionsInitialized(true);
       }
@@ -215,7 +213,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       }
     } else if (open) {
       // Only reset state when opening the drawer for a new work package
-      console.log('Resetting form for new work package');
       setTitle("");
       setDescription("");
       setAnnahme("");
@@ -287,7 +284,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         total_amount: pricingDetails.total_amount,
         cap_amount: pricingDetails.cap_amount,
       };
-      console.log('Saving work package:', updatedWorkPackage);
       onTemplateSave(updatedWorkPackage);
       toast({ title: isExternalMode ? "Angebot gespeichert" : "Template gespeichert" });
       onSaved();
@@ -298,7 +294,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     
     // Validate pricing details based on pricing model
     let validationError = "";
-    console.log("Save function - current pricingDetails:", pricingDetails);
     if (pricing === "Festpreis" && (!pricingDetails.total_amount || pricingDetails.total_amount <= 0)) {
       validationError = "Bei Festpreis muss ein Gesamtbetrag > 0 eingegeben werden.";
     } else if (pricing === "Cap") {
@@ -344,12 +339,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       };
 
       if (workPackage && workPackage.id) {
-        // Final validation before save
-        console.log('FINAL SAVE VALIDATION - Questions to save:', questions);
-        console.log('FINAL SAVE VALIDATION - Questions count:', questions.length);
-        console.log('FINAL SAVE VALIDATION - Questions stringify:', JSON.stringify(questions));
-        
-        const { error } = await sb.from("work_packages").update({ 
+        const { error } = await sb.from("work_packages").update({
           title, 
           description, 
           annahme,
@@ -365,7 +355,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).eq("id", workPackage.id);
-        console.log('UPDATE RESULT - questions array sent:', questions);
         if (error) throw error;
         // Delete old hourly rates and upsert new ones
         await sb.from("work_package_hourly_rates").delete().eq("work_package_id", workPackage.id);
@@ -378,10 +367,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           }
         }
       } else {
-        // Final validation before insert
-        console.log('FINAL INSERT VALIDATION - Questions to save:', questions);
-        console.log('FINAL INSERT VALIDATION - Questions count:', questions.length);
-        
         const { data, error } = await sb.from("work_packages").insert({
           title, 
           description, 
@@ -399,7 +384,6 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
           cap_amount: pricing === "Cap" ? pricingDetails.cap_amount : null,
           pricing_details: detailsToStore
         }).select().single();
-        console.log('INSERT RESULT - questions array sent:', questions);
         if (error) throw error;
         // create a starter checklist item to show progress quickly
         await sb.from("activities").insert({ work_package_id: data.id, description: "Erste Aktivität", status: "open" });
@@ -417,9 +401,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       // Clear localStorage backup after successful save
       try {
         localStorage.removeItem('workpackage_questions_backup');
-        console.log('Questions backup cleared after successful save');
       } catch (error) {
-        console.warn('Failed to clear questions backup:', error);
+        // Silently ignore backup cleanup errors
       }
       
       toast({ 
@@ -556,19 +539,14 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       questionText = `[MULTIPLE_CHOICE] ${questionText} | ${multipleChoiceOptionsList.join(' | ')}`;
     }
     
-    console.log('Adding question:', questionText);
-    console.log('Current questions before add:', questions);
-    
     setQuestions(prev => {
       const newQuestions = [...prev, questionText];
-      console.log('New questions array after add:', newQuestions);
       
       // Store in localStorage as backup
       try {
         localStorage.setItem('workpackage_questions_backup', JSON.stringify(newQuestions));
-        console.log('Questions backed up to localStorage');
       } catch (error) {
-        console.warn('Failed to backup questions to localStorage:', error);
+        // Silently ignore backup errors
       }
       
       return newQuestions;
@@ -700,12 +678,9 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const updateTotalAmount = (value: string) => {
-    console.log("updateTotalAmount called with:", value);
     const numValue = parseCurrency(value);
-    console.log("parsed number value:", numValue);
     setPricingDetails(prev => {
       const updated = { ...prev, total_amount: numValue };
-      console.log("updating pricingDetails.total_amount to:", updated.total_amount);
       return updated;
     });
   };

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ProviderService, type Provider, type Rating, type Benchmark } from '@/services/providerService';
+import { ProviderService } from '@/services/providerService';
+import type { Provider, Rating, Benchmark } from '@/types/provider';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { useMemo } from 'react';

@@ -15,7 +15,8 @@ import {
   MessageSquare,
   Calculator
 } from 'lucide-react';
-import { ExcelStyleProposalService, type ExcelStyleTableData, type TableRow as ServiceTableRow } from '@/services/excelStyleProposalService';
+import { ExcelStyleProposalService } from '@/services/excelStyleProposalService';
+import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
 
 interface ExcelStyleComparisonTableProps {
@@ -43,15 +44,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     try {
       const { data, error } = await ExcelStyleProposalService.getExcelStyleTableData(rfpId);
       if (error) throw new Error(error);
-      console.log('✅ LOADED TABLE DATA:', {
-        anbieter_columns: data?.anbieter_columns?.length || 0,
-        rows: data?.rows?.length || 0,
-        anbieter_names: data?.anbieter_columns?.map(a => a.name) || [],
-        full_data: data
-      });
       setTableData(data);
     } catch (error: any) {
-      console.error('Error loading table data:', error);
       toast({
         title: 'Fehler beim Laden',
         description: 'Vergleichsdaten konnten nicht geladen werden.',

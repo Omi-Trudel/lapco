@@ -1,55 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
-
-export interface WorkPackageDetail {
-  id: string;
-  title: string;
-  description?: string;
-  phase_id: string;
-  in_scope: string[];
-  out_of_scope: string[];
-  questions: string[];
-  pricing_type: 'festpreis' | 'aufwand';
-  pricing_details?: any;
-  annahme?: string;
-}
-
-export interface AnbieterSubmission {
-  anbieter_id: string;
-  anbieter_name: string;
-  submission_data: {
-    [work_package_id: string]: {
-      fixed_fee?: number;
-      hourly_rates?: { [role: string]: number };
-      question_answers?: { [question: string]: string };
-      assumptions?: string;
-      cap_amount?: number;
-      hours_estimate?: number;
-      status: 'submitted' | 'draft' | 'not_provided';
-    }
-  };
-  overall_status: 'submitted' | 'draft';
-  submitted_at?: string;
-}
-
-export interface EnhancedRFPComparison {
-  rfp_id: string;
-  mandate_title: string;
-  matter_type: string;
-  phases: Array<{
-    id: string;
-    name: string;
-    position: number;
-    work_packages: WorkPackageDetail[];
-  }>;
-  anbieter_submissions: AnbieterSubmission[];
-  selected_anbieter: Array<{
-    id: string;
-    name: string;
-    logo_url?: string;
-  }>;
-}
+import { ErrorHandler } from '@/utils/errorHandler';
+import type { WorkPackageDetail, AnbieterSubmission, EnhancedRFPComparison } from '@/types/proposal';
 
 export class EnhancedProposalService {
   /**
@@ -60,7 +13,6 @@ export class EnhancedProposalService {
     try {
       // Validate UUID format
       if (!isValidUUID(rfpId)) {
-        console.log("Invalid or missing RFP ID:", rfpId);
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
@@ -132,10 +84,6 @@ export class EnhancedProposalService {
       const buckets = (templatePhases.buckets || []) as any[];
       const workPackages = (templatePhases.workPackages || []) as any[];
 
-      console.log("Template buckets:", buckets);
-      console.log("Template work packages:", workPackages);
-      console.log("Anbieter boards:", anbieterBoards);
-
       // Transform template structure to our interface format
       const transformedPhases = buckets.map((bucket: any, index: number) => {
         // Find work packages for this phase/bucket using bucket_id
@@ -168,10 +116,6 @@ export class EnhancedProposalService {
         const boardData = (anbieterBoard?.board_data as any) || {};
         const boardWorkPackages = (boardData.work_packages || []) as any[];
 
-        console.log(`Processing anbieter ${invitation.anbieter.name}:`, {
-          boardData: boardData,
-          workPackagesCount: boardWorkPackages.length
-        });
 
         // Build submission data by work package ID
         const submissionData: { [work_package_id: string]: any } = {};
@@ -228,12 +172,6 @@ export class EnhancedProposalService {
         }
         // If no anbieter board exists, status remains 'draft' (not started)
         
-        console.log(`Anbieter ${invitation.anbieter.name} status:`, {
-          hasBoard: !!anbieterBoard,
-          boardStatus: anbieterBoard?.status,
-          finalStatus: overallStatus,
-          submissionCount: Object.keys(submissionData).length
-        });
 
         return {
           anbieter_id: invitation.anbieter_id,
@@ -272,11 +210,16 @@ export class EnhancedProposalService {
         selected_anbieter: selectedAnbieter
       };
 
-      console.log("Final comparison data from matter template:", comparison);
       return { data: comparison, error: null };
     } catch (error: any) {
-      console.error("Error fetching enhanced RFP comparison:", error);
-      return { data: null, error: error.message };
+      return { 
+        data: null, 
+        error: ErrorHandler.handle(error, {
+          showToast: false,
+          title: "Fehler beim Laden der RFP-Vergleichsdaten",
+          description: "Die Daten konnten nicht abgerufen werden."
+        }).message 
+      };
     }
   }
 

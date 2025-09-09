@@ -20,7 +20,8 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { EnhancedProposalService, type EnhancedRFPComparison } from '@/services/enhancedProposalService';
+import { EnhancedProposalService } from '@/services/enhancedProposalService';
+import type { EnhancedRFPComparison } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
 
 interface ComparisonStyleTableProps {
