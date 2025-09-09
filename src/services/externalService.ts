@@ -1,5 +1,6 @@
 import { SupabaseService } from './supabaseService';
 import { ErrorHandler } from '@/utils/errorHandler';
+import { supabase } from "@/integrations/supabase/client";
 import type { RFPInvitation, ConflictCheckData, ApiResponse } from '@/types';
 
 export class ExternalService {
@@ -60,11 +61,26 @@ export class ExternalService {
    */
   static async submitProposal(invitationId: string): Promise<ApiResponse<void>> {
     try {
-      const { error } = await SupabaseService.update('rfp_invitations', invitationId, {
+      const invitationUpdatePromise = SupabaseService.update('rfp_invitations', invitationId, {
         status: 'submitted'
       });
 
-      return { data: null, error };
+      // Also mark all related external work package submissions as submitted
+      const submissionsUpdatePromise = supabase
+        .from('external_work_package_submissions')
+        .update({ status: 'submitted', submitted_at: new Date().toISOString() })
+        .eq('rfp_invitation_id', invitationId);
+
+      const [{ error: invitationError }, { error: submissionsError }] = await Promise.all([
+        invitationUpdatePromise,
+        submissionsUpdatePromise,
+      ]);
+
+      if (invitationError || submissionsError) {
+        return { data: null, error: invitationError || ErrorHandler.handleSupabaseError(submissionsError) };
+      }
+
+      return { data: null, error: null };
     } catch (error) {
       const formattedError = ErrorHandler.handle(error, {
         ...ErrorHandler.getOperationErrorMessage('save', 'Angebot'),
