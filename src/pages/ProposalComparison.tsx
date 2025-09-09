@@ -120,12 +120,12 @@ export default function ProposalComparison() {
           if (workPackage.pricing_type === 'festpreis' && submissionData.fixed_fee) {
             feeModel = 'Festpreis';
             itemPrice = submissionData.fixed_fee;
-            totalPrice += itemPrice;
+          // Use pre-calculated total from database instead of summing manually
           } else if (submissionData.fixed_fee) {
             // Even if work package is 'aufwand', if there's a fixed fee submitted, treat as Festpreis
             feeModel = 'Festpreis';
             itemPrice = submissionData.fixed_fee;
-            totalPrice += itemPrice;
+            // Use pre-calculated total from database instead of summing manually
           } else if (submissionData.hourly_rates) {
             feeModel = 'Aufwand';
             hoursEstimate = submissionData.hours_estimate;

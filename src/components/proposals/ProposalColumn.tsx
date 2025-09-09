@@ -109,17 +109,13 @@ export function ProposalColumn({
                 {formatCurrency(selectedMetricValue)}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-muted-foreground">Total Price:</span>
-                  <br />
-                  <span className="font-medium">
-                    {formatCurrency(
-                      proposal.items
-                        .filter(item => item.fee_model === 'Festpreis')
-                        .reduce((sum, item) => sum + (item.item_price || 0), 0)
-                    )}
-                  </span>
-                </div>
+                 <div>
+                   <span className="text-muted-foreground">Total Price:</span>
+                   <br />
+                   <span className="font-medium">
+                     {formatCurrency(proposal.total_price)}
+                   </span>
+                 </div>
                 <div>
                   <span className="text-muted-foreground">Comparison:</span>
                   <br />
