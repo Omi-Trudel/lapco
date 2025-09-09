@@ -365,19 +365,22 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                   <TableHead className="text-left font-semibold border-r-2 border-border sticky left-0 bg-background z-10">
                     <div className="flex items-center justify-between">
                       <span>RFP Struktur</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={toggleAllPhases}
-                        className="h-6 w-6 p-0 hover:bg-muted"
-                        title={allPhasesCollapsed ? "Alle Phasen aufklappen" : "Alle Phasen zuklappen"}
-                      >
-                        {allPhasesCollapsed ? (
-                          <Plus className="h-3 w-3" />
-                        ) : (
-                          <Minus className="h-3 w-3" />
-                        )}
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">expand/collapse</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={toggleAllPhases}
+                          className="h-6 w-6 p-0 hover:bg-muted"
+                          title={allPhasesCollapsed ? "Alle Phasen aufklappen" : "Alle Phasen zuklappen"}
+                        >
+                          {allPhasesCollapsed ? (
+                            <Plus className="h-3 w-3" />
+                          ) : (
+                            <Minus className="h-3 w-3" />
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </TableHead>
                   {tableData.anbieter_columns?.map((anbieter, index) => (
