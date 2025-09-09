@@ -10,8 +10,10 @@ export class ExcelStyleProposalService {
    */
   static async getExcelStyleTableData(rfpId: string | null): Promise<ApiResponse<ExcelStyleTableData>> {
     try {
+      console.log('[ExcelStyleProposalService] start getExcelStyleTableData', { rfpId });
       // Validate UUID format
       if (!isValidUUID(rfpId)) {
+        console.warn('[ExcelStyleProposalService] invalid RFP ID');
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
@@ -32,6 +34,7 @@ export class ExcelStyleProposalService {
         .single();
 
       if (rfpError) throw rfpError;
+      console.log('[ExcelStyleProposalService] rfp loaded', { rfpId: rfpData?.id, mandate: rfpData?.mandates?.id, title: rfpData?.mandates?.title });
 
       // Matter templates are not used for comparison structure anymore.
       // We will derive the structure directly from anbieter_rfp_boards.board_data.
@@ -51,20 +54,12 @@ export class ExcelStyleProposalService {
         `)
         .eq("rfp_id", rfpId);
 
-      
+      console.log('[ExcelStyleProposalService] invitations fetched', { count: invitations?.length || 0, ids: (invitations || []).map(i => ({ id: i.anbieter_id, status: i.status })) });
 
       if (invitationsError) throw invitationsError;
 
       if (!invitations || invitations.length === 0) {
-        // Return empty structure instead of error so table can still render
-        const emptyTableData: ExcelStyleTableData = {
-          rfp_id: rfpId || '',
-          mandate_title: rfpData?.mandates?.title || 'Unknown Mandate',
-          matter_type: rfpData?.mandates?.matter_type || 'Unknown',
-          anbieter_columns: [],
-          rows: []
-        };
-        return { data: emptyTableData, error: null };
+        console.warn('[ExcelStyleProposalService] no invitations found for this RFP; will try deriving columns from boards');
       }
 
       // Get anbieter board data (their filled responses)
@@ -73,7 +68,7 @@ export class ExcelStyleProposalService {
         .select("*")
         .eq("rfp_id", rfpId);
 
-      
+      console.log('[ExcelStyleProposalService] boards fetched', { count: anbieterBoards?.length || 0 });
 
       if (boardsError) throw boardsError;
 
@@ -97,19 +92,40 @@ export class ExcelStyleProposalService {
       const structureData = ((structureBoard?.board_data as any) || {}) as any;
       const buckets = (structureData.phases || structureData.buckets || []) as any[];
       const workPackages = (structureData.work_packages || structureData.workPackages || []) as any[];
-      
-
-      // Build anbieter columns with proper ID mapping
-      const anbieterColumns: AnbieterColumn[] = invitations.map(invitation => {
-        const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === invitation.anbieter_id);
-        
-        return {
-          id: invitation.anbieter_id,
-          name: invitation.anbieter.name,
-          logo_url: invitation.anbieter.logo_url,
-          overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft'
-        };
+      console.log('[ExcelStyleProposalService] structure derived', {
+        choseBoardForStructure: !!structureBoard,
+        buckets: buckets.length,
+        workPackages: workPackages.length
       });
+      // Build anbieter columns with proper ID mapping
+      let anbieterColumns: AnbieterColumn[] = [];
+      if (invitations && invitations.length > 0) {
+        anbieterColumns = invitations.map(invitation => ({
+          id: invitation.anbieter_id,
+          name: invitation.anbieter?.name || 'Anbieter',
+          logo_url: invitation.anbieter?.logo_url,
+          overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft'
+        }));
+      } else {
+        const uniqueIds = Array.from(new Set((anbieterBoards || []).map((b: any) => b.anbieter_id).filter(Boolean)));
+        console.log('[ExcelStyleProposalService] deriving columns from boards', { uniqueIds });
+        if (uniqueIds.length > 0) {
+          const { data: anbieterList, error: anbieterErr } = await supabase
+            .from('anbieter')
+            .select('id, name, logo_url')
+            .in('id', uniqueIds);
+          if (anbieterErr) {
+            console.warn('[ExcelStyleProposalService] failed to load anbieter info for columns', anbieterErr);
+          }
+          anbieterColumns = (anbieterList || uniqueIds.map(id => ({ id, name: 'Anbieter', logo_url: null }))).map((a: any) => ({
+            id: a.id,
+            name: a.name,
+            logo_url: a.logo_url,
+            overall_status: 'draft'
+          }));
+        }
+      }
+      console.log('[ExcelStyleProposalService] anbieterColumns built', { count: anbieterColumns.length, names: anbieterColumns.map(a => a.name) });
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -393,6 +409,11 @@ export class ExcelStyleProposalService {
         rows: rows
       };
 
+      console.log('[ExcelStyleProposalService] tableData ready', {
+        providerColumns: tableData.anbieter_columns.length,
+        rowCount: tableData.rows.length,
+        phases: tableData.rows.filter(r => r.type === 'phase').length
+      });
 
       return { data: tableData, error: null };
 

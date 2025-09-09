@@ -40,6 +40,13 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     loadTableData();
   }, [rfpId]);
 
+  useEffect(() => {
+    if (tableData) {
+      const visible = tableData.rows.filter(isRowVisible).length;
+      console.log('[ExcelStyleComparisonTable] metrics', { providers: tableData.anbieter_columns.length, visibleRows: visible });
+    }
+  }, [tableData, expandedRows]);
+
   const loadTableData = async () => {
     
     setLoading(true);
@@ -47,6 +54,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       const { data, error } = await ExcelStyleProposalService.getExcelStyleTableData(rfpId);
       if (error) throw new Error(error);
       setTableData(data);
+      console.log('[ExcelStyleComparisonTable] data loaded', { providers: data?.anbieter_columns.length || 0, providerNames: data?.anbieter_columns.map(a => a.name), rowCount: data?.rows.length || 0 });
 
       // Auto-expand all phase rows for better visibility
       if (data?.rows) {
@@ -54,7 +62,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         setExpandedRows(new Set(phaseIds));
       }
     } catch (error: any) {
-      
+      console.error('[ExcelStyleComparisonTable] load error', error);
       toast({
         title: 'Fehler beim Laden',
         description: 'Vergleichsdaten konnten nicht geladen werden.',
