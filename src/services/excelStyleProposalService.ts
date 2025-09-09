@@ -33,24 +33,8 @@ export class ExcelStyleProposalService {
 
       if (rfpError) throw rfpError;
 
-      // Get matter template using the template_id from the mandate
-      const templateId = rfpData.mandates.template_id;
-      let matterTemplate = null;
-      
-      
-      if (templateId) {
-        const { data: template, error: templateError } = await supabase
-          .from("matter_templates")
-          .select("phases")
-          .eq("id", templateId)
-          .single();
-        
-        
-        
-        if (!templateError) {
-          matterTemplate = template;
-        }
-      }
+      // Matter templates are not used for comparison structure anymore.
+      // We will derive the structure directly from anbieter_rfp_boards.board_data.
 
       // Get invited anbieter for this RFP
       const { data: invitations, error: invitationsError } = await supabase
@@ -93,19 +77,26 @@ export class ExcelStyleProposalService {
 
       if (boardsError) throw boardsError;
 
-      // Parse template structure - handle both direct phases object and nested structure
-      let templatePhases = matterTemplate?.phases as any;
-      
-      // If matterTemplate.phases is the direct object, use it
-      // If it's nested inside another structure, extract it
-      if (templatePhases && !templatePhases.buckets && !templatePhases.workPackages) {
-        // Check if phases might be nested
-        templatePhases = templatePhases.phases || templatePhases;
+      // Always derive structure from anbieter board_data (not matter templates)
+      // Prefer a submitted provider's board for the canonical structure, fall back to any with data
+      const submittedIds = invitations
+        .filter((inv) => inv.status === 'submitted')
+        .map((inv) => inv.anbieter_id);
+
+      let structureBoard = (anbieterBoards || []).find((b: any) => submittedIds.includes(b.anbieter_id));
+      if (!structureBoard) {
+        structureBoard = (anbieterBoards || []).find((b: any) => {
+          const bd = (b?.board_data as any) || {};
+          const hasPhases = Array.isArray(bd.phases) && bd.phases.length > 0;
+          const hasBuckets = Array.isArray(bd.buckets) && bd.buckets.length > 0;
+          const hasWorkPackages = Array.isArray(bd.work_packages) && bd.work_packages.length > 0;
+          return hasPhases || hasBuckets || hasWorkPackages;
+        }) || (anbieterBoards || [])[0];
       }
-      
-      templatePhases = templatePhases || { buckets: [], workPackages: [] };
-      const buckets = (templatePhases.buckets || []) as any[];
-      const workPackages = (templatePhases.workPackages || []) as any[];
+
+      const structureData = ((structureBoard?.board_data as any) || {}) as any;
+      const buckets = (structureData.phases || structureData.buckets || []) as any[];
+      const workPackages = (structureData.work_packages || structureData.workPackages || []) as any[];
       
 
       // Build anbieter columns with proper ID mapping
