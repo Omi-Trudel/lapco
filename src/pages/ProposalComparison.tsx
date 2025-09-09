@@ -100,6 +100,51 @@ export default function ProposalComparison() {
     
     return proposalComparison.anbieter_submissions.map((submission) => {
       const anbieter = proposalComparison.selected_anbieter.find(a => a.id === submission.anbieter_id);
+      
+      // Transform work package submissions to proposal items
+      const items = [];
+      let totalPrice = 0;
+      const rateMatrix: Record<string, number> = {};
+      
+      // Go through all phases and work packages to build items
+      for (const phase of proposalComparison.phases) {
+        for (const workPackage of phase.work_packages) {
+          const submissionData = submission.submission_data[workPackage.id];
+          if (!submissionData || submissionData.status === 'not_provided') continue;
+          
+          // Determine fee model from work package pricing type and submission data
+          let feeModel: 'Aufwand' | 'Festpreis' | 'Cap' = 'Aufwand';
+          let itemPrice: number | null = null;
+          let hoursEstimate: number | undefined = undefined;
+          
+          if (workPackage.pricing_type === 'festpreis' && submissionData.fixed_fee) {
+            feeModel = 'Festpreis';
+            itemPrice = submissionData.fixed_fee;
+            totalPrice += itemPrice;
+          } else if (submissionData.fixed_fee) {
+            // Even if work package is 'aufwand', if there's a fixed fee submitted, treat as Festpreis
+            feeModel = 'Festpreis';
+            itemPrice = submissionData.fixed_fee;
+            totalPrice += itemPrice;
+          } else if (submissionData.hourly_rates) {
+            feeModel = 'Aufwand';
+            hoursEstimate = submissionData.hours_estimate;
+            // Merge hourly rates into rate matrix
+            Object.assign(rateMatrix, submissionData.hourly_rates);
+          }
+          
+          items.push({
+            phase_id: phase.id,
+            code: workPackage.id,
+            label: workPackage.title,
+            fee_model: feeModel,
+            item_price: itemPrice,
+            hours_estimate: hoursEstimate,
+            comparison_relevant: true // Assume all submitted items are relevant
+          });
+        }
+      }
+      
       return {
         id: submission.anbieter_id,
         firm: anbieter?.name || 'Unknown',
@@ -107,9 +152,9 @@ export default function ProposalComparison() {
         status: submission.overall_status === 'submitted' ? 'complete' : 'incomplete',
         mask: anbieter?.name || 'Unknown',
         currency: 'EUR',
-        total_price: 0, // TODO: Calculate from work package submissions
-        rate_matrix: {}, // TODO: Extract from work package submissions
-        items: [], // TODO: Transform work package submissions to items
+        total_price: totalPrice,
+        rate_matrix: rateMatrix,
+        items: items,
         terms: {
           payment_terms: 'Net 30',
           cap: null,
