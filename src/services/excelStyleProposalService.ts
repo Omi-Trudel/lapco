@@ -192,48 +192,48 @@ export class ExcelStyleProposalService {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               
-              // Only show actual data if invitation is submitted, otherwise show n/a
-              if (invitation?.status === 'submitted') {
-                const boardData = (anbieterBoard?.board_data as any) || {};
-                const boardWorkPackages = (boardData.work_packages || []) as any[];
-                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+              // Show data for all anbieter, regardless of invitation status
+              const boardData = (anbieterBoard?.board_data as any) || {};
+              const boardWorkPackages = (boardData.work_packages || []) as any[];
+              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                // Also check external submissions for this anbieter and work package
-                const externalSubmission = externalSubmissions?.find(sub => 
-                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                  sub.work_package_id === wp.id
-                );
+              // Also check external submissions for this anbieter and work package
+              const externalSubmission = externalSubmissions?.find(sub => 
+                sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                sub.work_package_id === wp.id
+              );
 
-                // Use external submission data if available, otherwise fall back to board data
-                const hasExternalData = externalSubmission && externalSubmission.status === 'submitted';
-                const hasBoardData = boardWp;
+              // Use external submission data if available, otherwise fall back to board data
+              const hasExternalData = externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft');
+              const hasBoardData = boardWp;
 
-                if (hasExternalData || hasBoardData) {
-                  let pricingSummary = '';
+              if (hasExternalData || hasBoardData) {
+                let pricingSummary = '';
+                
+                if (hasExternalData) {
+                  const pricingData = (externalSubmission.pricing_data as any) || {};
                   
-                  if (hasExternalData) {
-                    const pricingData = (externalSubmission.pricing_data as any) || {};
-                    
-                    if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
-                      pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.total_amount))}`;
-                    } else if (pricingData.fee_model === 'Aufwand' && pricingData.hours_estimate) {
-                      pricingSummary = `${pricingData.hours_estimate} Std.`;
-                    }
-                  } else if (hasBoardData) {
-                    const pricingDetails = boardWp.pricing_details || {};
-                    
-                    if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
-                      pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
-                    } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
-                      pricingSummary = `${pricingDetails.hours_estimate} Std.`;
-                    }
+                  if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
+                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.total_amount))}`;
+                  } else if (pricingData.fee_model === 'Aufwand' && pricingData.hours_estimate) {
+                    pricingSummary = `${pricingData.hours_estimate} Std.`;
                   }
-
-                  return {
-                    pricing_summary: pricingSummary,
-                    status: 'submitted' as const
-                  };
+                } else if (hasBoardData) {
+                  const pricingDetails = boardWp.pricing_details || {};
+                  
+                  if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
+                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
+                  } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
+                    pricingSummary = `${pricingDetails.hours_estimate} Std.`;
+                  }
                 }
+
+                return {
+                  pricing_summary: pricingSummary,
+                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                         invitation?.status === 'pending' ? 'draft' as const :
+                         (hasExternalData && externalSubmission.status === 'submitted') ? 'submitted' as const : 'draft' as const
+                };
               }
 
               return {
@@ -271,47 +271,45 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Only show actual data if invitation is submitted
-                  if (invitation?.status === 'submitted') {
-                    const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                    const boardData = (anbieterBoard?.board_data as any) || {};
-                    const boardWorkPackages = (boardData.work_packages || []) as any[];
-                    const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                  // Show data for all anbieter, regardless of invitation status
+                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                  const boardData = (anbieterBoard?.board_data as any) || {};
+                  const boardWorkPackages = (boardData.work_packages || []) as any[];
+                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                    // Also check external submissions for answers
-                    const externalSubmission = externalSubmissions?.find(sub => 
-                      sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                      sub.work_package_id === wp.id
-                    );
+                  // Also check external submissions for answers
+                  const externalSubmission = externalSubmissions?.find(sub => 
+                    sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                    sub.work_package_id === wp.id
+                  );
 
-                    // Try external submission first, then board data
-                    if (externalSubmission && externalSubmission.status === 'submitted') {
-                      const questionAnswers = externalSubmission.question_answers || {};
+                  // Try external submission first, then board data
+                  if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                    const questionAnswers = externalSubmission.question_answers || {};
+                    const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                    return {
+                      text: answer || 'Keine Antwort'
+                    };
+                  } else if (boardWp) {
+                    // Handle question answers - look for exact question match or index-based
+                    const questionAnswers = boardWp.question_answers || boardWp.questions || {};
+                    
+                    if (Array.isArray(questionAnswers)) {
+                      const answer = questionAnswers.find((q: any) => q.question === question);
+                      return {
+                        text: answer?.answer || 'Keine Antwort'
+                      };
+                    } else if (typeof questionAnswers === 'object') {
+                      // Try direct lookup by question text or index
                       const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
                       return {
                         text: answer || 'Keine Antwort'
                       };
-                    } else if (boardWp) {
-                      // Handle question answers - look for exact question match or index-based
-                      const questionAnswers = boardWp.question_answers || boardWp.questions || {};
-                      
-                      if (Array.isArray(questionAnswers)) {
-                        const answer = questionAnswers.find((q: any) => q.question === question);
-                        return {
-                          text: answer?.answer || 'Keine Antwort'
-                        };
-                      } else if (typeof questionAnswers === 'object') {
-                        // Try direct lookup by question text or index
-                        const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
-                        return {
-                          text: answer || 'Keine Antwort'
-                        };
-                      }
                     }
                   }
 
                   return {
-                    text: 'n/a'
+                    text: invitation ? 'Keine Antwort' : 'n/a'
                   };
                 })
               };
@@ -331,20 +329,14 @@ export class ExcelStyleProposalService {
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               
-              // Only show actual data if invitation is submitted
-              if (invitation?.status === 'submitted') {
-                const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                const boardData = (anbieterBoard?.board_data as any) || {};
-                const boardWorkPackages = (boardData.work_packages || []) as any[];
-                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
-
-                return {
-                  text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Annahmen'
-                };
-              }
+              // Show data for all anbieter, regardless of invitation status
+              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+              const boardData = (anbieterBoard?.board_data as any) || {};
+              const boardWorkPackages = (boardData.work_packages || []) as any[];
+              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
               return {
-                text: 'n/a'
+                text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || (invitation ? 'Keine Annahmen' : 'n/a')
               };
             })
           };
@@ -379,32 +371,30 @@ export class ExcelStyleProposalService {
               anbieter_data: anbieterColumns.map(anbieter => {
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 
-                // Only show actual data if invitation is submitted
-                if (invitation?.status === 'submitted') {
-                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                  const boardData = (anbieterBoard?.board_data as any) || {};
-                  const boardWorkPackages = (boardData.work_packages || []) as any[];
-                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                // Show data for all anbieter, regardless of invitation status
+                const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                const boardData = (anbieterBoard?.board_data as any) || {};
+                const boardWorkPackages = (boardData.work_packages || []) as any[];
+                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  // Check external submissions first
-                  const externalSubmission = externalSubmissions?.find(sub => 
-                    sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                    sub.work_package_id === wp.id
-                  );
+                // Check external submissions first
+                const externalSubmission = externalSubmissions?.find(sub => 
+                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                  sub.work_package_id === wp.id
+                );
 
-                  if (externalSubmission && externalSubmission.status === 'submitted') {
-                    const pricingData = (externalSubmission.pricing_data as any) || {};
-                    if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
-                      return {
-                        amount: Number(pricingData.total_amount)
-                      };
-                    }
-                  } else if (boardWp && boardWp.fee_model === 'Festpreis') {
-                    const pricingDetails = boardWp.pricing_details || {};
+                if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                  const pricingData = (externalSubmission.pricing_data as any) || {};
+                  if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
                     return {
-                      amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
+                      amount: Number(pricingData.total_amount)
                     };
                   }
+                } else if (boardWp && boardWp.fee_model === 'Festpreis') {
+                  const pricingDetails = boardWp.pricing_details || {};
+                  return {
+                    amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
+                  };
                 }
 
                 return { amount: null };
@@ -438,39 +428,37 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Only show actual data if invitation is submitted
-                  if (invitation?.status === 'submitted') {
-                    const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                    const boardData = (anbieterBoard?.board_data as any) || {};
-                    const boardWorkPackages = (boardData.work_packages || []) as any[];
-                    const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                  // Show data for all anbieter, regardless of invitation status
+                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                  const boardData = (anbieterBoard?.board_data as any) || {};
+                  const boardWorkPackages = (boardData.work_packages || []) as any[];
+                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                    // Check external submissions first
-                    const externalSubmission = externalSubmissions?.find(sub => 
-                      sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                      sub.work_package_id === wp.id
-                    );
+                  // Check external submissions first
+                  const externalSubmission = externalSubmissions?.find(sub => 
+                    sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                    sub.work_package_id === wp.id
+                  );
 
-                    if (externalSubmission && externalSubmission.status === 'submitted') {
-                      const pricingData = (externalSubmission.pricing_data as any) || {};
-                      if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
-                        const rate = pricingData.hourly_rates[levelConfig.field];
-                        if (rate) {
-                          return {
-                            rate: `€${rate}/hr`
-                          };
-                        }
-                      }
-                    } else if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
-                      const pricingDetails = boardWp.pricing_details || {};
-                      const hourlyRates = pricingDetails.hourly_rates || {};
-                      const rate = hourlyRates[levelConfig.field]; // Use exact field name
-                      
+                  if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                    const pricingData = (externalSubmission.pricing_data as any) || {};
+                    if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
+                      const rate = pricingData.hourly_rates[levelConfig.field];
                       if (rate) {
                         return {
                           rate: `€${rate}/hr`
                         };
                       }
+                    }
+                  } else if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
+                    const pricingDetails = boardWp.pricing_details || {};
+                    const hourlyRates = pricingDetails.hourly_rates || {};
+                    const rate = hourlyRates[levelConfig.field]; // Use exact field name
+                    
+                    if (rate) {
+                      return {
+                        rate: `€${rate}/hr`
+                      };
                     }
                   }
 

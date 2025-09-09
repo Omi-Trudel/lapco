@@ -357,21 +357,21 @@ export default function Admin() {
           .in('rfp_id', rfpIds)
           .select('id'),
         supabase
-          .from('rfps')
-          .update({ status: 'submitted' })
-          .in('id', rfpIds)
+          .from('external_work_package_submissions')
+          .update({ status: 'submitted', submitted_at: new Date().toISOString() })
+          .in('rfp_invitation_id', rfpIds)
           .select('id'),
       ]);
 
-      const [invRes, boardsRes, rfpsRes] = updates as const;
+      const [invRes, boardsRes, submissionsRes] = updates;
 
-      const invCount = invRes.status === 'fulfilled' ? ((invRes.value as any).data?.length || 0) : 0;
-      const boardsCount = boardsRes.status === 'fulfilled' ? ((boardsRes.value as any).data?.length || 0) : 0;
-      const rfpsCount = rfpsRes.status === 'fulfilled' ? ((rfpsRes.value as any).data?.length || 0) : 0;
+      const invCount = invRes.status === 'fulfilled' ? (invRes.value.data?.length || 0) : 0;
+      const boardsCount = boardsRes.status === 'fulfilled' ? (boardsRes.value.data?.length || 0) : 0;
+      const submissionsCount = submissionsRes.status === 'fulfilled' ? (submissionsRes.value.data?.length || 0) : 0;
 
       toast({
         title: "Status gesetzt",
-        description: `Einladungen: ${invCount} | Boards: ${boardsCount} | RFPs: ${rfpsCount}`,
+        description: `Einladungen: ${invCount} | Boards: ${boardsCount} | Submissions: ${submissionsCount}`,
       });
     } catch (error) {
       console.error('Error setting D2 submitted:', error);
@@ -432,15 +432,24 @@ export default function Admin() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  onClick={handleRepairBoards}
-                  disabled={isRepairing}
-                  variant="outline"
-                >
-                  {isRepairing ? "Repariere..." : "Anbieter-Boards reparieren"}
-                </Button>
+                <div className="flex gap-4">
+                  <Button 
+                    onClick={handleRepairBoards}
+                    disabled={isRepairing}
+                    variant="outline"
+                  >
+                    {isRepairing ? "Repariere..." : "Anbieter-Boards reparieren"}
+                  </Button>
+                  <Button 
+                    onClick={handleSetD2Submitted}
+                    disabled={isSubmittingD2}
+                    variant="outline"
+                  >
+                    {isSubmittingD2 ? "Setze Status..." : "D2 auf 'submitted' setzen"}
+                  </Button>
+                </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Behebt Template-Daten und UUID-Formatprobleme in Anbieter-Boards
+                  Behebt Template-Daten und UUID-Formatprobleme in Anbieter-Boards | Setzt alle D2-Status auf 'submitted'
                 </p>
               </CardContent>
             </Card>

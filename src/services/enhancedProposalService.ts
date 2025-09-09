@@ -213,12 +213,16 @@ export class EnhancedProposalService {
           };
         });
 
-        // Determine overall status more robustly
+        // Determine overall status more robustly - prioritize invitation status first
         let overallStatus: 'submitted' | 'draft' = 'draft';
         let submittedAt: string | undefined = undefined;
         
-        if (anbieterBoard) {
-          // Check if anbieter board exists and has status
+        // Check invitation status first (this is the authoritative source)
+        if (invitation.status === 'submitted') {
+          overallStatus = 'submitted';
+          submittedAt = anbieterBoard?.updated_at;
+        } else if (anbieterBoard) {
+          // Fallback to board status if invitation is not submitted
           if (anbieterBoard.status === 'submitted') {
             overallStatus = 'submitted';
             submittedAt = anbieterBoard.updated_at;
