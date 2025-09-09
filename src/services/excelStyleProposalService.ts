@@ -116,7 +116,7 @@ export class ExcelStyleProposalService {
           id: invitation.anbieter_id,
           name: invitation.anbieter.name,
           logo_url: invitation.anbieter.logo_url,
-          overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
+          overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft'
         };
       });
 
@@ -135,10 +135,10 @@ export class ExcelStyleProposalService {
           description: bucket.description,
           expandable: true,
           anbieter_data: anbieterColumns.map(anbieter => {
-            const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+            const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
             return {
-              status: anbieterBoard?.status === 'submitted' ? 'submitted' as const : 
-                     anbieterBoard?.status === 'draft' ? 'draft' as const : 'not_provided' as const
+              status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                     invitation?.status === 'pending' ? 'draft' as const : 'not_provided' as const
             };
           })
         };
@@ -161,30 +161,35 @@ export class ExcelStyleProposalService {
             description: wp.description,
             expandable: true,
             anbieter_data: anbieterColumns.map(anbieter => {
+              const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-              const boardData = (anbieterBoard?.board_data as any) || {};
-              const boardWorkPackages = (boardData.work_packages || []) as any[];
-              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+              
+              // Only show actual data if invitation is submitted, otherwise show n/a
+              if (invitation?.status === 'submitted') {
+                const boardData = (anbieterBoard?.board_data as any) || {};
+                const boardWorkPackages = (boardData.work_packages || []) as any[];
+                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
+                if (boardWp) {
+                  const pricingDetails = boardWp.pricing_details || {};
+                  let pricingSummary = '';
 
-              if (boardWp) {
-                const pricingDetails = boardWp.pricing_details || {};
-                let pricingSummary = '';
+                  if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
+                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
+                  } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
+                    pricingSummary = `${pricingDetails.hours_estimate} Std.`;
+                  }
 
-                if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
-                  pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
-                } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
-                  pricingSummary = `${pricingDetails.hours_estimate} Std.`;
+                  return {
+                    pricing_summary: pricingSummary,
+                    status: 'submitted' as const
+                  };
                 }
-
-                return {
-                  pricing_summary: pricingSummary,
-                  status: anbieterBoard?.status === 'submitted' ? 'submitted' as const : 'draft' as const
-                };
               }
 
               return {
-                status: 'not_provided' as const
+                pricing_summary: 'n/a',
+                status: invitation?.status === 'pending' ? 'draft' as const : 'not_provided' as const
               };
             })
           };
@@ -215,26 +220,31 @@ export class ExcelStyleProposalService {
                 title: question,
                 expandable: false,
                 anbieter_data: anbieterColumns.map(anbieter => {
-                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                  const boardData = (anbieterBoard?.board_data as any) || {};
-                  const boardWorkPackages = (boardData.work_packages || []) as any[];
-                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                  const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                  
+                  // Only show actual data if invitation is submitted
+                  if (invitation?.status === 'submitted') {
+                    const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                    const boardData = (anbieterBoard?.board_data as any) || {};
+                    const boardWorkPackages = (boardData.work_packages || []) as any[];
+                    const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  if (boardWp) {
-                    // Handle question answers - look for exact question match or index-based
-                    const questionAnswers = boardWp.question_answers || boardWp.questions || {};
-                    
-                    if (Array.isArray(questionAnswers)) {
-                      const answer = questionAnswers.find((q: any) => q.question === question);
-                      return {
-                        text: answer?.answer || 'Keine Antwort'
-                      };
-                    } else if (typeof questionAnswers === 'object') {
-                      // Try direct lookup by question text or index
-                      const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
-                      return {
-                        text: answer || 'Keine Antwort'
-                      };
+                    if (boardWp) {
+                      // Handle question answers - look for exact question match or index-based
+                      const questionAnswers = boardWp.question_answers || boardWp.questions || {};
+                      
+                      if (Array.isArray(questionAnswers)) {
+                        const answer = questionAnswers.find((q: any) => q.question === question);
+                        return {
+                          text: answer?.answer || 'Keine Antwort'
+                        };
+                      } else if (typeof questionAnswers === 'object') {
+                        // Try direct lookup by question text or index
+                        const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                        return {
+                          text: answer || 'Keine Antwort'
+                        };
+                      }
                     }
                   }
 
@@ -257,13 +267,22 @@ export class ExcelStyleProposalService {
             title: 'Annahmen/Kommentare',
             expandable: false,
             anbieter_data: anbieterColumns.map(anbieter => {
-              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-              const boardData = (anbieterBoard?.board_data as any) || {};
-              const boardWorkPackages = (boardData.work_packages || []) as any[];
-              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+              const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+              
+              // Only show actual data if invitation is submitted
+              if (invitation?.status === 'submitted') {
+                const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                const boardData = (anbieterBoard?.board_data as any) || {};
+                const boardWorkPackages = (boardData.work_packages || []) as any[];
+                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+
+                return {
+                  text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Annahmen'
+                };
+              }
 
               return {
-                text: boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Annahmen'
+                text: 'n/a'
               };
             })
           };
@@ -296,16 +315,21 @@ export class ExcelStyleProposalService {
               title: 'Festpreis',
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
-                const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                const boardData = (anbieterBoard?.board_data as any) || {};
-                const boardWorkPackages = (boardData.work_packages || []) as any[];
-                const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                
+                // Only show actual data if invitation is submitted
+                if (invitation?.status === 'submitted') {
+                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                  const boardData = (anbieterBoard?.board_data as any) || {};
+                  const boardWorkPackages = (boardData.work_packages || []) as any[];
+                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                if (boardWp && boardWp.fee_model === 'Festpreis') {
-                  const pricingDetails = boardWp.pricing_details || {};
-                  return {
-                    amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
-                  };
+                  if (boardWp && boardWp.fee_model === 'Festpreis') {
+                    const pricingDetails = boardWp.pricing_details || {};
+                    return {
+                      amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
+                    };
+                  }
                 }
 
                 return { amount: null };
@@ -337,20 +361,25 @@ export class ExcelStyleProposalService {
                 title: levelConfig.display,
                 expandable: false,
                 anbieter_data: anbieterColumns.map(anbieter => {
-                  const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-                  const boardData = (anbieterBoard?.board_data as any) || {};
-                  const boardWorkPackages = (boardData.work_packages || []) as any[];
-                  const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
+                  const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                  
+                  // Only show actual data if invitation is submitted
+                  if (invitation?.status === 'submitted') {
+                    const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
+                    const boardData = (anbieterBoard?.board_data as any) || {};
+                    const boardWorkPackages = (boardData.work_packages || []) as any[];
+                    const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
-                  if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
-                    const pricingDetails = boardWp.pricing_details || {};
-                    const hourlyRates = pricingDetails.hourly_rates || {};
-                    const rate = hourlyRates[levelConfig.field]; // Use exact field name
-                    
-                    if (rate) {
-                      return {
-                        rate: `€${rate}/hr`
-                      };
+                    if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
+                      const pricingDetails = boardWp.pricing_details || {};
+                      const hourlyRates = pricingDetails.hourly_rates || {};
+                      const rate = hourlyRates[levelConfig.field]; // Use exact field name
+                      
+                      if (rate) {
+                        return {
+                          rate: `€${rate}/hr`
+                        };
+                      }
                     }
                   }
 
