@@ -61,6 +61,7 @@ export default function Admin() {
   const [searchParams] = useSearchParams();
   const [isAdmin, setIsAdmin] = useState(false);
   const [isRepairing, setIsRepairing] = useState(false);
+  const [isSubmittingD2, setIsSubmittingD2] = useState(false);
   const { toast } = useToast();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
@@ -307,6 +308,80 @@ export default function Admin() {
       });
     } finally {
       setIsRepairing(false);
+    }
+  };
+
+  const handleSetD2Submitted = async () => {
+    setIsSubmittingD2(true);
+    try {
+      const { data: mandates, error: mErr } = await supabase
+        .from('mandates')
+        .select('id, title')
+        .ilike('title', 'D2%');
+      if (mErr) throw mErr;
+      if (!mandates || mandates.length === 0) {
+        toast({
+          title: "Nicht gefunden",
+          description: "Kein Mandat mit Titel 'D2' gefunden.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const mandateIds = mandates.map(m => m.id);
+      const { data: rfpsData, error: rErr } = await supabase
+        .from('rfps')
+        .select('id')
+        .in('mandate_id', mandateIds);
+      if (rErr) throw rErr;
+
+      const rfpIds = (rfpsData || []).map(r => r.id);
+      if (rfpIds.length === 0) {
+        toast({
+          title: "Keine RFPs",
+          description: "Für Mandat 'D2' wurden keine RFPs gefunden.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const updates = await Promise.allSettled([
+        supabase
+          .from('rfp_invitations')
+          .update({ status: 'submitted' })
+          .in('rfp_id', rfpIds)
+          .select('id'),
+        supabase
+          .from('anbieter_rfp_boards')
+          .update({ status: 'submitted' })
+          .in('rfp_id', rfpIds)
+          .select('id'),
+        supabase
+          .from('rfps')
+          .update({ status: 'submitted' })
+          .in('id', rfpIds)
+          .select('id'),
+      ]);
+
+      const [invRes, boardsRes, rfpsRes] = updates as const;
+
+      const invCount = invRes.status === 'fulfilled' ? ((invRes.value as any).data?.length || 0) : 0;
+      const boardsCount = boardsRes.status === 'fulfilled' ? ((boardsRes.value as any).data?.length || 0) : 0;
+      const rfpsCount = rfpsRes.status === 'fulfilled' ? ((rfpsRes.value as any).data?.length || 0) : 0;
+
+      toast({
+        title: "Status gesetzt",
+        description: `Einladungen: ${invCount} | Boards: ${boardsCount} | RFPs: ${rfpsCount}`,
+      });
+    } catch (error) {
+      console.error('Error setting D2 submitted:', error);
+      toast({
+        title: "Fehler",
+        description: "Status konnte nicht gesetzt werden.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingD2(false);
     }
   };
 
