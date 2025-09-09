@@ -53,6 +53,12 @@ All colors MUST be HSL.
     --legal-gray: 215 15% 25%;
     --legal-success: 142 76% 36%;
     --legal-warning: 38 92% 50%;
+    
+    /* Status Colors */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --info: 217 91% 60%;
+    --info-foreground: 0 0% 100%;
 
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(217 91% 70%));

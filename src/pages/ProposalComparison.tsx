@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProposalColumn } from '@/components/proposals/ProposalColumn';
 import { ProposalTableView } from '@/components/proposals/ProposalTableView';
-import { ComparisonStyleTable } from '@/components/proposals/ComparisonStyleTable';
+import { ExcelStyleComparisonTable } from '@/components/proposals/ExcelStyleComparisonTable';
 import { MarketIntelligencePanel } from '@/components/proposals/MarketIntelligencePanel';
 import { DeltaBar } from '@/components/proposals/DeltaBar';
 import { Heatmap } from '@/components/proposals/Heatmap';
@@ -377,7 +377,7 @@ export default function ProposalComparison() {
                      </TabsList>
                     
                     <TabsContent value="comparison" className="flex-1 mt-4">
-                      <ComparisonStyleTable
+                      <ExcelStyleComparisonTable
                         rfpId={rfpId}
                         rfpTitle={proposalComparison?.mandate_title || `RFP ${rfpId || 'M6'} - Strategic Acquisition`}
                         matterType={proposalComparison?.matter_type || "M&A Transaction"}
