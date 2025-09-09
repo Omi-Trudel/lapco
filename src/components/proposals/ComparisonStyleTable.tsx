@@ -255,9 +255,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                       </TableRow>
                       
                       {/* Work Package Rows */}
-                      <Collapsible open={isPhaseExpanded}>
-                        <CollapsibleContent>
-                          {phase.work_packages.map((workPackage) => {
+                      {isPhaseExpanded && phase.work_packages.map((workPackage) => {
                             const isWpExpanded = expandedWorkPackages.has(workPackage.id);
                             
                             return (
@@ -331,9 +329,9 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                 </TableRow>
                                 
                                  {/* Work Package Content Details */}
-                                <Collapsible open={isWpExpanded}>
-                                  <CollapsibleContent>
-                                    {/* Pricing Row - Fixed Fee */}
+                                 {isWpExpanded && (
+                                   <>
+                                     {/* Pricing Row - Fixed Fee */}
                                     {workPackage.pricing_type === 'festpreis' && (
                                       <TableRow className="bg-blue-50/50">
                                         <TableCell className="pl-16 text-sm font-medium text-blue-700">
@@ -447,14 +445,12 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                             );
                                           })}
                                        </TableRow>
-                                     ))}
-                                  </CollapsibleContent>
-                                </Collapsible>
+                                      ))}
+                                   </>
+                                 )}
                               </React.Fragment>
                             );
                           })}
-                        </CollapsibleContent>
-                      </Collapsible>
                     </React.Fragment>
                   );
                 })}
