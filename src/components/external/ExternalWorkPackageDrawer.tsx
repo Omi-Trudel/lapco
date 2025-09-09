@@ -301,9 +301,9 @@ export function ExternalWorkPackageDrawer({
                         <div className="flex items-center space-x-2">
                           <Checkbox
                             id={questionKey}
-                            checked={pricingData[questionKey] === 'true'}
+                            checked={pricingData[questionKey] === true || pricingData[questionKey] === 'true'}
                             onCheckedChange={(checked) => 
-                              onPricingChange(workPackage.id, questionKey, checked ? 'true' : 'false')
+                              onPricingChange(workPackage.id, questionKey, String(checked))
                             }
                             disabled={isSubmitted}
                           />
