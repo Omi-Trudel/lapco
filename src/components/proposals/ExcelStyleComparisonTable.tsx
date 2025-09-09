@@ -13,7 +13,9 @@ import {
   Euro,
   HelpCircle,
   MessageSquare,
-  Calculator
+  Calculator,
+  Plus,
+  Minus
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ExcelStyleProposalService } from '@/services/excelStyleProposalService';
@@ -35,6 +37,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   const [tableData, setTableData] = useState<ExcelStyleTableData | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [allPhasesCollapsed, setAllPhasesCollapsed] = useState(false);
 
   useEffect(() => {
     loadTableData();
@@ -60,6 +63,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       if (data?.rows) {
         const phaseIds = data.rows.filter(r => r.type === 'phase').map(r => r.id);
         setExpandedRows(new Set(phaseIds));
+        setAllPhasesCollapsed(false);
       }
     } catch (error: any) {
       console.error('[ExcelStyleComparisonTable] load error', error);
@@ -85,6 +89,29 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     } else {
       newExpanded.add(rowId);
     }
+    setExpandedRows(newExpanded);
+  };
+
+  const toggleAllPhases = () => {
+    if (!tableData) return;
+    
+    const phaseIds = tableData.rows.filter(r => r.type === 'phase').map(r => r.id);
+    const newExpanded = new Set(expandedRows);
+    
+    if (allPhasesCollapsed) {
+      // Expand all phases
+      phaseIds.forEach(phaseId => newExpanded.add(phaseId));
+      setAllPhasesCollapsed(false);
+    } else {
+      // Collapse all phases and their children
+      phaseIds.forEach(phaseId => {
+        newExpanded.delete(phaseId);
+        const childRows = getChildRows(phaseId, tableData.rows);
+        childRows.forEach(childId => newExpanded.delete(childId));
+      });
+      setAllPhasesCollapsed(true);
+    }
+    
     setExpandedRows(newExpanded);
   };
 
@@ -335,7 +362,24 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                 </colgroup>
               <TableHeader>
                 <UITableRow className="border-b-2">
-                  <TableHead className="text-left font-semibold border-r-2 border-border sticky left-0 bg-background z-10">RFP Struktur</TableHead>
+                  <TableHead className="text-left font-semibold border-r-2 border-border sticky left-0 bg-background z-10">
+                    <div className="flex items-center justify-between">
+                      <span>RFP Struktur</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={toggleAllPhases}
+                        className="h-6 w-6 p-0 hover:bg-muted"
+                        title={allPhasesCollapsed ? "Alle Phasen aufklappen" : "Alle Phasen zuklappen"}
+                      >
+                        {allPhasesCollapsed ? (
+                          <Plus className="h-3 w-3" />
+                        ) : (
+                          <Minus className="h-3 w-3" />
+                        )}
+                      </Button>
+                    </div>
+                  </TableHead>
                   {tableData.anbieter_columns?.map((anbieter, index) => (
                     <TableHead key={index} className="text-center border-r border-border min-w-[250px]">
                       <div className="flex flex-col items-center gap-1 px-2">
