@@ -198,14 +198,16 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
           <div className="overflow-x-auto">
             <Table className="table-fixed">
               <colgroup>
-                <col className="w-[30%]" />
+                <col className="w-[25%]" />
+                <col className="w-[10%]" />
                 {selected_anbieter.map((anbieter) => (
-                  <col key={anbieter.id} className="w-[35%]" />
+                  <col key={anbieter.id} className="w-[32.5%]" />
                 ))}
               </colgroup>
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
+                  <TableHead className="text-center">Anzahl</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
@@ -239,11 +241,13 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                 <ChevronRight className="h-5 w-5" />
                               )}
                               {phase.name}
-                              <Badge variant="outline" className="ml-2 text-xs">
-                                {phase.work_packages.length} Arbeitspakete
-                              </Badge>
                             </CollapsibleTrigger>
                           </Collapsible>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant="outline" className="text-xs">
+                            {phase.work_packages.length} Arbeitspakete
+                          </Badge>
                         </TableCell>
                         {selected_anbieter.map((anbieter) => (
                           <TableCell key={anbieter.id} className="text-center">
