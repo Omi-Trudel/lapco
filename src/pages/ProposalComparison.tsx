@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ProposalColumn } from '@/components/proposals/ProposalColumn';
-import { ProposalTableView } from '@/components/proposals/ProposalTableView';
+
 import { ExcelStyleComparisonTable } from '@/components/proposals/ExcelStyleComparisonTable';
 import { MarketIntelligencePanel } from '@/components/proposals/MarketIntelligencePanel';
 import { DeltaBar } from '@/components/proposals/DeltaBar';
@@ -400,9 +400,8 @@ export default function ProposalComparison() {
                 {/* Main Content */}
                 <div className="min-h-[600px]">
                   <Tabs defaultValue="comparison" className="h-full flex flex-col">
-                     <TabsList className="grid w-full grid-cols-5">
+                     <TabsList className="grid w-full grid-cols-4">
                        <TabsTrigger value="comparison">Comparison</TabsTrigger>
-                       <TabsTrigger value="table">Tabellenansicht</TabsTrigger>
                        <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
                        <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
                        <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
@@ -416,31 +415,6 @@ export default function ProposalComparison() {
                       />
                     </TabsContent>
                     
-                    <TabsContent value="table" className="flex-1 mt-4">
-                      {proposalComparison && !loading ? (
-                        <ProposalTableView
-                          proposals={currentProposals as any}
-                          onViewProposal={handleViewProposal}
-                          onNegotiate={handleNegotiate}
-                        />
-                      ) : loading ? (
-                        <div className="flex items-center justify-center h-64">
-                          <div className="text-center">
-                            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-                            <p className="text-muted-foreground">Lade Angebotsdaten...</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center h-64">
-                          <div className="text-center">
-                            <p className="text-muted-foreground mb-4">Keine Angebotsdaten verfügbar</p>
-                            <Button onClick={loadProposalData} disabled={!rfpId}>
-                              Daten neu laden
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </TabsContent>
                     
                     <TabsContent value="columns" className="flex-1 mt-4">
                       <ScrollArea className="h-[500px] w-full">
