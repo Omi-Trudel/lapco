@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Calculator
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ExcelStyleProposalService } from '@/services/excelStyleProposalService';
 import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
@@ -46,6 +47,12 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       const { data, error } = await ExcelStyleProposalService.getExcelStyleTableData(rfpId);
       if (error) throw new Error(error);
       setTableData(data);
+
+      // Auto-expand all phase rows for better visibility
+      if (data?.rows) {
+        const phaseIds = data.rows.filter(r => r.type === 'phase').map(r => r.id);
+        setExpandedRows(new Set(phaseIds));
+      }
     } catch (error: any) {
       
       toast({
@@ -302,6 +309,13 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {tableData.anbieter_columns.length === 0 && (
+            <Alert className="mb-4">
+              <AlertDescription>
+                Keine Anbieter gefunden. Bitte prüfen Sie die Einladungen dieses RFPs.
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="overflow-x-auto">
             <Table className="table-fixed border-collapse">
               <colgroup>
