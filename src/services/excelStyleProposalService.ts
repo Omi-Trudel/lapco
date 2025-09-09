@@ -117,16 +117,20 @@ export class ExcelStyleProposalService {
       console.log("Template data:", { buckets, workPackages });
       console.log("Anbieter boards:", anbieterBoards);
 
-      // Build anbieter columns
+      // Build anbieter columns with proper ID mapping
       const anbieterColumns: AnbieterColumn[] = invitations.map(invitation => {
         const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === invitation.anbieter_id);
+        console.log("Building anbieter column for:", invitation.anbieter.name, "Board found:", !!anbieterBoard);
+        
         return {
-          id: invitation.anbieter.id,
+          id: invitation.anbieter_id, // Use anbieter_id instead of anbieter.id for consistency
           name: invitation.anbieter.name,
           logo_url: invitation.anbieter.logo_url,
           overall_status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
         };
       });
+
+      console.log("Built anbieter columns:", anbieterColumns);
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -144,10 +148,14 @@ export class ExcelStyleProposalService {
           expandable: true,
           anbieter_data: anbieterColumns.map(anbieter => {
             const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-            // Calculate phase status based on work packages
-            const status = anbieterBoard?.status;
+            console.log(`Phase ${bucket.title} - Anbieter ${anbieter.name}:`, {
+              board_found: !!anbieterBoard,
+              status: anbieterBoard?.status
+            });
+            
             return {
-              status: status === 'submitted' ? 'submitted' as const : 'draft' as const
+              status: anbieterBoard?.status === 'submitted' ? 'submitted' as const : 
+                     anbieterBoard?.status === 'draft' ? 'draft' as const : 'not_provided' as const
             };
           })
         };
@@ -175,6 +183,12 @@ export class ExcelStyleProposalService {
               const boardWorkPackages = (boardData.work_packages || []) as any[];
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
+              console.log(`WP ${wp.title} - Anbieter ${anbieter.name}:`, {
+                board_found: !!anbieterBoard,
+                board_wp_found: !!boardWp,
+                fee_model: boardWp?.fee_model
+              });
+
               if (boardWp) {
                 const pricingDetails = boardWp.pricing_details || {};
                 let pricingSummary = '';
@@ -187,12 +201,12 @@ export class ExcelStyleProposalService {
 
                 return {
                   pricing_summary: pricingSummary,
-                  status: anbieterBoard?.status === 'submitted' ? 'submitted' : 'draft'
+                  status: anbieterBoard?.status === 'submitted' ? 'submitted' as const : 'draft' as const
                 };
               }
 
               return {
-                status: 'not_provided'
+                status: 'not_provided' as const
               };
             })
           };
