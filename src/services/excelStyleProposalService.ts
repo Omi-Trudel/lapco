@@ -98,8 +98,11 @@ export class ExcelStyleProposalService {
       if (invitationsError) throw invitationsError;
 
       if (!invitations || invitations.length === 0) {
+        console.log("❌ No anbieter found for RFP:", rfpId);
         return { data: null, error: "No anbieter selected for this RFP" };
       }
+
+      console.log("✅ Found", invitations.length, "anbieter invitations");
 
       // Get anbieter board data (their filled responses)
       const { data: anbieterBoards, error: boardsError } = await supabase
@@ -130,7 +133,7 @@ export class ExcelStyleProposalService {
         };
       });
 
-      console.log("Built anbieter columns:", anbieterColumns.length, "columns");
+      console.log("Built anbieter columns:", anbieterColumns.length, "columns:", anbieterColumns.map(a => a.name));
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -385,7 +388,11 @@ export class ExcelStyleProposalService {
         rows: rows
       };
 
-      console.log("Excel-style table data:", tableData);
+      console.log("📊 RETURNING EXCEL-STYLE TABLE DATA:", {
+        anbieter_columns_count: tableData.anbieter_columns.length,
+        anbieter_names: tableData.anbieter_columns.map(a => a.name),
+        rows_count: tableData.rows.length
+      });
       return { data: tableData, error: null };
 
     } catch (error: any) {

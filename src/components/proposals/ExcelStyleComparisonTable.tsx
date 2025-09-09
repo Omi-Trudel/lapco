@@ -43,10 +43,11 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     try {
       const { data, error } = await ExcelStyleProposalService.getExcelStyleTableData(rfpId);
       if (error) throw new Error(error);
-      console.log('Loaded table data:', {
+      console.log('✅ LOADED TABLE DATA:', {
         anbieter_columns: data?.anbieter_columns?.length || 0,
         rows: data?.rows?.length || 0,
-        anbieter_names: data?.anbieter_columns?.map(a => a.name) || []
+        anbieter_names: data?.anbieter_columns?.map(a => a.name) || [],
+        full_data: data
       });
       setTableData(data);
     } catch (error: any) {
@@ -238,14 +239,22 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     );
   }
 
-  if (!tableData) {
+  if (!tableData || !tableData.anbieter_columns || tableData.anbieter_columns.length === 0) {
+    console.log('Table data check:', {
+      hasTableData: !!tableData,
+      hasAnbieterColumns: !!tableData?.anbieter_columns,
+      anbieterColumnsLength: tableData?.anbieter_columns?.length || 0
+    });
+    
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertTriangle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">Keine Vergleichsdaten verfügbar</p>
+          <p className="text-muted-foreground mb-4">
+            {!tableData ? 'Keine Vergleichsdaten verfügbar' : 'Keine Anbieter-Spalten verfügbar'}
+          </p>
           <p className="text-sm text-muted-foreground">
-            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten.'}
+            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten oder keine Anbieter gefunden.'}
           </p>
         </div>
       </div>
@@ -311,9 +320,13 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
             <Table className="table-fixed border-collapse">
               <colgroup>
                 <col className="w-[40%]" />
-                {tableData.anbieter_columns.map((_, index) => (
-                  <col key={index} className="w-[15%] min-w-[200px]" />
-                ))}
+                {tableData.anbieter_columns && tableData.anbieter_columns.length > 0 ? (
+                  tableData.anbieter_columns.map((_, index) => (
+                    <col key={index} className="w-[15%] min-w-[200px]" />
+                  ))
+                ) : (
+                  <col className="w-[60%]" />
+                )}
               </colgroup>
               <TableHeader>
                 <UITableRow className="border-b-2">
