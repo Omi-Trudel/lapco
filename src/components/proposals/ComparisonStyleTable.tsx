@@ -196,28 +196,25 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="table-fixed">
+              <colgroup>
+                <col className="w-[30%]" />
+                {selected_anbieter.map((anbieter) => (
+                  <col key={anbieter.id} className="w-[35%]" />
+                ))}
+              </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-80">Phase / Arbeitspaket</TableHead>
+                  <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
-                      <React.Fragment key={anbieter.id}>
-                        <TableHead className="text-center min-w-32">
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="font-semibold">{anbieter.name}</div>
-                            <div className="text-xs text-muted-foreground">Wert</div>
-                            {submission && getStatusBadge(submission.overall_status)}
-                          </div>
-                        </TableHead>
-                        <TableHead className="text-center min-w-24">
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="font-semibold text-transparent">.</div>
-                            <div className="text-xs text-muted-foreground">Status</div>
-                          </div>
-                        </TableHead>
-                      </React.Fragment>
+                      <TableHead key={anbieter.id} className="text-center">
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="font-semibold whitespace-nowrap">{anbieter.name}</div>
+                          {submission && getStatusBadge(submission.overall_status)}
+                        </div>
+                      </TableHead>
                     );
                   })}
                 </TableRow>
@@ -249,18 +246,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                           </Collapsible>
                         </TableCell>
                         {selected_anbieter.map((anbieter) => (
-                          <React.Fragment key={anbieter.id}>
-                            <TableCell className="text-center">
-                              <div className="font-medium text-muted-foreground">
-                                Phase {phase.position}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="font-medium text-muted-foreground text-xs">
-                                -
-                              </div>
-                            </TableCell>
-                          </React.Fragment>
+                          <TableCell key={anbieter.id} className="text-center">
+                            <div className="font-medium text-muted-foreground whitespace-nowrap">
+                              Phase {phase.position}
+                            </div>
+                          </TableCell>
                         ))}
                       </TableRow>
                       
@@ -305,50 +295,39 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       </CollapsibleTrigger>
                                     </Collapsible>
                                   </TableCell>
-                                   {selected_anbieter.map((anbieter) => {
-                                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                     const wpData = submission?.submission_data[workPackage.id];
-                                     
-                                     return (
-                                       <React.Fragment key={anbieter.id}>
-                                         <TableCell className="text-center align-top border-r">
-                                           <div className="flex flex-col items-center gap-1 min-h-[60px] justify-center">
-                                             {wpData ? (
-                                               <>
-                                                 {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
-                                                   <div className="font-semibold text-success flex items-center">
-                                                     <Euro className="h-4 w-4 mr-1" />
-                                                     {formatCurrency(wpData.fixed_fee)}
-                                                   </div>
-                                                 )}
-                                                 {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
-                                                   <div className="font-semibold text-primary flex items-center">
-                                                     <Clock className="h-4 w-4 mr-1" />
-                                                     {wpData.hours_estimate} Std.
-                                                   </div>
-                                                 )}
-                                               </>
-                                             ) : (
-                                               <div className="text-muted-foreground text-xs">n/a</div>
-                                             )}
-                                           </div>
-                                         </TableCell>
-                                         <TableCell className="text-center align-top">
-                                           <div className="flex flex-col items-center gap-1 min-h-[60px] justify-center">
-                                             {wpData ? (
-                                               <div className="mt-1">
-                                                 {getStatusBadge(wpData.status)}
-                                               </div>
-                                             ) : (
-                                               <div className="flex justify-center">
-                                                 {getStatusBadge('not_provided')}
-                                               </div>
-                                             )}
-                                           </div>
-                                         </TableCell>
-                                       </React.Fragment>
-                                     );
-                                   })}
+                                    {selected_anbieter.map((anbieter) => {
+                                      const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                      const wpData = submission?.submission_data[workPackage.id];
+                                      
+                                      return (
+                                        <TableCell key={anbieter.id} className="text-center align-top">
+                                          <div className="flex flex-col items-center gap-2 min-h-[60px] justify-center">
+                                            {wpData ? (
+                                              <>
+                                                {workPackage.pricing_type === 'festpreis' && wpData.fixed_fee && (
+                                                  <div className="font-semibold text-success flex items-center whitespace-nowrap">
+                                                    <Euro className="h-4 w-4 mr-1" />
+                                                    {formatCurrency(wpData.fixed_fee)}
+                                                  </div>
+                                                )}
+                                                {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
+                                                  <div className="font-semibold text-primary flex items-center whitespace-nowrap">
+                                                    <Clock className="h-4 w-4 mr-1" />
+                                                    {wpData.hours_estimate} Std.
+                                                  </div>
+                                                )}
+                                                <div>{getStatusBadge(wpData.status)}</div>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <div className="text-muted-foreground text-xs">n/a</div>
+                                                <div>{getStatusBadge('not_provided')}</div>
+                                              </>
+                                            )}
+                                          </div>
+                                        </TableCell>
+                                      );
+                                    })}
                                 </TableRow>
                                 
                                  {/* Work Package Content Details */}
