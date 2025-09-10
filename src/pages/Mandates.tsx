@@ -201,6 +201,13 @@ export default function Mandates() {
     }
   }, [activeOrgId, user?.id, selectedMatterType, loadTemplates]);
 
+  // Load all templates initially
+  useEffect(() => {
+    if (activeOrgId && user?.id) {
+      loadTemplates(); // Load all templates without filter
+    }
+  }, [activeOrgId, user?.id, loadTemplates]);
+
   // Clear template selection when matter type changes
   useEffect(() => {
     setSelectedTemplate(null);
