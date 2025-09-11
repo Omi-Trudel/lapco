@@ -103,6 +103,7 @@ export default function Mandates() {
     description: z.string(),
     matter_type: z.string(),
     owner_id: z.string(),
+    status: z.enum(['open', 'active', 'rfpd', 'archived']),
     confidential: z.boolean().default(false),
     access_users: z.array(z.string()).default([]),
   });
@@ -115,6 +116,7 @@ export default function Mandates() {
       description: "",
       matter_type: "",
       owner_id: "",
+      status: "open" as const,
       confidential: false,
       access_users: [],
     },
@@ -552,6 +554,7 @@ export default function Mandates() {
         description: values.description,
         matter_type: values.matter_type,
         owner_id: values.owner_id,
+        status: values.status,
         confidential: values.confidential,
       });
 
@@ -591,6 +594,7 @@ export default function Mandates() {
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
         owner_id: mandateToEdit.owner_id || "",
+        status: mandateToEdit.status || "open",
         confidential: mandateToEdit.confidential || false,
         access_users: currentMembers,
       });
@@ -1070,6 +1074,30 @@ export default function Mandates() {
                              {profile.display_name}
                            </SelectItem>
                          ))}
+                       </SelectContent>
+                     </Select>
+                     <FormMessage />
+                   </FormItem>
+                 )}
+               />
+
+               <FormField
+                 control={form.control}
+                 name="status"
+                 render={({ field }) => (
+                   <FormItem>
+                     <FormLabel>Status</FormLabel>
+                     <Select onValueChange={field.onChange} value={field.value}>
+                       <FormControl>
+                         <SelectTrigger>
+                           <SelectValue placeholder="Status wählen..." />
+                         </SelectTrigger>
+                       </FormControl>
+                       <SelectContent>
+                         <SelectItem value="open">Offen</SelectItem>
+                         <SelectItem value="active">Aktiv</SelectItem>
+                         <SelectItem value="rfpd">RFP'd</SelectItem>
+                         <SelectItem value="archived">Archiviert</SelectItem>
                        </SelectContent>
                      </Select>
                      <FormMessage />

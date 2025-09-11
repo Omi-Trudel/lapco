@@ -1704,7 +1704,7 @@ export type Database = {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
       mandate_member_role: "viewer" | "editor"
-      mandate_status: "active" | "archived"
+      mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
         | "litigation"
         | "contract"
@@ -1859,7 +1859,7 @@ export const Constants = {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
       mandate_member_role: ["viewer", "editor"],
-      mandate_status: ["active", "archived"],
+      mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [
         "litigation",
         "contract",

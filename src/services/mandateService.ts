@@ -101,7 +101,8 @@ export class MandateService {
       owner_id: mandateData.owner_id || user.id,
       title: mandateData.title.trim(),
       description: mandateData.description?.trim() || null,
-      confidential: mandateData.confidential || false
+      confidential: mandateData.confidential || false,
+      status: 'open' as const
     };
 
     // Prepare final data for database insertion
@@ -160,7 +161,7 @@ export class MandateService {
    */
   static async toggleMandateStatus(
     mandateId: string,
-    status: 'active' | 'archived'
+    status: 'open' | 'active' | 'rfpd' | 'archived'
   ): Promise<Mandate> {
     return this.updateMandate(mandateId, { status });
   }

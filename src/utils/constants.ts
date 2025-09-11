@@ -49,7 +49,9 @@ export const RFP_STEPS = [
 
 // Status constants
 export const MANDATE_STATUS = {
+  OPEN: 'open',
   ACTIVE: 'active',
+  RFPD: 'rfpd',
   ARCHIVED: 'archived'
 } as const;
 
