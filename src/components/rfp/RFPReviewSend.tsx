@@ -794,8 +794,8 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         
         <div className="flex gap-2">
           {onSave && (
-            <Button variant="secondary" onClick={onSave}>
-              Speichern
+            <Button variant="outline" onClick={() => onSave?.()}>
+              Save as Draft
             </Button>
           )}
           
