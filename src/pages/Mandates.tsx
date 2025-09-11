@@ -64,9 +64,10 @@ export default function Mandates() {
    const isMobile = useIsMobile();
 
   // Use the organization-aware mandates query
-  const {
+  const { 
     mandates,
     activeMandates,
+    rfpdMandates,
     archivedMandates,
     isLoading: mandatesLoading,
     createMandate: createMandateFromService,
@@ -882,6 +883,91 @@ export default function Mandates() {
                     <CardContent className="p-6 text-center text-muted-foreground">
                       <FolderKanban className="h-6 w-6 mx-auto mb-2" />
                       Noch keine Mandate – legen Sie oben eines an.
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </section>
+
+            <Separator />
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold text-legal-gray">RfPd</h2>
+                <span className="text-sm text-muted-foreground">{rfpdMandates.length} Mandate</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {rfpdMandates.map((m) => (
+                  <Card key={m.id} className="shadow-card">
+                    <CardContent className="p-4 space-y-3">
+                       <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                           {m.confidential && (
+                             <Badge variant="secondary" className="text-xs">
+                               <Lock className="h-3 w-3 mr-1" />
+                               Vertraulich
+                             </Badge>
+                           )}
+                         </div>
+                         <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">RFP'd</Badge>
+                       </div>
+                      {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                      
+                      {/* Owner and Matter Type fields */}
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Briefcase className="h-3 w-3" />
+                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                        </div>
+                      </div>
+                         <div className="flex flex-wrap gap-1.5">
+                           <Button 
+                             size="sm"
+                             className="h-7 px-2 text-xs"
+                             onClick={() => navigate(`/mandates/${m.id}`)}
+                           >
+                             <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                           </Button>
+                           <Button 
+                             size="sm"
+                             variant="outline" 
+                             className="h-7 px-2 text-xs"
+                             onClick={() => handleEditClick(m)}
+                           >
+                             <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                           </Button>
+                           <Button 
+                             size="sm"
+                             variant="secondary" 
+                             className="h-7 px-2 text-xs"
+                             onClick={() => updateStatus(m.id, "archived")}
+                           > 
+                             <Archive className="h-3 w-3 mr-1" /> Archivieren
+                           </Button>
+                           {canDeleteMandate(m) && (
+                             <Button 
+                               size="sm"
+                               variant="destructive" 
+                               className="h-7 px-2 text-xs"
+                               onClick={() => handleDeleteClick(m.id)}
+                             >
+                               <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                             </Button>
+                           )}
+                         </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {rfpdMandates.length === 0 && (
+                  <Card className="shadow-card">
+                    <CardContent className="p-6 text-center text-muted-foreground">
+                      <FolderKanban className="h-6 w-6 mx-auto mb-2" />
+                      Noch keine RFP'd Mandate.
                     </CardContent>
                   </Card>
                 )}

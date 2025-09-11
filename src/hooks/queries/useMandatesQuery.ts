@@ -46,8 +46,9 @@ export function useMandatesQuery() {
   // Note: Error handling is now done at the component level to prevent infinite loops
 
   // Memoized filtered mandates
-  const { activeMandates, archivedMandates } = useMemo(() => ({
+  const { activeMandates, rfpdMandates, archivedMandates } = useMemo(() => ({
     activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
+    rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
     archivedMandates: (mandates as Mandate[]).filter(m => m.status === 'archived'),
   }), [mandates]);
 
@@ -133,6 +134,7 @@ export function useMandatesQuery() {
     // Data
     mandates,
     activeMandates,
+    rfpdMandates,
     archivedMandates,
     
     // Loading states
