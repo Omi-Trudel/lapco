@@ -12,7 +12,7 @@ interface AISmartScopingProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
-  onSave?: () => void;
+  onSave?: (data: any) => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
@@ -317,7 +317,16 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
           Zurück
         </Button>
         {onSave && (
-          <Button variant="outline" onClick={onSave}>
+          <Button variant="outline" onClick={() => {
+            const { startWithStep, ...dataWithoutStartStep } = data || {};
+            onSave?.({
+              ...dataWithoutStartStep,
+              useAI,
+              briefText,
+              documents: documents.map(d => d.name),
+              generatedStructure
+            });
+          }}>
             Save as Draft
           </Button>
         )}

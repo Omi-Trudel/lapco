@@ -14,7 +14,7 @@ interface InviteLawFirmsProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
-  onSave?: () => void;
+  onSave?: (data: any) => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
@@ -391,7 +391,14 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
           Zurück
         </Button>
         {onSave && (
-          <Button variant="outline" onClick={onSave}>
+          <Button variant="outline" onClick={() => {
+            const invitationData = {
+              selectedFirms,
+              manualEmails: manualEmails.filter(email => email.trim() !== ""),
+              selectedPanels: []
+            };
+            onSave?.(invitationData);
+          }}>
             Save as Draft
           </Button>
         )}

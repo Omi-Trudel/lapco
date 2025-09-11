@@ -19,7 +19,7 @@ interface RFPSettingsProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
-  onSave?: () => void;
+  onSave?: (data: any) => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
@@ -365,7 +365,17 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
           Zurück
         </Button>
         {onSave && (
-          <Button variant="outline" onClick={onSave}>
+          <Button variant="outline" onClick={() => {
+            const settingsData = {
+              deadline,
+              auctionEnabled,
+              auctionStart,
+              conflictCheck,
+              tracking,
+              scorecard
+            };
+            onSave?.(settingsData);
+          }}>
             Save as Draft
           </Button>
         )}

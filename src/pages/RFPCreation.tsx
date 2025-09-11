@@ -97,8 +97,8 @@ export default function RFPCreation() {
   const saveRFPData = async (newData: any, step?: number, forceCreate: boolean = false) => {
     const currentMandateId = mandateId || newData.mandateId;
     // Save RFP data to database
-    if (!currentMandateId) {
-      // No mandateId available, cannot save
+    if (!currentMandateId && !rfpId) {
+      // No mandateId available and no existing RFP id, cannot create
       return;
     }
 
@@ -250,10 +250,11 @@ export default function RFPCreation() {
     await saveRFPData(dataToSave, stepId);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (partialData?: any) => {
+    const updatedData = { ...rfpData, ...(partialData || {}) };
     const dataToSave = {
-      ...rfpData,
-      mandateId: mandateId
+      ...updatedData,
+      mandateId: mandateId || updatedData.mandateId
     };
     await saveRFPData(dataToSave, undefined, !rfpId);
     toast({
@@ -261,7 +262,6 @@ export default function RFPCreation() {
       description: "RFP-Daten wurden erfolgreich gespeichert.",
     });
   };
-
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <Header />
