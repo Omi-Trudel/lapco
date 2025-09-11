@@ -161,7 +161,7 @@ const TemplateManager: React.FC = () => {
         description: newTemplate.description,
         matter_type: newTemplate.matter_type,
         phases: defaultPhases,
-        status_template: 'active'
+        status_template: 'draft'
       };
 
       // Add specific fields based on template type
@@ -883,7 +883,7 @@ const TemplateManager: React.FC = () => {
                   <SelectItem value="active">Aktiv</SelectItem>
                   <SelectItem value="draft">Entwurf</SelectItem>
                   <SelectItem value="archived">Archiviert</SelectItem>
-                  <SelectItem value="under_review">In Überprüfung</SelectItem>
+                  
                 </SelectContent>
               </Select>
             </div>
