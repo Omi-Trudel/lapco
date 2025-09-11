@@ -96,6 +96,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       
+      console.log("🔍 Loading mandates for user:", user.id);
+      console.log("🏢 Organization ID:", organizationId);
+      
       // Get mandates where user is owner
       // Only exclude mandates with rfp_status = 'active' (RFP has been sent)
       // Allow selection of mandates with rfp_status = 'pending' or NULL
@@ -107,6 +110,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         .neq("rfp_status", "active"); // Exclude only active RFPs
 
       const { data: ownerMandates, error: ownerError } = await ownerQuery;
+      
+      console.log("👤 Owner mandates:", ownerMandates);
+      console.log("❌ Owner error:", ownerError);
       
       if (ownerError) {
         console.error("Error loading owner mandates:", ownerError);
@@ -125,6 +131,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         .eq("mandate_members.user_id", user.id)
         .neq("rfp_status", "active"); // Exclude only active RFPs
 
+      console.log("👥 Member mandates:", memberMandates);
+      console.log("❌ Member error:", memberError);
+
       if (memberError) {
         console.error("Error loading member mandates:", memberError);
       }
@@ -141,6 +150,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           .neq("owner_id", user.id) // Exclude ones where user is already owner
           .neq("rfp_status", "active"); // Exclude only active RFPs
 
+        console.log("🏢 Org mandates:", orgMandatesData);
+        console.log("❌ Org error:", orgError);
+
         if (orgError) {
           console.error("Error loading org mandates:", orgError);
         } else {
@@ -155,9 +167,13 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         ...orgMandates
       ];
       
+      console.log("📋 All mandates before deduplication:", allMandates);
+      
       const uniqueMandates = Array.from(
         new Map(allMandates.map(mandate => [mandate.id, mandate])).values()
       );
+      
+      console.log("✅ Final unique mandates:", uniqueMandates);
       
       // Successfully loaded mandates
       setActiveMandates(uniqueMandates);
