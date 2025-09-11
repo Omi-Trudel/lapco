@@ -28,6 +28,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [firmNames, setFirmNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
 
   // Load existing data when component mounts or data changes
@@ -38,6 +39,33 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       // No specific state needs to be restored here as it displays data from props
     }
   }, [data]);
+
+  // Fetch firm names when selectedFirms change
+  useEffect(() => {
+    const fetchFirmNames = async () => {
+      if (data.selectedFirms && data.selectedFirms.length > 0) {
+        try {
+          const { data: anbieterData, error } = await supabase
+            .from('anbieter')
+            .select('id, name')
+            .in('id', data.selectedFirms);
+          
+          if (error) throw error;
+          
+          const nameMap = anbieterData?.reduce((acc, anbieter) => {
+            acc[anbieter.id] = anbieter.name;
+            return acc;
+          }, {} as Record<string, string>) || {};
+          
+          setFirmNames(nameMap);
+        } catch (error) {
+          console.error('Error fetching firm names:', error);
+        }
+      }
+    };
+
+    fetchFirmNames();
+  }, [data.selectedFirms]);
 
   const handlePreview = () => {
     setIsPreviewMode(true);
@@ -703,7 +731,9 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                   <h4 className="font-medium mb-2">Ausgewählte Kanzleien:</h4>
                   <div className="flex flex-wrap gap-2">
                     {data.selectedFirms.map((firmId: string) => (
-                      <Badge key={firmId} variant="outline">Kanzlei #{firmId}</Badge>
+                      <Badge key={firmId} variant="outline">
+                        {firmNames[firmId] || `Kanzlei #${firmId}`}
+                      </Badge>
                     ))}
                   </div>
                 </div>
