@@ -22,7 +22,7 @@ import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Plus, FolderKanban, Archive, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock } from "lucide-react";
+import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Mandate } from '@/types';
 import type { AccessManagementFormData } from '@/types/mandate';
@@ -857,22 +857,14 @@ export default function Mandates() {
                            >
                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
                            </Button>
-                           <Button 
-                             size="sm"
-                             variant="professional" 
-                             className="h-7 px-2 text-xs"
-                             onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
-                           >
-                             RFP erstellen
-                           </Button>
-                           <Button 
-                             size="sm"
-                             variant="secondary" 
-                             className="h-7 px-2 text-xs"
-                             onClick={() => updateStatus(m.id, "archived")}
-                           > 
-                             <Archive className="h-3 w-3 mr-1" /> Archivieren
-                           </Button>
+                            <Button 
+                              size="sm"
+                              variant="professional" 
+                              className="h-7 px-2 text-xs"
+                              onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
+                            >
+                              RFP erstellen
+                            </Button>
                            {canDeleteMandate(m) && (
                              <Button 
                                size="sm"
@@ -942,22 +934,14 @@ export default function Mandates() {
                            >
                              <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                            </Button>
-                           <Button 
-                             size="sm"
-                             variant="outline" 
-                             className="h-7 px-2 text-xs"
-                             onClick={() => handleEditClick(m)}
-                           >
-                             <Edit className="h-3 w-3 mr-1" /> Bearbeiten
-                           </Button>
-                           <Button 
-                             size="sm"
-                             variant="secondary" 
-                             className="h-7 px-2 text-xs"
-                             onClick={() => updateStatus(m.id, "archived")}
-                           > 
-                             <Archive className="h-3 w-3 mr-1" /> Archivieren
-                           </Button>
+                            <Button 
+                              size="sm"
+                              variant="outline" 
+                              className="h-7 px-2 text-xs"
+                              onClick={() => handleEditClick(m)}
+                            >
+                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                            </Button>
                            {canDeleteMandate(m) && (
                              <Button 
                                size="sm"
