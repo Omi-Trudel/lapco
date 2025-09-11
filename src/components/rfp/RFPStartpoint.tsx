@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
+import { useOrganizationContext } from "@/hooks/useOrganizationContext";
 
 const templates = [
   {
@@ -69,6 +70,7 @@ interface RFPStartpointProps {
 export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const navigate = useNavigate();
   const { toast: toastHook } = useToast();
+  const { activeOrgId, loading: orgLoading } = useOrganizationContext();
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [showForm, setShowForm] = useState(false);
@@ -81,7 +83,6 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
   const [selectedRfpTemplate, setSelectedRfpTemplate] = useState<any>(null);
-  const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (!user) return;
       
       console.log("🔍 Loading mandates for user:", user.id);
-      console.log("🏢 Organization ID:", organizationId);
+      console.log("🏢 Organization ID:", activeOrgId);
       
       // Get mandates where user is owner
       // Only exclude mandates with rfp_status = 'active' (RFP has been sent)
@@ -140,12 +141,12 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
 
       // Get org mandates (non-confidential) if user has organization
       let orgMandates: any[] = [];
-      if (organizationId) {
+      if (activeOrgId) {
         const { data: orgMandatesData, error: orgError } = await supabase
           .from("mandates")
           .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status")
           .eq("status", "active")
-          .eq("organization_id", organizationId)
+          .eq("organization_id", activeOrgId)
           .eq("confidential", false)
           .neq("owner_id", user.id) // Exclude ones where user is already owner
           .neq("rfp_status", "active"); // Exclude only active RFPs
@@ -212,32 +213,19 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       // Load matter types
       const { data: matterTypesData } = await supabase.from("matter_types").select("id,matter_name");
       setMatterTypes(matterTypesData || []);
-      
-      // Load user's organization
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: orgData } = await supabase
-          .from("organization_users")
-          .select("organization_id")
-          .eq("user_id", user.id)
-          .single();
-        if (orgData) {
-          setOrganizationId(orgData.organization_id);
-        }
-      }
     };
     loadData();
   }, []);
 
   useEffect(() => {
     const loadTemplates = async () => {
-      if (!organizationId) return;
+      if (!activeOrgId) return;
       
       // Load company templates
       const { data: companyData } = await supabase
         .from("company_templates")
         .select("*")
-        .eq("organization_id", organizationId);
+        .eq("organization_id", activeOrgId);
       setCompanyTemplates(companyData || []);
       
       // Load personal templates
@@ -246,21 +234,23 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         const { data: personalData } = await supabase
           .from("personal_templates")
           .select("*")
-          .eq("organization_id", organizationId)
+          .eq("organization_id", activeOrgId)
           .eq("owner_id", user.id);
         setPersonalTemplates(personalData || []);
       }
     };
     
-    if (organizationId) {
+    if (activeOrgId && !orgLoading) {
       loadTemplates();
     }
-  }, [organizationId]);
+  }, [activeOrgId, orgLoading]);
 
   // Fetch active mandates
   useEffect(() => {
-    loadActiveMandates();
-  }, [organizationId]);
+    if (activeOrgId && !orgLoading) {
+      loadActiveMandates();
+    }
+  }, [activeOrgId, orgLoading]);
 
   // Track when form fields change to show "Aktualisieren"
   useEffect(() => {
@@ -304,13 +294,6 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         data = result.data;
         error = result.error;
       } else {
-        // Get user's organization_id
-        const { data: orgData } = await supabase
-          .from("organization_users")
-          .select("organization_id")
-          .eq("user_id", user.id)
-          .single();
-
         // Create new mandate
         const result = await supabase
           .from("mandates")
@@ -318,7 +301,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
             title: title.trim(),
             description: description.trim(),
             owner_id: user.id, // Use authenticated user's ID as owner
-            organization_id: orgData?.organization_id || null,
+            organization_id: activeOrgId || null,
             status: "active"
           })
           .select()
@@ -374,13 +357,6 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
-      // Get user's organization
-      const { data: orgData } = await supabase
-        .from("organization_users")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .single();
-
       // Create matter template by copying selected template
       const { data: matterTemplate, error } = await supabase
         .from("matter_templates")
@@ -392,7 +368,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           phases: selectedTemplate.phases || [],
           source_template_id: selectedTemplate.id,
           source_template_type: selectedTemplate.template_type || 'company',
-          organization_id: orgData?.organization_id,
+          organization_id: activeOrgId,
           created_by: user.id
         })
         .select()
