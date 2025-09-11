@@ -700,7 +700,9 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
               <div>
                 <h4 className="font-medium mb-2">Zusammenfassung:</h4>
                 <p className="text-sm text-muted-foreground p-3 bg-secondary rounded">
-                  {data.summary?.zusammenfassung || "Keine Zusammenfassung verfügbar"}
+                  {data.summary?.zusammenfassung ? 
+                    data.summary.zusammenfassung.replace(/<[^>]*>/g, '') : 
+                    "Keine Zusammenfassung verfügbar"}
                 </p>
               </div>
               
