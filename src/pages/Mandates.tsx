@@ -224,25 +224,6 @@ export default function Mandates() {
     setSelectedTemplate(null);
   }, [selectedMatterType]);
 
-  // Early return if still loading organization context - MOVED AFTER ALL HOOKS
-  if (orgLoading || !activeOrgId) {
-    return (
-      <div className="flex h-screen bg-background">
-        <Sidebar />
-        <div className="flex-1 flex flex-col">
-          <Header />
-          <main className="flex-1 p-6">
-            <div className="flex items-center justify-center min-h-[400px]">
-              <div className="text-center space-y-4">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                <p className="text-muted-foreground">Lade Organisation...</p>
-              </div>
-            </div>
-          </main>
-        </div>
-      </div>
-    );
-  }
 
   // Remove the old loadMandates function since we now use the query hook
 
