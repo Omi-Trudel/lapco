@@ -26,6 +26,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   const { user } = useAuth();
   const [summary, setSummary] = useState({
     title: "",
+    zusammenfassung: "",
     description: "",
     objectives: [""],
     specialRequirements: "",
@@ -195,6 +196,12 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   };
 
   const handleNext = () => {
+    // Validate mandatory fields
+    if (!summary.zusammenfassung?.trim()) {
+      alert("Bitte füllen Sie das Feld 'Zusammenfassung' aus.");
+      return;
+    }
+
     const structureData = {
       summary,
       pricingModel,
@@ -235,7 +242,17 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
                 />
               </div>
 
-           <div className="space-y-2">
+              <div className="space-y-2">
+                <Label htmlFor="zusammenfassung">Zusammenfassung *</Label>
+                <RichTextEditor
+                  value={summary.zusammenfassung}
+                  onChange={(value) => setSummary(prev => ({ ...prev, zusammenfassung: value }))}
+                  placeholder="Kurze Zusammenfassung des RfP-Inhalts..."
+                  rows={3}
+                />
+              </div>
+
+            <div className="space-y-2">
                 <Label htmlFor="description">Ausgangssituation</Label>
                 <RichTextEditor
                   value={summary.description}
