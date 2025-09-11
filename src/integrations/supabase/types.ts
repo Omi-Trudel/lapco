@@ -1231,6 +1231,7 @@ export type Database = {
           step_data: Json
           updated_at: string
           user_id: string
+          zusammenfassung: string | null
         }
         Insert: {
           created_at?: string
@@ -1241,6 +1242,7 @@ export type Database = {
           step_data?: Json
           updated_at?: string
           user_id: string
+          zusammenfassung?: string | null
         }
         Update: {
           created_at?: string
@@ -1251,6 +1253,7 @@ export type Database = {
           step_data?: Json
           updated_at?: string
           user_id?: string
+          zusammenfassung?: string | null
         }
         Relationships: [
           {

@@ -58,6 +58,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       if (data.summary) {
         setSummary({
           title: data.summary.title || "",
+          zusammenfassung: data.summary.zusammenfassung || "",
           description: data.summary.description || "",
           objectives: data.summary.objectives || [""],
           specialRequirements: data.summary.specialRequirements || "",
@@ -69,6 +70,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       } else if (data.generatedStructure?.summary) {
         setSummary({
           title: data.generatedStructure.summary.title || "",
+          zusammenfassung: data.generatedStructure.summary.zusammenfassung || "",
           description: data.generatedStructure.summary.description || "",
           objectives: data.generatedStructure.summary.objectives || [""],
           specialRequirements: "",
