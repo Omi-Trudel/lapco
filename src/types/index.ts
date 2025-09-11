@@ -13,7 +13,7 @@ export interface Mandate {
   owner?: {
     display_name: string | null;
   } | null;
-  rfp_status?: string | null;
+  rfp_status?: "pending" | "active" | null;
 }
 
 export interface CreateMandateData {

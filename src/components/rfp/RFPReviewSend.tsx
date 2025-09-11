@@ -138,12 +138,15 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       const sent = sendResult?.emailsSent ?? 0;
       const failed = sendResult?.emailsFailed ?? 0;
 
-      // Update mandate status to 'rfpd' after successful RFP send
+      // Update mandate status to 'rfpd' and rfp_status to 'active' after successful RFP send
       if (sent > 0 && data.selectedMandate?.id) {
         try {
           await supabase
             .from('mandates')
-            .update({ status: 'rfpd' })
+            .update({ 
+              status: 'rfpd',
+              rfp_status: 'active'
+            })
             .eq('id', data.selectedMandate.id);
         } catch (updateError) {
           console.error('Error updating mandate status to rfpd:', updateError);

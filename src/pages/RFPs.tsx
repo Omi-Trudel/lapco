@@ -50,6 +50,7 @@ interface RFP {
     title: string;
     description: string;
     matter_type: string;
+    rfp_status?: "pending" | "active" | null;
   } | null;
   invitation_stats?: {
     invited_count: number;
@@ -94,7 +95,8 @@ export default function RFPs() {
             id,
             title,
             description,
-            matter_type
+            matter_type,
+            rfp_status
           )
         `)
         .eq("user_id", user?.id)
@@ -129,7 +131,10 @@ export default function RFPs() {
 
       const formattedRfps = (rfpsData || []).map(rfp => ({
         ...rfp,
-        mandate: rfp.mandates,
+        mandate: rfp.mandates ? {
+          ...rfp.mandates,
+          rfp_status: rfp.mandates.rfp_status as "pending" | "active" | null
+        } : null,
         invitation_stats: statsMap.get(rfp.id) || { invited_count: 0, submitted_count: 0 }
       }));
 
@@ -283,6 +288,18 @@ export default function RFPs() {
 
       if (error) throw error;
 
+      // Reset mandate rfp_status to null when RFP is deleted
+      if (selectedRfp.mandate?.id) {
+        try {
+          await supabase
+            .from("mandates")
+            .update({ rfp_status: null })
+            .eq("id", selectedRfp.mandate.id);
+        } catch (updateError) {
+          console.error("Error resetting mandate rfp_status:", updateError);
+        }
+      }
+
       // Remove from local state
       setRfps(prev => prev.filter(rfp => rfp.id !== selectedRfp.id));
       
@@ -355,9 +372,14 @@ export default function RFPs() {
     return matchesSearch && matchesStatus;
   });
 
-  const activeRfps = filteredRfps.filter(rfp => rfp.status !== "closed");
-  const closedRfps = filteredRfps.filter(rfp => rfp.status === "closed");
-  const sentRfps = rfps.filter(rfp => rfp.status === "sent");
+  // Categorize RFPs based on mandate rfp_status and RFP status
+  const activeRfps = filteredRfps.filter(rfp => 
+    rfp.mandate?.rfp_status === "active" || rfp.status === "sent"
+  );
+  const pendingRfps = filteredRfps.filter(rfp => 
+    rfp.mandate?.rfp_status === "pending" && rfp.status !== "sent"
+  );
+  const archivedRfps = filteredRfps.filter(rfp => rfp.status === "closed");
 
   return (
     <div className="min-h-screen bg-background">
@@ -376,7 +398,10 @@ export default function RFPs() {
               </div>
               <div className="flex items-center gap-4">
                 <Badge variant="outline" className="bg-accent text-accent-foreground">
-                  {sentRfps.length} versendet
+                  {activeRfps.length} aktiv
+                </Badge>
+                <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+                  {pendingRfps.length} pending
                 </Badge>
                 <Badge variant="outline">
                   {rfps.length} gesamt
@@ -428,7 +453,7 @@ export default function RFPs() {
                   </Card>
                 ))}
               </div>
-            ) : activeRfps.length === 0 && closedRfps.length === 0 ? (
+            ) : activeRfps.length === 0 && pendingRfps.length === 0 && archivedRfps.length === 0 ? (
               <Card className="shadow-card">
                 <CardContent className="text-center py-12">
                   <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -632,16 +657,103 @@ export default function RFPs() {
                   </div>
                 )}
 
-                {/* Closed RFPs */}
-                {closedRfps.length > 0 && (
+                {/* Pending RFPs */}
+                {pendingRfps.length > 0 && (
+                  <div className="space-y-4">
+                    <Separator />
+                    <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                      <Clock className="h-5 w-5 text-yellow-600" />
+                      Pending ({pendingRfps.length})
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {pendingRfps.map((rfp) => {
+                        const statusConfig = getStatusBadge(rfp.status);
+                        const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
+                        const stepData = rfp.step_data || {};
+                        
+                        return (
+                          <Card key={rfp.id} className="shadow-card hover:shadow-lg transition-shadow border-yellow-200">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-start justify-between">
+                                <div className="space-y-1">
+                                  <CardTitle className="text-lg text-foreground line-clamp-2">
+                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                  </CardTitle>
+                                  <p className="text-sm text-muted-foreground">
+                                    {rfp.mandate?.title}
+                                  </p>
+                                </div>
+                                <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                                  Pending
+                                </Badge>
+                              </div>
+                            </CardHeader>
+                            
+                            <CardContent className="space-y-4">
+                              {/* Progress */}
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="font-medium">{completion}%</span>
+                                </div>
+                                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full bg-yellow-500 transition-all duration-300 ease-out"
+                                    style={{ width: `${completion}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Metadata */}
+                              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  <span>{formatDate(rfp.created_at)}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Building2 className="h-3 w-3" />
+                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                </div>
+                              </div>
+
+                              {/* Actions */}
+                              <div className="flex items-center justify-between pt-2">
+                                <div className="flex items-center gap-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => window.location.href = `/rfp?rfpId=${rfp.id}&step=${rfp.current_step}`}
+                                  >
+                                    <FileText className="h-4 w-4 mr-1" />
+                                    RFP
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleViewRFP(rfp)}
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Archived RFPs */}
+                {archivedRfps.length > 0 && (
                   <div className="space-y-4">
                     <Separator />
                     <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                       <X className="h-5 w-5 text-muted-foreground" />
-                      Archived ({closedRfps.length})
+                      Archived ({archivedRfps.length})
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {closedRfps.map((rfp) => {
+                      {archivedRfps.map((rfp) => {
                         const statusConfig = getStatusBadge(rfp.status);
                         const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
                         const stepData = rfp.step_data || {};

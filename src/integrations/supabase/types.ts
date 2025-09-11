@@ -713,6 +713,7 @@ export type Database = {
           matter_type: string | null
           organization_id: string | null
           owner_id: string
+          rfp_status: string | null
           status: Database["public"]["Enums"]["mandate_status"]
           template_id: string | null
           title: string
@@ -726,6 +727,7 @@ export type Database = {
           matter_type?: string | null
           organization_id?: string | null
           owner_id: string
+          rfp_status?: string | null
           status?: Database["public"]["Enums"]["mandate_status"]
           template_id?: string | null
           title: string
@@ -739,6 +741,7 @@ export type Database = {
           matter_type?: string | null
           organization_id?: string | null
           owner_id?: string
+          rfp_status?: string | null
           status?: Database["public"]["Enums"]["mandate_status"]
           template_id?: string | null
           title?: string

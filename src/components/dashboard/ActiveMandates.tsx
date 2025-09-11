@@ -77,6 +77,7 @@ export function ActiveMandates() {
             
             return {
               ...mandate,
+              rfp_status: mandate.rfp_status as "pending" | "active" | null,
               owner: { display_name: profile?.display_name || "Unknown" }
             };
           })

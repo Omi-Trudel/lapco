@@ -93,23 +93,15 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       
-      // First get mandates that already have RFPs to exclude them
-      const { data: existingRfps } = await supabase
-        .from("rfps")
-        .select("mandate_id");
-      
-      const usedMandateIds = existingRfps?.map(rfp => rfp.mandate_id) || [];
-      
       // Get mandates where user is owner
+      // Only exclude mandates with rfp_status = 'active' (RFP has been sent)
+      // Allow selection of mandates with rfp_status = 'pending' or NULL
       let ownerQuery = supabase
         .from("mandates")
-        .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential")
+        .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status")
         .eq("status", "active")
-        .eq("owner_id", user.id);
-      
-      if (usedMandateIds.length > 0) {
-        ownerQuery = ownerQuery.not('id', 'in', `(${usedMandateIds.join(',')})`);
-      }
+        .eq("owner_id", user.id)
+        .neq("rfp_status", "active"); // Exclude only active RFPs
 
       const { data: ownerMandates, error: ownerError } = await ownerQuery;
       
@@ -123,12 +115,12 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
       const { data: memberMandates, error: memberError } = await supabase
         .from("mandates")
         .select(`
-          id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential,
+          id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status,
           mandate_members!inner(user_id)
         `)
         .eq("status", "active")
         .eq("mandate_members.user_id", user.id)
-        .not('id', 'in', usedMandateIds.length > 0 ? `(${usedMandateIds.join(',')})` : '()');
+        .neq("rfp_status", "active"); // Exclude only active RFPs
 
       if (memberError) {
         console.error("Error loading member mandates:", memberError);
@@ -139,12 +131,12 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
       if (organizationId) {
         const { data: orgMandatesData, error: orgError } = await supabase
           .from("mandates")
-          .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential")
+          .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status")
           .eq("status", "active")
           .eq("organization_id", organizationId)
           .eq("confidential", false)
           .neq("owner_id", user.id) // Exclude ones where user is already owner
-          .not('id', 'in', usedMandateIds.length > 0 ? `(${usedMandateIds.join(',')})` : '()');
+          .neq("rfp_status", "active"); // Exclude only active RFPs
 
         if (orgError) {
           console.error("Error loading org mandates:", orgError);
@@ -407,6 +399,20 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
   const handleNext = async () => {
     if (!selectedMandate) {
       toast.error("Bitte wählen Sie ein Mandat aus, bevor Sie fortfahren.");
+      return;
+    }
+
+    // Set rfp_status to "pending" when starting RFP creation
+    try {
+      const { error } = await supabase
+        .from("mandates")
+        .update({ rfp_status: "pending" })
+        .eq("id", selectedMandate.id);
+
+      if (error) throw error;
+    } catch (error) {
+      console.error("Error setting mandate rfp_status:", error);
+      toast.error("Fehler beim Starten des RFP-Prozesses");
       return;
     }
     
