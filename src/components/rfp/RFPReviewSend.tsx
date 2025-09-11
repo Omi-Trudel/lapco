@@ -695,9 +695,9 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <h4 className="font-medium mb-2">Beschreibung:</h4>
+                <h4 className="font-medium mb-2">Zusammenfassung:</h4>
                 <p className="text-sm text-muted-foreground p-3 bg-secondary rounded">
-                  {data.summary?.description || "Keine Beschreibung verfügbar"}
+                  {data.summary?.zusammenfassung || "Keine Zusammenfassung verfügbar"}
                 </p>
               </div>
               
