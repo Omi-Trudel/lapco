@@ -661,7 +661,7 @@ export default function RFPs() {
                                     onClick={() => window.location.href = `/rfp?rfpId=${rfp.id}&step=${rfp.current_step}`}
                                   >
                                     <FileText className="h-4 w-4 mr-1" />
-                                    RFP
+                                    Edit
                                   </Button>
                                   <Button 
                                     variant="ghost" 
