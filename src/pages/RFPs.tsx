@@ -301,9 +301,17 @@ export default function RFPs() {
     rfp.mandate?.rfp_status === "active" || rfp.status === "sent"
   );
   const pendingRfps = filteredRfps.filter(rfp => 
-    rfp.mandate?.rfp_status === "pending" && rfp.status !== "sent"
+    (rfp.mandate?.rfp_status === "pending" || rfp.mandate?.rfp_status === null) && 
+    rfp.status === "open"
   );
   const archivedRfps = filteredRfps.filter(rfp => rfp.status === "closed");
+
+  // Safety check for uncategorized RFPs (fallback)
+  const uncategorizedRfps = filteredRfps.filter(rfp => 
+    !activeRfps.includes(rfp) && 
+    !pendingRfps.includes(rfp) && 
+    !archivedRfps.includes(rfp)
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -397,6 +405,78 @@ export default function RFPs() {
               </Card>
             ) : (
               <>
+                {/* Uncategorized RFPs Warning */}
+                {uncategorizedRfps.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-lg font-semibold text-orange-600">Nicht kategorisierte RFPs</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {uncategorizedRfps.map((rfp) => {
+                        const statusConfig = getStatusBadge(rfp.status);
+                        const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
+                        const stepData = rfp.step_data || {};
+                        
+                        return (
+                          <Card key={rfp.id} className="shadow-card hover:shadow-lg transition-shadow border-orange-200">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-start justify-between">
+                                <div className="space-y-1">
+                                  <CardTitle className="text-lg text-foreground line-clamp-2">
+                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                  </CardTitle>
+                                  <p className="text-sm text-muted-foreground">
+                                    {rfp.mandate?.title}
+                                  </p>
+                                </div>
+                                <Badge variant={statusConfig.variant} className={statusConfig.color}>
+                                  {statusConfig.label}
+                                </Badge>
+                              </div>
+                            </CardHeader>
+                            
+                            <CardContent className="space-y-4">
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="font-medium">{completion}%</span>
+                                </div>
+                                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full bg-primary transition-all duration-300 ease-out"
+                                    style={{ width: `${completion}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  <span>{formatDate(rfp.created_at)}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Building2 className="h-3 w-3" />
+                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  onClick={() => handleViewRFP(rfp)}
+                                  variant="outline"
+                                  size="sm"
+                                  className="flex-1"
+                                >
+                                  <Eye className="h-4 w-4 mr-2" />
+                                  Anzeigen
+                                </Button>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Active RFPs */}
                 {activeRfps.length > 0 && (
                   <div className="space-y-4">
