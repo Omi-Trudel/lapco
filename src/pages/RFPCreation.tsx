@@ -31,6 +31,7 @@ export default function RFPCreation() {
   const [currentStep, setCurrentStep] = useState(stepParam ? parseInt(stepParam) : 1);
   const [rfpData, setRFPData] = useState({});
   const [rfpId, setRFPId] = useState<string | null>(rfpIdParam);
+  const [mandateTitle, setMandateTitle] = useState<string>('');
   const { toast } = useToast();
 
   const CurrentStepComponent = steps.find(step => step.id === currentStep)?.component || RFPStartpoint;
@@ -54,6 +55,38 @@ export default function RFPCreation() {
       }
     }
   }, [stepParam, steps.length]);
+
+  // Load mandate title
+  useEffect(() => {
+    const loadMandateTitle = async () => {
+      if (mandateId) {
+        try {
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) return;
+
+          const { data: mandate, error } = await supabase
+            .from('mandates')
+            .select('title')
+            .eq('id', mandateId)
+            .eq('owner_id', user.id)
+            .maybeSingle();
+
+          if (error) {
+            console.error('Error loading mandate:', error);
+            return;
+          }
+
+          if (mandate) {
+            setMandateTitle(mandate.title);
+          }
+        } catch (error) {
+          console.error('Error loading mandate title:', error);
+        }
+      }
+    };
+
+    loadMandateTitle();
+  }, [mandateId]);
 
   const loadExistingRFPById = async (rfpId: string) => {
     try {
@@ -273,6 +306,12 @@ export default function RFPCreation() {
             {/* Header */}
             <div className="mb-8">
               <h1 className="text-3xl font-bold text-legal-gray mb-2">RFP Erstellung</h1>
+              {mandateTitle && (
+                <div className="mb-2">
+                  <span className="text-sm text-muted-foreground">Mandat: </span>
+                  <span className="font-medium text-legal-gray">{mandateTitle}</span>
+                </div>
+              )}
               <p className="text-muted-foreground">Erstellen Sie systematisch Ihre Request for Proposal</p>
             </div>
 
