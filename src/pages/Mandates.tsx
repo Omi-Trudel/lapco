@@ -22,8 +22,10 @@ import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock } from "lucide-react";
+import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock, AlertCircle, RefreshCw } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { MandateSkeletonLoader } from "@/components/shared/MandateSkeletonLoader";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { Mandate } from '@/types';
 import type { AccessManagementFormData } from '@/types/mandate';
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -69,12 +71,17 @@ export default function Mandates() {
     activeMandates,
     rfpdMandates,
     archivedMandates,
+    openMandates,
     isLoading: mandatesLoading,
+    isError: mandatesError,
+    isRefetching: mandatesRefetching,
+    error: mandatesErrorDetails,
     createMandate: createMandateFromService,
     deleteMandate: deleteMandateFromService,
     archiveMandate,
     unarchiveMandate,
-    updateMandate
+    updateMandate,
+    refetch: refetchMandates
   } = useMandatesQuery();
 
   const [showForm, setShowForm] = useState(false);
@@ -224,7 +231,12 @@ export default function Mandates() {
         <div className="flex-1 flex flex-col">
           <Header />
           <main className="flex-1 p-6">
-            <div className="text-center">Lade Organisation...</div>
+            <div className="flex items-center justify-center min-h-[400px]">
+              <div className="text-center space-y-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                <p className="text-muted-foreground">Lade Organisation...</p>
+              </div>
+            </div>
           </main>
         </div>
       </div>

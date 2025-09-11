@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 
 const navigationItems = [
   {
@@ -92,12 +93,17 @@ const navigationItems = [
 export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { prefetchMandates } = useMandatesQuery();
   
   const isActive = (href: string) => {
     if (href === "/") {
       return location.pathname === "/";
     }
     return location.pathname === href || location.pathname.startsWith(href + "/");
+  };
+
+  const handleMandateHover = () => {
+    prefetchMandates();
   };
 
   return (
@@ -113,6 +119,7 @@ export function Sidebar() {
                 isActive(item.href) && "bg-primary-soft text-primary font-semibold"
               )}
               onClick={() => navigate(item.href)}
+              onMouseEnter={item.href === "/mandates" ? handleMandateHover : undefined}
             >
               <item.icon className="h-4 w-4" />
               {item.title}

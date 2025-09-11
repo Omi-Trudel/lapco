@@ -3,6 +3,8 @@ import { MandateService, type Mandate, type CreateMandateData } from '@/services
 import { useAuth } from '@/hooks/useAuth';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { useMemo } from 'react';
+import { toast } from '@/hooks/use-toast';
+import { ErrorHandler } from '@/utils/errorHandler';
 
 // Query keys for cache management
 export const MANDATE_QUERY_KEYS = {
@@ -32,24 +34,47 @@ export function useMandatesQuery() {
     isLoading,
     error,
     refetch,
+    isError,
+    isRefetching,
   } = useQuery({
     queryKey,
-    queryFn: () => {
+    queryFn: async () => {
       if (!user?.id) throw new Error('User not authenticated');
       if (!activeOrgId) throw new Error('No active organization');
-      return MandateService.getMandatesForUser(user.id, activeOrgId);
+      
+      try {
+        return await MandateService.getMandatesForUser(user.id, activeOrgId);
+      } catch (error) {
+        // Enhanced error handling with user feedback
+        const handledError = ErrorHandler.handleSupabaseError(error);
+        toast({
+          title: 'Fehler beim Laden der Mandate',
+          description: handledError.message,
+          variant: 'destructive'
+        });
+        throw handledError;
+      }
     },
     enabled: !!user?.id && !!activeOrgId,
-    staleTime: 2 * 60 * 1000, // 2 minutes for more frequent updates
+    staleTime: 1 * 60 * 1000, // 1 minute for faster updates
+    gcTime: 5 * 60 * 1000, // 5 minutes cache time
+    retry: (failureCount, error: any) => {
+      // Don't retry auth errors
+      if (error?.message?.includes('not authenticated') || error?.message?.includes('No active organization')) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    refetchOnWindowFocus: false,
+    refetchOnMount: true,
   });
 
-  // Note: Error handling is now done at the component level to prevent infinite loops
-
-  // Memoized filtered mandates
-  const { activeMandates, rfpdMandates, archivedMandates } = useMemo(() => ({
+  // Enhanced status filtering to include 'open' mandates in a separate category
+  const { activeMandates, rfpdMandates, archivedMandates, openMandates } = useMemo(() => ({
     activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
     rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
     archivedMandates: (mandates as Mandate[]).filter(m => m.status === 'archived'),
+    openMandates: (mandates as Mandate[]).filter(m => m.status === 'open'),
   }), [mandates]);
 
   // Create mandate mutation
@@ -130,15 +155,29 @@ export function useMandatesQuery() {
     },
   });
 
+  // Prefetch function for sidebar hover
+  const prefetchMandates = () => {
+    if (user?.id && activeOrgId) {
+      queryClient.prefetchQuery({
+        queryKey: MANDATE_QUERY_KEYS.byUser(user.id, activeOrgId),
+        queryFn: () => MandateService.getMandatesForUser(user.id, activeOrgId),
+        staleTime: 1 * 60 * 1000,
+      });
+    }
+  };
+
   return {
     // Data
     mandates,
     activeMandates,
     rfpdMandates,
     archivedMandates,
+    openMandates,
     
     // Loading states
     isLoading,
+    isError,
+    isRefetching,
     isCreating: createMandateMutation.isPending,
     isUpdating: updateMandateMutation.isPending,
     isDeleting: deleteMandateMutation.isPending,
@@ -148,6 +187,7 @@ export function useMandatesQuery() {
     
     // Actions
     refetch,
+    prefetchMandates,
     createMandate: createMandateMutation.mutateAsync,
     updateMandate: updateMandateMutation.mutateAsync,
     deleteMandate: deleteMandateMutation.mutateAsync,
