@@ -19,11 +19,12 @@ interface RFPStructureProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: (data: any) => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
 
-export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
+export function RFPStructure({ data, onNext, onPrev, onSave }: RFPStructureProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [summary, setSummary] = useState({
@@ -209,7 +210,7 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       deiQuestions: enableDEI ? deiQuestions : []
     };
     
-    onNext(structureData);
+    onSave?.(structureData);
     toast({
       title: "Entwurf gespeichert",
       description: "Ihre Änderungen wurden erfolgreich gespeichert.",
