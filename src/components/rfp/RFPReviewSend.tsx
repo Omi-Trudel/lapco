@@ -701,18 +701,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                 </p>
               </div>
               
-              {data.phases && data.phases.length > 0 && (
-                <div>
-                  <h4 className="font-medium mb-2">Phasen ({data.phases.length}):</h4>
-                  <div className="space-y-2">
-                    {data.phases.map((phase: any, index: number) => (
-                      <div key={index} className="text-sm p-2 bg-secondary rounded">
-                        {phase.name}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         </TabsContent>
