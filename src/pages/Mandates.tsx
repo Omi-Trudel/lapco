@@ -30,6 +30,7 @@ import type { Mandate } from '@/types';
 import type { AccessManagementFormData } from '@/types/mandate';
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { cn } from "@/lib/utils";
 
 const defaultPhases = [
   { name: "preparation", position: 1 },
@@ -814,6 +815,117 @@ export default function Mandates() {
               )}
             </Card>
 
+            {/* Enhanced Error Handling */}
+            {mandatesError && (
+              <Alert variant="destructive" className="mb-6">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="flex items-center justify-between">
+                  <span>{mandatesErrorDetails?.message || 'Fehler beim Laden der Mandate'}</span>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => refetchMandates()}
+                    disabled={mandatesRefetching}
+                    className="ml-4"
+                  >
+                    <RefreshCw className={cn("h-4 w-4 mr-2", mandatesRefetching && "animate-spin")} />
+                    {mandatesRefetching ? 'Lädt...' : 'Erneut versuchen'}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Loading State */}
+            {mandatesLoading && (
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="h-6 w-32 bg-muted animate-pulse rounded"></div>
+                    <div className="h-4 w-20 bg-muted animate-pulse rounded"></div>
+                  </div>
+                  <MandateSkeletonLoader count={6} />
+                </div>
+              </div>
+            )}
+
+            {/* Show "Open" Mandates Section if any exist */}
+            {!mandatesLoading && openMandates && openMandates.length > 0 && (
+              <section className="space-y-4 mb-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-legal-gray">Offen</h2>
+                  <span className="text-sm text-muted-foreground">{openMandates.length} Mandate</span>
+                </div>
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Diese Mandate haben den Status "Offen" und werden normalerweise nicht im Dashboard angezeigt. 
+                    Sie können sie bearbeiten und den Status auf "Aktiv" setzen.
+                  </AlertDescription>
+                </Alert>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {openMandates.map((m) => (
+                    <Card key={m.id} className="shadow-card border-amber-200">
+                      <CardContent className="p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                            {m.confidential && (
+                              <Badge variant="secondary" className="text-xs">
+                                <Lock className="h-3 w-3 mr-1" />
+                                Vertraulich
+                              </Badge>
+                            )}
+                          </div>
+                          <Badge variant="outline" className="border-amber-400 text-amber-700">Offen</Badge>
+                        </div>
+                        {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                        
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <User className="h-3 w-3" />
+                            <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Briefcase className="h-3 w-3" />
+                            <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-wrap gap-1.5">
+                          <Button 
+                            size="sm"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => navigate(`/mandates/${m.id}`)}
+                          >
+                            <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                          </Button>
+                          <Button 
+                            size="sm"
+                            variant="outline" 
+                            className="h-7 px-2 text-xs"
+                            onClick={() => handleEditClick(m)}
+                          >
+                            <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                          </Button>
+                          {canDeleteMandate(m) && (
+                            <Button 
+                              size="sm"
+                              variant="destructive" 
+                              className="h-7 px-2 text-xs"
+                              onClick={() => handleDeleteClick(m.id)}
+                            >
+                              <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {!mandatesLoading && !mandatesError && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-legal-gray">Aktiv</h2>
@@ -895,12 +1007,16 @@ export default function Mandates() {
                   <Card className="shadow-card">
                     <CardContent className="p-6 text-center text-muted-foreground">
                       <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-                      Noch keine Mandate – legen Sie oben eines an.
+                      {mandates.length === 0 ? 
+                        'Noch keine Mandate – legen Sie oben eines an.' :
+                        'Keine aktiven Mandate gefunden. Überprüfen Sie andere Statusbereiche.'
+                      }
                     </CardContent>
                   </Card>
                 )}
               </div>
             </section>
+            )}
 
             <Separator />
 
