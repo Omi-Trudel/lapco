@@ -13,16 +13,19 @@ import { CalendarIcon, Clock, Shield, BarChart3, Target } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface RFPSettingsProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
 
-export function RFPSettings({ data, onNext, onPrev }: RFPSettingsProps) {
+export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) {
+  const { toast } = useToast();
   const [deadline, setDeadline] = useState<Date>();
   const [auctionEnabled, setAuctionEnabled] = useState(false);
   const [auctionStart, setAuctionStart] = useState<Date>();
@@ -357,10 +360,15 @@ export function RFPSettings({ data, onNext, onPrev }: RFPSettingsProps) {
       </Card>
 
       {/* Navigation */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
           Zurück
         </Button>
+        {onSave && (
+          <Button variant="outline" onClick={onSave}>
+            Save as Draft
+          </Button>
+        )}
         <Button 
           variant="professional" 
           onClick={handleNext}

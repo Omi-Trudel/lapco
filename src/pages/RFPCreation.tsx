@@ -323,6 +323,7 @@ export default function RFPCreation() {
                 data={rfpData}
                 onNext={handleNextStep}
                 onPrev={handlePrevStep}
+                onSave={handleSave}
                 isFirstStep={currentStep === 1}
                 isLastStep={currentStep === steps.length}
               />

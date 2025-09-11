@@ -12,17 +12,18 @@ interface AISmartScopingProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
 
-export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
+export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingProps) {
+  const { toast } = useToast();
   const [useAI, setUseAI] = useState(false);
   const [briefText, setBriefText] = useState("");
   const [documents, setDocuments] = useState<File[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedStructure, setGeneratedStructure] = useState<any>(null);
-  const { toast } = useToast();
 
   // Load existing data when component mounts or data changes
   useEffect(() => {
@@ -311,10 +312,15 @@ export function AISmartScoping({ data, onNext, onPrev }: AISmartScopingProps) {
       )}
 
       {/* Navigation */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
           Zurück
         </Button>
+        {onSave && (
+          <Button variant="outline" onClick={onSave}>
+            Save as Draft
+          </Button>
+        )}
         <Button
           variant="professional"
           onClick={handleNext}

@@ -12,6 +12,7 @@ import { FileText, Building2, Calendar, Gavel, Users, FileCheck, PlusCircle, Plu
 import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 
 const templates = [
   {
@@ -60,12 +61,14 @@ interface RFPStartpointProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
 
-export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
+export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const navigate = useNavigate();
+  const { toast: toastHook } = useToast();
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [showForm, setShowForm] = useState(false);
@@ -808,8 +811,13 @@ export function RFPStartpoint({ data, onNext }: RFPStartpointProps) {
       )}
 
       {/* Navigation */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
         <div></div>
+        {onSave && (
+          <Button variant="outline" onClick={onSave}>
+            Save as Draft
+          </Button>
+        )}
         <Button
           variant="professional"
           onClick={handleNext}

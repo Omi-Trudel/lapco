@@ -8,11 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search, Building2, Mail, Users, Star, MapPin, Award } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface InviteLawFirmsProps {
   data: any;
   onNext: (data: any) => void;
   onPrev: () => void;
+  onSave?: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
 }
@@ -30,7 +32,8 @@ interface Anbieter {
   ansprechpartner?: string;
 }
 
-export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
+export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsProps) {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFirms, setSelectedFirms] = useState<string[]>([]);
   const [manualEmails, setManualEmails] = useState([""]);
@@ -383,10 +386,15 @@ export function InviteLawFirms({ data, onNext, onPrev }: InviteLawFirmsProps) {
       )}
 
       {/* Navigation */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
           Zurück
         </Button>
+        {onSave && (
+          <Button variant="outline" onClick={onSave}>
+            Save as Draft
+          </Button>
+        )}
         <Button 
           variant="professional" 
           onClick={handleNext}
