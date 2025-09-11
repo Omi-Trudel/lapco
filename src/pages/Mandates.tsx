@@ -548,16 +548,23 @@ export default function Mandates() {
   const handleEditSave = async (values: AccessManagementFormData) => {
     if (!mandateToEdit) return;
     
+    console.log('Saving mandate with values:', values);
+    
     try {
       // Update mandate basic info
-      await updateMandate(mandateToEdit.id, {
-        title: values.title,
-        description: values.description,
-        matter_type: values.matter_type,
-        owner_id: values.owner_id,
-        status: values.status,
-        confidential: values.confidential,
+      const updatedMandate = await updateMandate({
+        id: mandateToEdit.id,
+        data: {
+          title: values.title,
+          description: values.description,
+          matter_type: values.matter_type,
+          owner_id: values.owner_id,
+          status: values.status,
+          confidential: values.confidential,
+        }
       });
+      
+      console.log('Mandate updated successfully:', updatedMandate);
 
       // Handle access management for confidential mandates
       if (values.confidential && mandateMembers) {
@@ -580,8 +587,10 @@ export default function Mandates() {
       setEditDialogOpen(false);
       setMandateToEdit(null);
       form.reset();
+      console.log('Mandate save completed successfully');
       toast({ title: "Mandat aktualisiert", description: "Die Änderungen wurden gespeichert.", variant: "default" });
     } catch (error: any) {
+      console.error('Error saving mandate:', error);
       toast({ title: "Aktualisierung fehlgeschlagen", description: error.message, variant: "destructive" });
     }
   };

@@ -149,8 +149,7 @@ export function useMandatesQuery() {
     // Actions
     refetch,
     createMandate: createMandateMutation.mutateAsync,
-    updateMandate: (id: string, data: Partial<Mandate>) =>
-      updateMandateMutation.mutate({ id, data }),
+    updateMandate: updateMandateMutation.mutateAsync,
     deleteMandate: deleteMandateMutation.mutateAsync,
     archiveMandate: archiveMandateMutation.mutate,
     unarchiveMandate: unarchiveMandateMutation.mutate,

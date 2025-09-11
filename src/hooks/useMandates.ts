@@ -12,7 +12,7 @@ export interface UseMandatesReturn {
   loading: boolean;
   error: Error | null;
   createMandate: (data: any) => void;
-  updateMandate: (id: string, data: any) => void;
+  updateMandate: (args: { id: string; data: Partial<Mandate> }) => Promise<Mandate>;
   deleteMandate: (id: string) => void;
   archiveMandate: (id: string) => void;
   unarchiveMandate: (id: string) => void;
