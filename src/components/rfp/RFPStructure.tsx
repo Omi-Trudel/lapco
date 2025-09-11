@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Plus, Trash2, GripVertical, DollarSign, Clock, Users, Scale, Kanban } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -24,6 +25,7 @@ interface RFPStructureProps {
 
 export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [summary, setSummary] = useState({
     title: "",
     zusammenfassung: "",
@@ -195,6 +197,23 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
 
   const removeQuestion = (id: number) => {
     setQuestions(prev => prev.filter(q => q.id !== id));
+  };
+
+  const handleSaveAsDraft = () => {
+    const structureData = {
+      summary,
+      pricingModel,
+      phases,
+      questions,
+      enableDEI,
+      deiQuestions: enableDEI ? deiQuestions : []
+    };
+    
+    onNext(structureData);
+    toast({
+      title: "Entwurf gespeichert",
+      description: "Ihre Änderungen wurden erfolgreich gespeichert.",
+    });
   };
 
   const handleNext = () => {
@@ -625,9 +644,12 @@ export function RFPStructure({ data, onNext, onPrev }: RFPStructureProps) {
       </Tabs>
 
       {/* Navigation */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
           Zurück
+        </Button>
+        <Button variant="outline" onClick={handleSaveAsDraft}>
+          Save as Draft
         </Button>
         <Button variant="professional" onClick={handleNext}>
           Weiter
