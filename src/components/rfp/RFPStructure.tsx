@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 interface RFPStructureProps {
   data: any;
+  mandateTitle?: string;
   onNext: (data: any) => void;
   onPrev: () => void;
   onSave?: (data: any) => void;
@@ -24,11 +25,10 @@ interface RFPStructureProps {
   isLastStep: boolean;
 }
 
-export function RFPStructure({ data, onNext, onPrev, onSave }: RFPStructureProps) {
+export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFPStructureProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [summary, setSummary] = useState({
-    title: "",
     zusammenfassung: "",
     description: "",
     objectives: [""],
@@ -60,7 +60,6 @@ export function RFPStructure({ data, onNext, onPrev, onSave }: RFPStructureProps
       // Load summary data
       if (data.summary) {
         setSummary({
-          title: data.summary.title || "",
           zusammenfassung: data.summary.zusammenfassung || "",
           description: data.summary.description || "",
           objectives: data.summary.objectives || [""],
@@ -72,7 +71,6 @@ export function RFPStructure({ data, onNext, onPrev, onSave }: RFPStructureProps
         });
       } else if (data.generatedStructure?.summary) {
         setSummary({
-          title: data.generatedStructure.summary.title || "",
           zusammenfassung: data.generatedStructure.summary.zusammenfassung || "",
           description: data.generatedStructure.summary.description || "",
           objectives: data.generatedStructure.summary.objectives || [""],
@@ -254,15 +252,20 @@ export function RFPStructure({ data, onNext, onPrev, onSave }: RFPStructureProps
               <CardTitle className="text-legal-gray">Mandat-Zusammenfassung</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Titel des Mandats</Label>
-                <Input
-                  id="title"
-                  value={summary.title}
-                  onChange={(e) => setSummary(prev => ({ ...prev, title: e.target.value }))}
-                  placeholder="z.B. Kartellrechtliche Prüfung strategische Partnerschaft"
-                />
-              </div>
+              {mandateTitle && (
+                <div className="space-y-2">
+                  <Label htmlFor="title">Titel des Mandats</Label>
+                  <div className="flex items-center gap-2 p-3 bg-muted/50 border border-border rounded-md">
+                    <span className="text-sm text-foreground font-medium">{mandateTitle}</span>
+                    <Badge variant="secondary" className="text-xs">
+                      Nur im Mandat editierbar
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Der Titel kann nur auf der Mandat-Seite bearbeitet werden.
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="zusammenfassung">Zusammenfassung *</Label>

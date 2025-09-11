@@ -358,14 +358,15 @@ export default function RFPCreation() {
                 isLastStep={currentStep === steps.length}
               />
             ) : (
-              <CurrentStepComponent
-                data={rfpData}
-                onNext={handleNextStep}
-                onPrev={handlePrevStep}
-                onSave={handleSave}
-                isFirstStep={currentStep === 1}
-                isLastStep={currentStep === steps.length}
-              />
+            <CurrentStepComponent
+              data={rfpData}
+              {...(currentStep === 2 && { mandateTitle })}
+              onNext={handleNextStep}
+              onPrev={handlePrevStep}
+              onSave={handleSave}
+              isFirstStep={currentStep === 1}
+              isLastStep={currentStep === steps.length}
+            />
              )}
           </div>
           </OrganizationGuard>
