@@ -136,6 +136,7 @@ export type Database = {
           bidder_id: string | null
           created_at: string
           id: string
+          owner_id: string | null
           user_id: string
         }
         Insert: {
@@ -143,6 +144,7 @@ export type Database = {
           bidder_id?: string | null
           created_at?: string
           id?: string
+          owner_id?: string | null
           user_id: string
         }
         Update: {
@@ -150,6 +152,7 @@ export type Database = {
           bidder_id?: string | null
           created_at?: string
           id?: string
+          owner_id?: string | null
           user_id?: string
         }
         Relationships: [
