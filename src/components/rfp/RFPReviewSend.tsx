@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ interface RFPReviewSendProps {
 }
 
 export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReviewSendProps) {
+  const navigate = useNavigate();
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -159,6 +161,13 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         description: `Gesendet: ${sent} | Fehlgeschlagen: ${failed}`,
         variant: failed > 0 && sent === 0 ? "destructive" : "default",
       });
+
+      // Navigate to RFPs page after successful send
+      if (sent > 0) {
+        setTimeout(() => {
+          navigate('/rfps');
+        }, 1500); // Give user time to see the success message
+      }
 
       onNext({ sent: true, sentAt: new Date(), result: sendResult });
     } catch (err: any) {
