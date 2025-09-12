@@ -48,29 +48,9 @@ const navigationItems = [
     href: "/auctions",
   },
   {
-    title: "Vorlagen",
-    icon: Layers,
-    href: "/vorlagen",
-  },
-  {
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",
-  },
-  {
-    title: "Budgetkontrolle",
-    icon: Receipt,
-    href: "/budget",
-  },
-  {
-    title: "Honorar-Review",
-    icon: Users,
-    href: "/fee-review",
-  },
-  {
-    title: "Analytics",
-    icon: BarChart3,
-    href: "/analytics",
   },
   {
     title: "Admin Panel",
