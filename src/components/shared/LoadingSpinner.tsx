@@ -5,6 +5,8 @@ interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
   className?: string;
   text?: string;
+  variant?: "icon" | "css";
+  animateText?: boolean;
 }
 
 const sizeClasses = {
@@ -16,19 +18,36 @@ const sizeClasses = {
 export function LoadingSpinner({ 
   size = "md", 
   className,
-  text 
+  text,
+  variant = "icon",
+  animateText = false
 }: LoadingSpinnerProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2">
-      <Loader2 
-        className={cn(
-          "animate-spin text-muted-foreground",
-          sizeClasses[size],
-          className
-        )} 
-      />
+    <div className="flex flex-col items-center justify-center gap-3">
+      {variant === "css" ? (
+        <div 
+          className={cn(
+            "animate-spin rounded-full border-2 border-muted border-t-primary",
+            sizeClasses[size],
+            className
+          )} 
+        />
+      ) : (
+        <Loader2 
+          className={cn(
+            "animate-spin text-muted-foreground",
+            sizeClasses[size],
+            className
+          )} 
+        />
+      )}
       {text && (
-        <p className="text-sm text-muted-foreground">{text}</p>
+        <p className={cn(
+          "text-sm text-muted-foreground",
+          animateText && "animate-pulse"
+        )}>
+          {text}
+        </p>
       )}
     </div>
   );
