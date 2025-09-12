@@ -14,25 +14,25 @@ export function ActiveRFPsCard() {
     queryFn: async () => {
       if (!user?.id) return 0;
       
-      // Query RFPs that are active (either with "sent" status or mandate rfp_status "active")
+      // Query RFPs where mandate status is "rfpd"
       if (activeOrg?.org_id) {
         // Filter by organization through mandates
         const { count } = await supabase
           .from('rfps')
-          .select('id, mandates!inner(organization_id, rfp_status)', { count: 'exact', head: true })
+          .select('id, mandates!inner(organization_id, status)', { count: 'exact', head: true })
           .eq('user_id', user.id)
           .eq('mandates.organization_id', activeOrg.org_id)
-          .or('status.eq.sent,mandates.rfp_status.eq.active');
+          .eq('mandates.status', 'rfpd');
         
         return count || 0;
       }
 
-      // If no organization selected, count all user's active RFPs
+      // If no organization selected, count all user's RFPs with mandate status "rfpd"
       const { count } = await supabase
         .from('rfps')
-        .select('id, mandates(rfp_status)', { count: 'exact', head: true })
+        .select('id, mandates!inner(status)', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .or('status.eq.sent,mandates.rfp_status.eq.active');
+        .eq('mandates.status', 'rfpd');
       
       return count || 0;
     },
