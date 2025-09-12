@@ -9,7 +9,7 @@ import { AuctionHeader } from "@/components/auctions/live/AuctionHeader";
 import { BidHistoryModal } from "@/components/auctions/live/BidHistoryModal";
 import { ReplayController } from "@/components/auctions/live/ReplayController";
 import { ExportDialog } from "@/components/auctions/live/ExportDialog";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 export interface Auction {

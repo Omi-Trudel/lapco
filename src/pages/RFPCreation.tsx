@@ -12,7 +12,7 @@ import { RFPReviewSend } from "@/components/rfp/RFPReviewSend";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 const steps = [
   { id: 1, title: "Startpunkt", component: RFPStartpoint },

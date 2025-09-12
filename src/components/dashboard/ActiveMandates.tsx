@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { ExternalLink, Archive, Trash2, User, Briefcase, FolderKanban, MoreHorizontal } from "lucide-react";
 import type { Mandate } from '@/types';
 
