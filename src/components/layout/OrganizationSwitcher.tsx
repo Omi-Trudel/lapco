@@ -1,49 +1,107 @@
-import { Building2, Check, ChevronDown } from "lucide-react";
+import { Building2, Check, ChevronDown, Users, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { useOrganizationContext } from "@/hooks/useOrganizationContext";
+import { useProviderContext } from "@/hooks/useProviderContext";
 
 export function OrganizationSwitcher() {
-  const { organizations, activeOrg, setActiveOrganization, loading } = useOrganizationContext();
+  const { organizations, activeOrg, setActiveOrganization, loading: orgLoading } = useOrganizationContext();
+  const { 
+    anbieterOrganizations, 
+    activeAnbieterId, 
+    setActiveAnbieterOrganization, 
+    isProvider, 
+    loading: providerLoading 
+  } = useProviderContext();
 
-  if (loading || organizations.length <= 1) {
+  const loading = orgLoading || providerLoading;
+  const hasMultipleContexts = organizations.length > 1 || (isProvider && anbieterOrganizations.length > 1);
+
+  if (loading || !hasMultipleContexts) {
     return null;
   }
+
+  const activeAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="flex items-center space-x-2 px-3">
-          <Building2 className="h-4 w-4" />
+          {isProvider && activeAnbieter ? (
+            <Scale className="h-4 w-4" />
+          ) : (
+            <Building2 className="h-4 w-4" />
+          )}
           <span className="max-w-32 truncate text-sm">
-            {activeOrg?.org_name || "Keine Organisation"}
+            {isProvider && activeAnbieter 
+              ? activeAnbieter.name 
+              : activeOrg?.org_name || "Keine Organisation"}
           </span>
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        {organizations.map((org) => (
-          <DropdownMenuItem
-            key={org.org_id}
-            onClick={() => setActiveOrganization(org.org_id)}
-            className="flex items-center justify-between cursor-pointer"
-          >
-            <div className="flex flex-col">
-              <span className="font-medium">{org.org_name}</span>
-              <span className="text-xs text-muted-foreground capitalize">
-                {org.user_role}
-              </span>
-            </div>
-            {activeOrg?.org_id === org.org_id && (
-              <Check className="h-4 w-4 text-primary" />
-            )}
-          </DropdownMenuItem>
-        ))}
+        {/* In-house Organizations */}
+        {organizations.length > 1 && (
+          <>
+            <DropdownMenuLabel className="flex items-center">
+              <Users className="h-4 w-4 mr-2" />
+              In-house Organizations
+            </DropdownMenuLabel>
+            {organizations.map((org) => (
+              <DropdownMenuItem
+                key={org.org_id}
+                onClick={() => setActiveOrganization(org.org_id)}
+                className="flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex flex-col">
+                  <span className="font-medium">{org.org_name}</span>
+                  <span className="text-xs text-muted-foreground capitalize">
+                    {org.user_role}
+                  </span>
+                </div>
+                {activeOrg?.org_id === org.org_id && !activeAnbieter && (
+                  <Check className="h-4 w-4 text-primary" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
+
+        {/* Provider/Anbieter Organizations */}
+        {isProvider && anbieterOrganizations.length > 0 && (
+          <>
+            {organizations.length > 1 && <DropdownMenuSeparator />}
+            <DropdownMenuLabel className="flex items-center">
+              <Scale className="h-4 w-4 mr-2" />
+              External Counsel
+            </DropdownMenuLabel>
+            {anbieterOrganizations.map((anbieter) => (
+              <DropdownMenuItem
+                key={anbieter.id}
+                onClick={() => setActiveAnbieterOrganization(anbieter.id)}
+                className="flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex flex-col">
+                  <span className="font-medium">{anbieter.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    External Counsel
+                  </span>
+                </div>
+                {activeAnbieterId === anbieter.id && (
+                  <Check className="h-4 w-4 text-primary" />
+                )}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

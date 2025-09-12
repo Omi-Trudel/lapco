@@ -1,20 +1,27 @@
-import { Bell, Search, User, Menu, LogOut, Building2 } from "lucide-react";
+import { Bell, Search, User, Menu, LogOut, Building2, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useProviderContext } from '@/hooks/useProviderContext';
 import { Link } from 'react-router-dom';
 
 export function Header() {
   const { user, signOut } = useAuth();
   const { activeOrg } = useOrganizationContext();
+  const { isProvider, activeAnbieterId, anbieterOrganizations } = useProviderContext();
 
   const canManageOrganization = activeOrg && (
     activeOrg.user_role === 'admin' || 
     activeOrg.user_role === 'systemadmin'
   );
+
+  const activeAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
+  const contextInfo = isProvider && activeAnbieter 
+    ? `${activeAnbieter.name} (External Counsel)` 
+    : activeOrg?.org_name;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -25,11 +32,20 @@ export function Header() {
           </Button>
           <div className="flex items-center space-x-2">
             <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <span className="text-white font-bold text-sm">LM</span>
+              {isProvider && activeAnbieter ? (
+                <Scale className="h-4 w-4 text-white" />
+              ) : (
+                <span className="text-white font-bold text-sm">LM</span>
+              )}
             </div>
-            <span className="hidden font-bold text-lg md:inline-block text-legal-gray">
-              e RfP
-            </span>
+            <div className="hidden md:flex flex-col">
+              <span className="font-bold text-lg text-legal-gray">e RfP</span>
+              {contextInfo && (
+                <span className="text-xs text-muted-foreground truncate max-w-32">
+                  {contextInfo}
+                </span>
+              )}
+            </div>
           </div>
           {user && <OrganizationSwitcher />}
         </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
+import { useProviderContext } from '@/hooks/useProviderContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,29 +55,31 @@ export default function EnhancedExternalDashboard() {
   const [retryFunction, setRetryFunction] = useState<(() => void) | null>(null);
   const [activeTab, setActiveTab] = useState('conflict_check');
   const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
+  const { activeAnbieterId, anbieterOrganizations } = useProviderContext();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Monitor auth state changes
-    
+    // Monitor auth state changes and provider context
     if (authLoading) return;
     if (!user) {
       navigate('/external/auth');
       return;
     }
     if (user && !externalUser) return;
-    if (externalUser) {
+    if (externalUser || activeAnbieterId) {
       loadInvitations();
       checkAdminStatus();
     }
-  }, [externalUser, user, authLoading]);
+  }, [externalUser, user, authLoading, activeAnbieterId]);
 
   const loadInvitations = async () => {
-    if (!externalUser?.anbieter?.id) return;
+    // Use activeAnbieterId from provider context if available, fallback to externalUser
+    const anbieterId = activeAnbieterId || externalUser?.anbieter?.id;
+    if (!anbieterId) return;
     
     try {
-      const { data, error } = await ExternalService.getRFPInvitations(externalUser.anbieter.id);
+      const { data, error } = await ExternalService.getRFPInvitations(anbieterId);
       
       if (error) throw error;
       setInvitations(data || []);
@@ -327,7 +330,12 @@ export default function EnhancedExternalDashboard() {
               <div>
                 <h1 className="text-3xl font-bold text-legal-gray">RFP Dashboard</h1>
                 <p className="text-muted-foreground">
-                  Welcome, {externalUser?.name}{externalUser?.anbieter?.name ? ` (${externalUser.anbieter.name})` : ''}
+                  Welcome, {externalUser?.name}
+                  {(() => {
+                    const currentAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
+                    const displayName = currentAnbieter?.name || externalUser?.anbieter?.name;
+                    return displayName ? ` (${displayName})` : '';
+                  })()}
                 </p>
               </div>
               <div className="flex gap-2">
