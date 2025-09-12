@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 const rfpTemplates = [
   {
-    title: "Einzelmandat",
+    title: "Mandate",
     description: "Für spezifische rechtliche Angelegenheiten",
     icon: FileText,
     color: "bg-primary-soft text-primary",
