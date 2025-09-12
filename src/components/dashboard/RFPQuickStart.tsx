@@ -23,8 +23,8 @@ const rfpTemplates = [
     color: "bg-warning-soft text-warning",
   },
   {
-    title: "Kostenoptimierung",
-    description: "Fokus auf Preisverhandlung",
+    title: "RfPs",
+    description: "Übersicht aller Ausschreibungen",
     icon: DollarSign,
     color: "bg-primary-soft text-primary",
   },
@@ -36,6 +36,8 @@ export function RFPQuickStart() {
   const handleTemplateClick = (templateTitle: string) => {
     if (templateTitle === "Vorlagen") {
       navigate('/admin?tab=templates');
+    } else if (templateTitle === "RfPs") {
+      navigate('/rfps');
     } else {
       navigate('/mandates');
     }
