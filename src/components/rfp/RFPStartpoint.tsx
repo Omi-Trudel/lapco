@@ -167,7 +167,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       // Combine and deduplicate mandates
       const allMandates = [
         ...(ownerMandates || []),
-        ...(memberMandates || []).map(m => ({ ...m, mandate_members: undefined })), // Remove nested data
+        ...(memberMandates || []).map(m => {
+          const { mandate_members, ...mandate } = m;
+          return mandate;
+        }), // Remove nested data properly
         ...orgMandates
       ];
       
