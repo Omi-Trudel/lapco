@@ -5,14 +5,14 @@ import { useNavigate } from "react-router-dom";
 
 const rfpTemplates = [
   {
-    title: "Einzelmandat",
+    title: "Mandate",
     description: "Für spezifische rechtliche Angelegenheiten",
     icon: FileText,
     color: "bg-primary-soft text-primary",
   },
   {
-    title: "Vorlagen",
-    description: "Für Mandatsvorlagen verwalten",
+    title: "Jahresausschreibung",
+    description: "Für langfristige Rechtsberatung",
     icon: Calendar,
     color: "bg-accent-soft text-accent",
   },
@@ -33,18 +33,14 @@ const rfpTemplates = [
 export function RFPQuickStart() {
   const navigate = useNavigate();
 
-  const handleTemplateClick = (templateTitle: string) => {
-    if (templateTitle === "Vorlagen") {
-      navigate('/admin?tab=templates');
-    } else {
-      navigate('/mandates');
-    }
+  const handleTemplateClick = () => {
+    navigate('/mandates');
   };
 
   return (
     <Card className="shadow-card">
       <CardHeader>
-        <CardTitle className="text-legal-gray">Quick Start</CardTitle>
+        <CardTitle className="text-legal-gray">RFP Schnellstart</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -53,7 +49,7 @@ export function RFPQuickStart() {
               key={template.title}
               variant="ghost"
               className="h-auto p-4 flex flex-col items-start gap-2 hover:bg-secondary/50"
-              onClick={() => handleTemplateClick(template.title)}
+              onClick={handleTemplateClick}
             >
               <div className={`p-2 rounded-lg ${template.color}`}>
                 <template.icon className="h-4 w-4" />
