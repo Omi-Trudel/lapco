@@ -4,10 +4,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOrganizationContext } from '@/hooks/useOrganizationContext';
 import { KPICard } from './KPICard';
 import { Building2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export function AnbieterCountCard() {
   const { user } = useAuth();
   const { activeOrg } = useOrganizationContext();
+  const navigate = useNavigate();
 
   const { data: anbieterCount, isLoading } = useQuery({
     queryKey: ['anbieter-count', user?.id, activeOrg?.org_id],
@@ -26,12 +28,14 @@ export function AnbieterCountCard() {
   });
 
   return (
-    <KPICard
-      title="Kanzleien im Panel"
-      value={isLoading ? "..." : anbieterCount?.toString() || "0"}
-      icon={Building2}
-      change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
-      changeType="neutral"
-    />
+    <div onClick={() => navigate('/providers')} className="cursor-pointer">
+      <KPICard
+        title="Kanzleien im Panel"
+        value={isLoading ? "..." : anbieterCount?.toString() || "0"}
+        icon={Building2}
+        change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
+        changeType="neutral"
+      />
+    </div>
   );
 }
