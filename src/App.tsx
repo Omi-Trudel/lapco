@@ -26,11 +26,13 @@ import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 import { OrganizationProvider } from "./providers/OrganizationProvider";
+import { ProviderContextProvider } from "./providers/ProviderContextProvider";
 
 const App = () => (
-  <AuthProvider>
-    <OrganizationProvider>
-      <TooltipProvider>
+    <AuthProvider>
+      <ProviderContextProvider>
+        <OrganizationProvider>
+          <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -83,9 +85,10 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-      </TooltipProvider>
-    </OrganizationProvider>
-  </AuthProvider>
+          </TooltipProvider>
+        </OrganizationProvider>
+      </ProviderContextProvider>
+    </AuthProvider>
 );
 
 export default App;
