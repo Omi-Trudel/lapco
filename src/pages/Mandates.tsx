@@ -1029,16 +1029,19 @@ export default function Mandates() {
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
                       {/* Owner and Matter Type fields */}
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <User className="h-3 w-3" />
-                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Briefcase className="h-3 w-3" />
-                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
-                        </div>
-                      </div>
+                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                         <div className="flex items-center gap-1">
+                           <User className="h-3 w-3" />
+                           <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                         </div>
+                         <div className="flex items-center gap-1">
+                           <Briefcase className="h-3 w-3" />
+                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                         </div>
+                         <div className="flex items-center gap-1">
+                           <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
+                         </div>
+                       </div>
                          <div className="flex flex-wrap gap-1.5">
                            <Button 
                              size="sm"
