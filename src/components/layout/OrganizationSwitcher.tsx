@@ -16,14 +16,17 @@ export function OrganizationSwitcher() {
   const { 
     anbieterOrganizations, 
     activeAnbieterId, 
-    setActiveAnbieterOrganization, 
+    setActiveAnbieterOrganization,
+    setActiveInhouseOrganization,
     activeContextType,
     isProvider, 
     loading: providerLoading 
   } = useProviderContext();
 
   const loading = orgLoading || providerLoading;
-  const hasMultipleContexts = organizations.length > 1 || (isProvider && anbieterOrganizations.length > 1);
+  const hasMultipleContexts = organizations.length > 1 || 
+    anbieterOrganizations.length > 1 || 
+    (isProvider && organizations.length > 0 && anbieterOrganizations.length > 0);
 
   if (loading || !hasMultipleContexts) {
     return null;
@@ -51,7 +54,7 @@ export function OrganizationSwitcher() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         {/* In-house Organizations */}
-        {organizations.length > 1 && (
+        {(organizations.length > 1 || (isProvider && organizations.length > 0 && anbieterOrganizations.length > 0)) && (
           <>
             <DropdownMenuLabel className="flex items-center">
               <Users className="h-4 w-4 mr-2" />
@@ -60,7 +63,10 @@ export function OrganizationSwitcher() {
             {organizations.map((org) => (
               <DropdownMenuItem
                 key={org.org_id}
-                onClick={() => setActiveOrganization(org.org_id)}
+                onClick={() => {
+                  setActiveInhouseOrganization(org.org_id);
+                  setActiveOrganization(org.org_id);
+                }}
                 className="flex items-center justify-between cursor-pointer"
               >
                 <div className="flex flex-col">
