@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useUserProfile } from '@/hooks/useUserProfile';
 import { ProviderContextType, AnbieterOrganization } from '@/types/provider-context';
 
 const ProviderContext = createContext<ProviderContextType | undefined>(undefined);
@@ -15,7 +14,9 @@ interface ProviderContextProviderProps {
 
 export function ProviderContextProvider({ children }: ProviderContextProviderProps) {
   const { user } = useAuth();
-  const { userType, isProvider } = useUserProfile();
+  
+  // Simplified provider check - will get proper user type later
+  const [isProvider, setIsProvider] = useState(false);
   
   // In-house organization state
   const [inhouseOrganizations, setInhouseOrganizations] = useState<Array<{
@@ -78,6 +79,16 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
       try {
         setError(null);
 
+        // Check user type first
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('user_type')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        
+        const userIsProvider = profileData?.user_type === 'provider';
+        setIsProvider(userIsProvider);
+
         // Load in-house organizations for all users
         const { data: inhouseData, error: inhouseError } = await supabase
           .rpc('get_user_organizations');
@@ -98,7 +109,7 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
         }
 
         // Load anbieter organizations only for provider users
-        if (isProvider) {
+        if (userIsProvider) {
           const { data: anbieterData, error: anbieterError } = await supabase
             .from('anbieter')
             .select('id, name, description')
@@ -133,7 +144,7 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
     };
 
     loadProviderContext();
-  }, [user?.id, isProvider]);
+  }, [user?.id]);
 
   const value: ProviderContextType = {
     inhouseOrganizations,
