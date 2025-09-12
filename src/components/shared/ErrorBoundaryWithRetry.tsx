@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
-interface Props {
+interface ErrorBoundaryWithRetryProps {
   children: ReactNode;
   fallback?: ReactNode;
   onRetry?: () => void;
@@ -14,8 +14,8 @@ interface State {
   error?: Error;
 }
 
-export class ErrorBoundaryWithRetry extends Component<Props, State> {
-  constructor(props: Props) {
+export class ErrorBoundaryWithRetry extends Component<ErrorBoundaryWithRetryProps, State> {
+  constructor(props: ErrorBoundaryWithRetryProps) {
     super(props);
     this.state = { hasError: false };
   }

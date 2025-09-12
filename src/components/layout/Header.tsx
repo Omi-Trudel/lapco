@@ -4,8 +4,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
-import { useProviderContext } from '@/hooks/useProviderContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
+import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Link } from 'react-router-dom';
 
 export function Header() {

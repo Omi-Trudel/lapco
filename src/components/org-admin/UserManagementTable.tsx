@@ -22,7 +22,7 @@ import { OrganizationUser, useOrganizationUsers } from '@/hooks/useOrganizationU
 import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog';
 import { InviteUserDialog } from './InviteUserDialog';
 import { EditUserDialog } from './EditUserDialog';
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 
 export function UserManagementTable() {
   const { users, isLoading, updateUserRole, removeUser } = useOrganizationUsers();

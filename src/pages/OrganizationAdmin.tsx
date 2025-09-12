@@ -1,4 +1,4 @@
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { OrganizationGuard } from '@/components/shared/OrganizationGuard';
 import { UserManagementStats } from '@/components/org-admin/UserManagementStats';
 import { UserManagementTable } from '@/components/org-admin/UserManagementTable';

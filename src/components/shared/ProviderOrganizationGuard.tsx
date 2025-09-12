@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { useProviderContext } from '@/hooks/useProviderContext';
+import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { Scale } from 'lucide-react';

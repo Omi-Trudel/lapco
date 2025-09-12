@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 

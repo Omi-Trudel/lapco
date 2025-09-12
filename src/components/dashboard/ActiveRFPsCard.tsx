@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { KPICard } from './KPICard';
 import { FileText } from 'lucide-react';
 

@@ -42,7 +42,7 @@ interface ExternalSubmission {
   submitted_at: string;
 }
 
-interface Props {
+interface ExternalWorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;
   workPackage: WorkPackage | null;
@@ -60,7 +60,7 @@ export function ExternalWorkPackageDrawer({
   onPricingChange, 
   onSave, 
   saving 
-}: Props) {
+}: ExternalWorkPackageDrawerProps) {
   const { toast } = useToast();
 
   if (!workPackage) return null;

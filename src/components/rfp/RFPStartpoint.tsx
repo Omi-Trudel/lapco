@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
-import { useProviderContext } from "@/hooks/useProviderContext";
+import { useProviderContext } from "@/providers/ProviderContextProvider";
 
 const templates = [
   {

@@ -18,7 +18,7 @@ import { useForm } from "react-hook-form";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { format } from "date-fns";
-import { useOrganizationContext } from "@/hooks/useOrganizationContext";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
 import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useMandateMembers } from "@/hooks/useMandateMembers";

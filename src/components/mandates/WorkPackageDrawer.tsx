@@ -52,7 +52,7 @@ interface Activity { id: string; work_package_id: string; description: string; s
 
 interface Profile { user_id: string; display_name: string | null; }
 
-interface Props {
+interface WorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;
   phaseId: string | null;
@@ -65,7 +65,7 @@ interface Props {
 
 const isValidUuid = (v?: string | null) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
 
-export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved, isTemplateMode = false, isExternalMode = false, onTemplateSave }: Props) {
+export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage, onSaved, isTemplateMode = false, isExternalMode = false, onTemplateSave }: WorkPackageDrawerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const sb: any = supabase;

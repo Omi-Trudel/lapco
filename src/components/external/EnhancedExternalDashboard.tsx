@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
-import { useProviderContext } from '@/hooks/useProviderContext';
+import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

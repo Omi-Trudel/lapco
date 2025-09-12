@@ -8,8 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { useOrganizationContext } from "@/hooks/useOrganizationContext";
-import { useProviderContext } from "@/hooks/useProviderContext";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
+import { useProviderContext } from "@/providers/ProviderContextProvider";
 
 export function OrganizationSwitcher() {
   const { organizations, activeOrg, setActiveOrganization, loading: orgLoading } = useOrganizationContext();

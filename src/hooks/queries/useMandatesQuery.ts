@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MandateService, type Mandate, type CreateMandateData } from '@/services/mandateService';
 import { useAuth } from '@/hooks/useAuth';
-import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { useMemo } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { ErrorHandler } from '@/utils/errorHandler';
