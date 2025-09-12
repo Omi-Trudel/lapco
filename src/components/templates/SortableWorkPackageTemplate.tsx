@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { GripVertical, DollarSign, Trash2 } from "lucide-react";
+import { ExternalWorkPackageCard } from "@/components/external/ExternalWorkPackageCard";
 
 interface WorkPackageTemplate {
   id: string;
@@ -162,6 +163,8 @@ interface DroppableBucketProps {
   onDeleteWorkPackage: (id: string) => void;
   readOnly?: boolean;
   canDeleteBucket?: boolean;
+  externalMode?: boolean;
+  externalSubmissions?: Record<string, any>;
 }
 
 export function DroppableBucket({
@@ -173,7 +176,9 @@ export function DroppableBucket({
   onEditWorkPackage,
   onDeleteWorkPackage,
   readOnly = false,
-  canDeleteBucket = true
+  canDeleteBucket = true,
+  externalMode = false,
+  externalSubmissions = {}
 }: DroppableBucketProps) {
   const { isOver, setNodeRef } = useDroppable({
     id: bucket.id,
@@ -225,17 +230,30 @@ export function DroppableBucket({
               isOver ? 'bg-primary/5 border-2 border-primary/20 border-dashed' : ''
             }`}
           >
-            <SortableContext items={workPackages.map(wp => wp.id)} strategy={verticalListSortingStrategy}>
-              {workPackages.map((workPackage) => (
-                <SortableWorkPackageTemplate
+            {externalMode ? (
+              // In external mode, use ExternalWorkPackageCard with status badges
+              workPackages.map((workPackage) => (
+                <ExternalWorkPackageCard
                   key={workPackage.id}
                   workPackage={workPackage}
+                  submission={externalSubmissions[workPackage.id]}
                   onEdit={() => onEditWorkPackage(workPackage)}
-                  onDelete={() => onDeleteWorkPackage(workPackage.id)}
-                  readOnly={readOnly}
                 />
-              ))}
-            </SortableContext>
+              ))
+            ) : (
+              // Regular template mode with drag and drop
+              <SortableContext items={workPackages.map(wp => wp.id)} strategy={verticalListSortingStrategy}>
+                {workPackages.map((workPackage) => (
+                  <SortableWorkPackageTemplate
+                    key={workPackage.id}
+                    workPackage={workPackage}
+                    onEdit={() => onEditWorkPackage(workPackage)}
+                    onDelete={() => onDeleteWorkPackage(workPackage.id)}
+                    readOnly={readOnly}
+                  />
+                ))}
+              </SortableContext>
+            )}
           </div>
         </div>
       </Card>

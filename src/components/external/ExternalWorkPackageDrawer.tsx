@@ -65,7 +65,11 @@ export function ExternalWorkPackageDrawer({
 
   if (!workPackage) return null;
 
-  const isSubmitted = submission?.status === 'final';
+  const currentStatus = submission?.status || 'open';
+  const isOpen = currentStatus === 'open';
+  const isDraft = currentStatus === 'draft';
+  const isFinal = currentStatus === 'final';
+  const isEditable = !isFinal;
   const pricingData = submission?.pricing_data || {};
 
   // Currency formatting functions
@@ -119,9 +123,9 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
-                  onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
-                  disabled={isSubmitted}
+                    value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
+                    onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
+                    disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -139,7 +143,7 @@ export function ExternalWorkPackageDrawer({
                   placeholder="0,00"
                   value={formatCurrency(pricingData.fixed_price || '')}
                   onChange={(e) => handleCurrencyChange('fixed_price', e.target.value)}
-                  disabled={isSubmitted}
+                  disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -159,7 +163,7 @@ export function ExternalWorkPackageDrawer({
                     placeholder="Hours"
                     value={pricingData[`hours_${level.key}`] || ''}
                     onChange={(e) => onPricingChange(workPackage.id, { [`hours_${level.key}`]: e.target.value })}
-                    disabled={isSubmitted}
+                    disabled={!isEditable}
                   />
                   <span className="text-sm text-muted-foreground">hrs @</span>
                   <Input
@@ -167,7 +171,7 @@ export function ExternalWorkPackageDrawer({
                     placeholder="0,00"
                     value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
                     onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
-                    disabled={isSubmitted}
+                    disabled={!isEditable}
                   />
                   <Euro className="w-4 h-4" />
                 </div>
@@ -181,7 +185,7 @@ export function ExternalWorkPackageDrawer({
                   placeholder="Maximum amount"
                   value={pricingData.cap_amount || ''}
                   onChange={(e) => onPricingChange(workPackage.id, { 'cap_amount': e.target.value })}
-                  disabled={isSubmitted}
+                  disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -200,16 +204,21 @@ export function ExternalWorkPackageDrawer({
         <SheetHeader>
           <SheetTitle className="text-legal-gray">{workPackage.title}</SheetTitle>
           <div className="flex items-center gap-2">
-            {isSubmitted && (
-              <Badge variant="default" className="w-fit">
+            {isFinal && (
+              <Badge variant="default" className="bg-green-600 hover:bg-green-700">
                 <CheckCircle className="w-3 h-3 mr-1" />
-                Submitted
+                Final
               </Badge>
             )}
-            {submission && submission.status === 'draft' && (
-              <Badge variant="outline" className="w-fit">
+            {isDraft && (
+              <Badge variant="outline" className="border-yellow-500 text-yellow-700">
                 <Clock className="w-3 h-3 mr-1" />
                 Draft
+              </Badge>
+            )}
+            {isOpen && (
+              <Badge variant="secondary" className="bg-gray-100 text-gray-700">
+                Open
               </Badge>
             )}
             <Badge variant="secondary" className="w-fit">
@@ -310,7 +319,7 @@ export function ExternalWorkPackageDrawer({
                             onCheckedChange={(checked) => {
                               handleQuestionChange(questionKey, checked);
                             }}
-                            disabled={isSubmitted}
+                            disabled={!isEditable}
                           />
                           <Label htmlFor={questionKey} className="text-sm">Yes</Label>
                         </div>
@@ -326,7 +335,7 @@ export function ExternalWorkPackageDrawer({
                         <RadioGroup
                           value={submission?.question_answers?.[questionKey] || ''}
                           onValueChange={(value) => handleQuestionChange(questionKey, value)}
-                          disabled={isSubmitted}
+                          disabled={!isEditable}
                         >
                           {options.map((option, optIndex) => (
                             <div key={optIndex} className="flex items-center space-x-2">
@@ -348,7 +357,7 @@ export function ExternalWorkPackageDrawer({
                           onChange={(e) => {
                             handleQuestionChange(questionKey, e.target.value);
                           }}
-                          disabled={isSubmitted}
+                          disabled={!isEditable}
                           rows={3}
                         />
                       </div>
@@ -372,7 +381,7 @@ export function ExternalWorkPackageDrawer({
               placeholder="Add any comments or clarifications..."
               value={pricingData.comments || ''}
               onChange={(value) => onPricingChange(workPackage.id, { 'comments': value })}
-              disabled={isSubmitted}
+              disabled={!isEditable}
               rows={4}
             />
           </div>
@@ -388,20 +397,34 @@ export function ExternalWorkPackageDrawer({
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => onSave(workPackage.id, false)}
-            disabled={saving || isSubmitted}
-          >
-            Save Draft
-          </Button>
-          {false && (
+          
+          {isFinal && (
             <Button
-              onClick={() => onSave(workPackage.id, true)}
+              variant="outline"
+              onClick={() => onSave(workPackage.id, false)}
               disabled={saving}
             >
-              Submit Final
+              Reopen for Editing
             </Button>
+          )}
+          
+          {isEditable && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => onSave(workPackage.id, false)}
+                disabled={saving}
+              >
+                Save as Draft
+              </Button>
+              <Button
+                onClick={() => onSave(workPackage.id, true)}
+                disabled={saving}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                Mark as Final
+              </Button>
+            </>
           )}
         </SheetFooter>
       </SheetContent>

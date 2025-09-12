@@ -57,27 +57,44 @@ export class ExternalService {
   }
 
   /**
-   * Submit proposal for an RFP invitation
+   * Submit proposal for an RFP invitation - validates all work packages are final
    */
   static async submitProposal(invitationId: string): Promise<ApiResponse<void>> {
     try {
-      const invitationUpdatePromise = SupabaseService.update('rfp_invitations', invitationId, {
+      // First, check if all work package submissions are in 'final' status
+      const { data: submissions, error: submissionsError } = await supabase
+        .from('external_work_package_submissions')
+        .select('status, work_package_id')
+        .eq('rfp_invitation_id', invitationId);
+
+      if (submissionsError) {
+        return { data: null, error: ErrorHandler.handleSupabaseError(submissionsError) };
+      }
+
+      // Validate that all submissions are marked as 'final'
+      const nonFinalSubmissions = submissions?.filter(sub => sub.status !== 'final') || [];
+      if (nonFinalSubmissions.length > 0) {
+        return { 
+          data: null, 
+          error: new Error('All work packages must be marked as "Final" before submission. Please review and mark all work packages as final.') 
+        };
+      }
+
+      // If no submissions exist, can't submit
+      if (!submissions || submissions.length === 0) {
+        return { 
+          data: null, 
+          error: new Error('No work package submissions found. Please complete at least one work package before submitting.') 
+        };
+      }
+
+      // Update invitation status to submitted
+      const { error: invitationError } = await SupabaseService.update('rfp_invitations', invitationId, {
         status: 'submitted'
       });
 
-      // Also mark all related external work package submissions as submitted
-      const submissionsUpdatePromise = supabase
-        .from('external_work_package_submissions')
-        .update({ status: 'submitted', submitted_at: new Date().toISOString() })
-        .eq('rfp_invitation_id', invitationId);
-
-      const [{ error: invitationError }, { error: submissionsError }] = await Promise.all([
-        invitationUpdatePromise,
-        submissionsUpdatePromise,
-      ]);
-
-      if (invitationError || submissionsError) {
-        return { data: null, error: invitationError || ErrorHandler.handleSupabaseError(submissionsError) };
+      if (invitationError) {
+        return { data: null, error: invitationError };
       }
 
       return { data: null, error: null };

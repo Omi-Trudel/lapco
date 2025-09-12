@@ -11,6 +11,8 @@ import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
+import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
+import { ExternalService } from '@/services/externalService';
 
 
 interface WorkPackageTemplate {
@@ -269,7 +271,7 @@ export default function ExternalAnbieterBoard() {
         pricing_data: {},
         question_answers: {},
         assumptions: [],
-        status: 'draft'
+        status: 'open'
       };
       
       // Separate question answers from pricing data
@@ -324,17 +326,22 @@ export default function ExternalAnbieterBoard() {
     setAutoSaveTimer(timer);
   };
 
-  // Handle save from drawer
+  // Handle save from drawer - now supports reopen functionality
   const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
     const submission = submissions[workPackageId];
     if (!submission) return;
     
-    await handleExternalSubmissionSave(workPackageId, submission, isFinal);
+    // If currently final and isFinal is false, reopen for editing
+    if (submission.status === 'final' && !isFinal) {
+      await handleExternalSubmissionSave(workPackageId, submission, false, 'draft');
+    } else {
+      await handleExternalSubmissionSave(workPackageId, submission, isFinal);
+    }
     setIsExternalDrawerOpen(false);
   };
 
   // Handle external submission saves
-  const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false) => {
+  const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false, forceStatus?: string) => {
     if (!externalUser || !anbieterBoard) return;
     
     setSaving(true);
@@ -355,7 +362,7 @@ export default function ExternalAnbieterBoard() {
         rfp_invitation_id: invitationData.id,
         pricing_data: submissionData.pricing_data || {},
         question_answers: submissionData.question_answers || {},
-        status: isFinal ? 'final' : 'draft',
+        status: forceStatus || (isFinal ? 'final' : 'draft'),
         ...(isFinal && { submitted_at: new Date().toISOString() })
       };
 
@@ -376,14 +383,17 @@ export default function ExternalAnbieterBoard() {
           pricing_data: submissionData.pricing_data || {},
           question_answers: submissionData.question_answers || {},
           assumptions: submissionData.assumptions || [],
-          status: isFinal ? 'final' : 'draft',
+          status: forceStatus || (isFinal ? 'final' : 'draft'),
           submitted_at: isFinal ? new Date().toISOString() : undefined
         }
       }));
 
+      const finalStatus = forceStatus || (isFinal ? 'final' : 'draft');
       toast({
-        title: isFinal ? "Angebot eingereicht" : "Entwurf gespeichert",
-        description: isFinal ? "Ihr Angebot wurde erfolgreich eingereicht" : "Ihre Änderungen wurden gespeichert",
+        title: finalStatus === 'final' ? "Work Package marked as Final" : 
+               finalStatus === 'draft' ? "Saved as Draft" : "Work Package reopened",
+        description: finalStatus === 'final' ? "Work package is ready for submission" : 
+                    finalStatus === 'draft' ? "Your changes have been saved" : "Work package is now editable",
       });
 
     } catch (error) {
@@ -426,6 +436,49 @@ export default function ExternalAnbieterBoard() {
   const completedWorkPackages = Object.values(submissions).filter(s => s.status === 'final').length;
   const draftWorkPackages = Object.values(submissions).filter(s => s.status === 'draft').length;
   const progressPercentage = totalWorkPackages > 0 ? (completedWorkPackages / totalWorkPackages) * 100 : 0;
+  const canSubmitProposal = totalWorkPackages > 0 && completedWorkPackages === totalWorkPackages;
+
+  // Handle overall proposal submission
+  const handleOverallSubmission = async () => {
+    if (!anbieterBoard) return;
+    
+    setSaving(true);
+    try {
+      // Get the RFP invitation ID
+      const { data: invitationData, error: invError } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .single();
+
+      if (invError) throw invError;
+
+      const result = await ExternalService.submitProposal(invitationData.id);
+      
+      if (result.error) {
+        throw result.error;
+      }
+
+      toast({
+        title: "Proposal Submitted Successfully",
+        description: "Your complete proposal has been submitted to the client.",
+      });
+
+      // Optionally redirect or refresh
+      loadAnbieterBoard();
+      
+    } catch (error) {
+      console.error('Error submitting proposal:', error);
+      toast({
+        title: "Submission Failed",
+        description: error instanceof Error ? error.message : "Failed to submit proposal. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -475,6 +528,32 @@ export default function ExternalAnbieterBoard() {
                   <span>{totalWorkPackages - completedWorkPackages - draftWorkPackages} Not Started</span>
                 </div>
               </div>
+              
+              {/* Submission section */}
+              {totalWorkPackages > 0 && (
+                <div className="mt-4 pt-4 border-t">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm">
+                      {canSubmitProposal ? (
+                        <span className="text-green-600 font-medium">
+                          ✓ All work packages ready for submission
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          Mark all work packages as "Final" to submit proposal
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      onClick={handleOverallSubmission}
+                      disabled={!canSubmitProposal || saving}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      {saving ? 'Submitting...' : 'Submit Complete Proposal'}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

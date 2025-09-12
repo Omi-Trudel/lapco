@@ -26,6 +26,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Plus, MoreHorizontal, Calendar, User, DollarSign, Edit2, Trash2, Save, GripVertical } from "lucide-react";
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 import { DroppableBucket, SortableWorkPackageTemplate } from "./SortableWorkPackageTemplate";
+import { ExternalWorkPackageCard } from "@/components/external/ExternalWorkPackageCard";
 
 interface WorkPackageTemplate {
   id: string;
@@ -528,6 +529,8 @@ export function TemplateWorkflowBoard({
               onDeleteWorkPackage={deleteWorkPackage}
               readOnly={readOnly}
               canDeleteBucket={buckets.length > 1}
+              externalMode={externalMode}
+              externalSubmissions={externalSubmissions}
             />
           ))}
           
