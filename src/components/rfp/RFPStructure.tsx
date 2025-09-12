@@ -29,6 +29,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   const { user } = useAuth();
   const { toast } = useToast();
   const [summary, setSummary] = useState({
+    title: "",
     zusammenfassung: "",
     description: "",
     objectives: [""],
@@ -60,6 +61,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       // Load summary data
       if (data.summary) {
         setSummary({
+          title: data.summary.title || mandateTitle || "",
           zusammenfassung: data.summary.zusammenfassung || "",
           description: data.summary.description || "",
           objectives: data.summary.objectives || [""],
@@ -71,6 +73,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         });
       } else if (data.generatedStructure?.summary) {
         setSummary({
+          title: data.generatedStructure.summary.title || mandateTitle || "",
           zusammenfassung: data.generatedStructure.summary.zusammenfassung || "",
           description: data.generatedStructure.summary.description || "",
           objectives: data.generatedStructure.summary.objectives || [""],
@@ -80,6 +83,12 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
           inScope: "",
           outOfScope: ""
         });
+      } else if (mandateTitle) {
+        // Set the title from mandate when no summary data exists
+        setSummary(prev => ({
+          ...prev,
+          title: mandateTitle
+        }));
       }
       
       // Load pricing model

@@ -360,7 +360,7 @@ export default function RFPCreation() {
             ) : (
             <CurrentStepComponent
               data={rfpData}
-              {...(currentStep === 2 && { mandateTitle })}
+              {...((currentStep === 2 || currentStep === 3) && { mandateTitle })}
               onNext={handleNextStep}
               onPrev={handlePrevStep}
               onSave={handleSave}

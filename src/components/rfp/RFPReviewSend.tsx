@@ -118,7 +118,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       const body = {
         rfpData: {
-          title: data.summary?.title || "Request for Proposal",
+          title: data.summary?.title || data.selectedMandate?.title || "Request for Proposal",
           description: data.summary?.description || "",
           deadline: data.deadline ? new Date(data.deadline).toISOString() : undefined,
           project_value: data.project_value || undefined,
@@ -462,7 +462,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
   const getCompletionStatus = () => {
     const checks = [
       { name: "Startpunkt gewählt", completed: !!data.startpunktGewaehlt },
-      { name: "Struktur definiert", completed: !!data.summary?.title },
+      { name: "Struktur definiert", completed: !!(data.summary?.title || data.selectedMandate?.title) },
       { name: "Preismodell festgelegt", completed: !!data.pricingModel },
       { name: "Fragen erstellt", completed: !!data.questions?.length },
       { name: "Einstellungen konfiguriert", completed: !!data.deadline },
