@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { SupabaseService } from './supabaseService';
 import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
 import { ErrorHandler } from '@/utils/errorHandler';
@@ -18,9 +19,8 @@ export class ExcelStyleProposalService {
       }
 
       // Get RFP with mandate data to find the associated template
-      const { data: rfpData, error: rfpError } = await supabase
-        .from("rfps")
-        .select(`
+      const { data: rfpDataArray, error: rfpError } = await SupabaseService.query<any>("rfps", {
+        select: `
           id,
           mandate_id,
           mandates!inner (
@@ -29,9 +29,12 @@ export class ExcelStyleProposalService {
             matter_type,
             template_id
           )
-        `)
-        .eq("id", rfpId)
-        .single();
+        `,
+        filters: { id: rfpId }
+      });
+
+      if (rfpError || !rfpDataArray?.[0]) throw rfpError || new Error('RFP not found');
+      const rfpData = rfpDataArray[0];
 
       if (rfpError) throw rfpError;
       console.log('[ExcelStyleProposalService] rfp loaded', { rfpId: rfpData?.id, mandate: rfpData?.mandates?.id, title: rfpData?.mandates?.title });
@@ -40,9 +43,8 @@ export class ExcelStyleProposalService {
       // We will derive the structure directly from anbieter_rfp_boards.board_data.
 
       // Get invited anbieter for this RFP
-      const { data: invitations, error: invitationsError } = await supabase
-        .from("rfp_invitations")
-        .select(`
+      const { data: invitations, error: invitationsError } = await SupabaseService.query<any>("rfp_invitations", {
+        select: `
           id,
           anbieter_id,
           status,
@@ -51,8 +53,9 @@ export class ExcelStyleProposalService {
             name,
             logo_url
           )
-        `)
-        .eq("rfp_id", rfpId);
+        `,
+        filters: { rfp_id: rfpId }
+      });
 
       console.log('[ExcelStyleProposalService] invitations fetched', { count: invitations?.length || 0, ids: (invitations || []).map(i => ({ id: i.anbieter_id, status: i.status })) });
 
@@ -63,10 +66,10 @@ export class ExcelStyleProposalService {
       }
 
       // Get anbieter board data (their filled responses)
-      const { data: anbieterBoards, error: boardsError } = await supabase
-        .from("anbieter_rfp_boards")
-        .select("*, total_festpreis_amount")
-        .eq("rfp_id", rfpId);
+      const { data: anbieterBoards, error: boardsError } = await SupabaseService.query<any>("anbieter_rfp_boards", {
+        select: "*, total_festpreis_amount",
+        filters: { rfp_id: rfpId }
+      });
 
       console.log('[ExcelStyleProposalService] boards fetched', { count: anbieterBoards?.length || 0 });
 
@@ -135,10 +138,10 @@ export class ExcelStyleProposalService {
         const uniqueIds = Array.from(new Set((anbieterBoards || []).map((b: any) => b.anbieter_id).filter(Boolean)));
         console.log('[ExcelStyleProposalService] deriving columns from boards', { uniqueIds });
         if (uniqueIds.length > 0) {
-          const { data: anbieterList, error: anbieterErr } = await supabase
-            .from('anbieter')
-            .select('id, name, logo_url')
-            .in('id', uniqueIds);
+          const { data: anbieterList, error: anbieterErr } = await SupabaseService.query<any>('anbieter', {
+            select: 'id, name, logo_url',
+            filters: { id: { in: uniqueIds } }
+          });
           if (anbieterErr) {
             console.warn('[ExcelStyleProposalService] failed to load anbieter info for columns', anbieterErr);
           }

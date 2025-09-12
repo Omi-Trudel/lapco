@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { SupabaseService } from './supabaseService';
 import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
 import { ErrorHandler } from '@/utils/errorHandler';
@@ -17,9 +18,8 @@ export class EnhancedProposalService {
       }
 
       // Get RFP with mandate data to find the associated template
-      const { data: rfpData, error: rfpError } = await supabase
-        .from("rfps")
-        .select(`
+      const { data: rfpDataArray, error: rfpError } = await SupabaseService.query<any>("rfps", {
+        select: `
           id,
           mandate_id,
           mandates!inner (
@@ -28,9 +28,12 @@ export class EnhancedProposalService {
             matter_type,
             template_id
           )
-        `)
-        .eq("id", rfpId)
-        .single();
+        `,
+        filters: { id: rfpId }
+      });
+
+      if (rfpError || !rfpDataArray?.[0]) throw rfpError || new Error('RFP not found');
+      const rfpData = rfpDataArray[0];
 
       if (rfpError) throw rfpError;
 
@@ -39,21 +42,19 @@ export class EnhancedProposalService {
       let matterTemplate = null;
       
       if (templateId) {
-        const { data: template, error: templateError } = await supabase
-          .from("matter_templates")
-          .select("phases")
-          .eq("id", templateId)
-          .single();
+        const { data: templateArray, error: templateError } = await SupabaseService.query<{ phases: any }>("matter_templates", {
+          select: "phases",
+          filters: { id: templateId }
+        });
         
-        if (!templateError) {
-          matterTemplate = template;
+        if (!templateError && templateArray?.[0]) {
+          matterTemplate = templateArray[0];
         }
       }
 
       // Get invited anbieter for this RFP
-      const { data: invitations, error: invitationsError } = await supabase
-        .from("rfp_invitations")
-        .select(`
+      const { data: invitations, error: invitationsError } = await SupabaseService.query<any>("rfp_invitations", {
+        select: `
           id,
           anbieter_id,
           status,
@@ -62,8 +63,9 @@ export class EnhancedProposalService {
             name,
             logo_url
           )
-        `)
-        .eq("rfp_id", rfpId);
+        `,
+        filters: { rfp_id: rfpId }
+      });
 
       if (invitationsError) throw invitationsError;
 
@@ -72,10 +74,10 @@ export class EnhancedProposalService {
       }
 
       // Get anbieter board data (their filled responses)
-      const { data: anbieterBoards, error: boardsError } = await supabase
-        .from("anbieter_rfp_boards")
-        .select("*, total_festpreis_amount")
-        .eq("rfp_id", rfpId);
+      const { data: anbieterBoards, error: boardsError } = await SupabaseService.query<any>("anbieter_rfp_boards", {
+        select: "*, total_festpreis_amount",
+        filters: { rfp_id: rfpId }
+      });
 
       if (boardsError) throw boardsError;
 

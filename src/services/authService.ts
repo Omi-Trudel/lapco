@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { SupabaseService } from './supabaseService';
 import { ErrorHandler } from '@/utils/errorHandler';
 
 export interface AuthCredentials {
@@ -53,7 +54,7 @@ export class AuthService {
           friendlyMessage = 'Ungültige Anmeldedaten. Bitte prüfen Sie E-Mail und Passwort.';
         }
         // Record failed attempt (no auth required due to RLS policy)
-        await supabase.from('login_attempts').insert({
+        await SupabaseService.insert('login_attempts', {
           email: credentials.email,
           success: false,
           failure_reason: friendlyMessage,
@@ -63,7 +64,7 @@ export class AuthService {
       }
 
       // Record success attempt
-      await supabase.from('login_attempts').insert({
+      await SupabaseService.insert('login_attempts', {
         email: credentials.email,
         success: true,
         user_agent: userAgent,
@@ -71,10 +72,9 @@ export class AuthService {
 
       // Update profile last login info
       if (data.user) {
-        await (supabase as any)
-          .from('profiles')
-          .update({ last_login_at: new Date().toISOString() })
-          .eq('user_id', data.user.id);
+        await SupabaseService.update('profiles', data.user.id, { 
+          last_login_at: new Date().toISOString() 
+        });
       }
 
       return { success: true, user: data.user };
@@ -186,32 +186,27 @@ export class AuthService {
     profileData: { email: string; name: string; providerId: string }
   ): Promise<void> {
     // Create external user profile
-    const { error: profileError } = await supabase
-      .from('external_users')
-      .insert({
-        user_id: userId,
-        email: profileData.email,
-        name: profileData.name,
-      });
+    const { error: profileError } = await SupabaseService.insert('external_users', {
+      user_id: userId,
+      email: profileData.email,
+      name: profileData.name,
+    });
 
     if (profileError) throw profileError;
 
     // Get the created external user
-    const { data: extUser, error: getUserError } = await supabase
-      .from('external_users')
-      .select('id')
-      .eq('user_id', userId)
-      .single();
+    const { data: extUser, error: getUserError } = await SupabaseService.query<{ id: string }>('external_users', {
+      select: 'id',
+      filters: { user_id: userId }
+    });
 
-    if (getUserError || !extUser) throw getUserError || new Error('Failed to create external user');
+    if (getUserError || !extUser?.[0]) throw getUserError || new Error('Failed to create external user');
 
     // Link to provider
-    const { error: linkError } = await supabase
-      .from('external_user_anbieter')
-      .insert({
-        external_user_id: extUser.id,
-        anbieter_id: profileData.providerId,
-      });
+    const { error: linkError } = await SupabaseService.insert('external_user_anbieter', {
+      external_user_id: extUser[0].id,
+      anbieter_id: profileData.providerId,
+    });
 
     if (linkError) throw linkError;
   }
@@ -223,21 +218,22 @@ export class AuthService {
     displayName?: string
   ) {
     try {
-      const { data: existing } = await supabase
-        .from('profiles')
-        .select('id, user_id')
-        .eq('user_id', userId)
-        .maybeSingle();
+      const { data: existing } = await SupabaseService.query<{ id: string; user_id: string }>('profiles', {
+        select: 'id, user_id',
+        filters: { user_id: userId }
+      });
 
-      if (existing) {
-        await supabase
-          .from('profiles')
-          .update({ user_type: userType, ...(displayName ? { display_name: displayName } : {}) })
-          .eq('user_id', userId);
+      if (existing?.[0]) {
+        await SupabaseService.update('profiles', existing[0].id, { 
+          user_type: userType, 
+          ...(displayName ? { display_name: displayName } : {}) 
+        });
       } else {
-        await supabase
-          .from('profiles')
-          .insert({ user_id: userId, user_type: userType, display_name: displayName });
+        await SupabaseService.insert('profiles', { 
+          user_id: userId, 
+          user_type: userType, 
+          display_name: displayName 
+        });
       }
     } catch {
       // Non-fatal: profile will be created/updated later when the user logs in

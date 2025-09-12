@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { SupabaseService } from './supabaseService';
 import type { ApiResponse } from "@/types";
 
 export interface ProposalData {
@@ -73,9 +74,8 @@ export class ProposalService {
   static async getProposalsForRFP(rfpId: string): Promise<ApiResponse<ProposalComparison>> {
     try {
       // Get RFP invitations with related data
-      const { data: invitations, error: invitationsError } = await supabase
-        .from("rfp_invitations")
-        .select(`
+      const { data: invitations, error: invitationsError } = await SupabaseService.query<any>("rfp_invitations", {
+        select: `
           id,
           rfp_id,
           anbieter_id,
@@ -102,8 +102,9 @@ export class ProposalService {
             specialties,
             afa_rate
           )
-        `)
-        .eq("rfp_id", rfpId);
+        `,
+        filters: { rfp_id: rfpId }
+      });
 
       if (invitationsError) throw invitationsError;
 
@@ -115,30 +116,30 @@ export class ProposalService {
       }
 
       // Get work package submissions for all invitations
-      const invitationIds = invitations.map(inv => inv.id);
-      const { data: submissions, error: submissionsError } = await supabase
-        .from("external_work_package_submissions")
-        .select("*")
-        .in("rfp_invitation_id", invitationIds);
+      const invitationIds = invitations.map((inv: any) => inv.id);
+      const { data: submissions, error: submissionsError } = await SupabaseService.query<any>("external_work_package_submissions", {
+        select: "*",
+        filters: { rfp_invitation_id: { in: invitationIds } }
+      });
 
       if (submissionsError) throw submissionsError;
 
       // Transform data into proposal format
-      const proposals: ProposalData[] = invitations.map(invitation => {
+      const proposals: ProposalData[] = invitations.map((invitation: any) => {
         const relatedSubmissions = (submissions || []).filter(
-          sub => sub.rfp_invitation_id === invitation.id
+          (sub: any) => sub.rfp_invitation_id === invitation.id
         );
 
         // Calculate overall progress
         const totalProgress = relatedSubmissions.reduce(
-          (sum, sub) => sum + (sub.progress_percentage || 0), 0
+          (sum: number, sub: any) => sum + (sub.progress_percentage || 0), 0
         );
         const avgProgress = relatedSubmissions.length > 0 
           ? Math.round(totalProgress / relatedSubmissions.length) 
           : 0;
 
         // Determine overall status
-        const hasSubmitted = relatedSubmissions.some(sub => sub.submitted_at);
+        const hasSubmitted = relatedSubmissions.some((sub: any) => sub.submitted_at);
         const overallStatus = hasSubmitted ? 'submitted' : 'draft';
 
         return {
@@ -148,7 +149,7 @@ export class ProposalService {
           external_user_id: '', // Will be populated if needed
           status: overallStatus,
           submitted_at: hasSubmitted 
-            ? relatedSubmissions.find(sub => sub.submitted_at)?.submitted_at || null
+            ? relatedSubmissions.find((sub: any) => sub.submitted_at)?.submitted_at || null
             : null,
           created_at: invitation.created_at,
           updated_at: invitation.updated_at,
@@ -194,13 +195,11 @@ export class ProposalService {
    */
   static async getMarketBenchmarks(matterType?: string): Promise<ApiResponse<MarketBenchmark[]>> {
     try {
-      let query = supabase.from("benchmark").select("*");
-      
-      if (matterType) {
-        query = query.eq("category", matterType);
-      }
-
-      const { data, error } = await query;
+      const filters = matterType ? { category: matterType } : {};
+      const { data, error } = await SupabaseService.query<any>("benchmark", {
+        select: "*",
+        filters
+      });
       if (error) throw error;
 
       const benchmarks: MarketBenchmark[] = (data || []).map(item => ({
@@ -225,9 +224,8 @@ export class ProposalService {
    */
   static async getRFPsWithProposalStatus(userId: string): Promise<ApiResponse<any[]>> {
     try {
-      const { data: rfps, error } = await supabase
-        .from("rfps")
-        .select(`
+      const { data: rfps, error } = await SupabaseService.query<any>("rfps", {
+        select: `
           id,
           status,
           step_data,
@@ -240,25 +238,26 @@ export class ProposalService {
             description,
             matter_type
           )
-        `)
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false });
+        `,
+        filters: { user_id: userId },
+        orderBy: { column: "updated_at", ascending: false }
+      });
 
       if (error) throw error;
 
       // Get invitation counts for each RFP
-      const rfpIds = (rfps || []).map(rfp => rfp.id);
-      const { data: invitations, error: invitationsError } = await supabase
-        .from("rfp_invitations")
-        .select("rfp_id, status")
-        .in("rfp_id", rfpIds);
+      const rfpIds = (rfps || []).map((rfp: any) => rfp.id);
+      const { data: invitations, error: invitationsError } = await SupabaseService.query<any>("rfp_invitations", {
+        select: "rfp_id, status",
+        filters: { rfp_id: { in: rfpIds } }
+      });
 
       if (invitationsError) throw invitationsError;
 
       // Enhance RFPs with proposal statistics
-      const enhancedRfps = (rfps || []).map(rfp => {
-        const rfpInvitations = (invitations || []).filter(inv => inv.rfp_id === rfp.id);
-        const submittedCount = rfpInvitations.filter(inv => inv.status === 'submitted').length;
+      const enhancedRfps = (rfps || []).map((rfp: any) => {
+        const rfpInvitations = (invitations || []).filter((inv: any) => inv.rfp_id === rfp.id);
+        const submittedCount = rfpInvitations.filter((inv: any) => inv.status === 'submitted').length;
         const totalInvited = rfpInvitations.length;
 
         return {
@@ -284,7 +283,7 @@ export class ProposalService {
   /**
    * Helper: Aggregate pricing data from multiple submissions
    */
-  private static aggregatePricingData(submissions: WorkPackageSubmission[]): any {
+  private static aggregatePricingData(submissions: any[]): any {
     const totalPricing = submissions.reduce((acc, sub) => {
       const pricing = sub.pricing_data || {};
       if (pricing.fixed_price) {
@@ -308,7 +307,7 @@ export class ProposalService {
   /**
    * Helper: Aggregate question answers from multiple submissions
    */
-  private static aggregateQuestionAnswers(submissions: WorkPackageSubmission[]): any {
+  private static aggregateQuestionAnswers(submissions: any[]): any {
     return submissions.reduce((acc, sub) => {
       return { ...acc, ...sub.question_answers };
     }, {});
