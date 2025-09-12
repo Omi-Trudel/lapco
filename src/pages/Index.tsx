@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { KPICard } from "@/components/dashboard/KPICard";
+import { ActiveRFPsCard } from "@/components/dashboard/ActiveRFPsCard";
 import { RFPQuickStart } from "@/components/dashboard/RFPQuickStart";
 import { ActiveMandates } from "@/components/dashboard/ActiveMandates";
 import { BudgetOverview } from "@/components/dashboard/BudgetOverview";
@@ -74,13 +75,7 @@ const Index = () => {
                 changeType="positive"
                 icon={DollarSign}
               />
-              <KPICard
-                title="Aktive RFPs"
-                value="12"
-                change="3 neue diese Woche"
-                changeType="neutral"
-                icon={FileText}
-              />
+              <ActiveRFPsCard />
               <KPICard
                 title="Kanzleien im Panel"
                 value="47"
