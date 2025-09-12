@@ -69,9 +69,9 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
                 </SelectTrigger>
                 <SelectContent>
                   {rfpsError ? (
-                    <SelectItem value="" disabled>Fehler beim Laden der RFPs</SelectItem>
+                    <SelectItem value="__error__" disabled>Fehler beim Laden der RFPs</SelectItem>
                   ) : rfps.length === 0 ? (
-                    <SelectItem value="" disabled>Keine geeigneten RFPs verfügbar</SelectItem>
+                    <SelectItem value="__none__" disabled>Keine geeigneten RFPs verfügbar</SelectItem>
                   ) : (
                     rfps.map((rfp) => (
                       <SelectItem key={rfp.id} value={rfp.id}>
