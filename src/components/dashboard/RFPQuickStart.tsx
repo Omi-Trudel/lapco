@@ -11,8 +11,8 @@ const rfpTemplates = [
     color: "bg-primary-soft text-primary",
   },
   {
-    title: "Jahresausschreibung",
-    description: "Für langfristige Rechtsberatung",
+    title: "Vorlagen",
+    description: "Für Mandatsvorlagen verwalten",
     icon: Calendar,
     color: "bg-accent-soft text-accent",
   },
@@ -33,8 +33,12 @@ const rfpTemplates = [
 export function RFPQuickStart() {
   const navigate = useNavigate();
 
-  const handleTemplateClick = () => {
-    navigate('/mandates');
+  const handleTemplateClick = (templateTitle: string) => {
+    if (templateTitle === "Vorlagen") {
+      navigate('/admin?tab=templates');
+    } else {
+      navigate('/mandates');
+    }
   };
 
   return (
@@ -49,7 +53,7 @@ export function RFPQuickStart() {
               key={template.title}
               variant="ghost"
               className="h-auto p-4 flex flex-col items-start gap-2 hover:bg-secondary/50"
-              onClick={handleTemplateClick}
+              onClick={() => handleTemplateClick(template.title)}
             >
               <div className={`p-2 rounded-lg ${template.color}`}>
                 <template.icon className="h-4 w-4" />
