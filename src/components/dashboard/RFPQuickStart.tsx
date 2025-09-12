@@ -17,7 +17,7 @@ const rfpTemplates = [
     color: "bg-accent-soft text-accent",
   },
   {
-    title: "Panel-Ausschreibung",
+    title: "VAngbeitsvergleich",
     description: "Für mehrere bevorzugte Kanzleien",
     icon: Building2,
     color: "bg-warning-soft text-warning",
@@ -38,6 +38,8 @@ export function RFPQuickStart() {
       navigate('/admin?tab=templates');
     } else if (templateTitle === "RfPs") {
       navigate('/rfps');
+    } else if (templateTitle === "VAngbeitsvergleich") {
+      navigate('/proposal-comparison');
     } else {
       navigate('/mandates');
     }
