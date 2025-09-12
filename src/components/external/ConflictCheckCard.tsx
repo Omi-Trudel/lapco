@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,8 +10,12 @@ import {
   Clock,
   Calendar,
   Building,
-  AlertCircle
+  AlertCircle,
+  Check
 } from 'lucide-react';
+import { useUserProfile } from '@/hooks/useUserProfile';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import type { RFPInvitation } from '@/types';
 
 interface ConflictCheckCardProps {
@@ -20,6 +24,28 @@ interface ConflictCheckCardProps {
 }
 
 export function ConflictCheckCard({ invitation, onStartConflictCheck }: ConflictCheckCardProps) {
+  const { isProvider } = useUserProfile();
+  const [isMarkingFinal, setIsMarkingFinal] = useState(false);
+
+  const handleMarkAllFinal = async () => {
+    setIsMarkingFinal(true);
+    try {
+      // Update all work package submissions for this RFP invitation to final status
+      const { error } = await supabase
+        .from('external_work_package_submissions')
+        .update({ status: 'final' })
+        .eq('rfp_invitation_id', invitation.id);
+
+      if (error) throw error;
+
+      toast.success('All work packages marked as final');
+    } catch (error) {
+      console.error('Error marking work packages as final:', error);
+      toast.error('Failed to mark work packages as final');
+    } finally {
+      setIsMarkingFinal(false);
+    }
+  };
   const getConflictStatus = () => {
     if (!invitation.conflict_check_required) {
       return { status: 'not_required', label: 'Not Required', variant: 'outline', icon: CheckCircle };
@@ -119,7 +145,7 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
         </div>
 
         {/* Action Button */}
-        <div className="pt-2">
+        <div className="pt-2 space-y-2">
           {isPending && (
             <Button 
               className="w-full bg-gradient-primary hover:shadow-professional transition-all duration-300"
@@ -127,6 +153,17 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
             >
               <Shield className="w-4 h-4 mr-2" />
               Start Conflict Check
+            </Button>
+          )}
+          
+          {isProvider && (
+            <Button 
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 transition-all duration-300"
+              onClick={handleMarkAllFinal}
+              disabled={isMarkingFinal}
+            >
+              <Check className="w-4 h-4 mr-2" />
+              {isMarkingFinal ? 'Marking Final...' : 'Mark all Final'}
             </Button>
           )}
           
