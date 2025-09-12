@@ -108,11 +108,12 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status")
         .eq("status", "active")
         .eq("owner_id", user.id)
-        .neq("rfp_status", "active"); // Exclude only active RFPs
+        .or("rfp_status.is.null,rfp_status.neq.active"); // Include NULL and non-active RFPs
 
       const { data: ownerMandates, error: ownerError } = await ownerQuery;
       
       console.log("👤 Owner mandates:", ownerMandates);
+      console.log("👤 Owner mandates count:", ownerMandates?.length || 0);
       console.log("❌ Owner error:", ownerError);
       
       if (ownerError) {
@@ -130,9 +131,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         `)
         .eq("status", "active")
         .eq("mandate_members.user_id", user.id)
-        .neq("rfp_status", "active"); // Exclude only active RFPs
+        .or("rfp_status.is.null,rfp_status.neq.active"); // Include NULL and non-active RFPs
 
       console.log("👥 Member mandates:", memberMandates);
+      console.log("👥 Member mandates count:", memberMandates?.length || 0);
       console.log("❌ Member error:", memberError);
 
       if (memberError) {
@@ -149,9 +151,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           .eq("organization_id", activeInhouseOrgId)
           .eq("confidential", false)
           .neq("owner_id", user.id) // Exclude ones where user is already owner
-          .neq("rfp_status", "active"); // Exclude only active RFPs
+          .or("rfp_status.is.null,rfp_status.neq.active"); // Include NULL and non-active RFPs
 
         console.log("🏢 Org mandates:", orgMandatesData);
+        console.log("🏢 Org mandates count:", orgMandatesData?.length || 0);
         console.log("❌ Org error:", orgError);
 
         if (orgError) {
