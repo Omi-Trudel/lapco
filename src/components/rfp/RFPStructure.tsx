@@ -55,6 +55,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
 
   // Load existing data when component mounts or data changes
   useEffect(() => {
+    console.log('RFPStructure useEffect triggered:', { data: !!data, mandateTitle });
+    
     if (data) {
       // Load RFP data
       
@@ -116,7 +118,18 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       // Check for kanban board if mandate is selected
       checkForKanbanBoard();
     }
-  }, [data]);
+  }, [data, mandateTitle]);
+
+  // Separate useEffect to handle mandateTitle changes when no existing data
+  useEffect(() => {
+    if (mandateTitle && !data?.summary?.title && !data?.generatedStructure?.summary?.title) {
+      console.log('Setting mandate title:', mandateTitle);
+      setSummary(prev => ({
+        ...prev,
+        title: mandateTitle
+      }));
+    }
+  }, [mandateTitle, data]);
 
   const checkForKanbanBoard = async () => {
     if (!data?.selectedMandate?.id || !user) return;
