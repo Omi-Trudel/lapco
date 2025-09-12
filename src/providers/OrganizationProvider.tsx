@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserProfile } from '@/hooks/useUserProfile';
 
 export type OrgRole = 'admin' | 'user' | 'viewer' | 'systemadmin';
 
@@ -29,6 +30,7 @@ interface OrganizationProviderProps {
 
 export function OrganizationProvider({ children }: OrganizationProviderProps) {
   const { user } = useAuth();
+  const { isProvider } = useUserProfile();
   const [organizations, setOrganizations] = useState<UserOrganization[]>([]);
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,7 +91,7 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
     };
 
     loadUserOrganizations();
-  }, [user?.id]);
+  }, [user?.id, isProvider]);
 
   const value = {
     organizations,
