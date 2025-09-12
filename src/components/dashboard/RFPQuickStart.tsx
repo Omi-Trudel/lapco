@@ -34,7 +34,7 @@ export function RFPQuickStart() {
   const navigate = useNavigate();
 
   const handleTemplateClick = () => {
-    navigate('/admin?tab=templates');
+    navigate('/mandates');
   };
 
   return (
@@ -55,7 +55,7 @@ export function RFPQuickStart() {
                 <template.icon className="h-4 w-4" />
               </div>
               <div className="text-left">
-                <div className="font-medium text-sm">Vorlagen</div>
+                <div className="font-medium text-sm">{template.title}</div>
               </div>
             </Button>
           ))}
