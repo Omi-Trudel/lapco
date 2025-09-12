@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { ProviderContextType, AnbieterOrganization } from '@/types/provider-context';
+import { ProviderContextType, AnbieterOrganization, ActiveContextType } from '@/types/provider-context';
 
 const ProviderContext = createContext<ProviderContextType | undefined>(undefined);
 
 const INHOUSE_STORAGE_KEY = 'active_org_id';
 const ANBIETER_STORAGE_KEY = 'active_anbieter_id';
+const CONTEXT_TYPE_STORAGE_KEY = 'active_context_type';
 
 interface ProviderContextProviderProps {
   children: ReactNode;
@@ -30,12 +31,20 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
   const [anbieterOrganizations, setAnbieterOrganizations] = useState<AnbieterOrganization[]>([]);
   const [activeAnbieterId, setActiveAnbieterId] = useState<string | null>(null);
   
+  // Context coordination state
+  const [activeContextType, setActiveContextType] = useState<ActiveContextType>('inhouse');
+  
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const setActiveInhouseOrganization = useCallback(async (orgId: string) => {
     setActiveInhouseOrgId(orgId);
+    setActiveContextType('inhouse');
+    setActiveAnbieterId(null); // Clear anbieter context when switching to inhouse
+    
     localStorage.setItem(INHOUSE_STORAGE_KEY, orgId);
+    localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
+    localStorage.removeItem(ANBIETER_STORAGE_KEY);
 
     // Log organization context switch
     if (user?.id) {
@@ -53,7 +62,10 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
 
   const setActiveAnbieterOrganization = useCallback(async (anbieterId: string) => {
     setActiveAnbieterId(anbieterId);
+    setActiveContextType('anbieter');
+    
     localStorage.setItem(ANBIETER_STORAGE_KEY, anbieterId);
+    localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'anbieter');
 
     // Log anbieter context switch
     if (user?.id) {
@@ -134,6 +146,19 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
             setActiveAnbieterId(initialAnbieterId);
             localStorage.setItem(ANBIETER_STORAGE_KEY, initialAnbieterId);
           }
+
+          // Set initial context type based on stored preference for providers
+          const storedContextType = localStorage.getItem(CONTEXT_TYPE_STORAGE_KEY) as ActiveContextType;
+          if (storedContextType === 'anbieter' && anbieterOrgs.length > 0) {
+            setActiveContextType('anbieter');
+          } else {
+            setActiveContextType('inhouse');
+            localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
+          }
+        } else {
+          // For non-providers, always use inhouse context
+          setActiveContextType('inhouse');
+          localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
         }
       } catch (err: any) {
         console.error('Failed to load provider context:', err);
@@ -153,6 +178,7 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
     anbieterOrganizations,
     activeAnbieterId,
     setActiveAnbieterOrganization,
+    activeContextType,
     loading,
     error,
     isProvider,

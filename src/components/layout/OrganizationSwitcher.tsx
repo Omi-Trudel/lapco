@@ -17,6 +17,7 @@ export function OrganizationSwitcher() {
     anbieterOrganizations, 
     activeAnbieterId, 
     setActiveAnbieterOrganization, 
+    activeContextType,
     isProvider, 
     loading: providerLoading 
   } = useProviderContext();
@@ -29,19 +30,20 @@ export function OrganizationSwitcher() {
   }
 
   const activeAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
+  const showingAnbieterContext = activeContextType === 'anbieter' && isProvider && activeAnbieter;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="flex items-center space-x-2 px-3">
-          {isProvider && activeAnbieter ? (
+          {showingAnbieterContext ? (
             <Scale className="h-4 w-4" />
           ) : (
             <Building2 className="h-4 w-4" />
           )}
           <span className="max-w-32 truncate text-sm">
-            {isProvider && activeAnbieter 
-              ? activeAnbieter.name 
+            {showingAnbieterContext 
+              ? activeAnbieter?.name 
               : activeOrg?.org_name || "Keine Organisation"}
           </span>
           <ChevronDown className="h-3 w-3" />
@@ -67,7 +69,7 @@ export function OrganizationSwitcher() {
                     {org.user_role}
                   </span>
                 </div>
-                {activeOrg?.org_id === org.org_id && !activeAnbieter && (
+                {activeOrg?.org_id === org.org_id && activeContextType === 'inhouse' && (
                   <Check className="h-4 w-4 text-primary" />
                 )}
               </DropdownMenuItem>
@@ -95,7 +97,7 @@ export function OrganizationSwitcher() {
                     External Counsel
                   </span>
                 </div>
-                {activeAnbieterId === anbieter.id && (
+                {activeAnbieterId === anbieter.id && activeContextType === 'anbieter' && (
                   <Check className="h-4 w-4 text-primary" />
                 )}
               </DropdownMenuItem>

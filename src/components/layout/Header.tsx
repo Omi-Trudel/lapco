@@ -11,7 +11,12 @@ import { Link } from 'react-router-dom';
 export function Header() {
   const { user, signOut } = useAuth();
   const { activeOrg } = useOrganizationContext();
-  const { isProvider, activeAnbieterId, anbieterOrganizations } = useProviderContext();
+  const { 
+    isProvider, 
+    anbieterOrganizations, 
+    activeAnbieterId,
+    activeContextType
+  } = useProviderContext();
 
   const canManageOrganization = activeOrg && (
     activeOrg.user_role === 'admin' || 
@@ -19,9 +24,7 @@ export function Header() {
   );
 
   const activeAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
-  const contextInfo = isProvider && activeAnbieter 
-    ? `${activeAnbieter.name} (External Counsel)` 
-    : activeOrg?.org_name;
+  const showingAnbieterContext = activeContextType === 'anbieter' && isProvider && activeAnbieter;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -40,11 +43,18 @@ export function Header() {
             </div>
             <div className="hidden md:flex flex-col">
               <span className="font-bold text-lg text-legal-gray">e RfP</span>
-              {contextInfo && (
-                <span className="text-xs text-muted-foreground truncate max-w-32">
-                  {contextInfo}
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                {showingAnbieterContext ? (
+                  <Scale className="h-4 w-4" />
+                ) : (
+                  <Building2 className="h-4 w-4" />
+                )}
+                <span>
+                  {showingAnbieterContext 
+                    ? `${activeAnbieter?.name} (External Counsel)` 
+                    : activeOrg?.org_name || "Keine Organisation"}
                 </span>
-              )}
+              </div>
             </div>
           </div>
           {user && <OrganizationSwitcher />}

@@ -4,6 +4,8 @@ export interface AnbieterOrganization {
   description?: string;
 }
 
+export type ActiveContextType = 'inhouse' | 'anbieter';
+
 export interface ProviderContextType {
   // In-house organizations (existing)
   inhouseOrganizations: Array<{
@@ -18,6 +20,9 @@ export interface ProviderContextType {
   anbieterOrganizations: AnbieterOrganization[];
   activeAnbieterId: string | null;
   setActiveAnbieterOrganization: (anbieterId: string) => void;
+  
+  // Context coordination
+  activeContextType: ActiveContextType;
   
   // Loading and error states
   loading: boolean;
