@@ -17,6 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { format } from "date-fns";
 import { useOrganizationContext } from "@/hooks/useOrganizationContext";
 import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
@@ -931,16 +932,19 @@ export default function Mandates() {
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
                       {/* Owner, Matter Type, and RFP Status fields */}
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <User className="h-3 w-3" />
-                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Briefcase className="h-3 w-3" />
-                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
-                        </div>
-                      </div>
+                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                         <div className="flex items-center gap-1">
+                           <User className="h-3 w-3" />
+                           <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                         </div>
+                         <div className="flex items-center gap-1">
+                           <Briefcase className="h-3 w-3" />
+                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                         </div>
+                         <div className="flex items-center gap-1">
+                           <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
+                         </div>
+                       </div>
                       {m.rfp_status && (
                         <div className="text-sm text-muted-foreground">
                           <span>RfP Status: {m.rfp_status}</span>
