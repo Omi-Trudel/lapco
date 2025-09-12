@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,8 +11,12 @@ import {
   Clock,
   Calendar,
   Building,
-  ArrowRight
+  ArrowRight,
+  Check
 } from 'lucide-react';
+import { useUserProfile } from '@/hooks/useUserProfile';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import type { RFPInvitation } from '@/types';
 
 interface RFPAccessCardProps {
@@ -23,6 +27,28 @@ interface RFPAccessCardProps {
 }
 
 export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submitting }: RFPAccessCardProps) {
+  const { isProvider } = useUserProfile();
+  const [isMarkingFinal, setIsMarkingFinal] = useState(false);
+
+  const handleMarkAllFinal = async () => {
+    setIsMarkingFinal(true);
+    try {
+      // Update all work package submissions for this RFP invitation to final status
+      const { error } = await supabase
+        .from('external_work_package_submissions')
+        .update({ status: 'final' })
+        .eq('rfp_invitation_id', invitation.id);
+
+      if (error) throw error;
+
+      toast.success('All work packages marked as final');
+    } catch (error) {
+      console.error('Error marking work packages as final:', error);
+      toast.error('Failed to mark work packages as final');
+    } finally {
+      setIsMarkingFinal(false);
+    }
+  };
   const getStatusInfo = () => {
     switch (invitation.status) {
       case 'pending':
@@ -184,6 +210,17 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
             >
               <Send className="w-4 h-4 mr-2" />
               Submit Proposal
+            </Button>
+          )}
+          
+          {isProvider && (
+            <Button 
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 transition-all duration-300"
+              onClick={handleMarkAllFinal}
+              disabled={isMarkingFinal}
+            >
+              <Check className="w-4 h-4 mr-2" />
+              {isMarkingFinal ? 'Marking Final...' : 'Mark all Final'}
             </Button>
           )}
         </div>
