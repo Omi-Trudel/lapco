@@ -277,6 +277,17 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               )}
 
               <div className="space-y-2">
+                <Label htmlFor="titel">Titel</Label>
+                <Input
+                  id="titel"
+                  value={mandateTitle || ""}
+                  readOnly
+                  className="bg-muted"
+                  placeholder="Kein Titel verfügbar"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="zusammenfassung">Zusammenfassung *</Label>
                 <RichTextEditor
                   value={summary.zusammenfassung}
