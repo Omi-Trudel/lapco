@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { KPICard } from "@/components/dashboard/KPICard";
 import { ActiveRFPsCard } from "@/components/dashboard/ActiveRFPsCard";
+import { AnbieterCountCard } from "@/components/dashboard/AnbieterCountCard";
 import { RFPQuickStart } from "@/components/dashboard/RFPQuickStart";
 import { ActiveMandates } from "@/components/dashboard/ActiveMandates";
 import { BudgetOverview } from "@/components/dashboard/BudgetOverview";
@@ -76,13 +77,7 @@ const Index = () => {
                 icon={DollarSign}
               />
               <ActiveRFPsCard />
-              <KPICard
-                title="Kanzleien im Panel"
-                value="47"
-                change="+5 neue Partner"
-                changeType="positive"
-                icon={Building2}
-              />
+              <AnbieterCountCard />
               <KPICard
                 title="Kosteneinsparung"
                 value="€340k"

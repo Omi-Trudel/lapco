@@ -1,0 +1,37 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useOrganizationContext } from '@/hooks/useOrganizationContext';
+import { KPICard } from './KPICard';
+import { Building2 } from 'lucide-react';
+
+export function AnbieterCountCard() {
+  const { user } = useAuth();
+  const { activeOrg } = useOrganizationContext();
+
+  const { data: anbieterCount, isLoading } = useQuery({
+    queryKey: ['anbieter-count', user?.id, activeOrg?.org_id],
+    queryFn: async () => {
+      if (!user?.id) return 0;
+      
+      // For now, count all anbieter since there's no direct organization filter on anbieter table
+      // This could be enhanced later with organization-specific anbieter relationships
+      const { count } = await supabase
+        .from('anbieter')
+        .select('id', { count: 'exact', head: true });
+      
+      return count || 0;
+    },
+    enabled: !!user?.id,
+  });
+
+  return (
+    <KPICard
+      title="Kanzleien im Panel"
+      value={isLoading ? "..." : anbieterCount?.toString() || "0"}
+      icon={Building2}
+      change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
+      changeType="neutral"
+    />
+  );
+}
