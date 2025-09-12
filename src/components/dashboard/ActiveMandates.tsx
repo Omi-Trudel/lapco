@@ -52,7 +52,7 @@ export function ActiveMandates() {
         const {
           data: mandatesData,
           error
-        } = await supabase.from("mandates").select("*").eq("owner_id", user.id).eq("status", "active").order("created_at", {
+        } = await supabase.from("mandates").select("*").eq("owner_id", user.id).eq("status", "rfpd").order("created_at", {
           ascending: false
         }).limit(4); // Show only 4 most recent for dashboard
 
@@ -105,7 +105,7 @@ export function ActiveMandates() {
   if (loading) {
     return <Card className="shadow-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-legal-gray">Aktive Mandate</CardTitle>
+          <CardTitle className="text-legal-gray">RFP'd Mandate</CardTitle>
           <Button variant="ghost" size="icon">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
@@ -118,7 +118,7 @@ export function ActiveMandates() {
   }
   return <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Aktuelle Mandate</CardTitle>
+        <CardTitle className="text-legal-gray">RFP'd Mandate</CardTitle>
         <Button variant="ghost" size="icon">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -128,7 +128,7 @@ export function ActiveMandates() {
           {mandates.map(mandate => <div key={mandate.id} className="p-3 rounded-lg border hover:bg-secondary/30 transition-colors">
               <div className="flex items-center justify-between mb-2">
                 <h4 className="font-medium text-legal-gray">{mandate.title}</h4>
-                <Badge variant="outline">Aktiv</Badge>
+                <Badge variant="outline">RFP'd</Badge>
               </div>
               {mandate.description && <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{mandate.description}</p>}
               
