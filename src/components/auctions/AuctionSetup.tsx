@@ -8,13 +8,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { CalendarDays, Clock, Users, Settings2 } from "lucide-react";
+import { useEligibleRFPs } from "@/hooks/useEligibleRFPs";
 
 interface AuctionSetupProps {
   onAuctionCreate: (data: any) => void;
 }
 
 export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
+  const { rfps, loading: rfpsLoading, error: rfpsError } = useEligibleRFPs();
+  
   const [formData, setFormData] = useState({
+    selectedRfpId: "",
     title: "",
     currency: "EUR",
     timezone: "Europe/Berlin",
@@ -57,6 +61,31 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="selectedRfp">RFP für Auktion auswählen</Label>
+              <Select value={formData.selectedRfpId} onValueChange={(value) => setFormData({ ...formData, selectedRfpId: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder={rfpsLoading ? "Lade RFPs..." : "RFP auswählen"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {rfpsError ? (
+                    <SelectItem value="" disabled>Fehler beim Laden der RFPs</SelectItem>
+                  ) : rfps.length === 0 ? (
+                    <SelectItem value="" disabled>Keine geeigneten RFPs verfügbar</SelectItem>
+                  ) : (
+                    rfps.map((rfp) => (
+                      <SelectItem key={rfp.id} value={rfp.id}>
+                        {rfp.mandate_title} - {rfp.rfp_title} ({rfp.invitation_count} Anbieter)
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+              {rfpsError && (
+                <p className="text-sm text-destructive mt-1">{rfpsError}</p>
+              )}
+            </div>
+
             <div>
               <Label htmlFor="title">Titel der Auktion</Label>
               <Input
