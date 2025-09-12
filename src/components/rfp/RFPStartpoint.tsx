@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard";
 import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
-import { useOrganizationContext } from "@/hooks/useOrganizationContext";
+import { useProviderContext } from "@/hooks/useProviderContext";
 
 const templates = [
   {
@@ -70,7 +70,7 @@ interface RFPStartpointProps {
 export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const navigate = useNavigate();
   const { toast: toastHook } = useToast();
-  const { activeOrgId, loading: orgLoading } = useOrganizationContext();
+  const { activeInhouseOrgId, loading: orgLoading } = useProviderContext();
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [showForm, setShowForm] = useState(false);
@@ -98,7 +98,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (!user) return;
       
       console.log("🔍 Loading mandates for user:", user.id);
-      console.log("🏢 Organization ID:", activeOrgId);
+      console.log("🏢 Organization ID:", activeInhouseOrgId);
       
       // Get mandates where user is owner
       // Only exclude mandates with rfp_status = 'active' (RFP has been sent)
@@ -141,12 +141,12 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
 
       // Get org mandates (non-confidential) if user has organization
       let orgMandates: any[] = [];
-      if (activeOrgId) {
+      if (activeInhouseOrgId) {
         const { data: orgMandatesData, error: orgError } = await supabase
           .from("mandates")
           .select("id, title, description, matter_type, created_at, updated_at, status, organization_id, confidential, rfp_status")
           .eq("status", "active")
-          .eq("organization_id", activeOrgId)
+          .eq("organization_id", activeInhouseOrgId)
           .eq("confidential", false)
           .neq("owner_id", user.id) // Exclude ones where user is already owner
           .neq("rfp_status", "active"); // Exclude only active RFPs
@@ -219,13 +219,13 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
 
   useEffect(() => {
     const loadTemplates = async () => {
-      if (!activeOrgId) return;
+      if (!activeInhouseOrgId) return;
       
       // Load company templates
       const { data: companyData } = await supabase
         .from("company_templates")
         .select("*")
-        .eq("organization_id", activeOrgId);
+        .eq("organization_id", activeInhouseOrgId);
       setCompanyTemplates(companyData || []);
       
       // Load personal templates
@@ -234,23 +234,23 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         const { data: personalData } = await supabase
           .from("personal_templates")
           .select("*")
-          .eq("organization_id", activeOrgId)
+          .eq("organization_id", activeInhouseOrgId)
           .eq("owner_id", user.id);
         setPersonalTemplates(personalData || []);
       }
     };
     
-    if (activeOrgId && !orgLoading) {
+    if (activeInhouseOrgId && !orgLoading) {
       loadTemplates();
     }
-  }, [activeOrgId, orgLoading]);
+  }, [activeInhouseOrgId, orgLoading]);
 
   // Fetch active mandates
   useEffect(() => {
-    if (activeOrgId && !orgLoading) {
+    if (activeInhouseOrgId && !orgLoading) {
       loadActiveMandates();
     }
-  }, [activeOrgId, orgLoading]);
+  }, [activeInhouseOrgId, orgLoading]);
 
   // Track when form fields change to show "Aktualisieren"
   useEffect(() => {
@@ -301,7 +301,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
             title: title.trim(),
             description: description.trim(),
             owner_id: user.id, // Use authenticated user's ID as owner
-            organization_id: activeOrgId || null,
+            organization_id: activeInhouseOrgId || null,
             status: "active"
           })
           .select()
@@ -368,7 +368,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           phases: selectedTemplate.phases || [],
           source_template_id: selectedTemplate.id,
           source_template_type: selectedTemplate.template_type || 'company',
-          organization_id: activeOrgId,
+          organization_id: activeInhouseOrgId,
           created_by: user.id
         })
         .select()
