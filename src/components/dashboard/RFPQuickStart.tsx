@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FileText, Building2, Calendar, DollarSign } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const rfpTemplates = [
   {
@@ -30,6 +31,12 @@ const rfpTemplates = [
 ];
 
 export function RFPQuickStart() {
+  const navigate = useNavigate();
+
+  const handleTemplateClick = () => {
+    navigate('/mandates');
+  };
+
   return (
     <Card className="shadow-card">
       <CardHeader>
@@ -42,6 +49,7 @@ export function RFPQuickStart() {
               key={template.title}
               variant="ghost"
               className="h-auto p-4 flex flex-col items-start gap-2 hover:bg-secondary/50"
+              onClick={handleTemplateClick}
             >
               <div className={`p-2 rounded-lg ${template.color}`}>
                 <template.icon className="h-4 w-4" />
