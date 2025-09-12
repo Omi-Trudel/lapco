@@ -293,7 +293,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                 <Label htmlFor="titel">Titel</Label>
                 <Input
                   id="titel"
-                  value={summary.title || ""}
+                  value={mandateTitle || ""}
                   readOnly
                   className="bg-muted"
                   placeholder="Kein Titel verfügbar"

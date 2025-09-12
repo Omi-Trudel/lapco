@@ -59,16 +59,23 @@ export default function RFPCreation() {
   // Load mandate title
   useEffect(() => {
     const loadMandateTitle = async () => {
-      if (mandateId) {
+      let targetMandateId = mandateId;
+      
+      // If no mandateId from URL, try to get it from rfpData.selectedMandate
+      if (!targetMandateId && (rfpData as any)?.selectedMandate?.id) {
+        targetMandateId = (rfpData as any).selectedMandate.id;
+      }
+      
+      if (targetMandateId) {
         try {
           const { data: { user } } = await supabase.auth.getUser();
           if (!user) return;
 
+          // Remove owner_id filter to allow org admins/members to see titles
           const { data: mandate, error } = await supabase
             .from('mandates')
             .select('title')
-            .eq('id', mandateId)
-            .eq('owner_id', user.id)
+            .eq('id', targetMandateId)
             .maybeSingle();
 
           if (error) {
@@ -86,7 +93,28 @@ export default function RFPCreation() {
     };
 
     loadMandateTitle();
-  }, [mandateId]);
+  }, [mandateId, (rfpData as any)?.selectedMandate?.id]);
+
+  const loadMandateTitleById = async (mandateId: string) => {
+    try {
+      const { data: mandate, error } = await supabase
+        .from('mandates')
+        .select('title')
+        .eq('id', mandateId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error loading mandate by ID:', error);
+        return;
+      }
+
+      if (mandate) {
+        setMandateTitle(mandate.title);
+      }
+    } catch (error) {
+      console.error('Error loading mandate title by ID:', error);
+    }
+  };
 
   const loadExistingRFPById = async (rfpId: string) => {
     try {
@@ -114,6 +142,11 @@ export default function RFPCreation() {
         // Only set step from database if no step parameter in URL
         if (!stepParam) {
           setCurrentStep(existingRFP.current_step || 1);
+        }
+        
+        // Load mandate title for existing RFP
+        if (existingRFP.mandate_id && !mandateTitle) {
+          loadMandateTitleById(existingRFP.mandate_id);
         }
       }
     } catch (error) {
