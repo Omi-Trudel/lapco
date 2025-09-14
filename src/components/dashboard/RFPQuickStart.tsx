@@ -51,7 +51,7 @@ export function RFPQuickStart() {
               </div>
             </Button>)}
         </div>
-        <Button className="w-full" variant="professional">
+        <Button className="w-full" variant="professional" onClick={() => navigate('/rfp')}>
           Neue RFP erstellen
         </Button>
       </CardContent>
