@@ -33,99 +33,22 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
   const handleMarkAllFinal = async () => {
     setIsMarkingFinal(true);
     try {
-      // Get the current external user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
-      // Get external user ID
-      const { data: externalUser } = await supabase
-        .from('external_users')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!externalUser) throw new Error('External user not found');
-
-      // Get anbieter board data to extract work package IDs
-      const { data: boardData } = await supabase
-        .from('anbieter_rfp_boards')
-        .select('board_data')
-        .eq('rfp_id', invitation.rfp_id)
-        .eq('anbieter_id', invitation.anbieter.id)
-        .single();
-
-      if (!boardData) throw new Error('Board data not found');
-
-      // Extract work package IDs from board_data
-      const boardJson = boardData.board_data as any;
-      const workPackages = boardJson?.work_packages || boardJson?.workPackages || [];
-      
-      if (workPackages.length === 0) {
-        toast.error('No work packages found in the board');
-        return;
-      }
-
-      // Check existing submissions
-      const { data: existingSubmissions } = await supabase
-        .from('external_work_package_submissions')
-        .select('work_package_id')
-        .eq('rfp_invitation_id', invitation.id);
-
-      const existingWpIds = existingSubmissions?.map(s => s.work_package_id) || [];
-
-      // Create mock submissions for missing work packages
-      const newSubmissions = workPackages
-        .filter(wp => !existingWpIds.includes(wp.id))
-        .map(wp => {
-          // Create mock pricing data based on pricing type
-          let mockPricingData = {};
-          
-          if (wp.pricing_type === 'festpreis' || wp.pricing === 'Festpreis') {
-            mockPricingData = {
-              fixed_fee: "1000,00"
-            };
-          } else {
-            mockPricingData = {
-              rate_partner: "500,00",
-              rate_associate: "300,00",
-              rate_junior: "200,00"
-            };
-          }
-
-          return {
-            external_user_id: externalUser.id,
-            rfp_invitation_id: invitation.id,
-            work_package_id: wp.id,
-            pricing_data: mockPricingData,
-            question_answers: {},
-            status: 'final',
-            submitted_at: new Date().toISOString(),
-            progress_percentage: 100
-          };
-        });
-
-      // Insert new submissions if any
-      if (newSubmissions.length > 0) {
-        const { error: insertError } = await supabase
-          .from('external_work_package_submissions')
-          .insert(newSubmissions);
-
-        if (insertError) throw insertError;
-      }
-
-      // Update all existing submissions to final status
-      const { error: updateError } = await supabase
+      // Update only existing non-final work package submissions to final status
+      const { data: updatedSubmissions, error } = await supabase
         .from('external_work_package_submissions')
         .update({ 
           status: 'final',
           submitted_at: new Date().toISOString(),
           progress_percentage: 100
         })
-        .eq('rfp_invitation_id', invitation.id);
+        .eq('rfp_invitation_id', invitation.id)
+        .neq('status', 'final')
+        .select('id');
 
-      if (updateError) throw updateError;
+      if (error) throw error;
 
-      toast.success(`All work packages marked as final (${workPackages.length} work packages processed)`);
+      const updateCount = updatedSubmissions?.length || 0;
+      toast.success(`${updateCount} work packages marked as final`);
     } catch (error) {
       console.error('Error marking work packages as final:', error);
       toast.error('Failed to mark work packages as final: ' + error.message);
