@@ -225,6 +225,26 @@ export default function MandateBoard() {
       
       console.log('🔍 MandateBoard: Successfully saved to database');
       
+      // Fetch back the saved data to verify what was actually stored
+      const { data: savedData, error: fetchError } = await sb
+        .from("matter_templates")
+        .select("phases")
+        .eq("id", matterTemplateId)
+        .single();
+      
+      if (!fetchError && savedData) {
+        console.log('🔍 MandateBoard: Verified data in database after save', {
+          workPackagesWithScope: savedData.phases?.workPackages?.map((wp: any) => ({
+            id: wp.id,
+            title: wp.title,
+            inScope: wp.in_scope,
+            outOfScope: wp.out_of_scope,
+            inScopeCount: wp.in_scope?.length || 0,
+            outOfScopeCount: wp.out_of_scope?.length || 0
+          }))
+        });
+      }
+      
       // Update local state
       setTemplateData(data);
       

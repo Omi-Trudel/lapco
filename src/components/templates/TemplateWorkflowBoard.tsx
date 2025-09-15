@@ -347,6 +347,15 @@ export function TemplateWorkflowBoard({
       return;
     }
     
+    console.log('🔍 TemplateWorkflowBoard: Opening drawer for work package', {
+      id: workPackage.id,
+      title: workPackage.title,
+      inScope: workPackage.in_scope,
+      outOfScope: workPackage.out_of_scope,
+      inScopeLength: workPackage.in_scope?.length || 0,
+      outOfScopeLength: workPackage.out_of_scope?.length || 0
+    });
+    
     setEditingWorkPackageId(workPackage.id);
     
     // In external mode, populate with existing submission data
@@ -420,13 +429,14 @@ export function TemplateWorkflowBoard({
         // External submission saved successfully
       } else {
         // Internal mode: save template data
-        console.log('🔍 TemplateWorkflowBoard: Received updatedData', {
-          workPackageId: editingWorkPackageId,
-          inScope: updatedData.in_scope,
-          outOfScope: updatedData.out_of_scope,
-          inScopeLength: updatedData.in_scope?.length,
-          outOfScopeLength: updatedData.out_of_scope?.length
-        });
+    console.log('🔍 TemplateWorkflowBoard: Received updatedData from WorkPackageDrawer', {
+      workPackageId: editingWorkPackageId,
+      inScope: updatedData.in_scope,
+      outOfScope: updatedData.out_of_scope,
+      inScopeLength: updatedData.in_scope?.length || 0,
+      outOfScopeLength: updatedData.out_of_scope?.length || 0,
+      fullUpdatedData: updatedData
+    });
         
         const updatedWorkPackages = workPackages.map(wp => {
           if (wp.id === editingWorkPackageId) {

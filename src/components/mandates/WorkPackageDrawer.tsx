@@ -456,8 +456,21 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const addInScopeItem = () => {
     if (!newInScopeItem.trim()) return;
-    setInScope(prev => [...prev, newInScopeItem.trim()]);
+    
+    console.log('🔍 WorkPackageDrawer: Adding in-scope item', {
+      newItem: newInScopeItem.trim(),
+      currentInScope: inScope,
+      currentLength: inScope.length
+    });
+    
+    const updatedInScope = [...inScope, newInScopeItem.trim()];
+    setInScope(updatedInScope);
     setNewInScopeItem("");
+    
+    console.log('🔍 WorkPackageDrawer: Updated in-scope', {
+      updatedInScope,
+      newLength: updatedInScope.length
+    });
   };
 
   const startEditInScope = (index: number) => {
@@ -484,8 +497,21 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const addOutOfScopeItem = () => {
     if (!newOutOfScopeItem.trim()) return;
-    setOutOfScope(prev => [...prev, newOutOfScopeItem.trim()]);
+    
+    console.log('🔍 WorkPackageDrawer: Adding out-of-scope item', {
+      newItem: newOutOfScopeItem.trim(),
+      currentOutOfScope: outOfScope,
+      currentLength: outOfScope.length
+    });
+    
+    const updatedOutOfScope = [...outOfScope, newOutOfScopeItem.trim()];
+    setOutOfScope(updatedOutOfScope);
     setNewOutOfScopeItem("");
+    
+    console.log('🔍 WorkPackageDrawer: Updated out-of-scope', {
+      updatedOutOfScope,
+      newLength: updatedOutOfScope.length
+    });
   };
 
   const startEditOutOfScope = (index: number) => {
