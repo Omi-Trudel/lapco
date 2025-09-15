@@ -22,12 +22,29 @@ export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | n
   }, []);
 
   const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
+    // DEBUG: Log scope updates in the hook
+    console.log('🔍 [useWorkPackageState.updateScope] Updating scope:', {
+      type,
+      items,
+      items_length: items?.length,
+      current_workpackage_id: workPackage?.id,
+      timestamp: new Date().toISOString()
+    });
+    
     updateWorkPackage({ [type]: Array.from([...items]) }); // Double-clone to ensure fresh arrays
-  }, [updateWorkPackage]);
+  }, [updateWorkPackage, workPackage?.id]);
 
   const updateQuestions = useCallback((questions: string[]) => {
+    // DEBUG: Log question updates in the hook
+    console.log('🔍 [useWorkPackageState.updateQuestions] Updating questions:', {
+      questions,
+      questions_length: questions?.length,
+      current_workpackage_id: workPackage?.id,
+      timestamp: new Date().toISOString()
+    });
+    
     updateWorkPackage({ questions: Array.from([...questions]) }); // Double-clone to ensure fresh arrays
-  }, [updateWorkPackage]);
+  }, [updateWorkPackage, workPackage?.id]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
     setWorkPackage(current => {

@@ -173,6 +173,22 @@ export function MigratedTemplateWorkflowBoard({
   const handleWorkPackageDrawerSave = async (updatedData: any) => {
     if (!editingWorkPackage) return;
 
+    // DEBUG: Log what the handler receives
+    console.log('🔍 [MigratedTemplateWorkflowBoard.handleWorkPackageDrawerSave] Received data:', {
+      id: updatedData.id,
+      title: updatedData.title,
+      in_scope: updatedData.in_scope,
+      out_of_scope: updatedData.out_of_scope,
+      questions: updatedData.questions,
+      in_scope_length: updatedData.in_scope?.length,
+      out_of_scope_length: updatedData.out_of_scope?.length,
+      questions_length: updatedData.questions?.length,
+      editingWorkPackage_id: editingWorkPackage.id,
+      mandateId,
+      externalMode,
+      timestamp: new Date().toISOString()
+    });
+
     try {
       if (externalMode && onExternalSubmissionSave) {
         // External mode: save submission data
@@ -201,12 +217,38 @@ export function MigratedTemplateWorkflowBoard({
           pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
         };
 
+        // DEBUG: Log the work package being sent to the service
+        console.log('🔍 [MigratedTemplateWorkflowBoard.handleWorkPackageDrawerSave] About to save to service:', {
+          id: updatedWorkPackage.id,
+          title: updatedWorkPackage.title,
+          in_scope: updatedWorkPackage.in_scope,
+          out_of_scope: updatedWorkPackage.out_of_scope,
+          questions: updatedWorkPackage.questions,
+          in_scope_length: updatedWorkPackage.in_scope?.length,
+          out_of_scope_length: updatedWorkPackage.out_of_scope?.length,
+          questions_length: updatedWorkPackage.questions?.length,
+          timestamp: new Date().toISOString()
+        });
+
         const result = await EnhancedMandateWorkPackageService.saveWorkPackageWithConflictDetection(
           mandateId, 
           updatedWorkPackage
         );
         
         if (result.success && result.workPackage) {
+          // DEBUG: Log what was returned from the database save
+          console.log('🔍 [MigratedTemplateWorkflowBoard.handleWorkPackageDrawerSave] Got save result:', {
+            id: result.workPackage.id,
+            title: result.workPackage.title,
+            in_scope: result.workPackage.in_scope,
+            out_of_scope: result.workPackage.out_of_scope,
+            questions: result.workPackage.questions,
+            in_scope_length: result.workPackage.in_scope?.length,
+            out_of_scope_length: result.workPackage.out_of_scope?.length,
+            questions_length: result.workPackage.questions?.length,
+            timestamp: new Date().toISOString()
+          });
+
           // Update local state with saved data
           setWorkPackages(prev => prev.map(wp => 
             wp.id === result.workPackage!.id ? result.workPackage! : wp

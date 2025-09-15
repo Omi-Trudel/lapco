@@ -131,6 +131,19 @@ export function UnifiedWorkPackageDrawer({
   const currentPricingType = editedWorkPackage.pricing_type || 'aufwand';
 
   const handleSave = () => {
+    // DEBUG: Log what the drawer is sending
+    console.log('🔍 [UnifiedWorkPackageDrawer.handleSave] About to save work package:', {
+      id: editedWorkPackage.id,
+      title: editedWorkPackage.title,
+      in_scope: editedWorkPackage.in_scope,
+      out_of_scope: editedWorkPackage.out_of_scope,
+      questions: editedWorkPackage.questions,
+      in_scope_length: editedWorkPackage.in_scope?.length,
+      out_of_scope_length: editedWorkPackage.out_of_scope?.length,
+      questions_length: editedWorkPackage.questions?.length,
+      timestamp: new Date().toISOString()
+    });
+    
     // All data is already in editedWorkPackage via the hook
     if (isExternal && onSubmit) {
       onSubmit(editedWorkPackage);

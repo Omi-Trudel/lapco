@@ -408,7 +408,20 @@ export class EnhancedMandateWorkPackageService {
     mandateId: string, 
     wp: StandardWorkPackage
   ): Omit<EnhancedMandateWorkPackageRow, 'id' | 'created_at' | 'updated_at' | 'last_synced_at'> {
-    return {
+    // DEBUG: Log data conversion to database format
+    console.log('🔍 [EnhancedMandateWorkPackageService.standardWorkPackageToEnhancedRow] Converting to DB format:', {
+      work_package_id: wp.id,
+      title: wp.title,
+      in_scope: wp.in_scope,
+      out_of_scope: wp.out_of_scope,
+      questions: wp.questions,
+      in_scope_length: wp.in_scope?.length,
+      out_of_scope_length: wp.out_of_scope?.length,
+      questions_length: wp.questions?.length,
+      timestamp: new Date().toISOString()
+    });
+
+    const dbRow = {
       mandate_id: mandateId,
       work_package_id: wp.id,
       title: wp.title,
@@ -431,13 +444,40 @@ export class EnhancedMandateWorkPackageService {
       external_comments: wp.external_comments,
       sync_version: Date.now()
     };
+
+    // DEBUG: Log the final DB row being returned
+    console.log('🔍 [EnhancedMandateWorkPackageService.standardWorkPackageToEnhancedRow] Final DB row:', {
+      work_package_id: dbRow.work_package_id,
+      in_scope: dbRow.in_scope,
+      out_of_scope: dbRow.out_of_scope,
+      questions: dbRow.questions,
+      in_scope_length: dbRow.in_scope?.length,
+      out_of_scope_length: dbRow.out_of_scope?.length,
+      questions_length: dbRow.questions?.length,
+      timestamp: new Date().toISOString()
+    });
+
+    return dbRow;
   }
 
   /**
    * Convert enhanced row to StandardWorkPackage
    */
   private static rowToStandardWorkPackage(row: EnhancedMandateWorkPackageRow): StandardWorkPackage {
-    return {
+    // DEBUG: Log data conversion from database format
+    console.log('🔍 [EnhancedMandateWorkPackageService.rowToStandardWorkPackage] Converting from DB format:', {
+      work_package_id: row.work_package_id,
+      title: row.title,
+      in_scope: row.in_scope,
+      out_of_scope: row.out_of_scope,
+      questions: row.questions,
+      in_scope_length: row.in_scope?.length,
+      out_of_scope_length: row.out_of_scope?.length,
+      questions_length: row.questions?.length,
+      timestamp: new Date().toISOString()
+    });
+
+    const standardWP = {
       id: row.work_package_id,
       title: row.title,
       description: row.description || '',
@@ -465,6 +505,21 @@ export class EnhancedMandateWorkPackageService {
       created_at: row.created_at,
       updated_at: row.updated_at
     };
+
+    // DEBUG: Log the final StandardWorkPackage being returned
+    console.log('🔍 [EnhancedMandateWorkPackageService.rowToStandardWorkPackage] Final StandardWorkPackage:', {
+      id: standardWP.id,
+      title: standardWP.title,
+      in_scope: standardWP.in_scope,
+      out_of_scope: standardWP.out_of_scope,
+      questions: standardWP.questions,
+      in_scope_length: standardWP.in_scope?.length,
+      out_of_scope_length: standardWP.out_of_scope?.length,
+      questions_length: standardWP.questions?.length,
+      timestamp: new Date().toISOString()
+    });
+
+    return standardWP;
   }
 
   /**
