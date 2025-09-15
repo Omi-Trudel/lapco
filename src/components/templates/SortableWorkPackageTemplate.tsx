@@ -9,21 +9,10 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { GripVertical, DollarSign, Trash2 } from "lucide-react";
 import { ExternalWorkPackageCard } from "@/components/external/ExternalWorkPackageCard";
-
-interface WorkPackageTemplate {
-  id: string;
-  title: string;
-  description: string;
-  fee_model: "Aufwand" | "Festpreis" | "Cap";
-  bucket_id: string;
-  position: number;
-  in_scope: string[];
-  out_of_scope: string[];
-  assumptions: string;
-}
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface SortableWorkPackageTemplateProps {
-  workPackage: WorkPackageTemplate;
+  workPackage: StandardWorkPackage;
   onEdit: () => void;
   onDelete: () => void;
   readOnly?: boolean;
@@ -111,9 +100,9 @@ export function SortableWorkPackageTemplate({
           <div className="flex items-center gap-2">
             <Badge 
               variant="outline" 
-              className={`text-xs ${getFeeModelColor(workPackage.fee_model)}`}
+              className={`text-xs ${getFeeModelColor(workPackage.fee_model || workPackage.pricing || 'Aufwand')}`}
             >
-              {workPackage.fee_model}
+              {workPackage.fee_model || workPackage.pricing || 'Aufwand'}
             </Badge>
           </div>
           
@@ -155,11 +144,11 @@ export function SortableWorkPackageTemplate({
 
 interface DroppableBucketProps {
   bucket: { id: string; title: string; color: string };
-  workPackages: WorkPackageTemplate[];
+  workPackages: StandardWorkPackage[];
   onEditBucket: () => void;
   onDeleteBucket: () => void;
   onAddWorkPackage: () => void;
-  onEditWorkPackage: (wp: WorkPackageTemplate) => void;
+  onEditWorkPackage: (wp: StandardWorkPackage) => void;
   onDeleteWorkPackage: (id: string) => void;
   readOnly?: boolean;
   canDeleteBucket?: boolean;

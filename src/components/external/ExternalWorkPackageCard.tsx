@@ -3,17 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Clock, Edit3, Circle } from 'lucide-react';
-
-interface WorkPackageTemplate {
-  id: string;
-  title: string;
-  description: string;
-  fee_model: "Aufwand" | "Festpreis" | "Cap";
-  bucket_id: string;
-  position: number;
-  in_scope?: string[];
-  out_of_scope?: string[];
-}
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface ExternalSubmission {
   id: string;
@@ -25,9 +15,9 @@ interface ExternalSubmission {
 }
 
 interface Props {
-  workPackage: WorkPackageTemplate;
+  workPackage: StandardWorkPackage;
   submission?: ExternalSubmission;
-  onEdit: (workPackage: WorkPackageTemplate) => void;
+  onEdit: (workPackage: StandardWorkPackage) => void;
 }
 
 export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Props) {
@@ -70,7 +60,7 @@ export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Pro
     
     return (
       <Badge variant="secondary" className="text-xs">
-        {typeMap[workPackage.fee_model] || workPackage.fee_model}
+        {typeMap[workPackage.fee_model || workPackage.pricing || 'Aufwand'] || workPackage.fee_model || workPackage.pricing || 'Aufwand'}
       </Badge>
     );
   };

@@ -13,34 +13,8 @@ import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBo
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
 import { ExternalService } from '@/services/externalService';
-
-
-interface WorkPackageTemplate {
-  id: string;
-  title: string;
-  description: string;
-  fee_model: "Aufwand" | "Festpreis" | "Cap";
-  bucket_id: string;
-  phase_id?: string;
-  position: number;
-  in_scope: string[];
-  out_of_scope: string[];
-  questions?: string[];
-  assumptions: string;
-  pricing_details?: {
-    currency: string;
-    hourly_rates: Record<string, number>;
-    total_amount: number | null;
-    cap_amount: number | null;
-  };
-}
-
-interface BucketTemplate {
-  id: string;
-  title: string;
-  position: number;
-  color: string;
-}
+import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
+import { WorkPackageService } from '@/services/workPackageService';
 
 interface AnbieterBoard {
   id: string;
@@ -74,13 +48,10 @@ export default function ExternalAnbieterBoard() {
   const [submissions, setSubmissions] = useState<Record<string, AnbieterSubmission>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [templateData, setTemplateData] = useState<{
-    buckets: BucketTemplate[];
-    workPackages: WorkPackageTemplate[];
-  } | null>(null);
+  const [templateData, setTemplateData] = useState<TemplateData | null>(null);
   
   // External drawer states
-  const [selectedWorkPackage, setSelectedWorkPackage] = useState<WorkPackageTemplate | null>(null);
+  const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
   const [autoSaveTimer, setAutoSaveTimer] = useState<NodeJS.Timeout | null>(null);
   const submissionsRef = useRef<Record<string, AnbieterSubmission>>({});
@@ -154,45 +125,13 @@ export default function ExternalAnbieterBoard() {
         // Enhanced transform for complete matter template fidelity
         // External board data structure processed
         
-        const buckets: BucketTemplate[] = (boardDataParsed.phases || []).map((phase: any, index: number) => ({
-          id: phase.id,
-          title: phase.name || phase.title,
-          position: phase.position || index,
-          color: phase.color || `bg-blue-100 border-blue-200`,
-          description: phase.description,
-          assumptions: phase.assumptions,
-          in_scope: phase.in_scope || [],
-          out_scope: phase.out_scope || []
-        }));
+        const buckets: StandardBucket[] = (boardDataParsed.phases || []).map((phase: any, index: number) => 
+          WorkPackageService.normalizeBucket(phase, index)
+        );
 
-        const workPackages: WorkPackageTemplate[] = (boardDataParsed.work_packages || []).map((wp: any) => ({
-          id: wp.id,
-          title: wp.title,
-          description: wp.description || wp.desc,
-          fee_model: wp.pricing || wp.pricing_type || wp.fee_model || "Aufwand",
-          bucket_id: wp.phase_id || wp.bucket_id,
-          phase_id: wp.phase_id,
-          position: wp.position || 0,
-          in_scope: wp.in_scope || [],
-          out_of_scope: wp.out_of_scope || [],
-          questions: wp.questions || [],
-          assumptions: wp.annahme || wp.assumptions || '',
-          deadline: wp.deadline,
-          status: wp.status || 'open',
-          currency: wp.currency,
-          external_comments: wp.external_comments,
-          owner_id: wp.owner_id,
-          total_amount: wp.total_amount,
-          cap_amount: wp.cap_amount,
-          pricing_details: wp.pricing_details || {
-            currency: wp.currency || 'EUR',
-            hourly_rates: {},
-            fixed_fee: wp.total_amount || null,
-            cap_amount: wp.cap_amount || null
-          },
-          // Preserve all original data for complete fidelity
-          originalData: wp
-        }));
+        const workPackages: StandardWorkPackage[] = (boardDataParsed.work_packages || []).map((wp: any) => 
+          WorkPackageService.normalizeWorkPackage(wp)
+        );
 
         setTemplateData({ buckets, workPackages });
 
@@ -257,7 +196,7 @@ export default function ExternalAnbieterBoard() {
   };
 
   // Handle work package editing with ExternalWorkPackageDrawer
-  const handleWorkPackageEdit = (workPackage: WorkPackageTemplate) => {
+  const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
     setSelectedWorkPackage(workPackage);
     setIsExternalDrawerOpen(true);
   };
@@ -410,7 +349,7 @@ export default function ExternalAnbieterBoard() {
   };
 
   // Placeholder for template data saving (not used in external mode)
-  const handleTemplateSave = async (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => {
+  const handleTemplateSave = async (data: TemplateData) => {
     // External mode doesn't save template structure changes
     // Template save ignored in external mode
   };
