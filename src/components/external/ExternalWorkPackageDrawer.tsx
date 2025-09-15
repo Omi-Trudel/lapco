@@ -84,17 +84,22 @@ export function ExternalWorkPackageDrawer({
 
   const handleCurrencyFocus = (field: string) => {
     setFocusedField(field);
-    // Set raw numeric value for editing immediately to prevent cursor jumping
-    const currentValue = pricingData[field] || '0';
+    // Set raw numeric value for editing, empty if no value exists
+    const currentValue = pricingData[field] || '';
     setEditingFields(prev => ({ ...prev, [field]: currentValue }));
   };
 
   const handleCurrencyBlur = (field: string) => {
     setFocusedField(null);
     // Apply formatting and save the value
-    const rawValue = editingFields[field] || '0';
-    const numericValue = parseFloat(rawValue) || 0;
-    onPricingChange(workPackage.id, { [field]: numericValue.toString() });
+    const rawValue = editingFields[field] || '';
+    if (rawValue === '') {
+      // Keep field empty if user left it empty
+      onPricingChange(workPackage.id, { [field]: '' });
+    } else {
+      const numericValue = parseFloat(rawValue) || 0;
+      onPricingChange(workPackage.id, { [field]: numericValue.toString() });
+    }
     // Clear the editing state
     setEditingFields(prev => {
       const newState = { ...prev };
@@ -117,12 +122,14 @@ export function ExternalWorkPackageDrawer({
       }
       // Fallback to raw numeric value for smooth transition to edit mode
       const value = pricingData[field];
-      return value ? value.toString() : '0';
+      return value ? value.toString() : '';
     }
     
     // Return formatted value when not editing
-    const value = parseFloat(pricingData[field] || '0') || 0;
-    return formatGermanCurrency(value);
+    const value = pricingData[field];
+    if (!value || value === '') return '';
+    const numericValue = parseFloat(value) || 0;
+    return formatGermanCurrency(numericValue);
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
