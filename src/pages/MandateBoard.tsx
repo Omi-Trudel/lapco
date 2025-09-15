@@ -134,11 +134,24 @@ export default function MandateBoard() {
     if (templatePhases.buckets && templatePhases.workPackages) {
       // Modern template structure
       buckets = templatePhases.buckets || [];
-      workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
-        ...wp,
-        in_scope: [...(wp.in_scope || [])],
-        out_of_scope: [...(wp.out_of_scope || [])]
-      }));
+      workPackages = (templatePhases.workPackages || []).map((wp: any) => {
+        console.log('🔍 MandateBoard: Parsing work package from DB', {
+          id: wp.id,
+          title: wp.title,
+          inScope: wp.in_scope,
+          outOfScope: wp.out_of_scope,
+          inScopeType: typeof wp.in_scope,
+          outOfScopeType: typeof wp.out_of_scope
+        });
+        
+        return {
+          ...wp,
+          // Ensure arrays are properly initialized even if null/undefined
+          in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
+          out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
+          questions: Array.isArray(wp.questions) ? [...wp.questions] : []
+        };
+      });
     } else if (Array.isArray(templatePhases)) {
       // Legacy phases array structure
       buckets = templatePhases.map((phase: any, index: number) => ({
@@ -159,8 +172,8 @@ export default function MandateBoard() {
               fee_model: wp.fee_model || wp.pricing || "Aufwand",
               bucket_id: phase.id || `phase-${phaseIndex}`,
               position: wp.position ?? wpIndex,
-              in_scope: [...(wp.in_scope || [])],
-              out_of_scope: [...(wp.out_of_scope || [])],
+              in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
+              out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
               questions: wp.questions || [],
               assumptions: wp.assumptions || "",
               pricing_details: wp.pricing_details || {
@@ -178,9 +191,10 @@ export default function MandateBoard() {
       buckets = templatePhases.phases || [];
       workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
         ...wp,
-        // Deep clone scope arrays to prevent shared references
-        in_scope: JSON.parse(JSON.stringify(wp.in_scope || [])),
-        out_of_scope: JSON.parse(JSON.stringify(wp.out_of_scope || []))
+        // Ensure arrays are properly initialized and cloned
+        in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
+        out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
+        questions: Array.isArray(wp.questions) ? [...wp.questions] : []
       }));
     }
     
@@ -195,11 +209,24 @@ export default function MandateBoard() {
       return;
     }
     
+    // Create a deep copy to ensure arrays are properly preserved
+    const sanitizedData = {
+      buckets: data.buckets?.map(bucket => ({ ...bucket })) || [],
+      workPackages: data.workPackages?.map(wp => ({
+        ...wp,
+        // Ensure scope arrays are properly cloned and preserved
+        in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
+        out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
+        // Ensure all other arrays are properly preserved
+        questions: Array.isArray(wp.questions) ? [...wp.questions] : []
+      })) || []
+    };
+    
     console.log('🔍 MandateBoard: Saving template data to database', {
       matterTemplateId,
-      bucketsCount: data.buckets?.length,
-      workPackagesCount: data.workPackages?.length,
-      workPackagesWithScope: data.workPackages?.map(wp => ({
+      bucketsCount: sanitizedData.buckets?.length,
+      workPackagesCount: sanitizedData.workPackages?.length,
+      workPackagesWithScope: sanitizedData.workPackages?.map(wp => ({
         id: wp.id,
         title: wp.title,
         inScope: wp.in_scope,
@@ -214,7 +241,7 @@ export default function MandateBoard() {
       const { error } = await sb
         .from("matter_templates")
         .update({
-          phases: data,
+          phases: sanitizedData,
           updated_at: new Date().toISOString()
         })
         .eq("id", matterTemplateId);
@@ -245,8 +272,8 @@ export default function MandateBoard() {
         });
       }
       
-      // Update local state
-      setTemplateData(data);
+      // Update local state with the sanitized data
+      setTemplateData(sanitizedData);
       
       toast({
         title: "Template gespeichert",
