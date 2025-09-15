@@ -812,8 +812,8 @@ export default function RFPs() {
                         <h3 className="font-semibold">Kanban Board</h3>
                         <div className="border rounded-lg p-4">
                           <KanbanBoard
-                            phases={kanbanData?.phases || []}
-                            workItems={kanbanData?.workItems || []}
+                            phases={Array.isArray(kanbanData?.phases) ? kanbanData.phases : []}
+                            workItems={Array.isArray(kanbanData?.workItems) ? kanbanData.workItems : []}
                           />
                         </div>
                       </div>
