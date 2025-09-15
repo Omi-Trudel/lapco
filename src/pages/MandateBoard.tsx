@@ -178,8 +178,9 @@ export default function MandateBoard() {
       buckets = templatePhases.phases || [];
       workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
         ...wp,
-        in_scope: [...(wp.in_scope || [])],
-        out_of_scope: [...(wp.out_of_scope || [])]
+        // Deep clone scope arrays to prevent shared references
+        in_scope: JSON.parse(JSON.stringify(wp.in_scope || [])),
+        out_of_scope: JSON.parse(JSON.stringify(wp.out_of_scope || []))
       }));
     }
     

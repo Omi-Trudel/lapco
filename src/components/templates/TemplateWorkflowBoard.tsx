@@ -122,11 +122,23 @@ export function TemplateWorkflowBoard({
 
   const [workPackages, setWorkPackages] = useState<WorkPackageTemplate[]>(() => {
     if (templateData?.workPackages?.length) {
-      return templateData.workPackages.map(wp => ({
-        ...wp,
-        in_scope: [...(wp.in_scope || [])],
-        out_of_scope: [...(wp.out_of_scope || [])]
-      }));
+      console.log('🔍 TemplateWorkflowBoard: Initializing with existing workPackages', templateData.workPackages);
+      return templateData.workPackages.map(wp => {
+        const clonedWP = {
+          ...wp,
+          // Create truly independent arrays for each work package
+          in_scope: JSON.parse(JSON.stringify(wp.in_scope || [])),
+          out_of_scope: JSON.parse(JSON.stringify(wp.out_of_scope || []))
+        };
+        console.log(`🔍 TemplateWorkflowBoard: Cloned work package ${wp.id}:`, {
+          title: clonedWP.title,
+          in_scope: clonedWP.in_scope,
+          out_of_scope: clonedWP.out_of_scope,
+          in_scope_length: clonedWP.in_scope.length,
+          out_of_scope_length: clonedWP.out_of_scope.length
+        });
+        return clonedWP;
+      });
     }
     const defaultBucketId = `bucket-${Date.now()}`;
     return [{
@@ -418,23 +430,32 @@ export function TemplateWorkflowBoard({
         
         const updatedWorkPackages = workPackages.map(wp => {
           if (wp.id === editingWorkPackageId) {
+            console.log('🔍 TemplateWorkflowBoard: Processing update for work package', {
+              id: wp.id,
+              receivedData: updatedData,
+              currentWP: wp
+            });
+            
             const updated = {
               ...wp,
               title: updatedData.title || wp.title,
               description: updatedData.description || wp.description,
               assumptions: updatedData.assumptions || wp.assumptions,
-              in_scope: updatedData.in_scope !== undefined ? [...updatedData.in_scope] : [...(wp.in_scope || [])],
-              out_of_scope: updatedData.out_of_scope !== undefined ? [...updatedData.out_of_scope] : [...(wp.out_of_scope || [])],
-              questions: Array.isArray(updatedData.questions) ? updatedData.questions : (wp.questions || []),
+              // Ensure we create completely new arrays with no shared references
+              in_scope: Array.isArray(updatedData.in_scope) ? [...updatedData.in_scope] : [...(wp.in_scope || [])],
+              out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(wp.out_of_scope || [])],
+              questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(wp.questions || [])],
               fee_model: updatedData.pricing || wp.fee_model,
               pricing_details: updatedData.pricing_details || wp.pricing_details,
             };
             
-            console.log('🔍 TemplateWorkflowBoard: Updated work package', {
+            console.log('🔍 TemplateWorkflowBoard: Work package after update', {
               id: updated.id,
               title: updated.title,
               inScope: updated.in_scope,
-              outOfScope: updated.out_of_scope
+              outOfScope: updated.out_of_scope,
+              inScopeCount: updated.in_scope.length,
+              outOfScopeCount: updated.out_of_scope.length
             });
             
             return updated;

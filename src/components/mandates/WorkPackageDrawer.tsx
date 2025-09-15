@@ -273,19 +273,31 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const save = async () => {
     // Handle template mode separately
     if ((isTemplateMode || isExternalMode) && onTemplateSave) {
-      console.log('🔍 WorkPackageDrawer: Saving scope data', {
+      console.log('🔍 WorkPackageDrawer: Starting save with RAW data', {
         inScope: inScope,
         outOfScope: outOfScope,
         inScopeLength: inScope.length,
-        outOfScopeLength: outOfScope.length
+        outOfScopeLength: outOfScope.length,
+        workPackageId: workPackage?.id
       });
       
+      // Process scope data ensuring strings not objects
+      const processedInScope = inScope.map(item => typeof item === 'string' ? item : (item as any)?.text || '').filter(text => text.trim() !== '');
+      const processedOutOfScope = outOfScope.map(item => typeof item === 'string' ? item : (item as any)?.text || '').filter(text => text.trim() !== '');
+      
+      console.log('🔍 WorkPackageDrawer: Processed scope data', {
+        processedInScope,
+        processedOutOfScope,
+        originalInScope: inScope,
+        originalOutOfScope: outOfScope
+      });
+
       const updatedWorkPackage = {
         title,
         description,
         assumptions: annahme,
-        in_scope: [...inScope], // Ensure we create a new array
-        out_of_scope: [...outOfScope], // Ensure we create a new array
+        in_scope: processedInScope, // Use processed strings
+        out_of_scope: processedOutOfScope, // Use processed strings
         questions: questions,
         pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
         pricing_details: pricingDetails,
@@ -293,7 +305,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
         cap_amount: pricingDetails.cap_amount,
       };
       
-      console.log('🔍 WorkPackageDrawer: Final updatedWorkPackage', updatedWorkPackage);
+      console.log('🔍 WorkPackageDrawer: Final updatedWorkPackage being sent', JSON.stringify(updatedWorkPackage, null, 2));
       onTemplateSave(updatedWorkPackage);
       toast({ title: isExternalMode ? "Angebot gespeichert" : "Template gespeichert" });
       onSaved();
