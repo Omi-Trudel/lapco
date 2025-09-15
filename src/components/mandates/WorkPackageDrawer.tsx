@@ -12,42 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { Edit2, Trash2, Plus, Check, X, FileText, CheckSquare, List, Copy, ArrowUp, ArrowDown } from "lucide-react";
-
-interface WorkPackage {
-  id?: string;
-  phase_id: string;
-  title: string;
-  description: string | null;
-  annahme?: string | null;
-  owner_id: string | null;
-  status: "open" | "in_progress" | "done";
-  deadline: string | null;
-  in_scope: string[];
-  out_of_scope: string[];
-  questions?: string[];
-  pricing?: string;
-  currency?: string;
-  total_amount?: number | null;
-  cap_amount?: number | null;
-  pricing_details?: {
-    currency?: string;
-    hourly_rates?: {
-      equity_partner?: number | string | null;
-      partner?: number | string | null;
-      associate_8?: number | string | null;
-      associate_7?: number | string | null;
-      associate_6?: number | string | null;
-      associate_5?: number | string | null;
-      associate_4?: number | string | null;
-      associate_3?: number | string | null;
-      associate_2?: number | string | null;
-      associate_1?: number | string | null;
-    };
-    total_amount?: number | null;
-    cap_amount?: number | null;
-  };
-  hourly_rates?: Array<{ role: string; rate: number }>;
-}
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface Activity { id: string; work_package_id: string; description: string; status: "open" | "done"; }
 
@@ -57,11 +22,11 @@ interface WorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;
   phaseId: string | null;
-  workPackage: WorkPackage | null;
+  workPackage: StandardWorkPackage | null;
   onSaved: () => void;
   isTemplateMode?: boolean;
   isExternalMode?: boolean;
-  onTemplateSave?: (updatedWorkPackage: Partial<WorkPackage>) => void;
+  onTemplateSave?: (updatedWorkPackage: Partial<StandardWorkPackage>) => void;
 }
 
 const isValidUuid = (v?: string | null) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
@@ -74,7 +39,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState<string | null>("");
   const [annahme, setAnnahme] = useState<string>("");
-  const [status, setStatus] = useState<WorkPackage["status"]>("open");
+  const [status, setStatus] = useState<StandardWorkPackage["status"]>("open");
   const [deadline, setDeadline] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [pricing, setPricing] = useState<string>("Aufwand");
@@ -155,7 +120,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
     if (workPackage) {
       setTitle(workPackage.title || "");
       setDescription(workPackage.description || "");
-      setAnnahme(workPackage.annahme || "");
+      setAnnahme(workPackage.assumptions || "");
       setStatus(workPackage.status || "open");
       setDeadline(workPackage.deadline || null);
       setOwnerId(workPackage.owner_id || user?.id || null);
@@ -172,8 +137,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
       // Use normalized columns if available, fall back to JSONB
       const currency = workPackage.currency || workPackage.pricing_details?.currency || "EUR";
-      const totalAmount = workPackage.total_amount || workPackage.pricing_details?.total_amount || null;
-      const capAmount = workPackage.cap_amount || workPackage.pricing_details?.cap_amount || null;
+      const totalAmount = workPackage.pricing_details?.total_amount || null;
+      const capAmount = workPackage.pricing_details?.cap_amount || null;
 
       setPricingDetails({
         currency,

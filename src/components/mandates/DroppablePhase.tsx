@@ -5,29 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
 import { SortableWorkPackageCard } from './SortableWorkPackageCard';
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface Phase {
   id: string;
   mandate_id: string;
   name: "preparation" | "due_diligence" | "negotiation" | "signing" | "closing" | "post_closing";
   position: number;
-}
-
-interface WorkPackage {
-  id: string;
-  phase_id: string;
-  title: string;
-  description: string | null;
-  owner_id: string | null;
-  status: "open" | "in_progress" | "done";
-  deadline: string | null;
-  in_scope: string[];
-  out_of_scope: string[];
-  pricing?: string;
-  currency?: string;
-  total_amount?: number | null;
-  cap_amount?: number | null;
-  position?: number;
 }
 
 interface Activity {
@@ -40,10 +24,10 @@ interface Activity {
 interface DroppablePhaseProps {
   phase: Phase;
   phaseLabel: string;
-  packages: WorkPackage[];
+  packages: StandardWorkPackage[];
   activitiesByPackage: Record<string, Activity[]>;
   onCreatePackage: () => void;
-  onEditPackage: (pkg: WorkPackage) => void;
+  onEditPackage: (pkg: StandardWorkPackage) => void;
   isMATemplate?: boolean;
 }
 

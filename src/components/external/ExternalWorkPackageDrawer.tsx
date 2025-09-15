@@ -12,27 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Euro, CheckCircle, Clock, HelpCircle } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
-
-interface WorkPackage {
-  id: string;
-  title: string;
-  description: string;
-  annahme?: string;
-  pricing: string;
-  pricing_type: string;
-  pricing_details: any;
-  total_amount: number;
-  cap_amount: number;
-  in_scope: string[];
-  out_of_scope: string[];
-  questions?: string[];
-  external_comments: string;
-  deadline: string;
-  phase: {
-    id: string;
-    name: string;
-  };
-}
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface ExternalSubmission {
   id: string;
@@ -46,7 +26,7 @@ interface ExternalSubmission {
 interface ExternalWorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;
-  workPackage: WorkPackage | null;
+  workPackage: StandardWorkPackage | null;
   submission: ExternalSubmission | null;
   onPricingChange: (workPackageId: string, data: Record<string, any>) => void;
   onSave: (workPackageId: string, isFinal: boolean) => void;
@@ -291,7 +271,7 @@ export function ExternalWorkPackageDrawer({
               <Label className="text-sm font-medium text-legal-gray">Annahme</Label>
               <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                 <p className="text-sm text-muted-foreground">
-                  {workPackage.annahme || '-'}
+                  {workPackage.assumptions || '-'}
                 </p>
               </div>
             </div>

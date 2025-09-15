@@ -2,23 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-
-interface WorkPackage {
-  id: string;
-  phase_id: string;
-  title: string;
-  description: string | null;
-  owner_id: string | null;
-  status: "open" | "in_progress" | "done";
-  deadline: string | null;
-  in_scope: string[];
-  out_of_scope: string[];
-  pricing?: string;
-  currency?: string;
-  total_amount?: number | null;
-  cap_amount?: number | null;
-  position?: number;
-}
+import { StandardWorkPackage } from '@/types/workpackage';
 
 interface Activity {
   id: string;
@@ -28,7 +12,7 @@ interface Activity {
 }
 
 interface SortableWorkPackageCardProps {
-  workPackage: WorkPackage;
+  workPackage: StandardWorkPackage;
   activities: Activity[];
   onClick: () => void;
   isMATemplate?: boolean;

@@ -536,16 +536,10 @@ export default function ExternalAnbieterBoard() {
               }}
               workPackage={selectedWorkPackage ? {
                 ...selectedWorkPackage,
-                pricing_type: selectedWorkPackage.fee_model?.toLowerCase() || 'aufwand',
-                phase: {
-                  id: selectedWorkPackage.phase_id || '',
-                  name: templateData.buckets.find(b => b.id === selectedWorkPackage.bucket_id)?.title || 'Phase'
-                },
+                pricing_type: (selectedWorkPackage.fee_model?.toLowerCase() === 'festpreis' ? 'festpreis' : 
+                             selectedWorkPackage.fee_model?.toLowerCase() === 'cap' ? 'cap' : 'aufwand') as "aufwand" | "festpreis" | "cap",
                 pricing: selectedWorkPackage.fee_model || 'Aufwand',
-                annahme: selectedWorkPackage.assumptions,
                 external_comments: '',
-                total_amount: selectedWorkPackage.pricing_details?.total_amount || 0,
-                cap_amount: selectedWorkPackage.pricing_details?.cap_amount || 0,
                 deadline: '',
                 pricing_details: selectedWorkPackage.pricing_details || {
                   currency: 'EUR',
