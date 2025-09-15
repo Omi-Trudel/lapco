@@ -1,0 +1,213 @@
+import React from 'react';
+import { DndContext, DragEndEvent, DragOverEvent, DragStartEvent, DragOverlay } from '@dnd-kit/core';
+import { SortableContext } from '@dnd-kit/sortable';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Save, Download } from 'lucide-react';
+import { StandardWorkPackage, StandardBucket } from '@/types/workpackage';
+
+type BoardLayoutVariant = 'kanban' | 'phases' | 'buckets' | 'template';
+type BoardOrientation = 'horizontal' | 'vertical';
+
+interface BoardData {
+  containers: Array<{
+    id: string;
+    title: string;
+    color?: string;
+    position?: number;
+  }>;
+  items: StandardWorkPackage[];
+}
+
+interface UnifiedBoardLayoutProps {
+  data: BoardData;
+  variant?: BoardLayoutVariant;
+  orientation?: BoardOrientation;
+  
+  // Header configuration
+  title?: string;
+  subtitle?: string;
+  showSaveButton?: boolean;
+  showExportButton?: boolean;
+  saveButtonText?: string;
+  
+  // Interaction handlers
+  onSave?: () => void;
+  onExport?: () => void;
+  onDragStart?: (event: DragStartEvent) => void;
+  onDragOver?: (event: DragOverEvent) => void;
+  onDragEnd?: (event: DragEndEvent) => void;
+  
+  // Display options
+  readOnly?: boolean;
+  hasChanges?: boolean;
+  
+  // Layout options
+  containerSpacing?: 'tight' | 'normal' | 'wide';
+  
+  // Custom rendering
+  renderContainer?: (container: any, items: StandardWorkPackage[]) => React.ReactNode;
+  renderItem?: (item: StandardWorkPackage) => React.ReactNode;
+  renderDragOverlay?: React.ReactNode;
+  
+  // Children for custom content
+  children?: React.ReactNode;
+}
+
+export function UnifiedBoardLayout({
+  data,
+  variant = 'kanban',
+  orientation = 'horizontal',
+  title,
+  subtitle,
+  showSaveButton = true,
+  showExportButton = false,
+  saveButtonText = 'Speichern',
+  onSave,
+  onExport,
+  onDragStart,
+  onDragOver,
+  onDragEnd,
+  readOnly = false,
+  hasChanges = false,
+  containerSpacing = 'normal',
+  renderContainer,
+  renderItem,
+  renderDragOverlay,
+  children
+}: UnifiedBoardLayoutProps) {
+  
+  const getLayoutStyles = () => {
+    const baseStyles = "flex";
+    const orientationStyles = orientation === 'horizontal' ? 'flex-row' : 'flex-col';
+    const spacingStyles = {
+      tight: 'gap-2',
+      normal: 'gap-4', 
+      wide: 'gap-6'
+    };
+    
+    return `${baseStyles} ${orientationStyles} ${spacingStyles[containerSpacing]}`;
+  };
+
+  const getItemsByContainer = (containerId: string) => {
+    return data.items.filter(item => {
+      // Handle different property names for container assignment
+      return item.phase_id === containerId || 
+             item.bucket_id === containerId || 
+             item.status === containerId;
+    });
+  };
+
+  const renderHeader = () => {
+    if (!title && !showSaveButton && !showExportButton) return null;
+    
+    return (
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          {title && (
+            <h1 className="text-2xl font-bold text-legal-gray">{title}</h1>
+          )}
+          {subtitle && (
+            <p className="text-muted-foreground mt-1">{subtitle}</p>
+          )}
+        </div>
+        
+        <div className="flex items-center gap-2">
+          {showExportButton && onExport && (
+            <Button
+              variant="outline"
+              onClick={onExport}
+              className="flex items-center gap-2"
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+          )}
+          
+          {showSaveButton && !readOnly && onSave && (
+            <Button
+              onClick={onSave}
+              disabled={!hasChanges}
+              className="flex items-center gap-2"
+            >
+              <Save className="h-4 w-4" />
+              {saveButtonText}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderBoard = () => {
+    if (children) {
+      return children;
+    }
+    
+    return (
+      <div className={getLayoutStyles()}>
+        {data.containers.map((container) => {
+          const containerItems = getItemsByContainer(container.id);
+          
+          if (renderContainer) {
+            return renderContainer(container, containerItems);
+          }
+          
+          return (
+            <div key={container.id} className="flex-shrink-0">
+              <Card className="p-4">
+                <h3 className="font-semibold text-legal-gray mb-4">
+                  {container.title}
+                </h3>
+                <div className="space-y-2">
+                  {containerItems.map((item) => {
+                    if (renderItem) {
+                      return renderItem(item);
+                    }
+                    return (
+                      <div key={item.id} className="p-2 bg-background border rounded">
+                        {item.title}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // If no drag handlers provided, render without DndContext
+  if (!onDragStart && !onDragOver && !onDragEnd) {
+    return (
+      <div className="space-y-6">
+        {renderHeader()}
+        {renderBoard()}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {renderHeader()}
+      
+      <DndContext
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+      >
+        <SortableContext items={data.items.map(item => item.id)}>
+          {renderBoard()}
+        </SortableContext>
+        
+        {renderDragOverlay && (
+          <DragOverlay>
+            {renderDragOverlay}
+          </DragOverlay>
+        )}
+      </DndContext>
+    </div>
+  );
+}

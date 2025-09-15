@@ -1,0 +1,634 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle,
+  SheetFooter 
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { CheckCircle, Circle, FileText, DollarSign, List, Calendar, User } from 'lucide-react';
+import { StandardWorkPackage } from '@/types/workpackage';
+import { useWorkPackageState } from '@/hooks/useWorkPackageState';
+import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
+
+type DrawerMode = 'template' | 'external' | 'mandate' | 'ma-template' | 'view-only';
+
+interface UnifiedWorkPackageDrawerProps {
+  workPackage: StandardWorkPackage | null;
+  mode?: DrawerMode;
+  open: boolean;
+  onClose: () => void;
+  onSave?: (workPackage: StandardWorkPackage) => void;
+  onSubmit?: (workPackage: StandardWorkPackage) => void;
+  
+  // External mode props
+  isExternal?: boolean;
+  submissionStatus?: 'draft' | 'final';
+  canEdit?: boolean;
+  
+  // Phase/context data
+  phaseData?: {
+    name?: string;
+    assumptions?: string;
+    in_scope?: string[];
+    out_scope?: string[];
+  };
+  
+  // Additional fields for different modes
+  showOwnerField?: boolean;
+  showDeadlineField?: boolean;
+  showStatusField?: boolean;
+  
+  // Custom labels
+  saveButtonText?: string;
+  title?: string;
+}
+
+const feeModelOptions = [
+  { value: 'aufwand', label: 'Aufwand (Stundenbasiert)', color: 'bg-primary/10 text-primary' },
+  { value: 'festpreis', label: 'Festpreis (Pauschale)', color: 'bg-accent/10 text-accent' },
+  { value: 'cap', label: 'Cap (Budgetobergrenze)', color: 'bg-warning/10 text-warning' }
+];
+
+const seniorityLevels = [
+  { key: 'equity_partner', label: 'Equity Partner', defaultRate: 1000 },
+  { key: 'partner', label: 'Partner', defaultRate: 750 },
+  { key: 'counsel', label: 'Counsel', defaultRate: 600 },
+  { key: 'senior_associate', label: 'Senior Associate', defaultRate: 450 },
+  { key: 'associate', label: 'Associate', defaultRate: 350 },
+  { key: 'junior_associate', label: 'Junior Associate', defaultRate: 250 }
+];
+
+export function UnifiedWorkPackageDrawer({
+  workPackage,
+  mode = 'template',
+  open,
+  onClose,
+  onSave,
+  onSubmit,
+  isExternal = false,
+  submissionStatus = 'draft',
+  canEdit = true,
+  phaseData,
+  showOwnerField = false,
+  showDeadlineField = false,
+  showStatusField = false,
+  saveButtonText,
+  title
+}: UnifiedWorkPackageDrawerProps) {
+  const { 
+    workPackage: editedWorkPackage, 
+    updateWorkPackage, 
+    updateScope, 
+    updateQuestions,
+    updatePricing,
+    resetWorkPackage 
+  } = useWorkPackageState(workPackage);
+
+  // Currency display states
+  const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>({});
+  const [fixedFeeDisplay, setFixedFeeDisplay] = useState('');
+  const [capAmountDisplay, setCapAmountDisplay] = useState('');
+
+  const [scopeItems, setScopeItems] = useState({
+    in_scope: [] as string[],
+    out_of_scope: [] as string[]
+  });
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
+  const [newQuestion, setNewQuestion] = useState('');
+
+  // Initialize state when workPackage changes
+  useEffect(() => {
+    if (!workPackage) return;
+    
+    resetWorkPackage(workPackage);
+    
+    // Initialize scope and questions
+    setScopeItems({
+      in_scope: [...(workPackage.in_scope || [])],
+      out_of_scope: [...(workPackage.out_of_scope || [])]
+    });
+    setQuestions([...(workPackage.questions || [])]);
+
+    // Initialize currency displays
+    if (workPackage.pricing_details?.hourly_rates) {
+      const displays: { [key: string]: string } = {};
+      Object.entries(workPackage.pricing_details.hourly_rates).forEach(([key, value]) => {
+        displays[key] = formatGermanCurrency(value);
+      });
+      setRatesDisplay(displays);
+    }
+    
+    if (workPackage.pricing_details?.total_amount) {
+      setFixedFeeDisplay(formatGermanCurrency(workPackage.pricing_details.total_amount));
+    }
+    
+    if (workPackage.pricing_details?.cap_amount) {
+      setCapAmountDisplay(formatGermanCurrency(workPackage.pricing_details.cap_amount));
+    }
+  }, [workPackage, resetWorkPackage]);
+
+  if (!editedWorkPackage) return null;
+
+  const isReadOnly = !canEdit || mode === 'view-only';
+  const currentPricingType = editedWorkPackage.pricing_type || 'aufwand';
+
+  const handleSave = () => {
+    const updatedWorkPackage = {
+      ...editedWorkPackage,
+      in_scope: scopeItems.in_scope,
+      out_of_scope: scopeItems.out_of_scope,
+      questions: questions
+    };
+    
+    if (isExternal && onSubmit) {
+      onSubmit(updatedWorkPackage);
+    } else if (onSave) {
+      onSave(updatedWorkPackage);
+    }
+  };
+
+  const addScopeItem = (type: 'in_scope' | 'out_of_scope') => {
+    const item = newScopeItem[type].trim();
+    if (item) {
+      setScopeItems(prev => ({
+        ...prev,
+        [type]: [...prev[type], item]
+      }));
+      setNewScopeItem(prev => ({ ...prev, [type]: '' }));
+    }
+  };
+
+  const removeScopeItem = (type: 'in_scope' | 'out_of_scope', index: number) => {
+    setScopeItems(prev => ({
+      ...prev,
+      [type]: prev[type].filter((_, i) => i !== index)
+    }));
+  };
+
+  const addQuestion = () => {
+    const question = newQuestion.trim();
+    if (question) {
+      setQuestions(prev => [...prev, question]);
+      setNewQuestion('');
+    }
+  };
+
+  const removeQuestion = (index: number) => {
+    setQuestions(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateRate = (level: string, value: string) => {
+    setRatesDisplay(prev => ({ ...prev, [level]: value }));
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null) {
+      updatePricing({
+        hourly_rates: {
+          ...editedWorkPackage.pricing_details.hourly_rates,
+          [level]: numValue
+        }
+      });
+    }
+  };
+
+  const handleRateBlur = (level: string) => {
+    const numValue = parseGermanCurrency(ratesDisplay[level]);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setRatesDisplay(prev => ({ ...prev, [level]: formatted }));
+    }
+  };
+
+  const getDrawerTitle = () => {
+    if (title) return title;
+    if (isExternal) return `Angebot: ${editedWorkPackage.title}`;
+    return editedWorkPackage.title;
+  };
+
+  const getSaveButtonText = () => {
+    if (saveButtonText) return saveButtonText;
+    if (isExternal) return submissionStatus === 'final' ? 'Final einreichen' : 'Als Entwurf speichern';
+    return 'Speichern';
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onClose}>
+      <SheetContent className="w-[600px] sm:max-w-[600px] overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle className="text-legal-gray">{getDrawerTitle()}</SheetTitle>
+          <div className="flex items-center gap-2">
+            {phaseData?.name && (
+              <Badge variant="outline" className="text-xs">
+                {phaseData.name}
+              </Badge>
+            )}
+            <Badge 
+              variant="outline" 
+              className={`text-xs ${
+                currentPricingType === 'aufwand' ? 'bg-primary/10 text-primary' :
+                currentPricingType === 'festpreis' ? 'bg-accent/10 text-accent' :
+                'bg-warning/10 text-warning'
+              }`}
+            >
+              {currentPricingType}
+            </Badge>
+            {isExternal && (
+              <Badge variant={submissionStatus === 'final' ? 'default' : 'secondary'}>
+                {submissionStatus === 'final' ? 'Final eingereicht' : 'Entwurf'}
+              </Badge>
+            )}
+          </div>
+        </SheetHeader>
+
+        <div className="py-6">
+          <Tabs defaultValue="description" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="description" className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Details
+              </TabsTrigger>
+              <TabsTrigger value="scope" className="flex items-center gap-2">
+                <List className="h-4 w-4" />
+                Scope
+              </TabsTrigger>
+              <TabsTrigger value="pricing" className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4" />
+                Vergütung
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="description" className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="title">Titel</Label>
+                <Input
+                  id="title"
+                  value={editedWorkPackage.title}
+                  onChange={(e) => updateWorkPackage({ title: e.target.value })}
+                  disabled={isReadOnly}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Beschreibung</Label>
+                <Textarea
+                  id="description"
+                  value={editedWorkPackage.description || ''}
+                  onChange={(e) => updateWorkPackage({ description: e.target.value })}
+                  rows={4}
+                  disabled={isReadOnly}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                {showOwnerField && (
+                  <div className="space-y-2">
+                    <Label htmlFor="owner">Verantwortlicher</Label>
+                    <Input
+                      id="owner"
+                      value={editedWorkPackage.owner_id || ''}
+                      onChange={(e) => updateWorkPackage({ owner_id: e.target.value })}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                )}
+
+                {showDeadlineField && (
+                  <div className="space-y-2">
+                    <Label htmlFor="deadline">Fälligkeit</Label>
+                    <Input
+                      id="deadline"
+                      type="date"
+                      value={editedWorkPackage.deadline || ''}
+                      onChange={(e) => updateWorkPackage({ deadline: e.target.value })}
+                      disabled={isReadOnly}
+                    />
+                  </div>
+                )}
+
+                {showStatusField && (
+                  <div className="space-y-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select 
+                      value={editedWorkPackage.status} 
+                      onValueChange={(value: any) => updateWorkPackage({ status: value })}
+                      disabled={isReadOnly}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="open">Offen</SelectItem>
+                        <SelectItem value="in_progress">In Bearbeitung</SelectItem>
+                        <SelectItem value="done">Erledigt</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="scope" className="space-y-4">
+              {phaseData?.assumptions && (
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Annahmen</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">{phaseData.assumptions}</p>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card className="shadow-card border-success/20">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-success" />
+                      In Scope
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <ul className="space-y-2">
+                      {scopeItems.in_scope.map((item, index) => (
+                        <li key={index} className="flex items-start gap-2 text-sm">
+                          <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
+                          <span className="flex-1">{item}</span>
+                          {!isReadOnly && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive"
+                              onClick={() => removeScopeItem('in_scope', index)}
+                            >
+                              ×
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    
+                    {!isReadOnly && (
+                      <div className="flex gap-2">
+                        <Input
+                          value={newScopeItem.in_scope}
+                          onChange={(e) => setNewScopeItem(prev => ({ ...prev, in_scope: e.target.value }))}
+                          placeholder="Neuen Punkt hinzufügen..."
+                          onKeyDown={(e) => e.key === 'Enter' && addScopeItem('in_scope')}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => addScopeItem('in_scope')}
+                        >
+                          +
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="shadow-card border-muted/20">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray flex items-center gap-2">
+                      <Circle className="h-4 w-4 text-muted-foreground" />
+                      Out of Scope
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <ul className="space-y-2">
+                      {scopeItems.out_of_scope.map((item, index) => (
+                        <li key={index} className="flex items-start gap-2 text-sm">
+                          <Circle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                          <span className="flex-1">{item}</span>
+                          {!isReadOnly && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive"
+                              onClick={() => removeScopeItem('out_of_scope', index)}
+                            >
+                              ×
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    
+                    {!isReadOnly && (
+                      <div className="flex gap-2">
+                        <Input
+                          value={newScopeItem.out_of_scope}
+                          onChange={(e) => setNewScopeItem(prev => ({ ...prev, out_of_scope: e.target.value }))}
+                          placeholder="Neuen Punkt hinzufügen..."
+                          onKeyDown={(e) => e.key === 'Enter' && addScopeItem('out_of_scope')}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => addScopeItem('out_of_scope')}
+                        >
+                          +
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Questions section */}
+              {mode === 'external' && (
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Rückfragen</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <ul className="space-y-2">
+                      {questions.map((question, index) => (
+                        <li key={index} className="flex items-start gap-2 text-sm">
+                          <span className="flex-1">{question}</span>
+                          {!isReadOnly && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive"
+                              onClick={() => removeQuestion(index)}
+                            >
+                              ×
+                            </Button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    
+                    {!isReadOnly && (
+                      <div className="flex gap-2">
+                        <Input
+                          value={newQuestion}
+                          onChange={(e) => setNewQuestion(e.target.value)}
+                          placeholder="Neue Frage hinzufügen..."
+                          onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={addQuestion}
+                        >
+                          +
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="pricing" className="space-y-4">
+              <div className="space-y-2">
+                <Label>Vergütungsmodell</Label>
+                <Select 
+                  value={currentPricingType} 
+                  onValueChange={(value) => updateWorkPackage({ pricing_type: value as any })}
+                  disabled={isReadOnly}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {feeModelOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className={`text-xs ${option.color}`}>
+                            {option.value}
+                          </Badge>
+                          <span>{option.label}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {currentPricingType === 'aufwand' && (
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Stundensätze (EUR/h)</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 gap-4">
+                      {seniorityLevels.map((level) => (
+                        <div key={level.key} className="flex items-center justify-between">
+                          <Label className="text-sm font-medium">{level.label}:</Label>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">€</span>
+                            <Input
+                              type="text"
+                              value={ratesDisplay[level.key] || ''}
+                              onChange={(e) => updateRate(level.key, e.target.value)}
+                              onBlur={() => handleRateBlur(level.key)}
+                              className="w-24 text-right"
+                              placeholder="0,00"
+                              disabled={isReadOnly}
+                            />
+                            <span className="text-sm text-muted-foreground">/h</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {currentPricingType === 'festpreis' && (
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Pauschalbetrag</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">€</span>
+                      <Input
+                        type="text"
+                        value={fixedFeeDisplay}
+                        onChange={(e) => {
+                          setFixedFeeDisplay(e.target.value);
+                          const numValue = parseGermanCurrency(e.target.value);
+                          if (numValue !== null) {
+                            updatePricing({ total_amount: numValue });
+                          }
+                        }}
+                        onBlur={() => {
+                          const numValue = parseGermanCurrency(fixedFeeDisplay);
+                          if (numValue !== null) {
+                            const formatted = formatGermanCurrency(numValue);
+                            setFixedFeeDisplay(formatted);
+                          }
+                        }}
+                        className="text-right"
+                        placeholder="0,00"
+                        disabled={isReadOnly}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {currentPricingType === 'cap' && (
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Budgetobergrenze</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">€</span>
+                      <Input
+                        type="text"
+                        value={capAmountDisplay}
+                        onChange={(e) => {
+                          setCapAmountDisplay(e.target.value);
+                          const numValue = parseGermanCurrency(e.target.value);
+                          if (numValue !== null) {
+                            updatePricing({ cap_amount: numValue });
+                          }
+                        }}
+                        onBlur={() => {
+                          const numValue = parseGermanCurrency(capAmountDisplay);
+                          if (numValue !== null) {
+                            const formatted = formatGermanCurrency(numValue);
+                            setCapAmountDisplay(formatted);
+                          }
+                        }}
+                        className="text-right"
+                        placeholder="0,00"
+                        disabled={isReadOnly}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <SheetFooter>
+          <Button variant="outline" onClick={onClose}>
+            {isReadOnly ? 'Schließen' : 'Abbrechen'}
+          </Button>
+          {!isReadOnly && (
+            <Button variant="default" onClick={handleSave}>
+              {getSaveButtonText()}
+            </Button>
+          )}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
