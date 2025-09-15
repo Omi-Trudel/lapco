@@ -63,6 +63,8 @@ export function ExternalWorkPackageDrawer({
   saving 
 }: ExternalWorkPackageDrawerProps) {
   const { toast } = useToast();
+  const [editingFields, setEditingFields] = useState<Record<string, string>>({});
+  const [focusedField, setFocusedField] = useState<string | null>(null);
 
   if (!workPackage) return null;
 
@@ -78,6 +80,43 @@ export function ExternalWorkPackageDrawer({
   const handleCurrencyChange = (field: string, value: string) => {
     const numericValue = parseGermanCurrency(value);
     onPricingChange(workPackage.id, { [field]: numericValue?.toString() || '' });
+  };
+
+  const handleCurrencyFocus = (field: string) => {
+    setFocusedField(field);
+    // Set raw numeric value for editing
+    const currentValue = pricingData[field] || '0';
+    setEditingFields(prev => ({ ...prev, [field]: currentValue }));
+  };
+
+  const handleCurrencyBlur = (field: string) => {
+    setFocusedField(null);
+    // Apply formatting and save the value
+    const rawValue = editingFields[field] || '0';
+    const numericValue = parseFloat(rawValue) || 0;
+    onPricingChange(workPackage.id, { [field]: numericValue.toString() });
+    // Clear the editing state
+    setEditingFields(prev => {
+      const newState = { ...prev };
+      delete newState[field];
+      return newState;
+    });
+  };
+
+  const handleCurrencyInputChange = (field: string, value: string) => {
+    // Only allow numbers, commas, and periods during editing
+    const cleanValue = value.replace(/[^\d,.-]/g, '');
+    setEditingFields(prev => ({ ...prev, [field]: cleanValue }));
+  };
+
+  const getCurrencyDisplayValue = (field: string): string => {
+    if (focusedField === field) {
+      // Return raw input value while editing
+      return editingFields[field] || '';
+    }
+    // Return formatted value when not editing
+    const value = parseFloat(pricingData[field] || '0') || 0;
+    return formatGermanCurrency(value);
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
@@ -110,9 +149,11 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                    value={formatGermanCurrency(parseFloat(pricingData[`rate_${level.key}`] || '0') || 0)}
-                    onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
-                    disabled={!isEditable}
+                  value={getCurrencyDisplayValue(`rate_${level.key}`)}
+                  onChange={(e) => handleCurrencyInputChange(`rate_${level.key}`, e.target.value)}
+                  onFocus={() => handleCurrencyFocus(`rate_${level.key}`)}
+                  onBlur={() => handleCurrencyBlur(`rate_${level.key}`)}
+                  disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -128,8 +169,10 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={formatGermanCurrency(parseFloat(pricingData.fixed_price || '0') || 0)}
-                  onChange={(e) => handleCurrencyChange('fixed_price', e.target.value)}
+                  value={getCurrencyDisplayValue('fixed_price')}
+                  onChange={(e) => handleCurrencyInputChange('fixed_price', e.target.value)}
+                  onFocus={() => handleCurrencyFocus('fixed_price')}
+                  onBlur={() => handleCurrencyBlur('fixed_price')}
                   disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
@@ -156,8 +199,10 @@ export function ExternalWorkPackageDrawer({
                   <Input
                     type="text"
                     placeholder="0,00"
-                    value={formatGermanCurrency(parseFloat(pricingData[`rate_${level.key}`] || '0') || 0)}
-                    onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
+                    value={getCurrencyDisplayValue(`rate_${level.key}`)}
+                    onChange={(e) => handleCurrencyInputChange(`rate_${level.key}`, e.target.value)}
+                    onFocus={() => handleCurrencyFocus(`rate_${level.key}`)}
+                    onBlur={() => handleCurrencyBlur(`rate_${level.key}`)}
                     disabled={!isEditable}
                   />
                   <Euro className="w-4 h-4" />
@@ -170,8 +215,10 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={formatGermanCurrency(parseFloat(pricingData.cap_amount || '0') || 0)}
-                  onChange={(e) => handleCurrencyChange('cap_amount', e.target.value)}
+                  value={getCurrencyDisplayValue('cap_amount')}
+                  onChange={(e) => handleCurrencyInputChange('cap_amount', e.target.value)}
+                  onFocus={() => handleCurrencyFocus('cap_amount')}
+                  onBlur={() => handleCurrencyBlur('cap_amount')}
                   disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
