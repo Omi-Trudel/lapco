@@ -209,10 +209,34 @@ export class ExcelStyleProposalService {
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
               // Also check external submissions for this anbieter and work package
-              const externalSubmission = externalSubmissions?.find(sub => 
-                sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                sub.work_package_id === wp.id
-              );
+              console.log('[ExcelStyleProposalService] Checking external submissions for:', {
+                anbieter: anbieter.name,
+                anbieterId: anbieter.id,
+                workPackageId: wp.id,
+                externalSubmissions: externalSubmissions?.map(sub => ({
+                  id: sub.id,
+                  work_package_id: sub.work_package_id,
+                  anbieter_id: sub.rfp_invitations?.anbieter_id || 'NO_ANBIETER_ID',
+                  structure: Object.keys(sub)
+                }))
+              });
+              
+              const externalSubmission = externalSubmissions?.find(sub => {
+                // Try different property paths to match anbieter
+                const anbieterId = sub.rfp_invitations?.anbieter_id || (sub as any).anbieter_id;
+                const matches = anbieterId === anbieter.id && sub.work_package_id === wp.id;
+                
+                if (matches) {
+                  console.log('[ExcelStyleProposalService] Found matching external submission:', {
+                    submissionId: sub.id,
+                    anbieterId,
+                    workPackageId: sub.work_package_id,
+                    status: sub.status
+                  });
+                }
+                
+                return matches;
+              });
 
               // Use external submission data if available, otherwise fall back to board data
               const hasExternalData = externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft');
