@@ -134,7 +134,11 @@ export default function MandateBoard() {
     if (templatePhases.buckets && templatePhases.workPackages) {
       // Modern template structure
       buckets = templatePhases.buckets || [];
-      workPackages = templatePhases.workPackages || [];
+      workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
+        ...wp,
+        in_scope: [...(wp.in_scope || [])],
+        out_of_scope: [...(wp.out_of_scope || [])]
+      }));
     } else if (Array.isArray(templatePhases)) {
       // Legacy phases array structure
       buckets = templatePhases.map((phase: any, index: number) => ({
@@ -172,7 +176,11 @@ export default function MandateBoard() {
     } else if (templatePhases.phases && templatePhases.workPackages) {
       // Alternative structure
       buckets = templatePhases.phases || [];
-      workPackages = templatePhases.workPackages || [];
+      workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
+        ...wp,
+        in_scope: [...(wp.in_scope || [])],
+        out_of_scope: [...(wp.out_of_scope || [])]
+      }));
     }
     
     // Template data parsed successfully

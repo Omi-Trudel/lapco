@@ -122,7 +122,11 @@ export function TemplateWorkflowBoard({
 
   const [workPackages, setWorkPackages] = useState<WorkPackageTemplate[]>(() => {
     if (templateData?.workPackages?.length) {
-      return templateData.workPackages;
+      return templateData.workPackages.map(wp => ({
+        ...wp,
+        in_scope: [...(wp.in_scope || [])],
+        out_of_scope: [...(wp.out_of_scope || [])]
+      }));
     }
     const defaultBucketId = `bucket-${Date.now()}`;
     return [{
