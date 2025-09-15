@@ -704,6 +704,90 @@ export type Database = {
           },
         ]
       }
+      mandate_work_packages: {
+        Row: {
+          assumptions: string | null
+          bucket_id: string | null
+          created_at: string
+          currency: string
+          deadline: string | null
+          description: string | null
+          external_comments: string | null
+          fee_model: string | null
+          id: string
+          in_scope: string[]
+          last_synced_at: string | null
+          mandate_id: string
+          out_of_scope: string[]
+          owner_id: string | null
+          phase_id: string | null
+          position: number
+          pricing: string | null
+          pricing_details: Json
+          pricing_type: string
+          questions: string[]
+          status: string
+          sync_version: number
+          title: string
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          assumptions?: string | null
+          bucket_id?: string | null
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          description?: string | null
+          external_comments?: string | null
+          fee_model?: string | null
+          id?: string
+          in_scope?: string[]
+          last_synced_at?: string | null
+          mandate_id: string
+          out_of_scope?: string[]
+          owner_id?: string | null
+          phase_id?: string | null
+          position?: number
+          pricing?: string | null
+          pricing_details?: Json
+          pricing_type?: string
+          questions?: string[]
+          status?: string
+          sync_version?: number
+          title: string
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          assumptions?: string | null
+          bucket_id?: string | null
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          description?: string | null
+          external_comments?: string | null
+          fee_model?: string | null
+          id?: string
+          in_scope?: string[]
+          last_synced_at?: string | null
+          mandate_id?: string
+          out_of_scope?: string[]
+          owner_id?: string | null
+          phase_id?: string | null
+          position?: number
+          pricing?: string | null
+          pricing_details?: Json
+          pricing_type?: string
+          questions?: string[]
+          status?: string
+          sync_version?: number
+          title?: string
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: []
+      }
       mandates: {
         Row: {
           confidential: boolean

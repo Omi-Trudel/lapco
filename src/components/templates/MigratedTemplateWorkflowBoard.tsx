@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Save, Edit2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 
 // Use unified components
 import { UnifiedBoardLayout } from "@/components/shared/UnifiedBoardLayout";
@@ -18,6 +19,7 @@ import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackage
 
 // Use consolidated services
 import { ConsolidatedWorkPackageService, ConsolidatedTemplateService } from "@/services/unified";
+import { MandateWorkPackageService } from "@/services/mandateWorkPackageService";
 
 // Use unified types
 import { StandardWorkPackage, StandardBucket, TemplateData } from "@/types/workpackage";
@@ -25,6 +27,7 @@ import { StandardWorkPackage, StandardBucket, TemplateData } from "@/types/workp
 interface MigratedTemplateWorkflowBoardProps {
   templateId: string;
   templateData?: TemplateData;
+  mandateId?: string; // Add mandateId for individual work package storage
   onSave: (data: TemplateData) => void;
   readOnly?: boolean;
   externalMode?: boolean;
@@ -47,6 +50,7 @@ const defaultBucketColors = [
 export function MigratedTemplateWorkflowBoard({
   templateId,
   templateData,
+  mandateId,
   onSave,
   readOnly = false,
   externalMode = false,
@@ -56,6 +60,7 @@ export function MigratedTemplateWorkflowBoard({
   rfpInvitationId,
   externalUserId
 }: MigratedTemplateWorkflowBoardProps) {
+  const { toast: showToast } = useToast();
 
   // Initialize with unified types
   const [buckets, setBuckets] = useState<StandardBucket[]>(() => {
@@ -70,47 +75,62 @@ export function MigratedTemplateWorkflowBoard({
     }];
   });
 
-  const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>(() => {
-    if (templateData?.workPackages?.length) {
-      return templateData.workPackages.map(wp => ({
-        ...wp,
-        // Ensure unified type compliance
-        status: (wp.status || 'open') as 'open' | 'in_progress' | 'done',
-        pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap',
-        in_scope: wp.in_scope || [],
-        out_of_scope: wp.out_of_scope || [],
-        questions: wp.questions || [],
-        currency: wp.currency || 'EUR',
-        pricing_details: {
-          currency: wp.pricing_details?.currency || 'EUR',
-          hourly_rates: wp.pricing_details?.hourly_rates || {},
-          total_amount: wp.pricing_details?.total_amount || null,
-          cap_amount: wp.pricing_details?.cap_amount || null
-        }
-      }));
-    }
-    const defaultBucketId = `bucket-${Date.now()}`;
-    return [{
-      id: `wp-${Date.now()}`,
-      title: "Neues Arbeitspaket",
-      description: "Beschreibung des Arbeitspakets",
-      bucket_id: defaultBucketId,
-      position: 0,
-      status: "open" as const,
-      pricing_type: "aufwand" as const,
-      currency: "EUR",
-      in_scope: [],
-      out_of_scope: [],
-      questions: [],
-      assumptions: "",
-      pricing_details: {
-        currency: 'EUR',
-        hourly_rates: {},
-        total_amount: null,
-        cap_amount: null,
+  const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
+
+  // Load work packages from individual storage or template data
+  useEffect(() => {
+    const loadWorkPackages = async () => {
+      if (mandateId) {
+        // Load from individual work package storage with JSON fallback
+        const workPackages = await MandateWorkPackageService.loadWorkPackages(mandateId);
+        setWorkPackages(workPackages);
+      } else if (templateData?.workPackages?.length) {
+        // Fallback to template data
+        const normalizedWPs = templateData.workPackages.map(wp => ({
+          ...wp,
+          // Ensure unified type compliance
+          status: (wp.status || 'open') as 'open' | 'in_progress' | 'done',
+          pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap',
+          in_scope: wp.in_scope || [],
+          out_of_scope: wp.out_of_scope || [],
+          questions: wp.questions || [],
+          currency: wp.currency || 'EUR',
+          pricing_details: {
+            currency: wp.pricing_details?.currency || 'EUR',
+            hourly_rates: wp.pricing_details?.hourly_rates || {},
+            total_amount: wp.pricing_details?.total_amount || null,
+            cap_amount: wp.pricing_details?.cap_amount || null
+          }
+        }));
+        setWorkPackages(normalizedWPs);
+      } else {
+        // Default work package
+        const defaultBucketId = `bucket-${Date.now()}`;
+        setWorkPackages([{
+          id: `wp-${Date.now()}`,
+          title: "Neues Arbeitspaket",
+          description: "Beschreibung des Arbeitspakets",
+          bucket_id: defaultBucketId,
+          position: 0,
+          status: "open" as const,
+          pricing_type: "aufwand" as const,
+          currency: "EUR",
+          in_scope: [],
+          out_of_scope: [],
+          questions: [],
+          assumptions: "",
+          pricing_details: {
+            currency: 'EUR',
+            hourly_rates: {},
+            total_amount: null,
+            cap_amount: null,
+          }
+        }]);
       }
-    }];
-  });
+    };
+
+    loadWorkPackages();
+  }, [mandateId, templateData]);
 
   const [hasChanges, setHasChanges] = useState(false);
   const [editingWorkPackage, setEditingWorkPackage] = useState<StandardWorkPackage | null>(null);
@@ -162,8 +182,32 @@ export function MigratedTemplateWorkflowBoard({
         };
         
         await onExternalSubmissionSave(editingWorkPackage.id, submissionData, false);
+      } else if (mandateId) {
+        // Individual work package mode: save to separate table
+        const updatedWorkPackage: StandardWorkPackage = {
+          ...editingWorkPackage,
+          title: updatedData.title || editingWorkPackage.title,
+          description: updatedData.description || editingWorkPackage.description,
+          assumptions: updatedData.assumptions || editingWorkPackage.assumptions,
+          in_scope: Array.isArray(updatedData.in_scope) ? [...updatedData.in_scope] : [...(editingWorkPackage.in_scope || [])],
+          out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(editingWorkPackage.out_of_scope || [])],
+          questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(editingWorkPackage.questions || [])],
+          pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
+        };
+
+        const result = await MandateWorkPackageService.saveWorkPackage(mandateId, updatedWorkPackage);
+        if (result.success) {
+          // Update local state
+          setWorkPackages(prev => prev.map(wp => 
+            wp.id === updatedWorkPackage.id ? updatedWorkPackage : wp
+          ));
+          showToast({ title: "Work package saved successfully" });
+        } else {
+          console.error('Failed to save work package:', result.error);
+          showToast({ title: "Error saving work package", description: result.error, variant: "destructive" });
+        }
       } else {
-        // Internal mode: save template data using consolidated service
+        // Template mode: save template data using consolidated service
         const updatedWorkPackage: StandardWorkPackage = {
           ...editingWorkPackage,
           title: updatedData.title || editingWorkPackage.title,
