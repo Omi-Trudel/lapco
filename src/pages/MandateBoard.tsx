@@ -155,8 +155,8 @@ export default function MandateBoard() {
               fee_model: wp.fee_model || wp.pricing || "Aufwand",
               bucket_id: phase.id || `phase-${phaseIndex}`,
               position: wp.position ?? wpIndex,
-              in_scope: wp.in_scope || [],
-              out_of_scope: wp.out_of_scope || [],
+              in_scope: [...(wp.in_scope || [])],
+              out_of_scope: [...(wp.out_of_scope || [])],
               questions: wp.questions || [],
               assumptions: wp.assumptions || "",
               pricing_details: wp.pricing_details || {
