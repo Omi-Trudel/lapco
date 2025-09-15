@@ -321,7 +321,7 @@ export default function ExternalAnbieterBoard() {
       } catch (error) {
         console.error('Auto-save failed:', error);
       }
-    }, 2000);
+    }, 6000);
     
     setAutoSaveTimer(timer);
   };
