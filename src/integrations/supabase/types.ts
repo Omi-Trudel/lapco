@@ -1581,6 +1581,10 @@ export type Database = {
         Args: { _anbieter_id: string; _board_data: Json; _rfp_id: string }
         Returns: number
       }
+      calculate_rfp_auction_status: {
+        Args: { _rfp_id: string }
+        Returns: Database["public"]["Enums"]["rfp_status"]
+      }
       can_create_mandate_for: {
         Args: { _delegate: string; _org: string; _owner: string }
         Returns: boolean
@@ -1731,7 +1735,7 @@ export type Database = {
         | "closing"
         | "post_closing"
       pricing_type: "aufwand" | "festpreis" | "cap"
-      rfp_status: "open" | "sent" | "pending" | "closed"
+      rfp_status: "open" | "sent" | "pending" | "closed" | "ready_for_auction"
       template_status: "draft" | "active" | "archived" | "under_review"
       user_type: "inhouse" | "external" | "provider"
       work_package_status: "open" | "in_progress" | "done"
@@ -1888,7 +1892,7 @@ export const Constants = {
         "post_closing",
       ],
       pricing_type: ["aufwand", "festpreis", "cap"],
-      rfp_status: ["open", "sent", "pending", "closed"],
+      rfp_status: ["open", "sent", "pending", "closed", "ready_for_auction"],
       template_status: ["draft", "active", "archived", "under_review"],
       user_type: ["inhouse", "external", "provider"],
       work_package_status: ["open", "in_progress", "done"],

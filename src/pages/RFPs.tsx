@@ -40,7 +40,7 @@ import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 
 interface RFP {
   id: string;
-  status: "open" | "sent" | "pending" | "closed";
+  status: "open" | "sent" | "pending" | "closed" | "ready_for_auction";
   step_data: any;
   current_step: number;
   created_at: string;
@@ -55,7 +55,15 @@ interface RFP {
   invitation_stats?: {
     invited_count: number;
     submitted_count: number;
+    conflicted_count: number;
   };
+  rfp_invitations?: Array<{
+    id: string;
+    status: string;
+    conflict_check_required: boolean;
+    conflict_check_completed: boolean;
+    conflict_check_data: any;
+  }>;
 }
 
 export default function RFPs() {
@@ -106,27 +114,54 @@ export default function RFPs() {
 
       // Fetch invitation statistics for each RFP
       const rfpIds = (rfpsData || []).map(rfp => rfp.id);
-      const { data: invitationStats, error: invitationError } = await supabase
+      const { data: invitationData, error: invitationError } = await supabase
         .from("rfp_invitations")
-        .select("rfp_id, status")
+        .select(`
+          rfp_id, 
+          status, 
+          conflict_check_required, 
+          conflict_check_completed, 
+          conflict_check_data
+        `)
         .in("rfp_id", rfpIds);
 
       if (invitationError) {
         console.error("Error loading invitation stats:", invitationError);
       }
 
-      // Calculate invitation statistics
+      // Calculate invitation statistics with conflict info
       const statsMap = new Map();
-      (invitationStats || []).forEach(invitation => {
+      const invitationsByRfp = new Map();
+      
+      (invitationData || []).forEach(invitation => {
         const rfpId = invitation.rfp_id;
+        
+        // Track stats
         if (!statsMap.has(rfpId)) {
-          statsMap.set(rfpId, { invited_count: 0, submitted_count: 0 });
+          statsMap.set(rfpId, { invited_count: 0, submitted_count: 0, conflicted_count: 0 });
         }
         const stats = statsMap.get(rfpId);
         stats.invited_count++;
+        
         if (invitation.status === 'submitted') {
           stats.submitted_count++;
         }
+        
+        // Check for conflicts
+        const isConflicted = invitation.status === 'conflict_identified' || 
+          (invitation.conflict_check_required && 
+           invitation.conflict_check_completed && 
+           (invitation.conflict_check_data as any)?.hasConflictIdentified);
+        
+        if (isConflicted) {
+          stats.conflicted_count++;
+        }
+        
+        // Store full invitation data for RFP
+        if (!invitationsByRfp.has(rfpId)) {
+          invitationsByRfp.set(rfpId, []);
+        }
+        invitationsByRfp.get(rfpId).push(invitation);
       });
 
       const formattedRfps = (rfpsData || []).map(rfp => ({
@@ -135,7 +170,8 @@ export default function RFPs() {
           ...rfp.mandates,
           rfp_status: rfp.mandates.rfp_status as "pending" | "active" | null
         } : null,
-        invitation_stats: statsMap.get(rfp.id) || { invited_count: 0, submitted_count: 0 }
+        invitation_stats: statsMap.get(rfp.id) || { invited_count: 0, submitted_count: 0, conflicted_count: 0 },
+        rfp_invitations: invitationsByRfp.get(rfp.id) || []
       }));
 
       setRfps(formattedRfps);
@@ -156,7 +192,8 @@ export default function RFPs() {
       open: { label: "Offen", variant: "outline" as const, color: "text-orange-600" },
       sent: { label: "Versendet", variant: "default" as const, color: "text-green-600" },
       pending: { label: "Ausstehend", variant: "secondary" as const, color: "text-blue-600" },
-      closed: { label: "Geschlossen", variant: "outline" as const, color: "text-gray-600" }
+      closed: { label: "Geschlossen", variant: "outline" as const, color: "text-gray-600" },
+      ready_for_auction: { label: "Auktionsbereit", variant: "default" as const, color: "text-emerald-600" }
     };
     
     return statusConfig[status as keyof typeof statusConfig] || statusConfig.open;
@@ -207,7 +244,7 @@ export default function RFPs() {
     }
   };
 
-  const handleStatusChange = async (rfpId: string, newStatus: "open" | "sent" | "pending" | "closed") => {
+  const handleStatusChange = async (rfpId: string, newStatus: "open" | "sent" | "pending" | "closed" | "ready_for_auction") => {
     try {
       const { error } = await supabase
         .from("rfps")
@@ -296,9 +333,10 @@ export default function RFPs() {
     return matchesSearch && matchesStatus;
   });
 
-  // Categorize RFPs based on mandate rfp_status and RFP status
+  // Categorize RFPs based on auction readiness and status
+  const auctionReadyRfps = filteredRfps.filter(rfp => rfp.status === "ready_for_auction");
   const activeRfps = filteredRfps.filter(rfp => 
-    rfp.mandate?.rfp_status === "active" || rfp.status === "sent"
+    (rfp.mandate?.rfp_status === "active" || rfp.status === "sent") && rfp.status !== "ready_for_auction"
   );
   const pendingRfps = filteredRfps.filter(rfp => 
     (rfp.mandate?.rfp_status === "pending" || rfp.mandate?.rfp_status === null) && 
@@ -308,6 +346,7 @@ export default function RFPs() {
 
   // Safety check for uncategorized RFPs (fallback)
   const uncategorizedRfps = filteredRfps.filter(rfp => 
+    !auctionReadyRfps.includes(rfp) &&
     !activeRfps.includes(rfp) && 
     !pendingRfps.includes(rfp) && 
     !archivedRfps.includes(rfp)
@@ -329,6 +368,9 @@ export default function RFPs() {
                 </p>
               </div>
               <div className="flex items-center gap-4">
+                <Badge variant="outline" className="bg-emerald-100 text-emerald-800">
+                  {auctionReadyRfps.length} auktionsbereit
+                </Badge>
                 <Badge variant="outline" className="bg-accent text-accent-foreground">
                   {activeRfps.length} aktiv
                 </Badge>
@@ -362,6 +404,7 @@ export default function RFPs() {
                       className="border rounded-md px-3 py-2 text-sm bg-background"
                     >
                       <option value="all">Alle Status</option>
+                      <option value="ready_for_auction">Auktionsbereit</option>
                       <option value="open">Offen</option>
                       <option value="sent">Versendet</option>
                       <option value="pending">Ausstehend</option>
@@ -385,7 +428,7 @@ export default function RFPs() {
                   </Card>
                 ))}
               </div>
-            ) : activeRfps.length === 0 && pendingRfps.length === 0 && archivedRfps.length === 0 ? (
+            ) : auctionReadyRfps.length === 0 && activeRfps.length === 0 && pendingRfps.length === 0 && archivedRfps.length === 0 ? (
               <Card className="shadow-card">
                 <CardContent className="text-center py-12">
                   <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -474,6 +517,119 @@ export default function RFPs() {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+
+                {/* Auction Ready RFPs */}
+                {auctionReadyRfps.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-lg font-semibold text-emerald-600 flex items-center gap-2">
+                      <Target className="h-5 w-5" />
+                      Auktionsbereit ({auctionReadyRfps.length})
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {auctionReadyRfps.map((rfp) => {
+                        const statusConfig = getStatusBadge(rfp.status);
+                        const completion = getCompletionPercentage(rfp.step_data, rfp.current_step);
+                        const stepData = rfp.step_data || {};
+                        const stats = rfp.invitation_stats || { invited_count: 0, submitted_count: 0, conflicted_count: 0 };
+                        
+                        return (
+                          <Card key={rfp.id} className="shadow-card hover:shadow-lg transition-shadow border-emerald-200">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-start justify-between">
+                                <div className="space-y-1">
+                                  <CardTitle className="text-lg text-foreground line-clamp-2">
+                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                  </CardTitle>
+                                  <p className="text-sm text-muted-foreground">
+                                    {rfp.mandate?.title}
+                                  </p>
+                                </div>
+                                <Badge variant={statusConfig.variant} className="bg-emerald-100 text-emerald-800">
+                                  {statusConfig.label}
+                                </Badge>
+                              </div>
+                            </CardHeader>
+                            
+                            <CardContent className="space-y-4">
+                              {/* Progress */}
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="font-medium">{completion}%</span>
+                                </div>
+                                <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full bg-emerald-500 transition-all duration-300 ease-out"
+                                    style={{ width: `${completion}%` }}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Metadata */}
+                              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  <span>{formatDate(rfp.created_at)}</span>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <Building2 className="h-3 w-3" />
+                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                </div>
+                              </div>
+
+                              {/* Invitation Stats */}
+                              <div className="bg-emerald-50 p-3 rounded-lg">
+                                <div className="flex items-center justify-between text-xs mb-2">
+                                  <div className="flex items-center gap-1 text-muted-foreground">
+                                    <Users className="h-3 w-3" />
+                                    <span>{stats.invited_count} eingeladen</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 text-emerald-600">
+                                    <CheckCircle className="h-3 w-3" />
+                                    <span>{stats.submitted_count} eingereicht</span>
+                                  </div>
+                                </div>
+                                {stats.conflicted_count > 0 && (
+                                  <div className="text-xs text-orange-600">
+                                    {stats.conflicted_count} Konflikt{stats.conflicted_count !== 1 ? 'e' : ''}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Actions */}
+                              <div className="flex items-center justify-between pt-2">
+                                <div className="flex items-center gap-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => window.location.href = `/auctions`}
+                                    className="bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                  >
+                                    <Target className="h-4 w-4 mr-1" />
+                                    Auktion
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleViewRFP(rfp)}
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 text-xs text-emerald-600">
+                                <CheckCircle className="h-3 w-3" />
+                                <span>Bereit für Reverse Auction</span>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                    <Separator />
                   </div>
                 )}
 
