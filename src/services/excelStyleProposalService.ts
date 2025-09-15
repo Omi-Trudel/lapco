@@ -232,8 +232,20 @@ export class ExcelStyleProposalService {
                   
                   if (pricingData.fixed_price) {
                     pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.fixed_price))}`;
-                  } else if (pricingData.fee_model === 'Aufwand' && pricingData.hours_estimate) {
-                    pricingSummary = `${pricingData.hours_estimate} Std.`;
+                  } else {
+                    // Extract hourly rates from rate_* fields
+                    const hourlyRates: string[] = [];
+                    Object.keys(pricingData).forEach(key => {
+                      if (key.startsWith('rate_') && pricingData[key] !== undefined && pricingData[key] !== null) {
+                        const roleName = key.replace('rate_', '').replace('_', ' ');
+                        const formattedRole = roleName.charAt(0).toUpperCase() + roleName.slice(1);
+                        hourlyRates.push(`${formattedRole}: €${Number(pricingData[key])}`);
+                      }
+                    });
+                    
+                    if (hourlyRates.length > 0) {
+                      pricingSummary = hourlyRates.join(', ');
+                    }
                   }
                 } else if (hasBoardData) {
                   const pricingDetails = boardWp.pricing_details || {};
