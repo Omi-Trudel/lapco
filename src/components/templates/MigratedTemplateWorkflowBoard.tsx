@@ -486,6 +486,37 @@ export function MigratedTemplateWorkflowBoard({
         </DialogContent>
       </Dialog>
 
+      {/* Conflict Resolution Dialog */}
+      <ConflictResolutionDialog
+        open={showConflictDialog}
+        onClose={() => setShowConflictDialog(false)}
+        localWorkPackage={editingWorkPackage!}
+        conflictInfo={conflictInfo}
+        onResolve={(resolution) => {
+          if (resolution === 'keep_local' && editingWorkPackage && mandateId) {
+            // Force save with conflict override
+            EnhancedMandateWorkPackageService.saveWorkPackageWithConflictDetection(
+              mandateId,
+              editingWorkPackage
+            ).then(result => {
+              if (result.success) {
+                setWorkPackages(prev => prev.map(wp => 
+                  wp.id === editingWorkPackage.id ? editingWorkPackage : wp
+                ));
+                setIsWorkPackageDrawerOpen(false);
+                setEditingWorkPackage(null);
+              }
+            });
+          } else {
+            // Accept remote version - just close dialogs
+            setIsWorkPackageDrawerOpen(false);
+            setEditingWorkPackage(null);
+          }
+          setShowConflictDialog(false);
+          setConflictInfo(null);
+        }}
+      />
+
       {/* Use UnifiedWorkPackageDrawer */}
       <UnifiedWorkPackageDrawer
         open={isWorkPackageDrawerOpen}

@@ -374,9 +374,14 @@ export class EnhancedMandateWorkPackageService {
         .select('conflict_version, last_modified_by, updated_at')
         .eq('mandate_id', mandateId)
         .eq('work_package_id', workPackageId)
-        .single();
+        .maybeSingle();
 
-      if (error || !data) {
+      if (error) {
+        console.warn('Error checking conflicts:', error);
+        return { hasConflict: false };
+      }
+
+      if (!data) {
         return { hasConflict: false };
       }
 

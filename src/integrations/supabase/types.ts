@@ -708,6 +708,7 @@ export type Database = {
         Row: {
           assumptions: string | null
           bucket_id: string | null
+          conflict_version: number | null
           created_at: string
           currency: string
           deadline: string | null
@@ -716,6 +717,7 @@ export type Database = {
           fee_model: string | null
           id: string
           in_scope: string[]
+          last_modified_by: string | null
           last_synced_at: string | null
           mandate_id: string
           out_of_scope: string[]
@@ -735,6 +737,7 @@ export type Database = {
         Insert: {
           assumptions?: string | null
           bucket_id?: string | null
+          conflict_version?: number | null
           created_at?: string
           currency?: string
           deadline?: string | null
@@ -743,6 +746,7 @@ export type Database = {
           fee_model?: string | null
           id?: string
           in_scope?: string[]
+          last_modified_by?: string | null
           last_synced_at?: string | null
           mandate_id: string
           out_of_scope?: string[]
@@ -762,6 +766,7 @@ export type Database = {
         Update: {
           assumptions?: string | null
           bucket_id?: string | null
+          conflict_version?: number | null
           created_at?: string
           currency?: string
           deadline?: string | null
@@ -770,6 +775,7 @@ export type Database = {
           fee_model?: string | null
           id?: string
           in_scope?: string[]
+          last_modified_by?: string | null
           last_synced_at?: string | null
           mandate_id?: string
           out_of_scope?: string[]
