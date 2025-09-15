@@ -405,7 +405,12 @@ export function MigratedTemplateWorkflowBoard({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => editBucket(buckets.find(b => b.id === container.id)!)}
+                      onClick={() => {
+                        const bucket = buckets.find(b => b.id === container.id);
+                        if (bucket) {
+                          editBucket(bucket);
+                        }
+                      }}
                       className="h-6 w-6 p-0"
                     >
                       <Edit2 className="h-3 w-3" />
