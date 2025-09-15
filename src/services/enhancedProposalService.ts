@@ -151,16 +151,23 @@ export class EnhancedProposalService {
           const questionAnswers = extSub.question_answers || {};
           const pricingData = (extSub.pricing_data as any) || {};
           
+          console.log('Processing external submission for work package:', extSub.work_package_id, 'with pricing data:', pricingData);
+          
           let fixedFee: number | undefined;
           let hourlyRates: { [role: string]: number } = {};
 
-          if (pricingData.fee_model === 'Festpreis' && pricingData.total_amount) {
-            fixedFee = Number(pricingData.total_amount);
+          // Extract fixed price (field is 'fixed_price', not 'total_amount')
+          if (pricingData.fixed_price !== undefined && pricingData.fixed_price !== null) {
+            fixedFee = Number(pricingData.fixed_price);
           }
 
-          if (pricingData.fee_model === 'Aufwand' && pricingData.hourly_rates) {
-            hourlyRates = pricingData.hourly_rates;
-          }
+          // Extract hourly rates from rate_* fields
+          Object.keys(pricingData).forEach(key => {
+            if (key.startsWith('rate_') && pricingData[key] !== undefined && pricingData[key] !== null) {
+              const roleName = key.replace('rate_', '');
+              hourlyRates[roleName] = Number(pricingData[key]);
+            }
+          });
 
           submissionData[extSub.work_package_id] = {
             fixed_fee: fixedFee,
@@ -171,6 +178,13 @@ export class EnhancedProposalService {
             hours_estimate: pricingData.hours_estimate ? Number(pricingData.hours_estimate) : undefined,
             status: extSub.status === 'submitted' ? 'submitted' : 'draft'
           };
+
+          console.log('Mapped external submission for work package:', extSub.work_package_id, {
+            fixed_fee: fixedFee,
+            hourly_rates: hourlyRates,
+            question_count: Object.keys(questionAnswers).length,
+            status: extSub.status
+          });
         });
 
         // Then map anbieter board work packages to submission data (fallback for items not in external submissions)
