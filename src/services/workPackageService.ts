@@ -78,7 +78,12 @@ export class WorkPackageService {
         this.normalizeBucket(b, i)
       );
       workPackages = templatePhases.workPackages.map((wp: any) => 
-        this.normalizeWorkPackage(wp)
+        this.normalizeWorkPackage({
+          ...wp,
+          in_scope: [...(wp.in_scope || [])],
+          out_of_scope: [...(wp.out_of_scope || [])],
+          questions: [...(wp.questions || [])]
+        })
       );
     } else if (Array.isArray(templatePhases)) {
       // Legacy phases array
@@ -90,7 +95,10 @@ export class WorkPackageService {
             workPackages.push(this.normalizeWorkPackage({
               ...wp,
               bucket_id: phase.id || `phase-${phaseIndex}`,
-              position: wpIndex
+              position: wpIndex,
+              in_scope: [...(wp.in_scope || [])],
+              out_of_scope: [...(wp.out_of_scope || [])],
+              questions: [...(wp.questions || [])]
             }));
           });
         }
@@ -101,7 +109,12 @@ export class WorkPackageService {
         this.normalizeBucket(p, i)
       );
       workPackages = (templatePhases.workPackages || []).map((wp: any) => 
-        this.normalizeWorkPackage(wp)
+        this.normalizeWorkPackage({
+          ...wp,
+          in_scope: [...(wp.in_scope || [])],
+          out_of_scope: [...(wp.out_of_scope || [])],
+          questions: [...(wp.questions || [])]
+        })
       );
     }
 
@@ -132,7 +145,10 @@ export class WorkPackageService {
    */
   private static ensureStringArray(value: any): string[] {
     if (Array.isArray(value)) {
-      return [...value]; // Clone to prevent shared references
+      return [...value.filter(item => typeof item === 'string')]; // Clone and ensure strings
+    }
+    if (typeof value === 'string') {
+      return [value];
     }
     return [];
   }

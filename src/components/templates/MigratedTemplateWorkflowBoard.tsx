@@ -87,15 +87,15 @@ export function MigratedTemplateWorkflowBoard({
         const workPackages = await EnhancedMandateWorkPackageService.loadWorkPackages(mandateId);
         setWorkPackages(workPackages);
       } else if (templateData?.workPackages?.length) {
-        // Fallback to template data
+        // Fallback to template data with proper array cloning
         const normalizedWPs = templateData.workPackages.map(wp => ({
           ...wp,
           // Ensure unified type compliance
           status: (wp.status || 'open') as 'open' | 'in_progress' | 'done',
           pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap',
-          in_scope: wp.in_scope || [],
-          out_of_scope: wp.out_of_scope || [],
-          questions: wp.questions || [],
+          in_scope: [...(wp.in_scope || [])], // Clone arrays to prevent shared references
+          out_of_scope: [...(wp.out_of_scope || [])],
+          questions: [...(wp.questions || [])],
           currency: wp.currency || 'EUR',
           pricing_details: {
             currency: wp.pricing_details?.currency || 'EUR',
@@ -106,7 +106,7 @@ export function MigratedTemplateWorkflowBoard({
         }));
         setWorkPackages(normalizedWPs);
       } else {
-        // Default work package
+        // Default work package with fresh arrays
         const defaultBucketId = `bucket-${Date.now()}`;
         setWorkPackages([{
           id: `wp-${Date.now()}`,
@@ -117,9 +117,9 @@ export function MigratedTemplateWorkflowBoard({
           status: "open" as const,
           pricing_type: "aufwand" as const,
           currency: "EUR",
-          in_scope: [],
-          out_of_scope: [],
-          questions: [],
+          in_scope: Array.from([]), // Create fresh array instances
+          out_of_scope: Array.from([]),
+          questions: Array.from([]),
           assumptions: "",
           pricing_details: {
             currency: 'EUR',
@@ -281,9 +281,9 @@ export function MigratedTemplateWorkflowBoard({
       currency: "EUR",
       bucket_id: bucketId,
       position: bucketWorkPackages.length,
-      in_scope: [],
-      out_of_scope: [],
-      questions: [],
+      in_scope: Array.from([]), // Create fresh array instances for each new work package
+      out_of_scope: Array.from([]),
+      questions: Array.from([]),
       assumptions: "",
       pricing_details: {
         currency: 'EUR',

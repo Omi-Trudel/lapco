@@ -22,11 +22,11 @@ export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | n
   }, []);
 
   const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
-    updateWorkPackage({ [type]: [...items] });
+    updateWorkPackage({ [type]: Array.from([...items]) }); // Double-clone to ensure fresh arrays
   }, [updateWorkPackage]);
 
   const updateQuestions = useCallback((questions: string[]) => {
-    updateWorkPackage({ questions: [...questions] });
+    updateWorkPackage({ questions: Array.from([...questions]) }); // Double-clone to ensure fresh arrays
   }, [updateWorkPackage]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
