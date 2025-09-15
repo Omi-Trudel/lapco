@@ -1,0 +1,60 @@
+/**
+ * Custom hook for WorkPackage state management
+ * Extracts complex state logic from components to reduce complexity
+ */
+
+import { useState, useCallback } from 'react';
+import { StandardWorkPackage } from '@/types/workpackage';
+import { WorkPackageService } from '@/services/workPackageService';
+
+export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | null) {
+  const [workPackage, setWorkPackage] = useState<StandardWorkPackage | null>(
+    initialWorkPackage ? WorkPackageService.normalizeWorkPackage(initialWorkPackage) : null
+  );
+
+  const updateWorkPackage = useCallback((updates: Partial<StandardWorkPackage>) => {
+    setWorkPackage(current => {
+      if (!current) return null;
+      
+      const updated = { ...current, ...updates };
+      return WorkPackageService.normalizeWorkPackage(updated);
+    });
+  }, []);
+
+  const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
+    updateWorkPackage({ [type]: [...items] });
+  }, [updateWorkPackage]);
+
+  const updateQuestions = useCallback((questions: string[]) => {
+    updateWorkPackage({ questions: [...questions] });
+  }, [updateWorkPackage]);
+
+  const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
+    setWorkPackage(current => {
+      if (!current) return null;
+      
+      return {
+        ...current,
+        pricing_details: {
+          ...current.pricing_details,
+          ...pricing
+        }
+      };
+    });
+  }, []);
+
+  const resetWorkPackage = useCallback((newWorkPackage?: StandardWorkPackage | null) => {
+    setWorkPackage(
+      newWorkPackage ? WorkPackageService.normalizeWorkPackage(newWorkPackage) : null
+    );
+  }, []);
+
+  return {
+    workPackage,
+    updateWorkPackage,
+    updateScope,
+    updateQuestions,
+    updatePricing,
+    resetWorkPackage
+  };
+}

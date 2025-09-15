@@ -27,46 +27,19 @@ import { Plus, MoreHorizontal, Calendar, User, DollarSign, Edit2, Trash2, Save, 
 import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
 import { DroppableBucket, SortableWorkPackageTemplate } from "./SortableWorkPackageTemplate";
 import { ExternalWorkPackageCard } from "@/components/external/ExternalWorkPackageCard";
+import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
 
-interface WorkPackageTemplate {
-  id: string;
-  title: string;
-  description: string;
-  fee_model: "Aufwand" | "Festpreis" | "Cap";
-  bucket_id: string;
-  phase_id?: string;
-  position: number;
-  in_scope: string[];
-  out_of_scope: string[];
-  questions?: string[];
-  assumptions: string;
-  pricing_details?: {
-    currency: string;
-    hourly_rates: Record<string, number>;
-    total_amount: number | null;
-    cap_amount: number | null;
-  };
-}
-
-interface BucketTemplate {
-  id: string;
-  title: string;
-  position: number;
-  color: string;
-}
+// Types now imported from unified types module
 
 interface TemplateWorkflowBoardProps {
   templateId: string;
-  templateData?: {
-    buckets: BucketTemplate[];
-    workPackages: WorkPackageTemplate[];
-  };
-  onSave: (data: { buckets: BucketTemplate[]; workPackages: WorkPackageTemplate[] }) => void;
+  templateData?: TemplateData;
+  onSave: (data: TemplateData) => void;
   readOnly?: boolean;
   externalMode?: boolean;
   externalSubmissions?: Record<string, any>;
   onExternalSubmissionSave?: (workPackageId: string, submissionData: any, isFinal?: boolean) => Promise<void>;
-  onWorkPackageEdit?: (workPackage: WorkPackageTemplate) => void;
+  onWorkPackageEdit?: (workPackage: StandardWorkPackage) => void;
   rfpInvitationId?: string;
   externalUserId?: string;
 }
@@ -108,7 +81,7 @@ export function TemplateWorkflowBoard({
   const { toast } = useToast();
   
   // Initialize with one bucket and one work package if no data provided
-  const [buckets, setBuckets] = useState<BucketTemplate[]>(() => {
+  const [buckets, setBuckets] = useState<StandardBucket[]>(() => {
     if (templateData?.buckets?.length) {
       return templateData.buckets;
     }
@@ -120,7 +93,7 @@ export function TemplateWorkflowBoard({
     }];
   });
 
-  const [workPackages, setWorkPackages] = useState<WorkPackageTemplate[]>(() => {
+  const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>(() => {
     if (templateData?.workPackages?.length) {
       console.log('🔍 TemplateWorkflowBoard: Initializing with existing workPackages', templateData.workPackages);
       return templateData.workPackages.map(wp => {
@@ -145,11 +118,15 @@ export function TemplateWorkflowBoard({
       id: `wp-${Date.now()}`,
       title: "Neues Arbeitspaket",
       description: "Beschreibung des Arbeitspakets",
-      fee_model: "Aufwand",
       bucket_id: defaultBucketId,
       position: 0,
+      status: "open" as const,
+      pricing_type: "aufwand" as const,
+      fee_model: "Aufwand",
+      currency: "EUR",
       in_scope: [],
       out_of_scope: [],
+      questions: [],
       assumptions: "",
       pricing_details: {
         currency: 'EUR',
@@ -161,9 +138,9 @@ export function TemplateWorkflowBoard({
   });
 
   const [hasChanges, setHasChanges] = useState(false);
-  const [editingWorkPackage, setEditingWorkPackage] = useState<WorkPackageTemplate | null>(null);
+  const [editingWorkPackage, setEditingWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingBucket, setEditingBucket] = useState<BucketTemplate | null>(null);
+  const [editingBucket, setEditingBucket] = useState<StandardBucket | null>(null);
   const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   
@@ -252,7 +229,7 @@ export function TemplateWorkflowBoard({
   const addNewBucket = () => {
     if (readOnly) return;
     
-    const newBucket: BucketTemplate = {
+    const newBucket: StandardBucket = {
       id: `bucket-${Date.now()}`,
       title: `Bucket ${buckets.length + 1}`,
       position: buckets.length,
@@ -266,15 +243,19 @@ export function TemplateWorkflowBoard({
     if (readOnly) return;
     
     const bucketWorkPackages = getWorkPackagesByBucket(bucketId);
-    const newWorkPackage: WorkPackageTemplate = {
+    const newWorkPackage: StandardWorkPackage = {
       id: `wp-${Date.now()}`,
       title: "Neues Arbeitspaket",
       description: "Beschreibung des Arbeitspakets",
+      status: "open" as const,
+      pricing_type: "aufwand" as const,
       fee_model: "Aufwand",
+      currency: "EUR",
       bucket_id: bucketId,
       position: bucketWorkPackages.length,
       in_scope: [],
       out_of_scope: [],
+      questions: [],
       assumptions: "",
       pricing_details: {
         currency: 'EUR',
@@ -333,13 +314,13 @@ export function TemplateWorkflowBoard({
     });
   };
 
-  const openEditWorkPackage = (workPackage: WorkPackageTemplate) => {
+  const openEditWorkPackage = (workPackage: StandardWorkPackage) => {
     setEditingWorkPackage({ ...workPackage });
     setIsEditDialogOpen(true);
   };
 
   // Open the existing WorkPackageDrawer for detailed editing
-  const openWorkPackageDrawer = (workPackage: WorkPackageTemplate) => {
+  const openWorkPackageDrawer = (workPackage: StandardWorkPackage) => {
     // Defensive check: prevent opening drawer if work package no longer exists
     const workPackageExists = workPackages.find(wp => wp.id === workPackage.id);
     if (!workPackageExists) {
@@ -520,7 +501,7 @@ export function TemplateWorkflowBoard({
     });
   };
 
-  const openEditBucket = (bucket: BucketTemplate) => {
+  const openEditBucket = (bucket: StandardBucket) => {
     setEditingBucket({ ...bucket });
     setIsBucketDialogOpen(true);
   };

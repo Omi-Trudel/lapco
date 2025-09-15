@@ -8,11 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Download, Edit } from "lucide-react";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
-
-interface TemplateData {
-  buckets: any[];
-  workPackages: any[];
-}
+import { WorkPackageService, Logger } from '@/services/workPackageService';
+import { TemplateData } from '@/types/workpackage';
 
 export default function MandateBoard() {
   const { id } = useParams();
@@ -84,11 +81,13 @@ export default function MandateBoard() {
   };
 
   const loadTemplateData = async (mandate: any): Promise<TemplateData | null> => {
+    Logger.log('Looking for template data for mandate', mandate);
+    
     let templateRecord = null;
     
     // Try to find template data in priority order
     if (mandate.template_id) {
-      // First try matter_template
+      Logger.log('Found template_id, loading template', mandate.template_id);
       const { data: matterTemplate } = await sb
         .from("matter_templates")
         .select("*")
@@ -98,12 +97,13 @@ export default function MandateBoard() {
       if (matterTemplate) {
         templateRecord = matterTemplate;
         setMatterTemplateId(matterTemplate.id);
-        // Found linked matter template
+        Logger.log('Template loaded successfully');
       }
     }
     
     // If no direct template_id, check for matter template by mandate_id
     if (!templateRecord) {
+      Logger.log('Searching for template by mandate_id', mandate.id);
       const { data: matterTemplate } = await sb
         .from("matter_templates")
         .select("*")
@@ -113,131 +113,36 @@ export default function MandateBoard() {
       if (matterTemplate) {
         templateRecord = matterTemplate;
         setMatterTemplateId(matterTemplate.id);
-        // Found matter template by mandate_id
+        Logger.log('Template loaded by mandate_id');
       }
     }
     
-    // Parse template phases data
+    // Parse template phases data using WorkPackageService
     if (templateRecord?.phases) {
-      return parseTemplatePhases(templateRecord.phases);
+      return WorkPackageService.parseTemplateData(templateRecord.phases);
     }
     
+    Logger.log('No template found for mandate');
     return null;
   };
 
-  const parseTemplatePhases = (templatePhases: any): TemplateData => {
-    // Process template phases
-    
-    let buckets = [];
-    let workPackages = [];
-    
-    if (templatePhases.buckets && templatePhases.workPackages) {
-      // Modern template structure
-      buckets = templatePhases.buckets || [];
-      workPackages = (templatePhases.workPackages || []).map((wp: any) => {
-        console.log('🔍 MandateBoard: Parsing work package from DB', {
-          id: wp.id,
-          title: wp.title,
-          inScope: wp.in_scope,
-          outOfScope: wp.out_of_scope,
-          inScopeType: typeof wp.in_scope,
-          outOfScopeType: typeof wp.out_of_scope
-        });
-        
-        return {
-          ...wp,
-          // Ensure arrays are properly initialized even if null/undefined
-          in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
-          out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
-          questions: Array.isArray(wp.questions) ? [...wp.questions] : []
-        };
-      });
-    } else if (Array.isArray(templatePhases)) {
-      // Legacy phases array structure
-      buckets = templatePhases.map((phase: any, index: number) => ({
-        id: phase.id || `phase-${index}`,
-        title: phase.title || phase.name || `Phase ${index + 1}`,
-        position: phase.position ?? index,
-        color: `bg-blue-${100 + (index * 50)} border-blue-${200 + (index * 50)}`
-      }));
-      
-      // Extract work packages from phases
-      templatePhases.forEach((phase: any, phaseIndex: number) => {
-        if (phase.workPackages && Array.isArray(phase.workPackages)) {
-          phase.workPackages.forEach((wp: any, wpIndex: number) => {
-            workPackages.push({
-              id: wp.id || `wp-${phaseIndex}-${wpIndex}`,
-              title: wp.title || wp.name || "Arbeitspaket",
-              description: wp.description || "",
-              fee_model: wp.fee_model || wp.pricing || "Aufwand",
-              bucket_id: phase.id || `phase-${phaseIndex}`,
-              position: wp.position ?? wpIndex,
-              in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
-              out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
-              questions: wp.questions || [],
-              assumptions: wp.assumptions || "",
-              pricing_details: wp.pricing_details || {
-                currency: 'EUR',
-                hourly_rates: {},
-                total_amount: wp.total_amount || null,
-                cap_amount: wp.cap_amount || null,
-              }
-            });
-          });
-        }
-      });
-    } else if (templatePhases.phases && templatePhases.workPackages) {
-      // Alternative structure
-      buckets = templatePhases.phases || [];
-      workPackages = (templatePhases.workPackages || []).map((wp: any) => ({
-        ...wp,
-        // Ensure arrays are properly initialized and cloned
-        in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
-        out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
-        questions: Array.isArray(wp.questions) ? [...wp.questions] : []
-      }));
-    }
-    
-    // Template data parsed successfully
-    
-    return { buckets, workPackages };
-  };
+  // parseTemplatePhases function removed - now handled by WorkPackageService
 
   const handleTemplateSave = async (data: TemplateData) => {
     if (!matterTemplateId) {
-      console.error("No matter template ID found for saving");
+      Logger.error("No matter template ID available for saving");
       return;
     }
     
-    // Create a deep copy to ensure arrays are properly preserved
-    const sanitizedData = {
-      buckets: data.buckets?.map(bucket => ({ ...bucket })) || [],
-      workPackages: data.workPackages?.map(wp => ({
-        ...wp,
-        // Ensure scope arrays are properly cloned and preserved
-        in_scope: Array.isArray(wp.in_scope) ? [...wp.in_scope] : [],
-        out_of_scope: Array.isArray(wp.out_of_scope) ? [...wp.out_of_scope] : [],
-        // Ensure all other arrays are properly preserved
-        questions: Array.isArray(wp.questions) ? [...wp.questions] : []
-      })) || []
-    };
+    const sanitizedData = WorkPackageService.prepareForStorage(data);
     
-    console.log('🔍 MandateBoard: Saving template data to database', {
+    Logger.log('Saving template data to database', {
       matterTemplateId,
       bucketsCount: sanitizedData.buckets?.length,
-      workPackagesCount: sanitizedData.workPackages?.length,
-      workPackagesWithScope: sanitizedData.workPackages?.map(wp => ({
-        id: wp.id,
-        title: wp.title,
-        inScope: wp.in_scope,
-        outOfScope: wp.out_of_scope,
-        inScopeCount: wp.in_scope?.length || 0,
-        outOfScopeCount: wp.out_of_scope?.length || 0
-      }))
+      workPackagesCount: sanitizedData.workPackages?.length
     });
     
     try {
-      // Save the template data back to matter_templates
       const { error } = await sb
         .from("matter_templates")
         .update({
@@ -245,46 +150,30 @@ export default function MandateBoard() {
           updated_at: new Date().toISOString()
         })
         .eq("id", matterTemplateId);
-        
+
       if (error) {
-        throw error;
-      }
-      
-      console.log('🔍 MandateBoard: Successfully saved to database');
-      
-      // Fetch back the saved data to verify what was actually stored
-      const { data: savedData, error: fetchError } = await sb
-        .from("matter_templates")
-        .select("phases")
-        .eq("id", matterTemplateId)
-        .single();
-      
-      if (!fetchError && savedData) {
-        console.log('🔍 MandateBoard: Verified data in database after save', {
-          workPackagesWithScope: savedData.phases?.workPackages?.map((wp: any) => ({
-            id: wp.id,
-            title: wp.title,
-            inScope: wp.in_scope,
-            outOfScope: wp.out_of_scope,
-            inScopeCount: wp.in_scope?.length || 0,
-            outOfScopeCount: wp.out_of_scope?.length || 0
-          }))
+        Logger.error("Error saving template", error);
+        toast({
+          title: "Fehler beim Speichern",
+          description: "Das Template konnte nicht gespeichert werden.",
+          variant: "destructive"
         });
+        return;
       }
-      
-      // Update local state with the sanitized data
-      setTemplateData(sanitizedData);
+
+      Logger.log("Template saved successfully");
+      setTemplateData(data);
       
       toast({
         title: "Template gespeichert",
-        description: "Die Änderungen wurden erfolgreich gespeichert.",
-        variant: "default"
+        description: "Ihre Änderungen wurden erfolgreich gespeichert."
       });
-    } catch (error: any) {
-      console.error("Error saving template:", error);
+      
+    } catch (error) {
+      Logger.error("Unexpected error saving template", error);
       toast({
-        title: "Speicherfehler",
-        description: error.message || "Fehler beim Speichern des Templates",
+        title: "Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten.",
         variant: "destructive"
       });
     }
