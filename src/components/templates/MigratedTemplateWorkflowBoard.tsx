@@ -17,9 +17,11 @@ import { UnifiedBoardLayout } from "@/components/shared/UnifiedBoardLayout";
 import { UnifiedWorkPackageCard } from "@/components/shared/UnifiedWorkPackageCard";
 import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackageDrawer";
 
-// Use consolidated services
+// Use enhanced services
 import { ConsolidatedWorkPackageService, ConsolidatedTemplateService } from "@/services/unified";
-import { MandateWorkPackageService } from "@/services/mandateWorkPackageService";
+import { EnhancedMandateWorkPackageService } from "@/services/enhancedMandateWorkPackageService";
+import { useEnhancedWorkPackageState } from "@/hooks/useEnhancedWorkPackageState";
+import { ConflictResolutionDialog } from "@/components/shared/ConflictResolutionDialog";
 
 // Use unified types
 import { StandardWorkPackage, StandardBucket, TemplateData } from "@/types/workpackage";
@@ -77,12 +79,12 @@ export function MigratedTemplateWorkflowBoard({
 
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
 
-  // Load work packages from individual storage or template data
+  // Enhanced loading with migration support
   useEffect(() => {
     const loadWorkPackages = async () => {
       if (mandateId) {
-        // Load from individual work package storage with JSON fallback
-        const workPackages = await MandateWorkPackageService.loadWorkPackages(mandateId);
+        // Use enhanced service with automatic migration
+        const workPackages = await EnhancedMandateWorkPackageService.loadWorkPackages(mandateId);
         setWorkPackages(workPackages);
       } else if (templateData?.workPackages?.length) {
         // Fallback to template data
@@ -137,6 +139,10 @@ export function MigratedTemplateWorkflowBoard({
   const [isWorkPackageDrawerOpen, setIsWorkPackageDrawerOpen] = useState(false);
   const [editingBucket, setEditingBucket] = useState<StandardBucket | null>(null);
   const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
+  
+  // Enhanced state for conflict resolution
+  const [showConflictDialog, setShowConflictDialog] = useState(false);
+  const [conflictInfo, setConflictInfo] = useState<any>(null);
 
   // Track changes
   useEffect(() => {
@@ -195,16 +201,29 @@ export function MigratedTemplateWorkflowBoard({
           pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
         };
 
-        const result = await MandateWorkPackageService.saveWorkPackage(mandateId, updatedWorkPackage);
-        if (result.success) {
-          // Update local state
+        const result = await EnhancedMandateWorkPackageService.saveWorkPackageWithConflictDetection(
+          mandateId, 
+          updatedWorkPackage
+        );
+        
+        if (result.success && result.workPackage) {
+          // Update local state with saved data
           setWorkPackages(prev => prev.map(wp => 
-            wp.id === updatedWorkPackage.id ? updatedWorkPackage : wp
+            wp.id === result.workPackage!.id ? result.workPackage! : wp
           ));
-          showToast({ title: "Work package saved successfully" });
+          showToast({ title: "Arbeitspaket erfolgreich gespeichert" });
+        } else if (result.conflict) {
+          // Handle conflict
+          setConflictInfo(result.conflict);
+          setShowConflictDialog(true);
+          return; // Don't close drawer on conflict
         } else {
           console.error('Failed to save work package:', result.error);
-          showToast({ title: "Error saving work package", description: result.error, variant: "destructive" });
+          showToast({ 
+            title: "Fehler beim Speichern", 
+            description: result.error, 
+            variant: "destructive" 
+          });
         }
       } else {
         // Template mode: save template data using consolidated service

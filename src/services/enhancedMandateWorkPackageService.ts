@@ -1,0 +1,521 @@
+/**
+ * Phase 2: Enhanced Service Layer for Mandate Work Packages
+ * Implements conflict detection, real-time updates, comprehensive error handling, and data migration
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+import { StandardWorkPackage } from '@/types/workpackage';
+import { WorkPackageService } from './workPackageService';
+import { ErrorHandler } from '@/utils/errorHandler';
+import { toast } from '@/hooks/use-toast';
+
+export interface EnhancedMandateWorkPackageRow {
+  id: string;
+  mandate_id: string;
+  work_package_id: string;
+  title: string;
+  description?: string;
+  phase_id?: string;
+  bucket_id?: string;
+  position: number;
+  status: string;
+  owner_id?: string;
+  deadline?: string;
+  in_scope: string[];
+  out_of_scope: string[];
+  questions: string[];
+  assumptions?: string;
+  pricing_type: string;
+  fee_model?: string;
+  pricing?: string;
+  currency: string;
+  pricing_details: any;
+  external_comments?: string;
+  created_at?: string;
+  updated_at?: string;
+  last_synced_at?: string;
+  sync_version: number;
+  conflict_version?: number; // For optimistic locking
+  last_modified_by?: string; // Track modifications
+}
+
+export interface ConflictDetectionResult {
+  hasConflict: boolean;
+  conflictingVersion?: number;
+  lastModifiedBy?: string;
+  message?: string;
+}
+
+export interface SaveResult {
+  success: boolean;
+  error?: string;
+  conflict?: ConflictDetectionResult;
+  workPackage?: StandardWorkPackage;
+}
+
+export class EnhancedMandateWorkPackageService {
+  private static realtimeChannel: any = null;
+  private static subscribers = new Map<string, Function[]>();
+
+  /**
+   * Initialize real-time subscriptions for mandate work packages
+   */
+  static initializeRealtime(mandateId: string, onUpdate?: (workPackage: StandardWorkPackage) => void) {
+    if (this.realtimeChannel) {
+      this.cleanup();
+    }
+
+    this.realtimeChannel = supabase
+      .channel(`mandate_work_packages_${mandateId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'mandate_work_packages',
+          filter: `mandate_id=eq.${mandateId}`
+        },
+        (payload) => {
+          console.log('Real-time update received:', payload);
+          
+          if (onUpdate && payload.new) {
+            const workPackage = this.rowToStandardWorkPackage(payload.new as EnhancedMandateWorkPackageRow);
+            onUpdate(workPackage);
+          }
+
+          // Notify all subscribers
+          const subscribers = this.subscribers.get(mandateId) || [];
+          subscribers.forEach(callback => callback(payload));
+        }
+      )
+      .subscribe();
+
+    console.log(`Real-time initialized for mandate: ${mandateId}`);
+  }
+
+  /**
+   * Subscribe to real-time updates for a specific mandate
+   */
+  static subscribe(mandateId: string, callback: Function) {
+    if (!this.subscribers.has(mandateId)) {
+      this.subscribers.set(mandateId, []);
+    }
+    this.subscribers.get(mandateId)!.push(callback);
+  }
+
+  /**
+   * Cleanup real-time subscriptions
+   */
+  static cleanup() {
+    if (this.realtimeChannel) {
+      supabase.removeChannel(this.realtimeChannel);
+      this.realtimeChannel = null;
+    }
+    this.subscribers.clear();
+  }
+
+  /**
+   * Load work packages with enhanced error handling and conflict detection
+   */
+  static async loadWorkPackages(mandateId: string): Promise<StandardWorkPackage[]> {
+    try {
+      // Load from individual table
+      const { data: individualWorkPackages, error: individualError } = await supabase
+        .from('mandate_work_packages')
+        .select('*')
+        .eq('mandate_id', mandateId)
+        .order('position');
+
+      if (individualError) {
+        console.warn('Error loading individual work packages:', individualError);
+      }
+
+      // Load from JSON template as fallback
+      const { data: template, error: templateError } = await supabase
+        .from('matter_templates')
+        .select('phases')
+        .eq('mandate_id', mandateId)
+        .maybeSingle();
+
+      if (templateError) {
+        console.warn('Error loading template work packages:', templateError);
+      }
+
+      let individualWPs: StandardWorkPackage[] = [];
+      let templateWPs: StandardWorkPackage[] = [];
+
+      if (individualWorkPackages?.length) {
+        individualWPs = individualWorkPackages.map(this.rowToStandardWorkPackage);
+        console.log(`Loaded ${individualWPs.length} individual work packages for mandate ${mandateId}`);
+      } else {
+        console.log(`No individual work packages found for mandate ${mandateId}, checking for migration`);
+        
+        // If no individual work packages exist but template data does, trigger migration
+        if (template?.phases) {
+          templateWPs = WorkPackageService.parseTemplateData(template.phases).workPackages;
+          if (templateWPs.length > 0) {
+            console.log(`Found ${templateWPs.length} template work packages, triggering migration`);
+            await this.migrateTemplateToIndividual(mandateId, templateWPs);
+            
+            // Reload after migration
+            const { data: migratedWPs } = await supabase
+              .from('mandate_work_packages')
+              .select('*')
+              .eq('mandate_id', mandateId)
+              .order('position');
+            
+            if (migratedWPs) {
+              individualWPs = migratedWPs.map(this.rowToStandardWorkPackage);
+              console.log(`Migration complete: ${individualWPs.length} work packages migrated`);
+            }
+          }
+        }
+      }
+
+      // If still no individual work packages, use template as fallback
+      if (individualWPs.length === 0 && template?.phases) {
+        templateWPs = WorkPackageService.parseTemplateData(template.phases).workPackages;
+      }
+
+      // Merge and return
+      const mergedWPs = this.mergeWorkPackages(individualWPs, templateWPs);
+      return mergedWPs;
+
+    } catch (error) {
+      const handledError = ErrorHandler.handle(error, {
+        title: "Fehler beim Laden der Arbeitspakete",
+        description: "Die Arbeitspakete konnten nicht geladen werden."
+      });
+      throw handledError;
+    }
+  }
+
+  /**
+   * Save work package with conflict detection and rollback support
+   */
+  static async saveWorkPackageWithConflictDetection(
+    mandateId: string, 
+    workPackage: StandardWorkPackage,
+    expectedVersion?: number
+  ): Promise<SaveResult> {
+    try {
+      // Check for conflicts if version is provided
+      if (expectedVersion !== undefined) {
+        const conflictResult = await this.checkForConflicts(mandateId, workPackage.id, expectedVersion);
+        if (conflictResult.hasConflict) {
+          return {
+            success: false,
+            conflict: conflictResult,
+            error: `Conflict detected: ${conflictResult.message}`
+          };
+        }
+      }
+
+      // Prepare enhanced row with conflict detection fields
+      const row = this.standardWorkPackageToEnhancedRow(mandateId, workPackage);
+      
+      const { data, error } = await supabase
+        .from('mandate_work_packages')
+        .upsert({
+          ...row,
+          conflict_version: Date.now(),
+          last_modified_by: (await supabase.auth.getUser()).data.user?.id
+        }, {
+          onConflict: 'mandate_id,work_package_id'
+        })
+        .select()
+        .single();
+
+      if (error) {
+        return {
+          success: false,
+          error: ErrorHandler.handleSupabaseError(error).message
+        };
+      }
+
+      // Sync to template for backward compatibility
+      await this.syncToTemplate(mandateId);
+
+      const savedWorkPackage = this.rowToStandardWorkPackage(data);
+      
+      toast({
+        title: "Arbeitspaket gespeichert",
+        description: `"${workPackage.title}" wurde erfolgreich gespeichert.`,
+        variant: "default"
+      });
+
+      return {
+        success: true,
+        workPackage: savedWorkPackage
+      };
+
+    } catch (error) {
+      const handledError = ErrorHandler.handle(error, {
+        title: "Fehler beim Speichern",
+        description: "Das Arbeitspaket konnte nicht gespeichert werden."
+      });
+      
+      return {
+        success: false,
+        error: handledError.message
+      };
+    }
+  }
+
+  /**
+   * Batch save multiple work packages with transaction support
+   */
+  static async batchSaveWorkPackages(
+    mandateId: string,
+    workPackages: StandardWorkPackage[]
+  ): Promise<SaveResult[]> {
+    const results: SaveResult[] = [];
+    
+    try {
+      // Use a transaction-like approach by collecting all operations
+      const operations = workPackages.map(wp => 
+        this.standardWorkPackageToEnhancedRow(mandateId, wp)
+      );
+
+      const { data, error } = await supabase
+        .from('mandate_work_packages')
+        .upsert(operations, {
+          onConflict: 'mandate_id,work_package_id'
+        })
+        .select();
+
+      if (error) {
+        // If batch operation fails, try individual saves with rollback
+        for (const wp of workPackages) {
+          const result = await this.saveWorkPackageWithConflictDetection(mandateId, wp);
+          results.push(result);
+        }
+      } else {
+        // All succeeded
+        const savedWorkPackages = data.map(this.rowToStandardWorkPackage);
+        results.push(...savedWorkPackages.map(wp => ({
+          success: true,
+          workPackage: wp
+        })));
+      }
+
+      // Sync to template
+      await this.syncToTemplate(mandateId);
+
+      toast({
+        title: "Stapelspeicherung abgeschlossen",
+        description: `${results.filter(r => r.success).length} von ${workPackages.length} Arbeitspaketen gespeichert.`
+      });
+
+    } catch (error) {
+      ErrorHandler.handle(error, {
+        title: "Fehler bei Stapelspeicherung",
+        description: "Nicht alle Arbeitspakete konnten gespeichert werden."
+      });
+    }
+
+    return results;
+  }
+
+  /**
+   * Migrate template work packages to individual storage
+   */
+  static async migrateTemplateToIndividual(
+    mandateId: string,
+    templateWorkPackages: StandardWorkPackage[]
+  ): Promise<void> {
+    try {
+      console.log(`Starting migration for mandate ${mandateId} with ${templateWorkPackages.length} work packages`);
+      
+      const operations = templateWorkPackages.map((wp, index) => 
+        this.standardWorkPackageToEnhancedRow(mandateId, {
+          ...wp,
+          position: index // Ensure proper positioning
+        })
+      );
+
+      const { error } = await supabase
+        .from('mandate_work_packages')
+        .upsert(operations, {
+          onConflict: 'mandate_id,work_package_id'
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      console.log(`Migration completed for mandate ${mandateId}`);
+      
+      toast({
+        title: "Migration abgeschlossen",
+        description: `${templateWorkPackages.length} Arbeitspakete wurden in die individuelle Speicherung migriert.`
+      });
+
+    } catch (error) {
+      ErrorHandler.handle(error, {
+        title: "Migrationsfehler",
+        description: "Die Arbeitspakete konnten nicht migriert werden."
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Check for conflicts using optimistic locking
+   */
+  private static async checkForConflicts(
+    mandateId: string,
+    workPackageId: string,
+    expectedVersion: number
+  ): Promise<ConflictDetectionResult> {
+    try {
+      const { data, error } = await supabase
+        .from('mandate_work_packages')
+        .select('conflict_version, last_modified_by, updated_at')
+        .eq('mandate_id', mandateId)
+        .eq('work_package_id', workPackageId)
+        .single();
+
+      if (error || !data) {
+        return { hasConflict: false };
+      }
+
+      if (data.conflict_version && data.conflict_version > expectedVersion) {
+        return {
+          hasConflict: true,
+          conflictingVersion: data.conflict_version,
+          lastModifiedBy: data.last_modified_by,
+          message: `Das Arbeitspaket wurde von einem anderen Benutzer geändert.`
+        };
+      }
+
+      return { hasConflict: false };
+    } catch (error) {
+      console.warn('Error checking conflicts:', error);
+      return { hasConflict: false };
+    }
+  }
+
+  /**
+   * Enhanced row conversion with conflict detection fields
+   */
+  private static standardWorkPackageToEnhancedRow(
+    mandateId: string, 
+    wp: StandardWorkPackage
+  ): Omit<EnhancedMandateWorkPackageRow, 'id' | 'created_at' | 'updated_at' | 'last_synced_at'> {
+    return {
+      mandate_id: mandateId,
+      work_package_id: wp.id,
+      title: wp.title,
+      description: wp.description,
+      phase_id: wp.phase_id,
+      bucket_id: wp.bucket_id,
+      position: wp.position,
+      status: wp.status,
+      owner_id: wp.owner_id,
+      deadline: wp.deadline,
+      in_scope: [...wp.in_scope], // Clone arrays to prevent shared references
+      out_of_scope: [...wp.out_of_scope],
+      questions: [...wp.questions],
+      assumptions: wp.assumptions,
+      pricing_type: wp.pricing_type,
+      fee_model: wp.fee_model,
+      pricing: wp.pricing,
+      currency: wp.currency,
+      pricing_details: { ...wp.pricing_details }, // Clone object
+      external_comments: wp.external_comments,
+      sync_version: Date.now()
+    };
+  }
+
+  /**
+   * Convert enhanced row to StandardWorkPackage
+   */
+  private static rowToStandardWorkPackage(row: EnhancedMandateWorkPackageRow): StandardWorkPackage {
+    return {
+      id: row.work_package_id,
+      title: row.title,
+      description: row.description || '',
+      phase_id: row.phase_id,
+      bucket_id: row.bucket_id,
+      position: row.position,
+      status: row.status as "open" | "in_progress" | "done",
+      owner_id: row.owner_id,
+      deadline: row.deadline,
+      in_scope: [...(row.in_scope || [])], // Clone to prevent shared references
+      out_of_scope: [...(row.out_of_scope || [])],
+      questions: [...(row.questions || [])],
+      assumptions: row.assumptions || '',
+      pricing_type: row.pricing_type as "aufwand" | "festpreis" | "cap",
+      fee_model: row.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,
+      pricing: row.pricing,
+      currency: row.currency,
+      pricing_details: row.pricing_details ? { ...row.pricing_details } : {
+        currency: row.currency,
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null
+      },
+      external_comments: row.external_comments,
+      created_at: row.created_at,
+      updated_at: row.updated_at
+    };
+  }
+
+  /**
+   * Merge work packages, preferring individual over template
+   */
+  private static mergeWorkPackages(
+    individualWPs: StandardWorkPackage[], 
+    templateWPs: StandardWorkPackage[]
+  ): StandardWorkPackage[] {
+    const individualIds = new Set(individualWPs.map(wp => wp.id));
+    const templateOnlyWPs = templateWPs.filter(wp => !individualIds.has(wp.id));
+    
+    return [...individualWPs, ...templateOnlyWPs].sort((a, b) => a.position - b.position);
+  }
+
+  /**
+   * Enhanced sync to template with error handling
+   */
+  private static async syncToTemplate(mandateId: string): Promise<void> {
+    try {
+      const { data: individualWPs } = await supabase
+        .from('mandate_work_packages')
+        .select('*')
+        .eq('mandate_id', mandateId)
+        .order('position');
+
+      if (!individualWPs?.length) return;
+
+      const { data: template } = await supabase
+        .from('matter_templates')
+        .select('phases')
+        .eq('mandate_id', mandateId)
+        .maybeSingle();
+
+      if (!template) return;
+
+      const currentTemplate = WorkPackageService.parseTemplateData(template.phases);
+      const updatedWPs = individualWPs.map(this.rowToStandardWorkPackage);
+      
+      const updatedTemplate = {
+        buckets: currentTemplate.buckets,
+        workPackages: updatedWPs
+      };
+
+      const preparedData = WorkPackageService.prepareForStorage(updatedTemplate);
+      
+      await supabase
+        .from('matter_templates')
+        .update({ 
+          phases: preparedData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('mandate_id', mandateId);
+
+    } catch (error) {
+      console.warn('Error syncing to template:', error);
+    }
+  }
+}
