@@ -84,7 +84,7 @@ export function ExternalWorkPackageDrawer({
 
   const handleCurrencyFocus = (field: string) => {
     setFocusedField(field);
-    // Set raw numeric value for editing
+    // Set raw numeric value for editing immediately to prevent cursor jumping
     const currentValue = pricingData[field] || '0';
     setEditingFields(prev => ({ ...prev, [field]: currentValue }));
   };
@@ -111,9 +111,15 @@ export function ExternalWorkPackageDrawer({
 
   const getCurrencyDisplayValue = (field: string): string => {
     if (focusedField === field) {
-      // Return raw input value while editing
-      return editingFields[field] || '';
+      // If we're focused but editingFields is empty, use the raw numeric value
+      if (editingFields[field] !== undefined && editingFields[field] !== '') {
+        return editingFields[field];
+      }
+      // Fallback to raw numeric value for smooth transition to edit mode
+      const value = pricingData[field];
+      return value ? value.toString() : '0';
     }
+    
     // Return formatted value when not editing
     const value = parseFloat(pricingData[field] || '0') || 0;
     return formatGermanCurrency(value);
