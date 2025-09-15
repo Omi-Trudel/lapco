@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
-import { TemplateWorkflowBoard } from '@/components/templates/TemplateWorkflowBoard';
+import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
 import { ExternalService } from '@/services/externalService';

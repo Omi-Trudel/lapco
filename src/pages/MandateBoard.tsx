@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Download, Edit } from "lucide-react";
-import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
+import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { WorkPackageService, Logger } from '@/services/workPackageService';
 import { TemplateData } from '@/types/workpackage';
 

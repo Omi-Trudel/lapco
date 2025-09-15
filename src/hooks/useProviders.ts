@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import { useProvidersQuery, type ProviderFilters, type UseProvidersQueryOptions } from './queries/useProvidersQuery';
+import { Provider, Rating } from "@/types/provider";
 
 /**
  * @deprecated Use useProvidersQuery instead for better performance and caching
  * This hook is kept for backward compatibility
  */
 export interface UseProvidersReturn {
-  providers: any[];
-  ratings: any[];
-  benchmarks: any[];
+  providers: Provider[];
+  ratings: Rating[];
+  benchmarks: any[]; // Keep as any[] for now to avoid conflicts
   criteriaWeights: Record<string, number>;
   loading: boolean;
   error: Error | null;
   refetch: () => void;
   getProviderScore: (providerId: string) => number;
   getProviderRank: (providerId: string) => number;
-  filteredProviders: any[];
+  filteredProviders: Provider[];
   setFilters: (filters: ProviderFilters) => void;
   setSortBy: (sortBy: string) => void;
 }

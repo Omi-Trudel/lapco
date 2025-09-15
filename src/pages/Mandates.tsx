@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { Button } from "@/components/ui/button";
+import { StandardBucket } from "@/types/workpackage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -428,7 +428,7 @@ export default function Mandates() {
     }
   };
 
-  const createDefaultWorkPackages = async (phases: any[], mandateId: string) => {
+  const createDefaultWorkPackages = async (phases: StandardBucket[], mandateId: string) => {
     // Create default M&A work packages
     const defaultWorkPackages = [
       // Preparation phase

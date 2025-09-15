@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
-// TODO: Replace with MigratedTemplateWorkflowBoard once fully tested
-// import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
+import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ConsolidatedDataService, ConsolidatedTemplateService } from "@/services/unified";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";

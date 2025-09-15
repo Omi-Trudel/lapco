@@ -6,9 +6,9 @@ import { type Mandate, type CreateMandateData } from '@/services/mandateService'
  * This hook is kept for backward compatibility
  */
 export interface UseMandatesReturn {
-  mandates: any[];
-  activeMandates: any[];
-  archivedMandates: any[];
+  mandates: Mandate[];
+  activeMandates: Mandate[];
+  archivedMandates: Mandate[];
   loading: boolean;
   error: Error | null;
   createMandate: (data: any) => void;

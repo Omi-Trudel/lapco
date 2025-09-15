@@ -36,7 +36,7 @@ interface Template {
   name: string;
   description: string | null;
   mandate_type: string;
-  phases: any[];
+  phases: TemplateData;
   status: string;
   created_at: string;
   organization_id: string | null;

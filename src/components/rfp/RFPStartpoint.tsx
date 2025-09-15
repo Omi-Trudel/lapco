@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { Template, Mandate } from "@/types/interfaces";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,15 +81,15 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const [leadCounsel, setLeadCounsel] = useState("");
   const [profiles, setProfiles] = useState<Array<{ user_id: string; display_name: string | null }>>([]);
   const [matterTypes, setMatterTypes] = useState<Array<{ id: string; matter_name: string }>>([]);
-  const [companyTemplates, setCompanyTemplates] = useState<any[]>([]);
-  const [personalTemplates, setPersonalTemplates] = useState<any[]>([]);
+  const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
+  const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
   const [selectedRfpTemplate, setSelectedRfpTemplate] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentMandateId, setCurrentMandateId] = useState<string | null>(null);
   const [selectedKanbanTemplate, setSelectedKanbanTemplate] = useState<any>(null);
   const [selectedKanbanTemplateId, setSelectedKanbanTemplateId] = useState<string | null>(null);
-  const [activeMandates, setActiveMandates] = useState<any[]>([]);
+  const [activeMandates, setActiveMandates] = useState<Mandate[]>([]);
   const [selectedMandate, setSelectedMandate] = useState<any>(null);
 
   // Reusable function to load active mandates
