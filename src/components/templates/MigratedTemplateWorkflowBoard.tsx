@@ -1,0 +1,440 @@
+/**
+ * Phase 4: Migrated Template Workflow Board
+ * Updated to use unified components and consolidated service layer
+ */
+
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Plus, Save, Edit2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+// Use unified components
+import { UnifiedBoardLayout } from "@/components/shared/UnifiedBoardLayout";
+import { UnifiedWorkPackageCard } from "@/components/shared/UnifiedWorkPackageCard";
+import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackageDrawer";
+
+// Use consolidated services
+import { ConsolidatedWorkPackageService, ConsolidatedTemplateService } from "@/services/unified";
+
+// Use unified types
+import { StandardWorkPackage, StandardBucket, TemplateData } from "@/types/workpackage";
+
+interface MigratedTemplateWorkflowBoardProps {
+  templateId: string;
+  templateData?: TemplateData;
+  onSave: (data: TemplateData) => void;
+  readOnly?: boolean;
+  externalMode?: boolean;
+  externalSubmissions?: Record<string, any>;
+  onExternalSubmissionSave?: (workPackageId: string, submissionData: any, isFinal?: boolean) => Promise<void>;
+  onWorkPackageEdit?: (workPackage: StandardWorkPackage) => void;
+  rfpInvitationId?: string;
+  externalUserId?: string;
+}
+
+const defaultBucketColors = [
+  "bg-blue-100 border-blue-200",
+  "bg-green-100 border-green-200", 
+  "bg-yellow-100 border-yellow-200",
+  "bg-purple-100 border-purple-200",
+  "bg-pink-100 border-pink-200",
+  "bg-indigo-100 border-indigo-200"
+];
+
+export function MigratedTemplateWorkflowBoard({
+  templateId,
+  templateData,
+  onSave,
+  readOnly = false,
+  externalMode = false,
+  externalSubmissions = {},
+  onExternalSubmissionSave,
+  onWorkPackageEdit,
+  rfpInvitationId,
+  externalUserId
+}: MigratedTemplateWorkflowBoardProps) {
+
+  // Initialize with unified types
+  const [buckets, setBuckets] = useState<StandardBucket[]>(() => {
+    if (templateData?.buckets?.length) {
+      return templateData.buckets;
+    }
+    return [{
+      id: `bucket-${Date.now()}`,
+      title: "Phase 1",
+      position: 0,
+      color: defaultBucketColors[0]
+    }];
+  });
+
+  const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>(() => {
+    if (templateData?.workPackages?.length) {
+      return templateData.workPackages.map(wp => ({
+        ...wp,
+        // Ensure unified type compliance
+        status: (wp.status || 'open') as 'open' | 'in_progress' | 'done',
+        pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap',
+        in_scope: wp.in_scope || [],
+        out_of_scope: wp.out_of_scope || [],
+        questions: wp.questions || [],
+        currency: wp.currency || 'EUR',
+        pricing_details: {
+          currency: wp.pricing_details?.currency || 'EUR',
+          hourly_rates: wp.pricing_details?.hourly_rates || {},
+          total_amount: wp.pricing_details?.total_amount || null,
+          cap_amount: wp.pricing_details?.cap_amount || null
+        }
+      }));
+    }
+    const defaultBucketId = `bucket-${Date.now()}`;
+    return [{
+      id: `wp-${Date.now()}`,
+      title: "Neues Arbeitspaket",
+      description: "Beschreibung des Arbeitspakets",
+      bucket_id: defaultBucketId,
+      position: 0,
+      status: "open" as const,
+      pricing_type: "aufwand" as const,
+      currency: "EUR",
+      in_scope: [],
+      out_of_scope: [],
+      questions: [],
+      assumptions: "",
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null,
+      }
+    }];
+  });
+
+  const [hasChanges, setHasChanges] = useState(false);
+  const [editingWorkPackage, setEditingWorkPackage] = useState<StandardWorkPackage | null>(null);
+  const [isWorkPackageDrawerOpen, setIsWorkPackageDrawerOpen] = useState(false);
+  const [editingBucket, setEditingBucket] = useState<StandardBucket | null>(null);
+  const [isBucketDialogOpen, setIsBucketDialogOpen] = useState(false);
+
+  // Track changes
+  useEffect(() => {
+    setHasChanges(true);
+  }, [buckets, workPackages]);
+
+  const handleWorkPackageUpdate = (updatedWorkPackage: StandardWorkPackage) => {
+    setWorkPackages(prev => prev.map(wp => 
+      wp.id === updatedWorkPackage.id ? updatedWorkPackage : wp
+    ));
+    setHasChanges(true);
+  };
+
+  const handleWorkPackageMove = (workPackageId: string, newBucketId: string, newPosition: number) => {
+    setWorkPackages(prev => prev.map(wp => 
+      wp.id === workPackageId 
+        ? { ...wp, bucket_id: newBucketId, position: newPosition }
+        : wp
+    ));
+    setHasChanges(true);
+  };
+
+  const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
+    setEditingWorkPackage(workPackage);
+    setIsWorkPackageDrawerOpen(true);
+  };
+
+  const handleWorkPackageDrawerSave = async (updatedData: any) => {
+    if (!editingWorkPackage) return;
+
+    try {
+      if (externalMode && onExternalSubmissionSave) {
+        // External mode: save submission data
+        const submissionData = {
+          pricing_data: {
+            ...updatedData.pricing_details?.hourly_rates,
+            fixed_price: updatedData.total_amount,
+            cap_amount: updatedData.cap_amount,
+            assumptions: updatedData.assumptions ? updatedData.assumptions.split('\n').filter((a: string) => a.trim()) : []
+          },
+          assumptions: updatedData.assumptions ? updatedData.assumptions.split('\n').filter((a: string) => a.trim()) : [],
+          status: 'draft'
+        };
+        
+        await onExternalSubmissionSave(editingWorkPackage.id, submissionData, false);
+      } else {
+        // Internal mode: save template data using consolidated service
+        const updatedWorkPackage: StandardWorkPackage = {
+          ...editingWorkPackage,
+          title: updatedData.title || editingWorkPackage.title,
+          description: updatedData.description || editingWorkPackage.description,
+          assumptions: updatedData.assumptions || editingWorkPackage.assumptions,
+          in_scope: Array.isArray(updatedData.in_scope) ? [...updatedData.in_scope] : [...(editingWorkPackage.in_scope || [])],
+          out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(editingWorkPackage.out_of_scope || [])],
+          questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(editingWorkPackage.questions || [])],
+          pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
+        };
+
+        handleWorkPackageUpdate(updatedWorkPackage);
+        
+        // Save to database via consolidated service
+        const templateData = { buckets, workPackages: workPackages.map(wp => 
+          wp.id === editingWorkPackage.id ? updatedWorkPackage : wp
+        )};
+        await onSave(templateData);
+      }
+      
+      setIsWorkPackageDrawerOpen(false);
+      setEditingWorkPackage(null);
+      toast.success('Arbeitspaket erfolgreich gespeichert');
+    } catch (error) {
+      console.error('Error saving work package:', error);
+      toast.error('Fehler beim Speichern des Arbeitspakets');
+    }
+  };
+
+  const addNewBucket = () => {
+    if (readOnly) return;
+    
+    const newBucket: StandardBucket = {
+      id: `bucket-${Date.now()}`,
+      title: `Phase ${buckets.length + 1}`,
+      position: buckets.length,
+      color: defaultBucketColors[buckets.length % defaultBucketColors.length]
+    };
+    setBuckets(prev => [...prev, newBucket]);
+  };
+
+  const addNewWorkPackage = (bucketId: string) => {
+    if (readOnly) return;
+    
+    const bucketWorkPackages = workPackages.filter(wp => wp.bucket_id === bucketId);
+    const newWorkPackage: StandardWorkPackage = {
+      id: `wp-${Date.now()}`,
+      title: "Neues Arbeitspaket",
+      description: "Beschreibung des Arbeitspakets",
+      status: "open" as const,
+      pricing_type: "aufwand" as const,
+      currency: "EUR",
+      bucket_id: bucketId,
+      position: bucketWorkPackages.length,
+      in_scope: [],
+      out_of_scope: [],
+      questions: [],
+      assumptions: "",
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null,
+      }
+    };
+    setWorkPackages(prev => [...prev, newWorkPackage]);
+  };
+
+  const deleteWorkPackage = (workPackageId: string) => {
+    if (readOnly) return;
+    
+    setWorkPackages(prev => prev.filter(wp => wp.id !== workPackageId));
+    toast.success("Arbeitspaket gelöscht");
+  };
+
+  const deleteBucket = (bucketId: string) => {
+    if (readOnly) return;
+    
+    const remainingBuckets = buckets.filter(b => b.id !== bucketId);
+    if (remainingBuckets.length === 0) {
+      toast.error("Mindestens eine Phase muss vorhanden bleiben");
+      return;
+    }
+
+    // Move work packages to first remaining bucket
+    const firstBucketId = remainingBuckets[0].id;
+    setWorkPackages(prev => 
+      prev.map(wp => wp.bucket_id === bucketId ? { ...wp, bucket_id: firstBucketId } : wp)
+    );
+    setBuckets(prev => prev.filter(b => b.id !== bucketId));
+    toast.success("Phase gelöscht und Arbeitspakete verschoben");
+  };
+
+  const handleSave = () => {
+    onSave({ buckets, workPackages });
+    setHasChanges(false);
+    toast.success("Template gespeichert");
+  };
+
+  const editBucket = (bucket: StandardBucket) => {
+    setEditingBucket({ ...bucket });
+    setIsBucketDialogOpen(true);
+  };
+
+  const handleBucketSave = () => {
+    if (!editingBucket) return;
+    
+    setBuckets(prev => prev.map(b => 
+      b.id === editingBucket.id ? editingBucket : b
+    ));
+    setIsBucketDialogOpen(false);
+    setEditingBucket(null);
+    setHasChanges(true);
+  };
+
+  // Use UnifiedBoardLayout for consistent layout
+  return (
+    <div className="p-6">
+      {/* Header with save button */}
+      {!readOnly && hasChanges && (
+        <div className="mb-6 flex justify-end">
+          <Button onClick={handleSave} className="flex items-center gap-2">
+            <Save className="h-4 w-4" />
+            Änderungen speichern
+          </Button>
+        </div>
+      )}
+
+      {/* Use UnifiedBoardLayout */}
+      <UnifiedBoardLayout
+        data={{
+          containers: buckets.map(bucket => ({
+            id: bucket.id,
+            title: bucket.title,
+            color: bucket.color,
+            position: bucket.position
+          })),
+          items: workPackages
+        }}
+        variant="template"
+        readOnly={readOnly}
+        hasChanges={hasChanges}
+        showSaveButton={!readOnly && hasChanges}
+        onSave={handleSave}
+        onDragEnd={(event) => {
+          const { active, over } = event;
+          if (!over || readOnly) return;
+
+          const activeId = active.id as string;
+          const overId = over.id as string;
+
+          // Find the active work package
+          const activeWorkPackage = workPackages.find(wp => wp.id === activeId);
+          if (!activeWorkPackage) return;
+
+          // Check if dropping on a bucket
+          const targetBucket = buckets.find(b => b.id === overId);
+          if (targetBucket) {
+            handleWorkPackageMove(activeId, overId, 0);
+            return;
+          }
+
+          // Check if dropping on another work package
+          const overWorkPackage = workPackages.find(wp => wp.id === overId);
+          if (overWorkPackage) {
+            handleWorkPackageMove(activeId, overWorkPackage.bucket_id, overWorkPackage.position);
+          }
+        }}
+        renderContainer={(container, items) => (
+          <Card key={container.id} className="h-full">
+            <div className={`p-4 border-b ${container.color || 'bg-muted'}`}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-medium">{container.title}</h3>
+                {!readOnly && (
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => editBucket(buckets.find(b => b.id === container.id)!)}
+                      className="h-6 w-6 p-0"
+                    >
+                      <Edit2 className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => deleteBucket(container.id)}
+                      className="h-6 w-6 p-0 text-destructive"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => addNewWorkPackage(container.id)}
+                      className="h-6 w-6 p-0"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="p-4 space-y-2 max-h-96 overflow-y-auto">
+              {items.map(workPackage => (
+                <UnifiedWorkPackageCard
+                  key={workPackage.id}
+                  workPackage={workPackage}
+                  variant="template"
+                  readOnly={readOnly}
+                  onEdit={() => handleWorkPackageEdit(workPackage)}
+                  onDelete={() => deleteWorkPackage(workPackage.id)}
+                />
+              ))}
+            </div>
+          </Card>
+        )}
+      />
+
+      {/* Add new phase button */}
+      {!readOnly && (
+        <div className="mt-6 text-center">
+          <Button
+            variant="outline"
+            onClick={addNewBucket}
+            className="flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Neue Phase hinzufügen
+          </Button>
+        </div>
+      )}
+
+      {/* Edit bucket dialog */}
+      <Dialog open={isBucketDialogOpen} onOpenChange={setIsBucketDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Phase bearbeiten</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm font-medium">Titel</label>
+              <Input
+                value={editingBucket?.title || ''}
+                onChange={(e) => setEditingBucket(prev => prev ? { ...prev, title: e.target.value } : null)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBucketDialogOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button onClick={handleBucketSave}>
+              Speichern
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Use UnifiedWorkPackageDrawer */}
+      <UnifiedWorkPackageDrawer
+        open={isWorkPackageDrawerOpen}
+        onClose={() => {
+          setIsWorkPackageDrawerOpen(false);
+          setEditingWorkPackage(null);
+        }}
+        workPackage={editingWorkPackage}
+        mode={externalMode ? 'external' : 'template'}
+        onSave={handleWorkPackageDrawerSave}
+        canEdit={!readOnly}
+      />
+    </div>
+  );
+}

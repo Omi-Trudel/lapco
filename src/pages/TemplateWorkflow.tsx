@@ -3,11 +3,14 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
-import { supabase } from "@/integrations/supabase/client";
+// TODO: Replace with MigratedTemplateWorkflowBoard once fully tested
+// import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
+import { ConsolidatedDataService, ConsolidatedTemplateService } from "@/services/unified";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
+import { TemplateData } from "@/types/workpackage";
 
 export default function TemplateWorkflow() {
   const { id } = useParams<{ id: string }>();
@@ -31,100 +34,58 @@ export default function TemplateWorkflow() {
 
         // If this is a matter template context
         if (templateType === 'matter') {
-          const { data: matterData, error: matterError } = await supabase
-            .from('matter_templates')
-            .select('*')
-            .eq('id', id)
-            .maybeSingle();
-
-          if (matterError) {
-            console.error('Error loading matter template:', matterError);
-            error = matterError;
-          } else if (matterData) {
-            data = { ...matterData, template_type: 'matter' };
+          const response = await ConsolidatedDataService.getSingle('matter_templates', id);
+          
+          if (response.error) {
+            console.error('Error loading matter template:', response.error);
+            error = response.error;
+          } else if (response.data) {
+            data = { ...response.data, template_type: 'matter' };
             
             // Check if user has edit permissions for this matter template
-            const { data: mandate } = await supabase
-              .from('mandates')
-              .select('owner_id')
-              .eq('id', matterData.mandate_id)
-              .maybeSingle();
-            
-            setIsReadOnly(mandate?.owner_id !== user.id);
+            const mandateResponse = await ConsolidatedDataService.getSingle('mandates', response.data.mandate_id, 'owner_id');
+            setIsReadOnly(mandateResponse.data?.owner_id !== user.id);
           } else {
-            // No matter template found with specified ID
-            error = matterError;
+            error = 'No matter template found';
           }
         } else {
-          // Regular admin template loading - use templateType to determine which table to query
-          if (templateType === 'personal') {
-            const { data: personalData, error: personalError } = await supabase
-              .from('personal_templates')
-              .select('*')
-              .eq('id', id)
-              .eq('owner_id', user.id)
-              .single();
-
-            if (personalData) {
-              data = { ...personalData, template_type: 'personal' };
+          // Use consolidated service for template loading
+          const tableMap = {
+            personal: 'personal_templates',
+            company: 'company_templates', 
+            system: 'system_templates'
+          };
+          
+          if (templateType && tableMap[templateType as keyof typeof tableMap]) {
+            const tableName = tableMap[templateType as keyof typeof tableMap];
+            const response = await ConsolidatedDataService.getSingle(tableName, id);
+            
+            if (response.data) {
+              data = { ...response.data, template_type: templateType };
             } else {
-              error = personalError;
-            }
-          } else if (templateType === 'company') {
-            const { data: companyData, error: companyError } = await supabase
-              .from('company_templates')
-              .select('*')
-              .eq('id', id)
-              .single();
-
-            if (companyData) {
-              data = { ...companyData, template_type: 'company' };
-            } else {
-              error = companyError;
-            }
-          } else if (templateType === 'system') {
-            const { data: systemData, error: systemError } = await supabase
-              .from('system_templates')
-              .select('*')
-              .eq('id', id)
-              .single();
-
-            if (systemData) {
-              data = { ...systemData, template_type: 'system' };
-            } else {
-              error = systemError;
+              error = response.error;
             }
           } else {
-            // Fallback: try all template types
-            const { data: personalData, error: personalError } = await supabase
-              .from('personal_templates')
-              .select('*')
-              .eq('id', id)
-              .eq('owner_id', user.id)
-              .single();
+            // Fallback: try all template types using consolidated service
+            const personalResponse = await ConsolidatedDataService.query('personal_templates', {
+              filters: { id, owner_id: user.id },
+              limit: 1
+            });
 
-            if (personalData) {
-              data = { ...personalData, template_type: 'personal' };
+            if (personalResponse.data && personalResponse.data.length > 0) {
+              data = { ...personalResponse.data[0], template_type: 'personal' };
             } else {
-              const { data: companyData, error: companyError } = await supabase
-                .from('company_templates')
-                .select('*')
-                .eq('id', id)
-                .single();
-
-              if (companyData) {
-                data = { ...companyData, template_type: 'company' };
+              const companyResponse = await ConsolidatedDataService.getSingle('company_templates', id);
+              
+              if (companyResponse.data) {
+                data = { ...companyResponse.data, template_type: 'company' };
               } else {
-                const { data: systemData, error: systemError } = await supabase
-                  .from('system_templates')
-                  .select('*')
-                  .eq('id', id)
-                  .single();
-
-                if (systemData) {
-                  data = { ...systemData, template_type: 'system' };
+                const systemResponse = await ConsolidatedDataService.getSingle('system_templates', id);
+                
+                if (systemResponse.data) {
+                  data = { ...systemResponse.data, template_type: 'system' };
                 } else {
-                  error = personalError || companyError || systemError;
+                  error = 'Template not found in any category';
                 }
               }
             }
@@ -132,7 +93,7 @@ export default function TemplateWorkflow() {
         }
 
         if (error && !data) {
-          throw error;
+          throw new Error(error);
         }
 
         // Template loaded successfully
@@ -153,7 +114,7 @@ export default function TemplateWorkflow() {
     loadTemplate();
   }, [id, user, templateType, mandateId]);
 
-  const handleSave = async (data: { buckets: any[]; workPackages: any[] }) => {
+  const handleSave = async (data: TemplateData) => {
     if (!templateData) return;
     
     setSaving(true);
@@ -166,15 +127,12 @@ export default function TemplateWorkflow() {
         tableName = `${templateData.template_type}_templates`;
       }
       
-      const { error } = await supabase
-        .from(tableName)
-        .update({ 
-          phases: data,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', id);
+      const response = await ConsolidatedDataService.update(tableName, id!, { 
+        phases: data,
+        updated_at: new Date().toISOString()
+      });
 
-      if (error) throw error;
+      if (response.error) throw new Error(response.error);
 
       setTemplateData({ ...templateData, phases: data });
       toast.success('Vorlage erfolgreich gespeichert');
