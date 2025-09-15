@@ -273,18 +273,27 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   const save = async () => {
     // Handle template mode separately
     if ((isTemplateMode || isExternalMode) && onTemplateSave) {
+      console.log('🔍 WorkPackageDrawer: Saving scope data', {
+        inScope: inScope,
+        outOfScope: outOfScope,
+        inScopeLength: inScope.length,
+        outOfScopeLength: outOfScope.length
+      });
+      
       const updatedWorkPackage = {
         title,
         description,
         assumptions: annahme,
-        in_scope: inScope,
-        out_of_scope: outOfScope,
+        in_scope: [...inScope], // Ensure we create a new array
+        out_of_scope: [...outOfScope], // Ensure we create a new array
         questions: questions,
         pricing: pricing as "Aufwand" | "Festpreis" | "Cap",
         pricing_details: pricingDetails,
         total_amount: pricingDetails.total_amount,
         cap_amount: pricingDetails.cap_amount,
       };
+      
+      console.log('🔍 WorkPackageDrawer: Final updatedWorkPackage', updatedWorkPackage);
       onTemplateSave(updatedWorkPackage);
       toast({ title: isExternalMode ? "Angebot gespeichert" : "Template gespeichert" });
       onSaved();

@@ -194,6 +194,20 @@ export default function MandateBoard() {
       return;
     }
     
+    console.log('🔍 MandateBoard: Saving template data to database', {
+      matterTemplateId,
+      bucketsCount: data.buckets?.length,
+      workPackagesCount: data.workPackages?.length,
+      workPackagesWithScope: data.workPackages?.map(wp => ({
+        id: wp.id,
+        title: wp.title,
+        inScope: wp.in_scope,
+        outOfScope: wp.out_of_scope,
+        inScopeCount: wp.in_scope?.length || 0,
+        outOfScopeCount: wp.out_of_scope?.length || 0
+      }))
+    });
+    
     try {
       // Save the template data back to matter_templates
       const { error } = await sb
@@ -207,6 +221,8 @@ export default function MandateBoard() {
       if (error) {
         throw error;
       }
+      
+      console.log('🔍 MandateBoard: Successfully saved to database');
       
       // Update local state
       setTemplateData(data);

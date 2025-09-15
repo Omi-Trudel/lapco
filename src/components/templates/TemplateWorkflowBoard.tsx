@@ -408,6 +408,14 @@ export function TemplateWorkflowBoard({
         // External submission saved successfully
       } else {
         // Internal mode: save template data
+        console.log('🔍 TemplateWorkflowBoard: Received updatedData', {
+          workPackageId: editingWorkPackageId,
+          inScope: updatedData.in_scope,
+          outOfScope: updatedData.out_of_scope,
+          inScopeLength: updatedData.in_scope?.length,
+          outOfScopeLength: updatedData.out_of_scope?.length
+        });
+        
         const updatedWorkPackages = workPackages.map(wp => {
           if (wp.id === editingWorkPackageId) {
             const updated = {
@@ -415,13 +423,20 @@ export function TemplateWorkflowBoard({
               title: updatedData.title || wp.title,
               description: updatedData.description || wp.description,
               assumptions: updatedData.assumptions || wp.assumptions,
-               in_scope: updatedData.in_scope !== undefined ? [...updatedData.in_scope] : [...(wp.in_scope || [])],
-               out_of_scope: updatedData.out_of_scope !== undefined ? [...updatedData.out_of_scope] : [...(wp.out_of_scope || [])],
+              in_scope: updatedData.in_scope !== undefined ? [...updatedData.in_scope] : [...(wp.in_scope || [])],
+              out_of_scope: updatedData.out_of_scope !== undefined ? [...updatedData.out_of_scope] : [...(wp.out_of_scope || [])],
               questions: Array.isArray(updatedData.questions) ? updatedData.questions : (wp.questions || []),
               fee_model: updatedData.pricing || wp.fee_model,
               pricing_details: updatedData.pricing_details || wp.pricing_details,
             };
-            // Work package updated
+            
+            console.log('🔍 TemplateWorkflowBoard: Updated work package', {
+              id: updated.id,
+              title: updated.title,
+              inScope: updated.in_scope,
+              outOfScope: updated.out_of_scope
+            });
+            
             return updated;
           }
           return wp;
@@ -433,7 +448,16 @@ export function TemplateWorkflowBoard({
           workPackages: updatedWorkPackages
         };
         
-        // Save complete template data
+        console.log('🔍 TemplateWorkflowBoard: Saving complete template data', {
+          bucketsCount: updatedTemplateData.buckets.length,
+          workPackagesCount: updatedTemplateData.workPackages.length,
+          workPackagesWithScope: updatedTemplateData.workPackages.map(wp => ({
+            id: wp.id,
+            title: wp.title,
+            inScopeCount: wp.in_scope?.length || 0,
+            outOfScopeCount: wp.out_of_scope?.length || 0
+          }))
+        });
         
         // Save directly to database via parent callback
         await onSave(updatedTemplateData);
