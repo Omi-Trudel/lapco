@@ -493,9 +493,9 @@ export function MigratedTemplateWorkflowBoard({
 
       {/* Conflict Resolution Dialog */}
       <ConflictResolutionDialog
-        open={showConflictDialog}
+        open={showConflictDialog && !!editingWorkPackage}
         onClose={() => setShowConflictDialog(false)}
-        localWorkPackage={editingWorkPackage!}
+        localWorkPackage={editingWorkPackage}
         conflictInfo={conflictInfo}
         onResolve={(resolution) => {
           if (resolution === 'keep_local' && editingWorkPackage && mandateId) {

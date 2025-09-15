@@ -12,7 +12,7 @@ import { StandardWorkPackage } from "@/types/workpackage";
 interface ConflictResolutionDialogProps {
   open: boolean;
   onClose: () => void;
-  localWorkPackage: StandardWorkPackage;
+  localWorkPackage?: StandardWorkPackage;
   remoteWorkPackage?: StandardWorkPackage;
   conflictInfo?: {
     lastModifiedBy?: string;
@@ -35,6 +35,25 @@ export function ConflictResolutionDialog({
     onResolve(resolution);
     onClose();
   };
+
+  // Early return if no local work package data
+  if (!localWorkPackage) {
+    return (
+      <Dialog open={open} onOpenChange={onClose}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Fehler</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm">Arbeitspaket-Daten sind nicht verfügbar.</p>
+          </div>
+          <DialogFooter>
+            <Button onClick={onClose}>Schließen</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
