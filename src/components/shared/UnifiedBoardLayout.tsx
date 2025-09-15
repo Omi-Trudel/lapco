@@ -78,15 +78,36 @@ export function UnifiedBoardLayout({
 }: UnifiedBoardLayoutProps) {
   
   const getLayoutStyles = () => {
-    const baseStyles = "flex";
-    const orientationStyles = orientation === 'horizontal' ? 'flex-row' : 'flex-col';
+    if (orientation === 'vertical') {
+      // For vertical orientation, use flex-col
+      const spacingStyles = {
+        tight: 'gap-2',
+        normal: 'gap-4', 
+        wide: 'gap-6'
+      };
+      return `flex flex-col ${spacingStyles[containerSpacing]}`;
+    }
+    
+    // For horizontal orientation, use CSS Grid for equal-width columns
     const spacingStyles = {
       tight: 'gap-2',
       normal: 'gap-4', 
       wide: 'gap-6'
     };
     
-    return `${baseStyles} ${orientationStyles} ${spacingStyles[containerSpacing]}`;
+    // Responsive grid columns based on container count
+    const containerCount = data.containers.length;
+    let gridCols = 'grid-cols-1';
+    
+    if (containerCount >= 4) {
+      gridCols = 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+    } else if (containerCount === 3) {
+      gridCols = 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
+    } else if (containerCount === 2) {
+      gridCols = 'grid-cols-1 md:grid-cols-2';
+    }
+    
+    return `grid ${gridCols} ${spacingStyles[containerSpacing]}`;
   };
 
   const getItemsByContainer = (containerId: string) => {
@@ -154,8 +175,8 @@ export function UnifiedBoardLayout({
           }
           
           return (
-            <div key={container.id} className="flex-shrink-0">
-              <Card className="p-4">
+            <div key={container.id}>
+              <Card className="p-4 h-fit">
                 <h3 className="font-semibold text-legal-gray mb-4">
                   {container.title}
                 </h3>
