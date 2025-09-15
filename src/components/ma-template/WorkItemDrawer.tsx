@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Circle, FileText, DollarSign, List } from "lucide-react";
+import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 
 interface WorkItem {
   id: string;
@@ -69,6 +70,17 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
   });
   const [fixedFee, setFixedFee] = useState(50000);
   const [capAmount, setCapAmount] = useState(100000);
+  
+  // Display states for currency formatting
+  const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>(() => {
+    const initialDisplay: { [key: string]: string } = {};
+    seniorityLevels.forEach(level => {
+      initialDisplay[level.key] = formatGermanCurrency(level.rate);
+    });
+    return initialDisplay;
+  });
+  const [fixedFeeDisplay, setFixedFeeDisplay] = useState(formatGermanCurrency(50000));
+  const [capAmountDisplay, setCapAmountDisplay] = useState(formatGermanCurrency(100000));
 
   const handleSave = () => {
     onSave(editedItem);
@@ -78,8 +90,52 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
     setEditedItem(prev => ({ ...prev, fee_model: value }));
   };
 
-  const updateRate = (level: string, value: number) => {
-    setRates(prev => ({ ...prev, [level]: value }));
+  const updateRate = (level: string, value: string) => {
+    setRatesDisplay(prev => ({ ...prev, [level]: value }));
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null) {
+      setRates(prev => ({ ...prev, [level]: numValue }));
+    }
+  };
+
+  const handleRateBlur = (level: string) => {
+    const numValue = parseGermanCurrency(ratesDisplay[level]);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setRatesDisplay(prev => ({ ...prev, [level]: formatted }));
+    }
+  };
+
+  const handleFixedFeeChange = (value: string) => {
+    setFixedFeeDisplay(value);
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null) {
+      setFixedFee(numValue);
+    }
+  };
+
+  const handleFixedFeeBlur = () => {
+    const numValue = parseGermanCurrency(fixedFeeDisplay);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setFixedFeeDisplay(formatted);
+    }
+  };
+
+  const handleCapAmountChange = (value: string) => {
+    setCapAmountDisplay(value);
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null) {
+      setCapAmount(numValue);
+    }
+  };
+
+  const handleCapAmountBlur = () => {
+    const numValue = parseGermanCurrency(capAmountDisplay);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setCapAmountDisplay(formatted);
+    }
   };
 
   return (
@@ -249,12 +305,12 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
                           <div className="flex items-center gap-2">
                             <span className="text-sm text-muted-foreground">€</span>
                             <Input
-                              type="number"
-                              value={rates[level.key]}
-                              onChange={(e) => updateRate(level.key, Number(e.target.value))}
+                              type="text"
+                              value={ratesDisplay[level.key]}
+                              onChange={(e) => updateRate(level.key, e.target.value)}
+                              onBlur={() => handleRateBlur(level.key)}
                               className="w-24 text-right"
-                              step="50"
-                              min="0"
+                              placeholder="0,00"
                             />
                             <span className="text-sm text-muted-foreground">/h</span>
                           </div>
@@ -274,12 +330,12 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-muted-foreground">€</span>
                       <Input
-                        type="number"
-                        value={fixedFee}
-                        onChange={(e) => setFixedFee(Number(e.target.value))}
+                        type="text"
+                        value={fixedFeeDisplay}
+                        onChange={(e) => handleFixedFeeChange(e.target.value)}
+                        onBlur={handleFixedFeeBlur}
                         className="text-right"
-                        step="1000"
-                        min="0"
+                        placeholder="0,00"
                       />
                     </div>
                     <p className="text-xs text-muted-foreground mt-2">
@@ -298,12 +354,12 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-muted-foreground">€</span>
                       <Input
-                        type="number"
-                        value={capAmount}
-                        onChange={(e) => setCapAmount(Number(e.target.value))}
+                        type="text"
+                        value={capAmountDisplay}
+                        onChange={(e) => handleCapAmountChange(e.target.value)}
+                        onBlur={handleCapAmountBlur}
                         className="text-right"
-                        step="5000"
-                        min="0"
+                        placeholder="0,00"
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">

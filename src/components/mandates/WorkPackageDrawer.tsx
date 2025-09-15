@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { Edit2, Trash2, Plus, Check, X, FileText, CheckSquare, List, Copy, ArrowUp, ArrowDown } from "lucide-react";
 
 interface WorkPackage {
@@ -193,8 +194,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
       });
 
       // Initialize display states
-      setTotalAmountDisplay(totalAmount ? formatCurrency(totalAmount) : "");
-      setCapAmountDisplay(capAmount ? formatCurrency(capAmount) : "");
+      setTotalAmountDisplay(totalAmount ? formatGermanCurrency(totalAmount) : "");
+      setCapAmountDisplay(capAmount ? formatGermanCurrency(capAmount) : "");
       
       // Initialize hourly rates display
       const initialHourlyDisplay: Record<string, string> = {};
@@ -627,43 +628,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
 
   const ownerName = useMemo(() => profiles.find(p => p.user_id === ownerId)?.display_name || "Unbekannt", [profiles, ownerId]);
 
-  const formatCurrency = (value: number | null) => {
-    if (!value) return "";
-    return new Intl.NumberFormat('de-DE', {
-      minimumIntegerDigits: 1,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-      useGrouping: true
-    }).format(value);
-  };
-
-  const parseCurrency = (value: string) => {
-    if (!value) return null;
-    // Handle German number format: thousands separator (.) and decimal separator (,)
-    // Remove all non-numeric characters except periods and commas
-    let cleaned = value.replace(/[^\d.,]/g, '');
-    
-    // If there's a comma, it's the decimal separator
-    if (cleaned.includes(',')) {
-      // Split by comma to separate integer and decimal parts
-      const parts = cleaned.split(',');
-      if (parts.length === 2) {
-        // Remove periods from integer part (thousands separators)
-        const integerPart = parts[0].replace(/\./g, '');
-        const decimalPart = parts[1];
-        cleaned = integerPart + '.' + decimalPart;
-      }
-    } else {
-      // No comma means no decimal part, just remove periods (thousands separators)
-      cleaned = cleaned.replace(/\./g, '');
-    }
-    
-    const num = parseFloat(cleaned);
-    return isNaN(num) ? null : num;
-  };
+  // Using shared currency utilities from @/utils/currencyUtils
 
   const updateHourlyRate = (level: keyof typeof pricingDetails.hourly_rates, value: string) => {
-    const numValue = parseCurrency(value);
+    const numValue = parseGermanCurrency(value);
     setHourlyRatesDisplay(prev => ({
       ...prev,
       [level]: value
@@ -678,7 +646,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const updateTotalAmount = (value: string) => {
-    const numValue = parseCurrency(value);
+    const numValue = parseGermanCurrency(value);
     setPricingDetails(prev => {
       const updated = { ...prev, total_amount: numValue };
       return updated;
@@ -686,7 +654,7 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
   };
 
   const updateCapAmount = (value: string) => {
-    const numValue = parseCurrency(value);
+    const numValue = parseGermanCurrency(value);
     setCapAmountDisplay(value);
     setPricingDetails(prev => ({
       ...prev,
@@ -1041,10 +1009,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                        placeholder="0,00"
                        value={hourlyRatesDisplay[level.key] || ""}
                        onChange={(e) => updateHourlyRate(level.key, e.target.value)}
-                       onBlur={() => {
-                         const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
-                         setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
-                       }}
+                        onBlur={() => {
+                          const formatted = formatGermanCurrency(pricingDetails.hourly_rates[level.key]);
+                          setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
+                        }}
                        className="w-40"
                      />
                     <span className="text-sm text-muted-foreground">EUR</span>
@@ -1067,8 +1035,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                     updateTotalAmount(e.target.value);
                   }}
                   onBlur={() => {
-                    const formatted = formatCurrency(pricingDetails.total_amount);
-                    setTotalAmountDisplay(formatted);
+                     const formatted = formatGermanCurrency(pricingDetails.total_amount);
+                     setTotalAmountDisplay(formatted);
                   }}
                   className="w-40"
                 />
@@ -1090,10 +1058,10 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                          placeholder="0,00"
                          value={hourlyRatesDisplay[level.key] || ""}
                          onChange={(e) => updateHourlyRate(level.key, e.target.value)}
-                         onBlur={() => {
-                           const formatted = formatCurrency(pricingDetails.hourly_rates[level.key]);
-                           setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
-                         }}
+                          onBlur={() => {
+                            const formatted = formatGermanCurrency(pricingDetails.hourly_rates[level.key]);
+                            setHourlyRatesDisplay(prev => ({ ...prev, [level.key]: formatted }));
+                          }}
                          className="w-40"
                        />
                       <span className="text-sm text-muted-foreground">EUR</span>
@@ -1111,8 +1079,8 @@ export default function WorkPackageDrawer({ open, onClose, phaseId, workPackage,
                      value={capAmountDisplay}
                      onChange={(e) => updateCapAmount(e.target.value)}
                      onBlur={() => {
-                       const formatted = formatCurrency(pricingDetails.cap_amount);
-                       setCapAmountDisplay(formatted);
+                        const formatted = formatGermanCurrency(pricingDetails.cap_amount);
+                        setCapAmountDisplay(formatted);
                      }}
                      className="w-40"
                    />

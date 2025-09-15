@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Euro, CheckCircle, Clock, HelpCircle } from "lucide-react";
+import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 
 interface WorkPackage {
   id: string;
@@ -72,25 +73,11 @@ export function ExternalWorkPackageDrawer({
   const isEditable = !isFinal;
   const pricingData = submission?.pricing_data || {};
 
-  // Currency formatting functions
-  const formatCurrency = (value: string | number): string => {
-    if (!value) return '';
-    const num = typeof value === 'string' ? parseFloat(value.replace(/[^\d,.-]/g, '').replace(',', '.')) : value;
-    if (isNaN(num)) return '';
-    return new Intl.NumberFormat('de-DE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(num);
-  };
-
-  const parseCurrency = (formattedValue: string): string => {
-    if (!formattedValue) return '';
-    return formattedValue.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
-  };
+  // Using shared currency utilities from @/utils/currencyUtils
 
   const handleCurrencyChange = (field: string, value: string) => {
-    const numericValue = parseCurrency(value);
-    onPricingChange(workPackage.id, { [field]: numericValue });
+    const numericValue = parseGermanCurrency(value);
+    onPricingChange(workPackage.id, { [field]: numericValue?.toString() || '' });
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
@@ -123,7 +110,7 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                    value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
+                    value={formatGermanCurrency(parseFloat(pricingData[`rate_${level.key}`] || '0') || 0)}
                     onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
                     disabled={!isEditable}
                 />
@@ -141,7 +128,7 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={formatCurrency(pricingData.fixed_price || '')}
+                  value={formatGermanCurrency(parseFloat(pricingData.fixed_price || '0') || 0)}
                   onChange={(e) => handleCurrencyChange('fixed_price', e.target.value)}
                   disabled={!isEditable}
                 />
@@ -169,7 +156,7 @@ export function ExternalWorkPackageDrawer({
                   <Input
                     type="text"
                     placeholder="0,00"
-                    value={formatCurrency(pricingData[`rate_${level.key}`] || '')}
+                    value={formatGermanCurrency(parseFloat(pricingData[`rate_${level.key}`] || '0') || 0)}
                     onChange={(e) => handleCurrencyChange(`rate_${level.key}`, e.target.value)}
                     disabled={!isEditable}
                   />
