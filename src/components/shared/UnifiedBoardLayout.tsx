@@ -96,7 +96,7 @@ export function UnifiedBoardLayout({
     };
     
     // Responsive grid columns based on container count
-    const containerCount = data.containers.length;
+    const containerCount = data.containers?.length || 0;
     let gridCols = 'grid-cols-1';
     
     if (containerCount >= 4) {
@@ -111,7 +111,9 @@ export function UnifiedBoardLayout({
   };
 
   const getItemsByContainer = (containerId: string) => {
-    return data.items.filter(item => {
+    return (data.items || []).filter(item => {
+      if (!item) return false;
+      
       // Handle different property names for container assignment
       return item.phase_id === containerId || 
              item.bucket_id === containerId || 
@@ -167,7 +169,12 @@ export function UnifiedBoardLayout({
     
     return (
       <div className={getLayoutStyles()}>
-        {data.containers.map((container) => {
+        {data.containers?.filter(container => container != null).map((container) => {
+          if (!container || !container.id) {
+            console.warn('Invalid container found:', container);
+            return null;
+          }
+          
           const containerItems = getItemsByContainer(container.id);
           
           if (renderContainer) {
@@ -178,16 +185,21 @@ export function UnifiedBoardLayout({
             <div key={container.id}>
               <Card className="p-4 h-fit">
                 <h3 className="font-semibold text-legal-gray mb-4">
-                  {container.title}
+                  {container.title || 'Untitled Container'}
                 </h3>
                 <div className="space-y-2">
-                  {containerItems.map((item) => {
+                  {containerItems?.map((item) => {
+                    if (!item || !item.id) {
+                      console.warn('Invalid item found:', item);
+                      return null;
+                    }
+                    
                     if (renderItem) {
                       return renderItem(item);
                     }
                     return (
                       <div key={item.id} className="p-2 bg-background border rounded">
-                        {item.title}
+                        {item.title || 'Untitled Item'}
                       </div>
                     );
                   })}
@@ -219,7 +231,7 @@ export function UnifiedBoardLayout({
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
       >
-        <SortableContext items={data.items.map(item => item.id)}>
+        <SortableContext items={data.items?.filter(item => item?.id).map(item => item.id) || []}>
           {renderBoard()}
         </SortableContext>
         
