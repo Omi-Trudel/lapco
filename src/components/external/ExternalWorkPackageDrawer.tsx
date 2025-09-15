@@ -168,10 +168,10 @@ export function ExternalWorkPackageDrawer({
               <Label>Cap Amount</Label>
               <div className="flex items-center space-x-2">
                 <Input
-                  type="number"
-                  placeholder="Maximum amount"
-                  value={pricingData.cap_amount || ''}
-                  onChange={(e) => onPricingChange(workPackage.id, { 'cap_amount': e.target.value })}
+                  type="text"
+                  placeholder="0,00"
+                  value={formatGermanCurrency(parseFloat(pricingData.cap_amount || '0') || 0)}
+                  onChange={(e) => handleCurrencyChange('cap_amount', e.target.value)}
                   disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
