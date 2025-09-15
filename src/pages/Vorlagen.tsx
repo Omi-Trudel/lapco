@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { StandardBucket, StandardWorkPackage } from "@/types/workpackage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +37,7 @@ interface Template {
   name: string;
   description: string | null;
   mandate_type: string;
-  phases: TemplateData;
+  phases: { buckets: StandardBucket[]; workPackages: StandardWorkPackage[]; };
   status: string;
   created_at: string;
   organization_id: string | null;
@@ -459,7 +460,7 @@ function TemplateCard({ template, type }: { template: Template; type: string }) 
           
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Typ: {template.mandate_type}</span>
-            <span>{template.phases?.length || 0} Phasen</span>
+            <span>{template.phases?.buckets?.length || 0} Phasen</span>
           </div>
 
           <div className="flex items-center gap-1 pt-2">

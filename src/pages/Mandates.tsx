@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { Button } from "@/components/ui/button";
 import { StandardBucket } from "@/types/workpackage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -488,7 +489,7 @@ export default function Mandates() {
     ];
 
     for (const phaseData of defaultWorkPackages) {
-      const phase = phases.find(p => p.name === phaseData.phase_name);
+      const phase = phases.find(p => p.title === phaseData.phase_name);
       if (!phase) continue;
       
       for (const pkg of phaseData.packages) {

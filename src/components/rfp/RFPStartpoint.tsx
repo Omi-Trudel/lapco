@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { StandardBucket, StandardWorkPackage } from '@/types/workpackage';
 import { Template, Mandate } from "@/types/interfaces";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -233,7 +234,11 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         .from("company_templates")
         .select("*")
         .eq("organization_id", activeInhouseOrgId);
-      setCompanyTemplates(companyData || []);
+      setCompanyTemplates((companyData || []).map(t => ({ 
+        ...t, 
+        template_type: 'company' as const,
+        phases: (t.phases as any) || { buckets: [], workPackages: [] }
+      })));
       
       // Load personal templates
       const { data: { user } } = await supabase.auth.getUser();
@@ -243,7 +248,11 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           .select("*")
           .eq("organization_id", activeInhouseOrgId)
           .eq("owner_id", user.id);
-        setPersonalTemplates(personalData || []);
+        setPersonalTemplates((personalData || []).map(t => ({ 
+          ...t, 
+          template_type: 'personal' as const,
+          phases: (t.phases as any) || { buckets: [], workPackages: [] }
+        })));
       }
     };
     
@@ -486,7 +495,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                         {mandate.description || "Keine Beschreibung"}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Typ: {mandate.matter_type || "Nicht definiert"}
+                        Typ: {mandate.matter_type_id || "Nicht definiert"}
                       </div>
                     </div>
                     {selectedMandate?.id === mandate.id && <span className="ml-auto">✓</span>}
