@@ -98,11 +98,6 @@ export function UnifiedWorkPackageDrawer({
   const [fixedFeeDisplay, setFixedFeeDisplay] = useState('');
   const [capAmountDisplay, setCapAmountDisplay] = useState('');
 
-  const [scopeItems, setScopeItems] = useState({
-    in_scope: [] as string[],
-    out_of_scope: [] as string[]
-  });
-  const [questions, setQuestions] = useState<string[]>([]);
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
   const [newQuestion, setNewQuestion] = useState('');
 
@@ -111,13 +106,6 @@ export function UnifiedWorkPackageDrawer({
     if (!workPackage) return;
     
     resetWorkPackage(workPackage);
-    
-    // Initialize scope and questions
-    setScopeItems({
-      in_scope: [...(workPackage.in_scope || [])],
-      out_of_scope: [...(workPackage.out_of_scope || [])]
-    });
-    setQuestions([...(workPackage.questions || [])]);
 
     // Initialize currency displays
     if (workPackage.pricing_details?.hourly_rates) {
@@ -143,48 +131,40 @@ export function UnifiedWorkPackageDrawer({
   const currentPricingType = editedWorkPackage.pricing_type || 'aufwand';
 
   const handleSave = () => {
-    const updatedWorkPackage = {
-      ...editedWorkPackage,
-      in_scope: scopeItems.in_scope,
-      out_of_scope: scopeItems.out_of_scope,
-      questions: questions
-    };
-    
+    // All data is already in editedWorkPackage via the hook
     if (isExternal && onSubmit) {
-      onSubmit(updatedWorkPackage);
+      onSubmit(editedWorkPackage);
     } else if (onSave) {
-      onSave(updatedWorkPackage);
+      onSave(editedWorkPackage);
     }
   };
 
   const addScopeItem = (type: 'in_scope' | 'out_of_scope') => {
     const item = newScopeItem[type].trim();
     if (item) {
-      setScopeItems(prev => ({
-        ...prev,
-        [type]: [...prev[type], item]
-      }));
+      const currentItems = editedWorkPackage[type] || [];
+      updateScope(type, [...currentItems, item]);
       setNewScopeItem(prev => ({ ...prev, [type]: '' }));
     }
   };
 
   const removeScopeItem = (type: 'in_scope' | 'out_of_scope', index: number) => {
-    setScopeItems(prev => ({
-      ...prev,
-      [type]: prev[type].filter((_, i) => i !== index)
-    }));
+    const currentItems = editedWorkPackage[type] || [];
+    updateScope(type, currentItems.filter((_, i) => i !== index));
   };
 
   const addQuestion = () => {
     const question = newQuestion.trim();
     if (question) {
-      setQuestions(prev => [...prev, question]);
+      const currentQuestions = editedWorkPackage.questions || [];
+      updateQuestions([...currentQuestions, question]);
       setNewQuestion('');
     }
   };
 
   const removeQuestion = (index: number) => {
-    setQuestions(prev => prev.filter((_, i) => i !== index));
+    const currentQuestions = editedWorkPackage.questions || [];
+    updateQuestions(currentQuestions.filter((_, i) => i !== index));
   };
 
   const updateRate = (level: string, value: string) => {
@@ -358,7 +338,7 @@ export function UnifiedWorkPackageDrawer({
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ul className="space-y-2">
-                      {scopeItems.in_scope.map((item, index) => (
+                      {(editedWorkPackage.in_scope || []).map((item, index) => (
                         <li key={index} className="flex items-start gap-2 text-sm">
                           <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
                           <span className="flex-1">{item}</span>
@@ -405,7 +385,7 @@ export function UnifiedWorkPackageDrawer({
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ul className="space-y-2">
-                      {scopeItems.out_of_scope.map((item, index) => (
+                      {(editedWorkPackage.out_of_scope || []).map((item, index) => (
                         <li key={index} className="flex items-start gap-2 text-sm">
                           <Circle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
                           <span className="flex-1">{item}</span>
@@ -452,7 +432,7 @@ export function UnifiedWorkPackageDrawer({
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <ul className="space-y-2">
-                      {questions.map((question, index) => (
+                      {(editedWorkPackage.questions || []).map((question, index) => (
                         <li key={index} className="flex items-start gap-2 text-sm">
                           <span className="flex-1">{question}</span>
                           {!isReadOnly && (
