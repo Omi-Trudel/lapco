@@ -11,6 +11,8 @@ interface WorkPackageTemplate {
   fee_model: "Aufwand" | "Festpreis" | "Cap";
   bucket_id: string;
   position: number;
+  in_scope?: string[];
+  out_of_scope?: string[];
 }
 
 interface ExternalSubmission {
@@ -93,6 +95,12 @@ export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Pro
             {workPackage.description}
           </p>
         )}
+        
+        {/* Add scope counts for bidders */}
+        <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
+          <span>In Scope: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
+          <span>Out of Scope: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
+        </div>
         
         <div className="flex justify-between items-center">
           <Button 
