@@ -7,7 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Calculator, Filter, Save } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Plus, Calculator, Filter, Save, Users, Building } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -43,11 +45,7 @@ const europeanCountries = [
   'Island', 'Luxemburg', 'Malta', 'Zypern', 'Estland', 'Lettland', 'Litauen'
 ];
 
-type EuropeanCountry = 'Deutschland' | 'Österreich' | 'Schweiz' | 'Frankreich' | 'Italien' | 'Spanien' |
-  'Niederlande' | 'Belgien' | 'Polen' | 'Tschechien' | 'Ungarn' | 'Slowakei' |
-  'Slowenien' | 'Kroatien' | 'Rumänien' | 'Bulgarien' | 'Griechenland' |
-  'Portugal' | 'Irland' | 'Dänemark' | 'Schweden' | 'Norwegen' | 'Finnland' |
-  'Island' | 'Luxemburg' | 'Malta' | 'Zypern' | 'Estland' | 'Lettland' | 'Litauen';
+type EuropeanCountry = Database['public']['Enums']['european_country'];
 
 type SeniorityLevel = 'Equity Partner' | 'Partner' | 'Counsel' | 'Associate 8' | 'Associate 7' | 
   'Associate 6' | 'Associate 5' | 'Associate 4' | 'Associate 3' | 'Associate 2' | 'Associate 1';
@@ -61,18 +59,23 @@ interface RateData {
   hourly_rate: number;
 }
 
-interface ColumnConfig {
-  matter_type: string;
-  jurisdiction: EuropeanCountry;
+interface AnbieterInfo {
+  id: string;
+  name: string;
+}
+
+interface MultiRateData {
+  [anbieter_id: string]: {
+    [seniorityLevel: string]: number;
+  };
 }
 
 export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
-  const [selectedAnbieter, setSelectedAnbieter] = useState(anbieter.id);
+  const [selectedAnbieter, setSelectedAnbieter] = useState<string[]>([anbieter.id]);
   const [selectedMatterType, setSelectedMatterType] = useState('');
   const [selectedJurisdiction, setSelectedJurisdiction] = useState('');
   const [selectedSeniorityFilter, setSelectedSeniorityFilter] = useState('');
-  const [columns, setColumns] = useState<ColumnConfig[]>([]);
-  const [rateData, setRateData] = useState<Record<string, number>>({});
+  const [multiRateData, setMultiRateData] = useState<MultiRateData>({});
   const [hasChanges, setHasChanges] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -105,123 +108,126 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
     },
   });
 
-  // Fetch rate data
+  // Fetch rate data for multiple anbieter
   const { data: rates, isLoading } = useQuery({
-    queryKey: ['anbieter-rates', selectedAnbieter],
+    queryKey: ['multi-anbieter-rates', selectedAnbieter, selectedMatterType, selectedJurisdiction],
     queryFn: async () => {
-      const { data, error } = await supabase
+      if (selectedAnbieter.length === 0) return [];
+      
+      let query = supabase
         .from('anbieter_rate_cards')
         .select('*')
-        .eq('anbieter_id', selectedAnbieter);
+        .in('anbieter_id', selectedAnbieter);
       
+      if (selectedMatterType) {
+        query = query.eq('matter_type', selectedMatterType);
+      }
+      
+      if (selectedJurisdiction) {
+        query = query.eq('jurisdiction', selectedJurisdiction as Database['public']['Enums']['european_country']);
+      }
+      
+      const { data, error } = await query;
       if (error) throw error;
       return data as RateData[];
     },
-    enabled: !!selectedAnbieter,
+    enabled: selectedAnbieter.length > 0,
   });
 
-  // Process rate data into table format
+  // Process rate data into multi-anbieter format
   useEffect(() => {
-    if (rates) {
-      const newRateData: Record<string, number> = {};
-      const newColumns: ColumnConfig[] = [];
+    if (rates && selectedAnbieter.length > 0) {
+      const newMultiRateData: MultiRateData = {};
       
-      rates.forEach(rate => {
-        const key = `${rate.seniority_level}_${rate.matter_type}_${rate.jurisdiction}`;
-        newRateData[key] = rate.hourly_rate;
-        
-        const columnKey = `${rate.matter_type}_${rate.jurisdiction}`;
-        if (!newColumns.some(col => `${col.matter_type}_${col.jurisdiction}` === columnKey)) {
-          newColumns.push({
-            matter_type: rate.matter_type,
-            jurisdiction: rate.jurisdiction as EuropeanCountry
-          });
-        }
+      // Initialize data structure for all selected anbieter
+      selectedAnbieter.forEach(anbieter_id => {
+        newMultiRateData[anbieter_id] = {};
       });
       
-      setRateData(newRateData);
-      setColumns(newColumns);
+      // Populate with existing rates
+      rates.forEach(rate => {
+        if (!newMultiRateData[rate.anbieter_id]) {
+          newMultiRateData[rate.anbieter_id] = {};
+        }
+        newMultiRateData[rate.anbieter_id][rate.seniority_level] = rate.hourly_rate;
+      });
+      
+      setMultiRateData(newMultiRateData);
       setHasChanges(false);
     }
-  }, [rates]);
+  }, [rates, selectedAnbieter]);
 
-  // Add new column
-  const addColumn = () => {
-    if (!selectedMatterType || !selectedJurisdiction) {
-      toast({
-        title: "Fehlende Auswahl",
-        description: "Bitte wählen Sie Mandatstyp und Jurisdiction aus.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const columnExists = columns.some(
-      col => col.matter_type === selectedMatterType && col.jurisdiction === selectedJurisdiction
+  // Handle law firm selection
+  const toggleAnbieterSelection = (anbieterId: string) => {
+    setSelectedAnbieter(prev => 
+      prev.includes(anbieterId) 
+        ? prev.filter(id => id !== anbieterId)
+        : [...prev, anbieterId]
     );
-
-    if (columnExists) {
-      toast({
-        title: "Spalte existiert bereits",
-        description: "Diese Kombination wurde bereits hinzugefügt.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setColumns([...columns, {
-      matter_type: selectedMatterType,
-      jurisdiction: selectedJurisdiction as EuropeanCountry
-    }]);
-    setSelectedMatterType('');
-    setSelectedJurisdiction('');
   };
 
-  // Update rate
-  const updateRate = (seniorityLevel: Database['public']['Enums']['seniority_level'], matterType: string, jurisdiction: EuropeanCountry, value: string) => {
-    const numericValue = parseGermanCurrency(value);
-    const key = `${seniorityLevel}_${matterType}_${jurisdiction}`;
-    
-    if (numericValue !== null) {
-      setRateData(prev => ({ ...prev, [key]: numericValue }));
-    } else {
-      setRateData(prev => {
-        const newData = { ...prev };
-        delete newData[key];
-        return newData;
-      });
+  const selectAllAnbieter = () => {
+    if (allAnbieter) {
+      setSelectedAnbieter(allAnbieter.map(a => a.id));
     }
+  };
+
+  const clearAllAnbieter = () => {
+    setSelectedAnbieter([]);
+  };
+
+  // Update rate for specific anbieter
+  const updateRate = (anbieterId: string, seniorityLevel: Database['public']['Enums']['seniority_level'], value: string) => {
+    const numericValue = parseGermanCurrency(value);
+    
+    setMultiRateData(prev => {
+      const newData = { ...prev };
+      if (!newData[anbieterId]) {
+        newData[anbieterId] = {};
+      }
+      
+      if (numericValue !== null && numericValue > 0) {
+        newData[anbieterId][seniorityLevel] = numericValue;
+      } else {
+        delete newData[anbieterId][seniorityLevel];
+      }
+      
+      return newData;
+    });
     setHasChanges(true);
   };
 
   // Save rates mutation
   const saveRatesMutation = useMutation({
     mutationFn: async () => {
+      if (!selectedMatterType || !selectedJurisdiction) {
+        throw new Error('Bitte wählen Sie Mandatstyp und Jurisdiction aus');
+      }
+
       // Prepare data for upsert
       const ratesToSave: Omit<RateData, 'id'>[] = [];
       
-      columns.forEach(column => {
-        seniorityLevels.forEach(level => {
-          const key = `${level.label}_${column.matter_type}_${column.jurisdiction}`;
-          const rate = rateData[key];
-          
+      Object.entries(multiRateData).forEach(([anbieterId, seniorityRates]) => {
+        Object.entries(seniorityRates).forEach(([seniorityLevel, rate]) => {
           if (rate && rate > 0) {
             ratesToSave.push({
-              anbieter_id: selectedAnbieter,
-              matter_type: column.matter_type,
-              jurisdiction: column.jurisdiction,
-              seniority_level: level.label as Database['public']['Enums']['seniority_level'],
+              anbieter_id: anbieterId,
+              matter_type: selectedMatterType,
+              jurisdiction: selectedJurisdiction as Database['public']['Enums']['european_country'],
+              seniority_level: seniorityLevel as Database['public']['Enums']['seniority_level'],
               hourly_rate: rate,
             });
           }
         });
       });
 
-      // Delete existing rates for this anbieter
+      // Delete existing rates for these anbieter, matter type, and jurisdiction
       const { error: deleteError } = await supabase
         .from('anbieter_rate_cards')
         .delete()
-        .eq('anbieter_id', selectedAnbieter);
+        .in('anbieter_id', selectedAnbieter)
+        .eq('matter_type', selectedMatterType)
+        .eq('jurisdiction', selectedJurisdiction as Database['public']['Enums']['european_country']);
       
       if (deleteError) throw deleteError;
 
@@ -235,18 +241,18 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['anbieter-rates', selectedAnbieter] });
+      queryClient.invalidateQueries({ queryKey: ['multi-anbieter-rates'] });
       setHasChanges(false);
       toast({
         title: "Stundensätze gespeichert",
-        description: "Die Rate Card wurde erfolgreich aktualisiert.",
+        description: "Die Rate Cards wurden erfolgreich aktualisiert.",
       });
     },
     onError: (error) => {
       console.error('Error saving rates:', error);
       toast({
         title: "Fehler",
-        description: "Die Stundensätze konnten nicht gespeichert werden.",
+        description: error.message || "Die Stundensätze konnten nicht gespeichert werden.",
         variant: "destructive",
       });
     },
@@ -287,38 +293,76 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
+        {/* Enhanced Filters */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4 bg-muted/50 rounded-lg">
+          {/* Law Firms Selection */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                Kanzleien ({selectedAnbieter.length} ausgewählt)
+              </Label>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={selectAllAnbieter}>
+                  Alle
+                </Button>
+                <Button variant="outline" size="sm" onClick={clearAllAnbieter}>
+                  Keine
+                </Button>
+              </div>
+            </div>
+            <ScrollArea className="h-32 rounded border bg-background p-2">
+              <div className="space-y-2">
+                {allAnbieter?.map(a => (
+                  <div key={a.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={a.id}
+                      checked={selectedAnbieter.includes(a.id)}
+                      onCheckedChange={() => toggleAnbieterSelection(a.id)}
+                    />
+                    <Label htmlFor={a.id} className="text-sm cursor-pointer">
+                      {a.name}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </div>
+
+          {/* Matter Type Selection */}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Building className="h-4 w-4" />
+              Mandatstyp *
+            </Label>
+            <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
+              <SelectTrigger>
+                <SelectValue placeholder="Mandatstyp wählen" />
+              </SelectTrigger>
+              <SelectContent>
+                {matterTypes?.map(type => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Jurisdiction Selection */}
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Filter className="h-4 w-4" />
-              Kanzlei
+              Jurisdiction *
             </Label>
-            <Select value={selectedAnbieter} onValueChange={setSelectedAnbieter}>
+            <Select value={selectedJurisdiction} onValueChange={setSelectedJurisdiction}>
               <SelectTrigger>
-                <SelectValue />
+                <SelectValue placeholder="Land wählen" />
               </SelectTrigger>
               <SelectContent>
-                {allAnbieter?.map(a => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Seniority Level Filter</Label>
-            <Select value={selectedSeniorityFilter} onValueChange={setSelectedSeniorityFilter}>
-              <SelectTrigger>
-                <SelectValue placeholder="Alle anzeigen" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Alle anzeigen</SelectItem>
-                {seniorityLevels.map(level => (
-                  <SelectItem key={level.key} value={level.label}>
-                    {level.label}
+                {europeanCountries.map(country => (
+                  <SelectItem key={country} value={country}>
+                    {country}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -326,56 +370,26 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           </div>
         </div>
 
-        {/* Add Column Controls */}
-        <div className="space-y-4 p-4 border rounded-lg">
-          <h3 className="font-medium flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Neue Spalte hinzufügen
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Mandatstyp</Label>
-              <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Mandatstyp wählen" />
-                </SelectTrigger>
-                <SelectContent>
-                  {matterTypes?.map(type => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Jurisdiction</Label>
-              <Select value={selectedJurisdiction} onValueChange={setSelectedJurisdiction}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Land wählen" />
-                </SelectTrigger>
-                <SelectContent>
-                  {europeanCountries.map(country => (
-                    <SelectItem key={country} value={country}>
-                      {country}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-end">
-              <Button onClick={addColumn} className="w-full">
-                <Plus className="mr-2 h-4 w-4" />
-                Spalte hinzufügen
-              </Button>
-            </div>
-          </div>
+        {/* Seniority Filter */}
+        <div className="space-y-2">
+          <Label>Seniority Level Filter</Label>
+          <Select value={selectedSeniorityFilter} onValueChange={setSelectedSeniorityFilter}>
+            <SelectTrigger className="w-full max-w-xs">
+              <SelectValue placeholder="Alle anzeigen" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Alle anzeigen</SelectItem>
+              {seniorityLevels.map(level => (
+                <SelectItem key={level.key} value={level.label}>
+                  {level.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Rate Table */}
-        {columns.length > 0 ? (
+        {/* Rate Comparison Table */}
+        {selectedAnbieter.length > 0 && selectedMatterType && selectedJurisdiction ? (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -383,18 +397,21 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                   <TableHead className="min-w-[200px] sticky left-0 bg-background z-10">
                     Seniority Level
                   </TableHead>
-                  {columns.map((column, index) => (
-                    <TableHead key={index} className="min-w-[180px] text-center">
-                      <div className="space-y-1">
-                        <Badge variant="outline" className="text-xs">
-                          {column.matter_type}
-                        </Badge>
-                        <div className="text-xs text-muted-foreground">
-                          {column.jurisdiction}
+                  {selectedAnbieter.map(anbieterId => {
+                    const anbieterInfo = allAnbieter?.find(a => a.id === anbieterId);
+                    return (
+                      <TableHead key={anbieterId} className="min-w-[180px] text-center">
+                        <div className="space-y-1">
+                          <Badge variant="secondary" className="text-xs">
+                            {anbieterInfo?.name || 'Unknown'}
+                          </Badge>
+                          <div className="text-xs text-muted-foreground">
+                            {selectedMatterType} • {selectedJurisdiction}
+                          </div>
                         </div>
-                      </div>
-                    </TableHead>
-                  ))}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -403,15 +420,14 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                     <TableCell className="font-medium sticky left-0 bg-background z-10">
                       {level.label}
                     </TableCell>
-                    {columns.map((column, colIndex) => {
-                      const key = `${level.label}_${column.matter_type}_${column.jurisdiction}`;
-                      const value = rateData[key];
+                    {selectedAnbieter.map(anbieterId => {
+                      const value = multiRateData[anbieterId]?.[level.label];
                       return (
-                        <TableCell key={colIndex}>
+                        <TableCell key={anbieterId}>
                           <Input
                             type="text"
                             value={value ? formatGermanCurrency(value) : ''}
-                            onChange={(e) => updateRate(level.label as Database['public']['Enums']['seniority_level'], column.matter_type, column.jurisdiction, e.target.value)}
+                            onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
                             placeholder="0,00"
                             className="text-right"
                           />
@@ -426,9 +442,9 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
         ) : (
           <div className="text-center py-8 text-muted-foreground">
             <Calculator className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-2">Keine Spalten definiert</p>
+            <p className="text-lg font-medium mb-2">Konfiguration erforderlich</p>
             <p className="text-sm">
-              Fügen Sie Spalten hinzu, um Stundensätze für verschiedene Mandatstypen und Jurisdictions zu verwalten.
+              Bitte wählen Sie mindestens eine Kanzlei, einen Mandatstyp und eine Jurisdiction aus, um die Stundensätze zu verwalten.
             </p>
           </div>
         )}
