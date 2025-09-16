@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { Database } from '@/integrations/supabase/types';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface AnbieterRateCardProps {
   anbieter: {
@@ -100,18 +101,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   });
 
   // Fetch matter types
-  const { data: matterTypes } = useQuery({
-    queryKey: ['matter-types'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('matter_types')
-        .select('matter_type')
-        .order('matter_type');
-      
-      if (error) throw error;
-      return data.map(mt => mt.matter_type);
-    },
-  });
+  const { data: matterTypes } = useMatterTypes();
 
   // Fetch rate data for multiple anbieter
   const { data: rates, isLoading } = useQuery({
@@ -418,8 +408,8 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               </SelectTrigger>
               <SelectContent>
                 {matterTypes?.map(type => (
-                  <SelectItem key={type} value={type}>
-                    {type}
+                  <SelectItem key={type.id} value={type.matter_type}>
+                    {type.matter_name}
                   </SelectItem>
                 ))}
               </SelectContent>
