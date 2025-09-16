@@ -202,33 +202,54 @@ export default function ExternalAnbieterBoard() {
     let mergedWorkPackage = { ...workPackage };
     
     if (existingSubmission?.pricing_data) {
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Merging existing submission data:', {
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Raw submission data:', {
         workPackageId: workPackage.id,
         existingPricingData: existingSubmission.pricing_data,
         originalPricingDetails: workPackage.pricing_details
       });
       
-      // Merge the saved pricing data back into the work package
+      // Normalize hourly rates - handle both legacy 'rate_' prefix and new format
+      const normalizedHourlyRates: Record<string, number> = {};
+      
+      // Extract hourly rates from pricing_data, handling different formats
+      Object.entries(existingSubmission.pricing_data).forEach(([key, value]) => {
+        if (typeof value === 'number' && value > 0) {
+          // Handle legacy format with 'rate_' prefix
+          if (key.startsWith('rate_')) {
+            const normalizedKey = key.replace('rate_', '');
+            normalizedHourlyRates[normalizedKey] = value;
+          }
+          // Handle modern format for seniority levels
+          else if (['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(key)) {
+            normalizedHourlyRates[key] = value;
+          }
+        }
+      });
+      
+      // Merge the normalized pricing data back into the work package
       mergedWorkPackage = {
         ...workPackage,
         pricing_details: {
           ...workPackage.pricing_details,
-          ...existingSubmission.pricing_data,
+          currency: existingSubmission.pricing_data.currency || workPackage.pricing_details?.currency || 'EUR',
+          total_amount: existingSubmission.pricing_data.total_amount || workPackage.pricing_details?.total_amount,
+          cap_amount: existingSubmission.pricing_data.cap_amount || workPackage.pricing_details?.cap_amount,
           hourly_rates: {
             ...workPackage.pricing_details?.hourly_rates,
-            ...existingSubmission.pricing_data.hourly_rates
+            ...normalizedHourlyRates
           }
         },
-        // Also merge other fields if they exist in submission - handle string[] to string conversion
+        // Also merge other fields if they exist in submission
         assumptions: Array.isArray(existingSubmission.assumptions) 
           ? existingSubmission.assumptions.join('\n') 
-          : (existingSubmission.assumptions || workPackage.assumptions),
+          : (existingSubmission.assumptions || workPackage.assumptions)
       };
       
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Merged work package:', {
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Normalized and merged:', {
         workPackageId: workPackage.id,
-        mergedPricingDetails: mergedWorkPackage.pricing_details,
-        mergedHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates
+        normalizedHourlyRates,
+        finalPricingDetails: mergedWorkPackage.pricing_details,
+        finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates
       });
     }
     
@@ -338,11 +359,32 @@ export default function ExternalAnbieterBoard() {
 
       if (invError) throw invError;
 
+      // Ensure pricing_data has consistent format - no rate_ prefix, clean hourly_rates object
+      const normalizedPricingData = { ...submissionData.pricing_data };
+      
+      // Clean up hourly_rates to remove null values and ensure proper structure
+      if (normalizedPricingData.hourly_rates) {
+        const cleanedRates: Record<string, number> = {};
+        Object.entries(normalizedPricingData.hourly_rates).forEach(([key, value]) => {
+          if (typeof value === 'number' && value > 0) {
+            cleanedRates[key] = value;
+          }
+        });
+        normalizedPricingData.hourly_rates = cleanedRates;
+      }
+
+      console.log('🔍 [ExternalAnbieterBoard.handleExternalSubmissionSave] Saving normalized data:', {
+        workPackageId,
+        originalPricingData: submissionData.pricing_data,
+        normalizedPricingData,
+        isFinal
+      });
+
       const dataToSave = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
-        pricing_data: submissionData.pricing_data || {},
+        pricing_data: normalizedPricingData,
         question_answers: submissionData.question_answers || {},
         status: forceStatus || (isFinal ? 'final' : 'draft'),
         ...(isFinal && { submitted_at: new Date().toISOString() })
