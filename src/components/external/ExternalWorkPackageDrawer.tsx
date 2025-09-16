@@ -95,6 +95,23 @@ export function ExternalWorkPackageDrawer({
 
   const { toast } = useToast();
   
+  // DEBUG: Log all props received by the drawer
+  console.log('🔍 [DRAWER_PROPS] ExternalWorkPackageDrawer received props:', {
+    open,
+    mode,
+    workPackageId: workPackage?.id,
+    hasOnPricingChange: !!onPricingChange,
+    onPricingChangeType: typeof onPricingChange,
+    hasOnSave: !!onSave,
+    hasOnUniversalSave: !!onUniversalSave,
+    hasOnSubmit: !!onSubmit,
+    canEdit,
+    isExternal,
+    submissionStatus,
+    hasPropSubmission: !!submission,
+    timestamp: new Date().toISOString()
+  });
+  
   // Enhanced state management using the unified hook
   const { 
     workPackage: editedWorkPackage, 

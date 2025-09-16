@@ -331,11 +331,13 @@ export default function ExternalAnbieterBoard() {
 
   // Handle pricing changes in the drawer with auto-save
   const handlePricingChange = (workPackageId: string, pricingData: Record<string, any>) => {
-    console.log('🔍 [PRICING_CHANGE] Called with:', {
+    console.log('🔍 [PRICING_CHANGE] Parent function called with:', {
       workPackageId,
       pricingData,
       dataKeys: Object.keys(pricingData),
-      existingSubmission: submissionsRef.current[workPackageId]?.pricing_data
+      existingSubmission: submissionsRef.current[workPackageId]?.pricing_data,
+      functionExists: true,
+      timestamp: new Date().toISOString()
     });
 
     setSubmissions(prev => {
