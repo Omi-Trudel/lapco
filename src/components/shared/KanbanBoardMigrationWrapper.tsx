@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { StandardWorkPackage } from '@/types/workpackage';
-import { UnifiedWorkPackageDrawer } from './UnifiedWorkPackageDrawer';
+import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 
 interface KanbanBoardMigrationWrapperProps {
   children: React.ReactNode;
@@ -48,8 +48,8 @@ export function KanbanBoardMigrationWrapper({
     <>
       {children}
       
-      {/* Unified Work Package Drawer - consistent across all board types */}
-      <UnifiedWorkPackageDrawer
+      {/* Universal Work Package Drawer - consistent across all board types */}
+      <UniversalWorkPackageDrawer
         open={isDrawerOpen}
         onClose={onCloseDrawer}
         workPackage={selectedWorkPackage}

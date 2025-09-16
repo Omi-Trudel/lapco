@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 // Use unified components
 import { UnifiedBoardLayout } from "@/components/shared/UnifiedBoardLayout";
 import { UnifiedWorkPackageCard } from "@/components/shared/UnifiedWorkPackageCard";
-import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackageDrawer";
+import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 
 // Use enhanced services
 import { ConsolidatedWorkPackageService, ConsolidatedTemplateService } from "@/services/unified";
@@ -558,8 +558,8 @@ export function MigratedTemplateWorkflowBoard({
         }}
       />
 
-      {/* Use UnifiedWorkPackageDrawer */}
-      <UnifiedWorkPackageDrawer
+      {/* Use UniversalWorkPackageDrawer */}
+      <UniversalWorkPackageDrawer
         open={isWorkPackageDrawerOpen}
         onClose={() => {
           setIsWorkPackageDrawerOpen(false);

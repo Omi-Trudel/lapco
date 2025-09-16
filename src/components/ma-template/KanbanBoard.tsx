@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackageDrawer";
+import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
 import { StandardWorkPackage, StandardBucket } from "@/types/workpackage";
@@ -213,7 +213,7 @@ export function KanbanBoard({ phases, workItems }: KanbanBoardProps) {
       </DragDropContext>
       
       {selectedWorkPackage && (
-        <UnifiedWorkPackageDrawer
+        <UniversalWorkPackageDrawer
           open={!!selectedWorkPackage}
           onClose={() => setSelectedWorkPackage(null)}
           workPackage={selectedWorkPackage}
