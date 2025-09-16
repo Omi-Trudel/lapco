@@ -119,11 +119,14 @@ export function ExternalWorkPackageDrawer({
     resetWorkPackage(workPackage);
   }, [workPackage, resetWorkPackage]);
 
-  // Clear editing state when drawer opens with new data
+  // Clear editing state only when switching work packages AND data is available
   useEffect(() => {
-    setEditingFields({});
-    setFocusedField(null);
-  }, [workPackage?.id, submission]);
+    if (workPackage?.id && submission?.pricing_data) {
+      console.log('🔍 [CLEAR_EDITING] Clearing editing state for workPackage:', workPackage.id);
+      setEditingFields({});
+      setFocusedField(null);
+    }
+  }, [workPackage?.id]);
 
   if (!editedWorkPackage) return null;
 
