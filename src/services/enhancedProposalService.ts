@@ -161,11 +161,17 @@ export class EnhancedProposalService {
             fixedFee = Number(pricingData.fixed_price);
           }
 
-          // Extract hourly rates from rate_* fields
+          // Extract hourly rates - check both rate_* fields (new format) and direct fields (current format) for backward compatibility
           Object.keys(pricingData).forEach(key => {
             if (key.startsWith('rate_') && pricingData[key] !== undefined && pricingData[key] !== null) {
+              // New format: rate_equity_partner, rate_partner, etc.
               const roleName = key.replace('rate_', '');
               hourlyRates[roleName] = Number(pricingData[key]);
+            } else if (['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
+                       'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(key) 
+                      && pricingData[key] !== undefined && pricingData[key] !== null) {
+              // Current format: equity_partner, partner, etc. (fallback for backward compatibility)
+              hourlyRates[key] = Number(pricingData[key]);
             }
           });
 

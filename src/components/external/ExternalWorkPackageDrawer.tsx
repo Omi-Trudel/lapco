@@ -154,9 +154,21 @@ export function ExternalWorkPackageDrawer({
     setFocusedField(null);
     setFocusedValue('');
     
-    // Save the already-calculated value
+    // Save the already-calculated value with proper field naming
     if (onPricingChange && editedWorkPackage?.id) {
-      onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
+      // For hourly rates, save with rate_ prefix to match expected format
+      const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
+                           'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
+      
+      const saveField = isHourlyRate ? `rate_${field}` : field;
+      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue.toString() });
+      
+      console.log('💾 [SAVE_FIX] Saving field with correct naming:', {
+        originalField: field,
+        saveField: saveField,
+        value: numericValue,
+        isHourlyRate
+      });
     }
   };
 
@@ -172,8 +184,15 @@ export function ExternalWorkPackageDrawer({
       return focusedValue;
     }
     
-    // Otherwise, show formatted value from database
-    const value = pricingData[field];
+    // Check both with and without rate_ prefix for backward compatibility
+    const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
+                         'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
+    
+    let value = pricingData[field]; // Try without prefix first
+    if (isHourlyRate && (!value || value === '')) {
+      value = pricingData[`rate_${field}`]; // Try with rate_ prefix
+    }
+    
     if (!value || value === '') return '';
     const numericValue = typeof value === 'number' ? value : parseFloat(value) || 0;
     return formatGermanCurrency(numericValue);
