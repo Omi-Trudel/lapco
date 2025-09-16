@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Filter, SortAsc, X, ChevronDown } from "lucide-react";
+import { Filter, SortAsc, X, ChevronDown, CreditCard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface FilterControlsProps {
@@ -35,6 +36,7 @@ export const FilterControls = ({
   minAfa,
   onMinAfaChange
 }: FilterControlsProps) => {
+  const navigate = useNavigate();
   const [sizeCategories, setSizeCategories] = useState<string[]>([]);
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [availableSpecialties, setAvailableSpecialties] = useState<string[]>([]);
@@ -120,11 +122,12 @@ export const FilterControls = ({
   return (
     <Card className="mb-6">
       <CardContent className="p-4">
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Filter & Sortierung</span>
-          </div>
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium">Filter & Sortierung</span>
+            </div>
 
           <div className="flex items-center gap-2">
             <SortAsc className="h-4 w-4 text-muted-foreground" />
@@ -240,6 +243,16 @@ export const FilterControls = ({
               Filter zurücksetzen
             </Button>
           )}
+          </div>
+
+          <Button
+            variant="default"
+            onClick={() => navigate('/rate-cards')}
+            className="flex items-center gap-2"
+          >
+            <CreditCard className="h-4 w-4" />
+            Rate Cards
+          </Button>
         </div>
 
         {hasActiveFilters && (
