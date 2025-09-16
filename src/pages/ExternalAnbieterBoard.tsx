@@ -197,7 +197,42 @@ export default function ExternalAnbieterBoard() {
 
   // Handle work package editing with ExternalWorkPackageDrawer
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
-    setSelectedWorkPackage(workPackage);
+    // Merge any existing submission data back into the work package for display
+    const existingSubmission = submissions[workPackage.id];
+    let mergedWorkPackage = { ...workPackage };
+    
+    if (existingSubmission?.pricing_data) {
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Merging existing submission data:', {
+        workPackageId: workPackage.id,
+        existingPricingData: existingSubmission.pricing_data,
+        originalPricingDetails: workPackage.pricing_details
+      });
+      
+      // Merge the saved pricing data back into the work package
+      mergedWorkPackage = {
+        ...workPackage,
+        pricing_details: {
+          ...workPackage.pricing_details,
+          ...existingSubmission.pricing_data,
+          hourly_rates: {
+            ...workPackage.pricing_details?.hourly_rates,
+            ...existingSubmission.pricing_data.hourly_rates
+          }
+        },
+        // Also merge other fields if they exist in submission - handle string[] to string conversion
+        assumptions: Array.isArray(existingSubmission.assumptions) 
+          ? existingSubmission.assumptions.join('\n') 
+          : (existingSubmission.assumptions || workPackage.assumptions),
+      };
+      
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Merged work package:', {
+        workPackageId: workPackage.id,
+        mergedPricingDetails: mergedWorkPackage.pricing_details,
+        mergedHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates
+      });
+    }
+    
+    setSelectedWorkPackage(mergedWorkPackage);
     setIsExternalDrawerOpen(true);
   };
 
