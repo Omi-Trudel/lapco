@@ -106,8 +106,8 @@ export function ExternalWorkPackageDrawer({
     hasChanges
   } = useEnhancedWorkPackageState(workPackage);
   
-  const [editingFields, setEditingFields] = useState<Record<string, string>>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [focusedValue, setFocusedValue] = useState<string>('');
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
   const [newQuestion, setNewQuestion] = useState('');
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -119,14 +119,6 @@ export function ExternalWorkPackageDrawer({
     resetWorkPackage(workPackage);
   }, [workPackage, resetWorkPackage]);
 
-  // Clear editing state only when switching work packages AND data is available
-  useEffect(() => {
-    if (workPackage?.id && submission?.pricing_data) {
-      console.log('🔍 [CLEAR_EDITING] Clearing editing state for workPackage:', workPackage.id);
-      setEditingFields({});
-      setFocusedField(null);
-    }
-  }, [workPackage?.id]);
 
   if (!editedWorkPackage) return null;
 
@@ -149,59 +141,37 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyFocus = (field: string) => {
-    // Clear any previous field from editing state
-    if (focusedField && focusedField !== field) {
-      setEditingFields(prev => {
-        const newState = { ...prev };
-        delete newState[focusedField];
-        return newState;
-      });
-    }
-    
     setFocusedField(field);
-    // Set raw numeric value for editing, empty if no value exists
-    const currentValue = pricingData[field] || '';
-    setEditingFields(prev => ({ ...prev, [field]: currentValue }));
+    const currentValue = pricingData[field];
+    setFocusedValue(currentValue ? currentValue.toString() : '');
   };
 
   const handleCurrencyBlur = (field: string) => {
     setFocusedField(null);
-    // Apply formatting and save the value
-    const rawValue = editingFields[field] || '';
+    setFocusedValue('');
+    // Save the value
+    const numericValue = parseFloat(focusedValue) || 0;
     if (onPricingChange && editedWorkPackage?.id) {
-      if (rawValue === '') {
-        // Keep field empty if user left it empty
-        onPricingChange(editedWorkPackage.id, { [field]: '' });
-      } else {
-        const numericValue = parseFloat(rawValue) || 0;
-        onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
-      }
+      onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
     }
-    // Keep the value in editingFields until user focuses elsewhere
   };
 
   const handleCurrencyInputChange = (field: string, value: string) => {
     // Only allow numbers, commas, and periods during editing
     const cleanValue = value.replace(/[^\d,.-]/g, '');
-    setEditingFields(prev => ({ ...prev, [field]: cleanValue }));
+    setFocusedValue(cleanValue);
   };
 
   const getCurrencyDisplayValue = (field: string): string => {
-    // Always prefer editingFields value if it exists (user has typed something)
-    if (editingFields[field] !== undefined) {
-      return editingFields[field];
-    }
-    
-    // If focused but no editing value yet, show raw numeric value for editing
+    // If this field is focused, show the raw editing value
     if (focusedField === field) {
-      const value = pricingData[field];
-      return value ? value.toString() : '';
+      return focusedValue;
     }
     
-    // Return formatted value when not editing
+    // Otherwise, show formatted value from database
     const value = pricingData[field];
     if (!value || value === '') return '';
-    const numericValue = parseFloat(value) || 0;
+    const numericValue = typeof value === 'number' ? value : parseFloat(value) || 0;
     return formatGermanCurrency(numericValue);
   };
 
