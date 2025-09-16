@@ -342,6 +342,50 @@ export function UnifiedWorkPackageDrawer({
                   </div>
                 )}
               </div>
+
+              {/* Questions section */}
+              <Card className="shadow-card">
+                <CardHeader>
+                  <CardTitle className="text-base text-legal-gray">Rückfragen an Bieter</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <ul className="space-y-2">
+                    {(editedWorkPackage.questions || []).map((question, index) => (
+                      <li key={index} className="flex items-start gap-2 text-sm">
+                        <span className="flex-1">{question}</span>
+                        {!isReadOnly && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 text-destructive"
+                            onClick={() => removeQuestion(index)}
+                          >
+                            ×
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  
+                  {!isReadOnly && (
+                    <div className="flex gap-2">
+                      <Input
+                        value={newQuestion}
+                        onChange={(e) => setNewQuestion(e.target.value)}
+                        placeholder="Neue Frage hinzufügen..."
+                        onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addQuestion}
+                      >
+                        +
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="activities" className="space-y-4">
@@ -550,49 +594,6 @@ export function UnifiedWorkPackageDrawer({
                 </Card>
               </div>
 
-              {/* Questions section */}
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle className="text-base text-legal-gray">Rückfragen an Bieter</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <ul className="space-y-2">
-                    {(editedWorkPackage.questions || []).map((question, index) => (
-                      <li key={index} className="flex items-start gap-2 text-sm">
-                        <span className="flex-1">{question}</span>
-                        {!isReadOnly && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0 text-destructive"
-                            onClick={() => removeQuestion(index)}
-                          >
-                            ×
-                          </Button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  
-                  {!isReadOnly && (
-                    <div className="flex gap-2">
-                      <Input
-                        value={newQuestion}
-                        onChange={(e) => setNewQuestion(e.target.value)}
-                        placeholder="Neue Frage hinzufügen..."
-                        onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={addQuestion}
-                      >
-                        +
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
             </TabsContent>
 
             <TabsContent value="pricing" className="space-y-4">
