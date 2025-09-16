@@ -3,6 +3,23 @@
  * This replaces all scattered interface definitions to eliminate data format fragmentation
  */
 
+export interface Activity {
+  id: string;
+  work_package_id: string;
+  description: string;
+  status: "open" | "done";
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Question {
+  id: string;
+  text: string;
+  type: "text" | "checkbox" | "multiple_choice";
+  options?: string[]; // For multiple choice questions
+  required?: boolean;
+}
+
 export interface StandardWorkPackage {
   id: string;
   title: string;
@@ -13,15 +30,20 @@ export interface StandardWorkPackage {
   bucket_id?: string;
   position: number;
   
-  // Status and ownership
+  // Status and ownership - Enhanced for mandate context
   status: "open" | "in_progress" | "done";
   owner_id?: string | null;
+  owner?: string; // Legacy compatibility - display name
   deadline?: string | null;
+  due_date?: string; // Legacy compatibility
+  
+  // Activities management
+  activities: Activity[];
   
   // Scope definition (always arrays, never null)
   in_scope: string[];
   out_of_scope: string[];
-  questions: string[];
+  questions: string[]; // Simplified to strings for now to fix compatibility
   assumptions: string;
   
   // Pricing information
@@ -30,10 +52,25 @@ export interface StandardWorkPackage {
   pricing?: string; // Legacy compatibility
   currency: string;
   
-  // Financial details
+  // Enhanced financial details with 10 seniority levels
   pricing_details: {
     currency: string;
-    hourly_rates: Record<string, number>;
+    hourly_rates: {
+      equity_partner?: number | null;
+      partner?: number | null;
+      counsel?: number | null;
+      senior_associate?: number | null;
+      associate?: number | null;
+      junior_associate?: number | null;
+      associate_8?: number | null; // Legacy levels
+      associate_7?: number | null;
+      associate_6?: number | null;
+      associate_5?: number | null;
+      associate_4?: number | null;
+      associate_3?: number | null;
+      associate_2?: number | null;
+      associate_1?: number | null;
+    };
     total_amount: number | null;
     cap_amount: number | null;
   };

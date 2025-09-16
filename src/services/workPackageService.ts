@@ -21,15 +21,20 @@ export class WorkPackageService {
       bucket_id: wp.bucket_id,
       position: wp.position ?? 0,
       
-      // Status
+      // Status and ownership
       status: wp.status || 'open',
       owner_id: wp.owner_id || null,
+      owner: wp.owner || null,
       deadline: wp.deadline || null,
+      due_date: wp.due_date || null,
+      
+      // Activities
+      activities: wp.activities || [],
       
       // Scope (ensure arrays, prevent shared references)
       in_scope: this.ensureStringArray(wp.in_scope),
       out_of_scope: this.ensureStringArray(wp.out_of_scope),
-      questions: this.ensureStringArray(wp.questions),
+      questions: this.normalizeQuestions(wp.questions),
       assumptions: wp.assumptions || wp.annahme || '',
       
       // Pricing
@@ -146,6 +151,21 @@ export class WorkPackageService {
   private static ensureStringArray(value: any): string[] {
     if (Array.isArray(value)) {
       return [...value.filter(item => typeof item === 'string')]; // Clone and ensure strings
+    }
+    if (typeof value === 'string') {
+      return [value];
+    }
+    return [];
+  }
+
+  private static normalizeQuestions(value: any): string[] {
+    if (Array.isArray(value)) {
+      // For backward compatibility, convert Question objects to strings if needed
+      return [...value.map(item => 
+        typeof item === 'string' ? item : 
+        typeof item === 'object' && item.text ? item.text : 
+        String(item)
+      )];
     }
     if (typeof value === 'string') {
       return [value];

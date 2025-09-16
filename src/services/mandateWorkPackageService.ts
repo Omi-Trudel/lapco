@@ -192,7 +192,7 @@ export class MandateWorkPackageService {
       deadline: wp.deadline,
       in_scope: wp.in_scope,
       out_of_scope: wp.out_of_scope,
-      questions: wp.questions,
+      questions: Array.isArray(wp.questions) ? wp.questions.map(q => typeof q === 'string' ? q : q.text) : [],
       assumptions: wp.assumptions,
       pricing_type: wp.pricing_type,
       fee_model: wp.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,
