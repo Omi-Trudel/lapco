@@ -290,6 +290,7 @@ export function UnifiedWorkPackageDrawer({
                   id="description"
                   value={editedWorkPackage.description || ''}
                   onChange={(e) => updateWorkPackage({ description: e.target.value })}
+                  placeholder="Beschreibung des Arbeitspakets"
                   rows={4}
                   disabled={isReadOnly}
                 />
