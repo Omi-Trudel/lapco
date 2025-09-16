@@ -14,9 +14,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Circle, FileText, DollarSign, List, Calendar, User } from 'lucide-react';
+import { CheckCircle, Circle, FileText, DollarSign, List, Calendar, User, Plus, Trash2, Activity, Check } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
-import { useWorkPackageState } from '@/hooks/useWorkPackageState';
+import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 
 type DrawerMode = 'template' | 'external' | 'mandate' | 'ma-template' | 'view-only';
@@ -64,7 +64,15 @@ const seniorityLevels = [
   { key: 'counsel', label: 'Counsel', defaultRate: 600 },
   { key: 'senior_associate', label: 'Senior Associate', defaultRate: 450 },
   { key: 'associate', label: 'Associate', defaultRate: 350 },
-  { key: 'junior_associate', label: 'Junior Associate', defaultRate: 250 }
+  { key: 'junior_associate', label: 'Junior Associate', defaultRate: 250 },
+  { key: 'associate_8', label: 'Associate 8', defaultRate: 400 },
+  { key: 'associate_7', label: 'Associate 7', defaultRate: 375 },
+  { key: 'associate_6', label: 'Associate 6', defaultRate: 350 },
+  { key: 'associate_5', label: 'Associate 5', defaultRate: 325 },
+  { key: 'associate_4', label: 'Associate 4', defaultRate: 300 },
+  { key: 'associate_3', label: 'Associate 3', defaultRate: 275 },
+  { key: 'associate_2', label: 'Associate 2', defaultRate: 250 },
+  { key: 'associate_1', label: 'Associate 1', defaultRate: 225 }
 ];
 
 export function UnifiedWorkPackageDrawer({
@@ -90,8 +98,10 @@ export function UnifiedWorkPackageDrawer({
     updateScope, 
     updateQuestions,
     updatePricing,
-    resetWorkPackage 
-  } = useWorkPackageState(workPackage);
+    resetWorkPackage,
+    hasChanges,
+    canSave
+  } = useEnhancedWorkPackageState(workPackage);
 
   // Currency display states
   const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>({});
@@ -100,6 +110,7 @@ export function UnifiedWorkPackageDrawer({
 
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
   const [newQuestion, setNewQuestion] = useState('');
+  const [newActivity, setNewActivity] = useState('');
 
   // Initialize state when workPackage changes
   useEffect(() => {
@@ -138,9 +149,11 @@ export function UnifiedWorkPackageDrawer({
       in_scope: editedWorkPackage.in_scope,
       out_of_scope: editedWorkPackage.out_of_scope,
       questions: editedWorkPackage.questions,
+      activities: editedWorkPackage.activities,
       in_scope_length: editedWorkPackage.in_scope?.length,
       out_of_scope_length: editedWorkPackage.out_of_scope?.length,
       questions_length: editedWorkPackage.questions?.length,
+      activities_length: editedWorkPackage.activities?.length,
       timestamp: new Date().toISOString()
     });
     
@@ -244,10 +257,14 @@ export function UnifiedWorkPackageDrawer({
 
         <div className="py-6">
           <Tabs defaultValue="description" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="description" className="flex items-center gap-2">
                 <FileText className="h-4 w-4" />
                 Details
+              </TabsTrigger>
+              <TabsTrigger value="activities" className="flex items-center gap-2">
+                <Activity className="h-4 w-4" />
+                Activities
               </TabsTrigger>
               <TabsTrigger value="scope" className="flex items-center gap-2">
                 <List className="h-4 w-4" />
@@ -327,6 +344,104 @@ export function UnifiedWorkPackageDrawer({
                   </div>
                 )}
               </div>
+            </TabsContent>
+
+            <TabsContent value="activities" className="space-y-4">
+              <Card className="shadow-card">
+                <CardHeader>
+                  <CardTitle className="text-base text-legal-gray flex items-center gap-2">
+                    <Activity className="h-4 w-4" />
+                    Aktivitäten & Checkliste
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <ul className="space-y-2">
+                    {(editedWorkPackage.activities || []).map((activity, index) => (
+                      <li key={activity.id || index} className="flex items-start gap-2 text-sm">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={() => {
+                            const updatedActivities = [...(editedWorkPackage.activities || [])];
+                            updatedActivities[index] = {
+                              ...activity,
+                              status: activity.status === 'done' ? 'open' : 'done'
+                            };
+                            updateWorkPackage({ activities: updatedActivities });
+                          }}
+                          disabled={isReadOnly}
+                        >
+                          {activity.status === 'done' ? 
+                            <CheckCircle className="h-4 w-4 text-success" /> : 
+                            <Circle className="h-4 w-4 text-muted-foreground" />
+                          }
+                        </Button>
+                        <span className={`flex-1 ${activity.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>
+                          {activity.description}
+                        </span>
+                        {!isReadOnly && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 text-destructive"
+                            onClick={() => {
+                              const updatedActivities = (editedWorkPackage.activities || []).filter((_, i) => i !== index);
+                              updateWorkPackage({ activities: updatedActivities });
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  
+                  {!isReadOnly && (
+                    <div className="flex gap-2">
+                      <Input
+                        value={newActivity}
+                        onChange={(e) => setNewActivity(e.target.value)}
+                        placeholder="Neue Aktivität hinzufügen..."
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            if (newActivity.trim()) {
+                              const newActivityObj = {
+                                id: `activity_${Date.now()}`,
+                                work_package_id: editedWorkPackage.id,
+                                description: newActivity.trim(),
+                                status: 'open' as const
+                              };
+                              const updatedActivities = [...(editedWorkPackage.activities || []), newActivityObj];
+                              updateWorkPackage({ activities: updatedActivities });
+                              setNewActivity('');
+                            }
+                          }
+                        }}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (newActivity.trim()) {
+                            const newActivityObj = {
+                              id: `activity_${Date.now()}`,
+                              work_package_id: editedWorkPackage.id,
+                              description: newActivity.trim(),
+                              status: 'open' as const
+                            };
+                            const updatedActivities = [...(editedWorkPackage.activities || []), newActivityObj];
+                            updateWorkPackage({ activities: updatedActivities });
+                            setNewActivity('');
+                          }
+                        }}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="scope" className="space-y-4">
@@ -438,50 +553,48 @@ export function UnifiedWorkPackageDrawer({
               </div>
 
               {/* Questions section */}
-              {mode === 'external' && (
-                <Card className="shadow-card">
-                  <CardHeader>
-                    <CardTitle className="text-base text-legal-gray">Rückfragen</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <ul className="space-y-2">
-                      {(editedWorkPackage.questions || []).map((question, index) => (
-                        <li key={index} className="flex items-start gap-2 text-sm">
-                          <span className="flex-1">{question}</span>
-                          {!isReadOnly && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive"
-                              onClick={() => removeQuestion(index)}
-                            >
-                              ×
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                    
-                    {!isReadOnly && (
-                      <div className="flex gap-2">
-                        <Input
-                          value={newQuestion}
-                          onChange={(e) => setNewQuestion(e.target.value)}
-                          placeholder="Neue Frage hinzufügen..."
-                          onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
-                        />
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={addQuestion}
-                        >
-                          +
-                        </Button>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
+              <Card className="shadow-card">
+                <CardHeader>
+                  <CardTitle className="text-base text-legal-gray">Rückfragen an Bieter</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <ul className="space-y-2">
+                    {(editedWorkPackage.questions || []).map((question, index) => (
+                      <li key={index} className="flex items-start gap-2 text-sm">
+                        <span className="flex-1">{question}</span>
+                        {!isReadOnly && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0 text-destructive"
+                            onClick={() => removeQuestion(index)}
+                          >
+                            ×
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  
+                  {!isReadOnly && (
+                    <div className="flex gap-2">
+                      <Input
+                        value={newQuestion}
+                        onChange={(e) => setNewQuestion(e.target.value)}
+                        placeholder="Neue Frage hinzufügen..."
+                        onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addQuestion}
+                      >
+                        +
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="pricing" className="space-y-4">
@@ -524,7 +637,7 @@ export function UnifiedWorkPackageDrawer({
                             <span className="text-sm text-muted-foreground">€</span>
                             <Input
                               type="text"
-                              value={ratesDisplay[level.key] || ''}
+                              value={ratesDisplay[level.key] || formatGermanCurrency(level.defaultRate)}
                               onChange={(e) => updateRate(level.key, e.target.value)}
                               onBlur={() => handleRateBlur(level.key)}
                               className="w-24 text-right"
@@ -611,14 +724,23 @@ export function UnifiedWorkPackageDrawer({
           </Tabs>
         </div>
 
-        <SheetFooter>
+        <SheetFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>
             {isReadOnly ? 'Schließen' : 'Abbrechen'}
           </Button>
           {!isReadOnly && (
-            <Button variant="default" onClick={handleSave}>
+            <Button 
+              variant="professional" 
+              onClick={handleSave}
+              disabled={!canSave}
+            >
               {getSaveButtonText()}
             </Button>
+          )}
+          {hasChanges && (
+            <div className="text-xs text-muted-foreground">
+              Nicht gespeicherte Änderungen
+            </div>
           )}
         </SheetFooter>
       </SheetContent>
