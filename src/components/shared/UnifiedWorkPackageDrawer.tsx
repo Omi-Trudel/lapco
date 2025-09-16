@@ -634,7 +634,7 @@ export function UnifiedWorkPackageDrawer({
                             <span className="text-sm text-muted-foreground">€</span>
                             <Input
                               type="text"
-                              value={ratesDisplay[level.key] || formatGermanCurrency(level.defaultRate)}
+                              value={ratesDisplay[level.key] || ''}
                               onChange={(e) => updateRate(level.key, e.target.value)}
                               onBlur={() => handleRateBlur(level.key)}
                               className="w-24 text-right"
