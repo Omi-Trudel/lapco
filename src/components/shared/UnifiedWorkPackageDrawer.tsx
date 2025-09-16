@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Circle, FileText, DollarSign, List, Calendar, User, Plus, Trash2, Activity, Check } from 'lucide-react';
+import { CheckCircle, Circle, FileText, DollarSign, List, Calendar, User, Plus, Trash2, Activity, Check, Pencil, ChevronUp, ChevronDown } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
@@ -109,6 +109,10 @@ export function UnifiedWorkPackageDrawer({
   const [newQuestion, setNewQuestion] = useState('');
   const [newActivity, setNewActivity] = useState('');
   
+  // Editing state for scope items
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingValue, setEditingValue] = useState('');
+  
   // Refs for auto-expanding textareas
   const inScopeTextareaRef = useRef<HTMLTextAreaElement>(null);
   const outScopeTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -201,6 +205,44 @@ export function UnifiedWorkPackageDrawer({
   const removeScopeItem = (type: 'in_scope' | 'out_of_scope', index: number) => {
     const currentItems = editedWorkPackage[type] || [];
     updateScope(type, currentItems.filter((_, i) => i !== index));
+  };
+
+  // Edit scope item functions
+  const editScopeItem = (type: 'in_scope' | 'out_of_scope', index: number, currentValue: string) => {
+    setEditingItemId(`${type}-${index}`);
+    setEditingValue(currentValue);
+  };
+
+  const saveScopeItem = (type: 'in_scope' | 'out_of_scope', index: number) => {
+    if (editingValue.trim()) {
+      const currentItems = editedWorkPackage[type] || [];
+      const updatedItems = [...currentItems];
+      updatedItems[index] = editingValue.trim();
+      updateScope(type, updatedItems);
+    }
+    setEditingItemId(null);
+    setEditingValue('');
+  };
+
+  const cancelEdit = () => {
+    setEditingItemId(null);
+    setEditingValue('');
+  };
+
+  const moveItemUp = (type: 'in_scope' | 'out_of_scope', index: number) => {
+    if (index === 0) return;
+    const currentItems = editedWorkPackage[type] || [];
+    const updatedItems = [...currentItems];
+    [updatedItems[index - 1], updatedItems[index]] = [updatedItems[index], updatedItems[index - 1]];
+    updateScope(type, updatedItems);
+  };
+
+  const moveItemDown = (type: 'in_scope' | 'out_of_scope', index: number) => {
+    const currentItems = editedWorkPackage[type] || [];
+    if (index === currentItems.length - 1) return;
+    const updatedItems = [...currentItems];
+    [updatedItems[index], updatedItems[index + 1]] = [updatedItems[index + 1], updatedItems[index]];
+    updateScope(type, updatedItems);
   };
 
   const addQuestion = () => {
@@ -534,24 +576,72 @@ export function UnifiedWorkPackageDrawer({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ul className="space-y-2">
-                      {(editedWorkPackage.in_scope || []).map((item, index) => (
-                        <li key={index} className="flex items-start gap-2 text-sm">
-                          <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                          <span className="flex-1">{item}</span>
-                          {!isReadOnly && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive"
-                              onClick={() => removeScopeItem('in_scope', index)}
-                            >
-                              ×
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                     <ul className="space-y-2">
+                       {(editedWorkPackage.in_scope || []).map((item, index) => (
+                         <li key={index} className="flex items-start gap-2 text-sm">
+                           <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
+                           <div className="flex-1">
+                             {editingItemId === `in_scope-${index}` ? (
+                               <Input
+                                 value={editingValue}
+                                 onChange={(e) => setEditingValue(e.target.value)}
+                                 onKeyDown={(e) => {
+                                   if (e.key === 'Enter') saveScopeItem('in_scope', index);
+                                   if (e.key === 'Escape') cancelEdit();
+                                 }}
+                                 onBlur={() => saveScopeItem('in_scope', index)}
+                                 className="text-sm"
+                                 autoFocus
+                               />
+                             ) : (
+                               <span>{item}</span>
+                             )}
+                           </div>
+                           {!isReadOnly && (
+                             <div className="flex items-center gap-1">
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => editScopeItem('in_scope', index, item)}
+                                 title="Bearbeiten"
+                               >
+                                 <Pencil className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => moveItemUp('in_scope', index)}
+                                 disabled={index === 0}
+                                 title="Nach oben"
+                               >
+                                 <ChevronUp className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => moveItemDown('in_scope', index)}
+                                 disabled={index === (editedWorkPackage.in_scope || []).length - 1}
+                                 title="Nach unten"
+                               >
+                                 <ChevronDown className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-destructive hover:text-destructive/80"
+                                 onClick={() => removeScopeItem('in_scope', index)}
+                                 title="Löschen"
+                               >
+                                 <Trash2 className="h-3 w-3" />
+                               </Button>
+                             </div>
+                           )}
+                         </li>
+                       ))}
+                     </ul>
                     
                     {!isReadOnly && (
                       <div className="flex gap-2">
@@ -584,24 +674,72 @@ export function UnifiedWorkPackageDrawer({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <ul className="space-y-2">
-                      {(editedWorkPackage.out_of_scope || []).map((item, index) => (
-                        <li key={index} className="flex items-start gap-2 text-sm">
-                          <Circle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                          <span className="flex-1">{item}</span>
-                          {!isReadOnly && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive"
-                              onClick={() => removeScopeItem('out_of_scope', index)}
-                            >
-                              ×
-                            </Button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                     <ul className="space-y-2">
+                       {(editedWorkPackage.out_of_scope || []).map((item, index) => (
+                         <li key={index} className="flex items-start gap-2 text-sm">
+                           <Circle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                           <div className="flex-1">
+                             {editingItemId === `out_of_scope-${index}` ? (
+                               <Input
+                                 value={editingValue}
+                                 onChange={(e) => setEditingValue(e.target.value)}
+                                 onKeyDown={(e) => {
+                                   if (e.key === 'Enter') saveScopeItem('out_of_scope', index);
+                                   if (e.key === 'Escape') cancelEdit();
+                                 }}
+                                 onBlur={() => saveScopeItem('out_of_scope', index)}
+                                 className="text-sm"
+                                 autoFocus
+                               />
+                             ) : (
+                               <span>{item}</span>
+                             )}
+                           </div>
+                           {!isReadOnly && (
+                             <div className="flex items-center gap-1">
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => editScopeItem('out_of_scope', index, item)}
+                                 title="Bearbeiten"
+                               >
+                                 <Pencil className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => moveItemUp('out_of_scope', index)}
+                                 disabled={index === 0}
+                                 title="Nach oben"
+                               >
+                                 <ChevronUp className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                                 onClick={() => moveItemDown('out_of_scope', index)}
+                                 disabled={index === (editedWorkPackage.out_of_scope || []).length - 1}
+                                 title="Nach unten"
+                               >
+                                 <ChevronDown className="h-3 w-3" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="sm"
+                                 className="h-6 w-6 p-0 text-destructive hover:text-destructive/80"
+                                 onClick={() => removeScopeItem('out_of_scope', index)}
+                                 title="Löschen"
+                               >
+                                 <Trash2 className="h-3 w-3" />
+                               </Button>
+                             </div>
+                           )}
+                         </li>
+                       ))}
+                     </ul>
                     
                     {!isReadOnly && (
                       <div className="flex gap-2">
