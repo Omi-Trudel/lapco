@@ -987,13 +987,13 @@ export function ExternalWorkPackageDrawer({
             <>
               <Button
                 variant="outline"
-                onClick={() => onSave(workPackage.id, false)}
+                onClick={() => handleSave(false)}
                 disabled={saving}
               >
                 Save as Draft
               </Button>
               <Button
-                onClick={() => onSave(workPackage.id, true)}
+                onClick={() => handleSave(true)}
                 disabled={saving}
                 className="bg-green-600 hover:bg-green-700"
               >
