@@ -70,6 +70,12 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
   }, [updateWorkPackage]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
+    console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updating pricing:', {
+      pricing,
+      current_workpackage_id: workPackage?.id,
+      timestamp: new Date().toISOString()
+    });
+    
     setWorkPackage(current => {
       if (!current) return null;
       
@@ -81,10 +87,20 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
         }
       };
       
-      setHasChanges(JSON.stringify(updated) !== JSON.stringify(originalWorkPackage));
-      return updated;
+      // CRITICAL FIX: Normalize the updated work package like other update functions
+      const normalized = WorkPackageService.normalizeWorkPackage(updated);
+      
+      setHasChanges(JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage));
+      
+      console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updated and normalized:', {
+        originalHourlyRates: current.pricing_details?.hourly_rates,
+        updatedHourlyRates: normalized.pricing_details?.hourly_rates,
+        hasChanges: JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage)
+      });
+      
+      return normalized;
     });
-  }, [originalWorkPackage]);
+  }, [originalWorkPackage, workPackage?.id]);
 
   const resetWorkPackage = useCallback((newWorkPackage?: StandardWorkPackage | null) => {
     const normalized = newWorkPackage ? WorkPackageService.normalizeWorkPackage(newWorkPackage) : null;
