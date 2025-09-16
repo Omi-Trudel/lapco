@@ -32,7 +32,7 @@ export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | n
     });
     
     updateWorkPackage({ [type]: Array.from([...items]) }); // Double-clone to ensure fresh arrays
-  }, [updateWorkPackage, workPackage?.id]);
+  }, [updateWorkPackage]); // FIXED: Removed workPackage?.id to prevent stale closures
 
   const updateQuestions = useCallback((questions: string[]) => {
     // DEBUG: Log question updates in the hook
@@ -44,7 +44,7 @@ export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | n
     });
     
     updateWorkPackage({ questions: Array.from([...questions]) }); // Double-clone to ensure fresh arrays
-  }, [updateWorkPackage, workPackage?.id]);
+  }, [updateWorkPackage]); // FIXED: Removed workPackage?.id to prevent stale closures
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
     setWorkPackage(current => {
