@@ -285,7 +285,9 @@ export function ExternalWorkPackageDrawer({
   ];
 
   const renderPricingFields = () => {
-    switch (workPackage.pricing_type) {
+    if (!editedWorkPackage) return null;
+    
+    switch (editedWorkPackage.pricing_type) {
       case 'aufwand':
         return (
           <div className="space-y-4">
@@ -339,7 +341,7 @@ export function ExternalWorkPackageDrawer({
                     type="number"
                     placeholder="Hours"
                   value={pricingData[`hours_${level.key}`] || ''}
-                  onChange={(e) => onPricingChange && onPricingChange(editedWorkPackage.id, { [`hours_${level.key}`]: e.target.value })}
+                  onChange={(e) => onPricingChange && editedWorkPackage?.id && onPricingChange(editedWorkPackage.id, { [`hours_${level.key}`]: e.target.value })}
                   disabled={isReadOnly || (mode === 'external' && isFinal)}
                   />
                   <span className="text-sm text-muted-foreground">hrs @</span>
@@ -802,7 +804,7 @@ export function ExternalWorkPackageDrawer({
             <div>
               <Label className="text-sm font-medium text-legal-gray">Pricing Model (View Only)</Label>
               <div className="mt-1">
-                <Select value={workPackage.pricing_type} disabled>
+                <Select value={editedWorkPackage.pricing_type} disabled>
                   <SelectTrigger className="bg-muted/30">
                     <SelectValue />
                   </SelectTrigger>
