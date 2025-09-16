@@ -259,7 +259,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   });
 
   // Filter seniority levels
-  const filteredSeniorityLevels = selectedSeniorityFilter && selectedSeniorityFilter !== 'all'
+  const filteredSeniorityLevels = selectedSeniorityFilter && selectedSeniorityFilter !== 'all' && selectedSeniorityFilter !== ''
     ? seniorityLevels.filter(level => level.label === selectedSeniorityFilter)
     : seniorityLevels;
 
@@ -378,7 +378,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               <SelectValue placeholder="Alle anzeigen" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Alle anzeigen</SelectItem>
+              <SelectItem value="all">Alle anzeigen</SelectItem>
               {seniorityLevels.map(level => (
                 <SelectItem key={level.key} value={level.label}>
                   {level.label}
