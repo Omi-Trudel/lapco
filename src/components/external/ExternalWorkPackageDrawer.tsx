@@ -237,6 +237,18 @@ export function ExternalWorkPackageDrawer({
 
   // FIXED: Get display value with consistent field reading (prioritize rate_ prefix format)
   const getCurrencyDisplayValue = (field: string): string => {
+    // Special debug for equity_partner
+    if (field === 'equity_partner') {
+      console.log('🔍 [EQUITY_PARTNER_GET_VALUE] Called getCurrencyDisplayValue for equity_partner:', {
+        field,
+        focusedField,
+        focusedValue,
+        isFocused: focusedField === field,
+        pricingDataValue: pricingData[field],
+        rateFieldValue: pricingData[`rate_${field}`]
+      });
+    }
+    
     // If this field is focused, show the raw editing value
     if (focusedField === field) {
       return focusedValue;
@@ -369,21 +381,61 @@ export function ExternalWorkPackageDrawer({
         return (
           <div className="space-y-4">
             <h4 className="font-medium">Hourly Rates</h4>
-            {seniorityLevels.map((level) => (
-              <div key={level.key} className="flex items-center space-x-2">
-                <Label className="w-32">{level.label}:</Label>
-                <Input
-                  type="text"
-                  placeholder="0,00"
-                  value={getCurrencyDisplayValue(level.key)}
-                  onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
-                  onFocus={() => handleCurrencyFocus(level.key)}
-                  onBlur={() => handleCurrencyBlur(level.key)}
-                  disabled={isReadOnly || (mode === 'external' && isFinal)}
-                />
-                <Euro className="w-4 h-4" />
-              </div>
-            ))}
+            {seniorityLevels.map((level) => {
+              // Special debug logging for equity_partner input rendering
+              if (level.key === 'equity_partner') {
+                console.log('🔍 [EQUITY_PARTNER_RENDER] Rendering equity_partner input:', {
+                  levelKey: level.key,
+                  levelLabel: level.label,
+                  value: getCurrencyDisplayValue(level.key),
+                  isReadOnly,
+                  mode,
+                  isFinal,
+                  disabled: isReadOnly || (mode === 'external' && isFinal),
+                  hasOnChange: typeof handleCurrencyInputChange === 'function',
+                  hasOnFocus: typeof handleCurrencyFocus === 'function',
+                  hasOnBlur: typeof handleCurrencyBlur === 'function'
+                });
+              }
+              
+              return (
+                <div key={level.key} className="flex items-center space-x-2">
+                  <Label className="w-32">{level.label}:</Label>
+                  <Input
+                    type="text"
+                    placeholder="0,00"
+                    value={getCurrencyDisplayValue(level.key)}
+                    onChange={(e) => {
+                      // Special debug for equity_partner onChange
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_ONCHANGE] onChange event fired:', {
+                          field: level.key,
+                          value: e.target.value,
+                          eventType: e.type,
+                          targetValue: e.target.value,
+                          aboutToCallHandler: true
+                        });
+                      }
+                      handleCurrencyInputChange(level.key, e.target.value);
+                    }}
+                    onFocus={() => {
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_FOCUS] onFocus event fired:', { field: level.key });
+                      }
+                      handleCurrencyFocus(level.key);
+                    }}
+                    onBlur={() => {
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_BLUR] onBlur event fired:', { field: level.key });
+                      }
+                      handleCurrencyBlur(level.key);
+                    }}
+                    disabled={isReadOnly || (mode === 'external' && isFinal)}
+                  />
+                  <Euro className="w-4 h-4" />
+                </div>
+              );
+            })}
           </div>
         );
       
@@ -426,10 +478,32 @@ export function ExternalWorkPackageDrawer({
                     type="text"
                     placeholder="0,00"
                     value={getCurrencyDisplayValue(level.key)}
-                  onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
-                  onFocus={() => handleCurrencyFocus(level.key)}
-                  onBlur={() => handleCurrencyBlur(level.key)}
-                  disabled={isReadOnly || (mode === 'external' && isFinal)}
+                    onChange={(e) => {
+                      // Special debug for equity_partner in cap pricing
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_CAP_ONCHANGE] onChange event fired in cap pricing:', {
+                          field: level.key,
+                          value: e.target.value,
+                          eventType: e.type,
+                          targetValue: e.target.value,
+                          aboutToCallHandler: true
+                        });
+                      }
+                      handleCurrencyInputChange(level.key, e.target.value);
+                    }}
+                    onFocus={() => {
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_CAP_FOCUS] onFocus event fired in cap pricing:', { field: level.key });
+                      }
+                      handleCurrencyFocus(level.key);
+                    }}
+                    onBlur={() => {
+                      if (level.key === 'equity_partner') {
+                        console.log('🔍 [EQUITY_PARTNER_CAP_BLUR] onBlur event fired in cap pricing:', { field: level.key });
+                      }
+                      handleCurrencyBlur(level.key);
+                    }}
+                    disabled={isReadOnly || (mode === 'external' && isFinal)}
                   />
                   <Euro className="w-4 h-4" />
                 </div>
