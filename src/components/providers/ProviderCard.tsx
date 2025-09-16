@@ -13,36 +13,8 @@ import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical,
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
+import { Provider, Rating, Benchmark } from "@/types/provider";
 
-interface Provider {
-  id: string;
-  name: string;
-  logo_url?: string;
-  description?: string;
-  size_desc?: string;
-  specialties: string[];
-  afa_rate: number;
-  mandate_count: number;
-  category?: "panel_1st_tier" | "panel_2nd_tier";
-  ansprechpartner?: string;
-  invited_count?: number;
-  participated_count?: number;
-  won_count?: number;
-}
-
-interface Rating {
-  id: string;
-  anbieter_id: string;
-  category: string;
-  stars: number;
-  comment?: string;
-}
-
-interface Benchmark {
-  category: string;
-  average_stars: number;
-  peer_group_avg?: number;
-}
 
 interface ProviderCardProps {
   provider: Provider;
@@ -140,7 +112,10 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                 <DropdownMenuContent align="end">
                   <ProviderCrudDialog
                     mode="edit"
-                    provider={provider}
+                    provider={{
+                      ...provider,
+                      specialties: provider.specialties.map(s => s.name)
+                    } as any}
                     onSuccess={onUpdate}
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
@@ -151,7 +126,10 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                   />
                   <ProviderCrudDialog
                     mode="delete"
-                    provider={provider}
+                    provider={{
+                      ...provider,
+                      specialties: provider.specialties.map(s => s.name)
+                    } as any}
                     onSuccess={onUpdate}
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
@@ -189,8 +167,8 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
 
         <div className="flex flex-wrap gap-1 mt-3">
           {provider.specialties.map((specialty) => (
-            <Badge key={specialty} variant="secondary" className="text-xs">
-              {specialty}
+            <Badge key={specialty.id} variant="secondary" className="text-xs">
+              {specialty.name}
             </Badge>
           ))}
         </div>

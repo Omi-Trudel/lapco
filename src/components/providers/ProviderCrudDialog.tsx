@@ -30,6 +30,7 @@ interface Rating {
   comment?: string;
 }
 
+
 interface ProviderCrudDialogProps {
   provider?: Provider;
   onSuccess: () => void;

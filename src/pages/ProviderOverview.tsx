@@ -14,7 +14,6 @@ import { toast } from "@/hooks/use-toast";
 import { ProviderService } from "@/services/providerService";
 import { Provider, Rating, Benchmark } from "@/types/provider";
 
-
 const ProviderOverview = () => {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
