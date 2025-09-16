@@ -11,33 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { ProviderService } from "@/services/providerService";
+import { Provider, Rating, Benchmark } from "@/types/provider";
 
-interface Provider {
-  id: string;
-  name: string;
-  logo_url?: string;
-  description?: string;
-  size_desc?: string;
-  category?: any;
-  specialties: any; // JSON from Supabase
-  afa_rate: number;
-  mandate_count: number;
-  ansprechpartner?: string;
-}
-
-interface Rating {
-  id: string;
-  anbieter_id: string;
-  category: string;
-  stars: number;
-  comment?: string;
-}
-
-interface Benchmark {
-  category: string;
-  average_stars: number;
-  peer_group_avg?: number;
-}
 
 const ProviderOverview = () => {
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -59,50 +35,12 @@ const ProviderOverview = () => {
     try {
       setLoading(true);
       
-      // Load providers
-      const { data: providersData, error: providersError } = await supabase
-        .from('anbieter')
-        .select('id, name, logo_url, description, size_desc, category, specialties, afa_rate, mandate_count, ansprechpartner');
+      // Use ProviderService to load all data including RFP statistics
+      const { providers: providersData, ratings: ratingsData, benchmarks: benchmarksData, criteriaWeights: weightsMap } = await ProviderService.loadAllProviderData();
       
-      if (providersError) throw providersError;
-
-      // Load ratings
-      const { data: ratingsData, error: ratingsError } = await supabase
-        .from('bewertungen')
-        .select('*');
-      
-      if (ratingsError) throw ratingsError;
-
-      // Load benchmarks
-      const { data: benchmarksData, error: benchmarksError } = await supabase
-        .from('benchmark')
-        .select('*');
-      
-      if (benchmarksError) throw benchmarksError;
-
-      // Load criteria weights
-      const { data: criteriaData, error: criteriaError } = await supabase
-        .from('rating_criteria')
-        .select('name, weight')
-        .eq('is_active', true);
-      
-      if (criteriaError) throw criteriaError;
-
-      // Create weights map
-      const weightsMap: Record<string, number> = {};
-      (criteriaData || []).forEach(criteria => {
-        weightsMap[criteria.name] = criteria.weight;
-      });
-
-      // Transform provider data to handle JSON specialties
-      const transformedProviders = (providersData || []).map(provider => ({
-        ...provider,
-        specialties: Array.isArray(provider.specialties) ? provider.specialties : []
-      }));
-      
-      setProviders(transformedProviders);
-      setRatings(ratingsData || []);
-      setBenchmarks(benchmarksData || []);
+      setProviders(providersData);
+      setRatings(ratingsData);
+      setBenchmarks(benchmarksData);
       setCriteriaWeights(weightsMap);
     } catch (error) {
       console.error('Error loading data:', error);
@@ -116,21 +54,9 @@ const ProviderOverview = () => {
     }
   };
 
-  // Calculate scores for providers using dynamic criteria weights
+  // Calculate scores for providers using ProviderService
   const getProviderScore = (providerId: string) => {
-    const providerRatings = ratings.filter(r => r.anbieter_id === providerId);
-    if (providerRatings.length === 0) return 0;
-
-    let totalScore = 0;
-    let totalWeight = 0;
-
-    providerRatings.forEach(rating => {
-      const weight = criteriaWeights[rating.category] || 0;
-      totalScore += rating.stars * weight;
-      totalWeight += weight;
-    });
-
-    return totalWeight > 0 ? totalScore / totalWeight : 0;
+    return ProviderService.calculateProviderScore(providerId, ratings, criteriaWeights);
   };
 
   // Filter and sort providers
@@ -143,7 +69,7 @@ const ProviderOverview = () => {
         return false;
       }
       if (filterSpecialty.length > 0 && !provider.specialties.some(s => 
-        filterSpecialty.some(filter => s.toLowerCase().includes(filter.toLowerCase()))
+        filterSpecialty.some(filter => s.name.toLowerCase().includes(filter.toLowerCase()))
       )) {
         return false;
       }
@@ -165,12 +91,9 @@ const ProviderOverview = () => {
       return 0;
     });
 
-  // Get ranking for provider
+  // Get ranking for provider using ProviderService
   const getProviderRank = (providerId: string) => {
-    const sortedByScore = [...providers].sort((a, b) => 
-      getProviderScore(b.id) - getProviderScore(a.id)
-    );
-    return sortedByScore.findIndex(p => p.id === providerId) + 1;
+    return ProviderService.getProviderRank(providerId, providers, ratings, criteriaWeights);
   };
 
   if (loading) {
