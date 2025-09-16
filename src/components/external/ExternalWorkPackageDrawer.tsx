@@ -431,6 +431,24 @@ export function ExternalWorkPackageDrawer({
                       handleCurrencyBlur(level.key);
                     }}
                     disabled={isReadOnly || (mode === 'external' && isFinal)}
+                    // Add these debug attributes for equity_partner
+                    {...(level.key === 'equity_partner' ? {
+                      'data-testid': 'equity-partner-input',
+                      onInput: (e) => {
+                        console.log('🔍 [EQUITY_PARTNER_ONINPUT] onInput event fired:', {
+                          field: level.key,
+                          value: (e.target as HTMLInputElement).value,
+                          eventType: e.type
+                        });
+                      },
+                      onKeyDown: (e) => {
+                        console.log('🔍 [EQUITY_PARTNER_KEYDOWN] onKeyDown event fired:', {
+                          field: level.key,
+                          key: e.key,
+                          value: (e.target as HTMLInputElement).value
+                        });
+                      }
+                    } : {})}
                   />
                   <Euro className="w-4 h-4" />
                 </div>
