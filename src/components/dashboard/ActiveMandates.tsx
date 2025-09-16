@@ -148,7 +148,7 @@ export function ActiveMandates() {
                 <Button size="sm" onClick={() => navigate(`/mandates/${mandate.id}`)}>
                   <ExternalLink className="h-4 w-4 mr-1" /> Öffnen
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => navigate('/proposal-comparison')}>
+                <Button size="sm" variant="secondary" onClick={() => navigate('/proposals')}>
                   Angebotsvergleich
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => updateStatus(mandate.id, "archived")}> 
