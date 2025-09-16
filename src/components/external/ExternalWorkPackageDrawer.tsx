@@ -108,7 +108,6 @@ export function ExternalWorkPackageDrawer({
   
   const [editingFields, setEditingFields] = useState<Record<string, string>>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
-  const [pendingClearFields, setPendingClearFields] = useState<Set<string>>(new Set());
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
   const [newQuestion, setNewQuestion] = useState('');
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -130,45 +129,6 @@ export function ExternalWorkPackageDrawer({
   const isReadOnly = mode === 'view-only' || !canEdit || (mode === 'external' && isFinal);
   const pricingData = submission?.pricing_data || {};
 
-  // Watch for pricingData changes and clear editingFields when parent state is updated
-  useEffect(() => {
-    if (pendingClearFields.size === 0) return;
-
-    const fieldsToRemove = new Set<string>();
-    
-    pendingClearFields.forEach((field) => {
-      const expectedValue = editingFields[field];
-      const currentValue = pricingData[field];
-      
-      // Check if the parent has updated with our value (or empty string)
-      if (expectedValue === '' && (currentValue === '' || currentValue === undefined || currentValue === null)) {
-        fieldsToRemove.add(field);
-      } else if (expectedValue !== '' && currentValue !== undefined && currentValue !== null) {
-        // For non-empty values, check if they match (accounting for string vs number)
-        const expectedNum = parseFloat(expectedValue) || 0;
-        const currentNum = parseFloat(currentValue.toString()) || 0;
-        if (Math.abs(expectedNum - currentNum) < 0.01) { // Allow small floating point differences
-          fieldsToRemove.add(field);
-        }
-      }
-    });
-
-    if (fieldsToRemove.size > 0) {
-      // Clear editing fields that have been confirmed
-      setEditingFields(prev => {
-        const newState = { ...prev };
-        fieldsToRemove.forEach(field => delete newState[field]);
-        return newState;
-      });
-      
-      // Remove from pending clear
-      setPendingClearFields(prev => {
-        const newSet = new Set(prev);
-        fieldsToRemove.forEach(field => newSet.delete(field));
-        return newSet;
-      });
-    }
-  }, [pricingData, pendingClearFields, editingFields]);
 
   // Using shared currency utilities from @/utils/currencyUtils
 
@@ -180,6 +140,15 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyFocus = (field: string) => {
+    // Clear any previous field from editing state
+    if (focusedField && focusedField !== field) {
+      setEditingFields(prev => {
+        const newState = { ...prev };
+        delete newState[focusedField];
+        return newState;
+      });
+    }
+    
     setFocusedField(field);
     // Set raw numeric value for editing, empty if no value exists
     const currentValue = pricingData[field] || '';
@@ -199,9 +168,7 @@ export function ExternalWorkPackageDrawer({
         onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
       }
     }
-    // Don't clear editing state immediately - wait for parent to update pricingData
-    // Add to pendingClearFields to be cleared when parent state is confirmed
-    setPendingClearFields(prev => new Set([...prev, field]));
+    // Keep the value in editingFields until user focuses elsewhere
   };
 
   const handleCurrencyInputChange = (field: string, value: string) => {
@@ -211,12 +178,13 @@ export function ExternalWorkPackageDrawer({
   };
 
   const getCurrencyDisplayValue = (field: string): string => {
+    // Always prefer editingFields value if it exists (user has typed something)
+    if (editingFields[field] !== undefined) {
+      return editingFields[field];
+    }
+    
+    // If focused but no editing value yet, show raw numeric value for editing
     if (focusedField === field) {
-      // If we're focused but editingFields is empty, use the raw numeric value
-      if (editingFields[field] !== undefined && editingFields[field] !== '') {
-        return editingFields[field];
-      }
-      // Fallback to raw numeric value for smooth transition to edit mode
       const value = pricingData[field];
       return value ? value.toString() : '';
     }
