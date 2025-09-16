@@ -369,6 +369,12 @@ export default function ExternalAnbieterBoard() {
 
   // Handle save from ExternalWorkPackageDrawer
   const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
+    // Clear auto-save timer to prevent race conditions
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      setAutoSaveTimer(null);
+    }
+    
     const submission = submissions[workPackageId];
     if (!submission) return;
     
@@ -428,31 +434,34 @@ export default function ExternalAnbieterBoard() {
         question_answers: savedData.question_answers || {},
         assumptions: [],
         status: savedData.status,
-        submitted_at: savedData.submitted_at
+        submitted_at: savedData.submitted_at || ''
       };
 
-      // Update submissions state immediately
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: updatedSubmission
-      }));
-      
-      // Update ref as well
-      submissionsRef.current = {
-        ...submissionsRef.current,
-        [workPackageId]: updatedSubmission
-      };
+      console.log('🔍 [SAVE SUCCESS] Updated submission:', {
+        workPackageId,
+        updatedSubmission,
+        savedDataFromDB: savedData,
+        pricingDataKeys: Object.keys(savedData.pricing_data || {})
+      });
 
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: updatedSubmission
-      }));
-
-      // Force a complete re-render by updating the ref as well
-      submissionsRef.current = {
-        ...submissionsRef.current,
-        [workPackageId]: updatedSubmission
-      };
+      // Single state update to prevent race conditions
+      setSubmissions(prev => {
+        const newSubmissions = {
+          ...prev,
+          [workPackageId]: updatedSubmission
+        };
+        
+        // Keep ref in sync
+        submissionsRef.current = newSubmissions;
+        
+        console.log('🔍 [STATE UPDATE] Final submissions state:', {
+          workPackageId,
+          newSubmissionForWP: newSubmissions[workPackageId],
+          allSubmissionKeys: Object.keys(newSubmissions)
+        });
+        
+        return newSubmissions;
+      });
 
       const finalStatus = forceStatus || (isFinal ? 'final' : 'draft');
       toast({
