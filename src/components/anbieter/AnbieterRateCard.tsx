@@ -514,9 +514,6 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                         <TableCell className="font-medium sticky left-0 bg-background z-20 border-r">
                           <div className="flex items-center gap-2">
                             <span>{level.label}</span>
-                            <Badge variant="outline" className="text-xs">
-                              {formatGermanCurrency(level.defaultRate)}
-                            </Badge>
                           </div>
                         </TableCell>
                         {displayedFirms.map(anbieterId => {
