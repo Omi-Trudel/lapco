@@ -130,7 +130,9 @@ export function ExternalWorkPackageDrawer({
 
   const handleCurrencyChange = (field: string, value: string) => {
     const numericValue = parseGermanCurrency(value);
-    onPricingChange(workPackage.id, { [field]: numericValue?.toString() || '' });
+    if (onPricingChange && editedWorkPackage?.id) {
+      onPricingChange(editedWorkPackage.id, { [field]: numericValue?.toString() || '' });
+    }
   };
 
   const handleCurrencyFocus = (field: string) => {
@@ -144,12 +146,14 @@ export function ExternalWorkPackageDrawer({
     setFocusedField(null);
     // Apply formatting and save the value
     const rawValue = editingFields[field] || '';
-    if (rawValue === '') {
-      // Keep field empty if user left it empty
-      onPricingChange(workPackage.id, { [field]: '' });
-    } else {
-      const numericValue = parseFloat(rawValue) || 0;
-      onPricingChange(workPackage.id, { [field]: numericValue.toString() });
+    if (onPricingChange && editedWorkPackage?.id) {
+      if (rawValue === '') {
+        // Keep field empty if user left it empty
+        onPricingChange(editedWorkPackage.id, { [field]: '' });
+      } else {
+        const numericValue = parseFloat(rawValue) || 0;
+        onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
+      }
     }
     // Clear the editing state
     setEditingFields(prev => {
@@ -184,7 +188,7 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
-    if (mode === 'external' && onPricingChange) {
+    if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
       onPricingChange(editedWorkPackage.id, { [questionKey]: value });
     }
   };
@@ -940,7 +944,7 @@ export function ExternalWorkPackageDrawer({
             <RichTextEditor
               placeholder="Add any comments or clarifications..."
               value={pricingData.comments || ''}
-              onChange={(value) => onPricingChange(workPackage.id, { 'comments': value })}
+              onChange={(value) => onPricingChange && editedWorkPackage?.id && onPricingChange(editedWorkPackage.id, { 'comments': value })}
               disabled={isReadOnly || (mode === 'external' && isFinal)}
               rows={4}
             />
