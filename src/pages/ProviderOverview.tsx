@@ -34,8 +34,21 @@ const ProviderOverview = () => {
     try {
       setLoading(true);
       
-      // Use ProviderService to load all data including RFP statistics
-      const { providers: providersData, ratings: ratingsData, benchmarks: benchmarksData, criteriaWeights: weightsMap } = await ProviderService.loadAllProviderData();
+      // Use ProviderService.getProviders() to load providers WITH RFP statistics
+      console.log('🔄 DEBUG: Loading provider data in ProviderOverview...');
+      
+      // Load providers with RFP stats and other data separately
+      const [providersData, ratingsData, benchmarksData, weightsMap] = await Promise.all([
+        ProviderService.getProviders(), // This includes RFP stats
+        ProviderService.getRatings(),
+        ProviderService.getBenchmarks(),
+        ProviderService.getRatingCriteria()
+      ]);
+      
+      console.log('📦 DEBUG: Loaded providers data with RFP stats:', providersData);
+      console.log('⭐ DEBUG: Loaded ratings data:', ratingsData);
+      console.log('📊 DEBUG: Loaded benchmarks data:', benchmarksData);
+      console.log('⚖️ DEBUG: Loaded criteria weights:', weightsMap);
       
       setProviders(providersData);
       setRatings(ratingsData);

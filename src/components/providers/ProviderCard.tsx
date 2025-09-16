@@ -39,6 +39,13 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
   const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
   const [criteria, setCriteria] = useState<RatingCriteria[]>([]);
 
+  console.log('🎯 DEBUG: ProviderCard rendering for:', provider.name);
+  console.log('📊 DEBUG: Provider stats in card:', {
+    invited_count: provider.invited_count,
+    participated_count: provider.participated_count,
+    won_count: provider.won_count
+  });
+
   useEffect(() => {
     loadCriteria();
   }, []);

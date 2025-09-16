@@ -27,13 +27,16 @@ export class ProviderService {
       }));
 
       // Get RFP statistics for all providers
+      console.log('🔄 DEBUG: Getting RFP stats for', providers.length, 'providers');
       const providersWithStats = await Promise.all(
         providers.map(async (provider) => {
           const stats = await this.getProviderRFPStats(provider.id);
-          return {
+          const providerWithStats = {
             ...provider,
             ...stats
           };
+          console.log('✅ DEBUG: Provider with stats:', provider.name, providerWithStats);
+          return providerWithStats;
         })
       );
 
@@ -52,29 +55,39 @@ export class ProviderService {
     won_count: number;
   }> {
     try {
+      console.log('🔍 DEBUG: Getting RFP stats for provider:', providerId);
+      
       // Get invited count - all invitations for this anbieter
-      const { count: invitedCount } = await supabase
+      const { count: invitedCount, error: invitedError } = await supabase
         .from('rfp_invitations')
         .select('*', { count: 'exact', head: true })
         .eq('anbieter_id', providerId);
 
+      console.log('📊 DEBUG: Invited query result:', { invitedCount, invitedError });
+
       // Get participated count - invitations with status 'submitted'
-      const { count: participatedCount } = await supabase
+      const { count: participatedCount, error: participatedError } = await supabase
         .from('rfp_invitations')
         .select('*', { count: 'exact', head: true })
         .eq('anbieter_id', providerId)
         .eq('status', 'submitted');
 
+      console.log('📊 DEBUG: Participated query result:', { participatedCount, participatedError });
+
       // Won count is placeholder (0) until winner selection is implemented
       const wonCount = 0;
 
-      return {
+      const stats = {
         invited_count: invitedCount || 0,
         participated_count: participatedCount || 0,
         won_count: wonCount
       };
+
+      console.log('📊 DEBUG: Final stats for provider', providerId, ':', stats);
+
+      return stats;
     } catch (error) {
-      console.error('Error getting provider RFP stats:', error);
+      console.error('❌ ERROR getting provider RFP stats:', error);
       return {
         invited_count: 0,
         participated_count: 0,
@@ -303,6 +316,9 @@ export class ProviderService {
       (criteriaResult.data || []).forEach(criteria => {
         criteriaWeights[criteria.name] = criteria.weight;
       });
+
+      console.log('🚀 DEBUG: loadAllProviderData - NOT getting RFP stats here!');
+      console.log('ℹ️ DEBUG: Note - RFP stats are loaded separately in getProviders()');
 
       return {
         providers,
