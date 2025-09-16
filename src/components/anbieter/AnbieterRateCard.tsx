@@ -21,9 +21,17 @@ interface AnbieterRateCardProps {
 }
 
 const seniorityLevels = [
-  'Equity Partner', 'Senior Partner', 'Partner', 'Senior Principal Associate',
-  'Principal Associate', 'Senior Associate', 'Associate', 'Junior Associate',
-  'Senior Trainee', 'Trainee'
+  { key: 'equity_partner', label: 'Equity Partner', defaultRate: 1000 },
+  { key: 'partner', label: 'Partner', defaultRate: 750 },
+  { key: 'counsel', label: 'Counsel', defaultRate: 600 },
+  { key: 'associate_8', label: 'Associate 8', defaultRate: 400 },
+  { key: 'associate_7', label: 'Associate 7', defaultRate: 375 },
+  { key: 'associate_6', label: 'Associate 6', defaultRate: 350 },
+  { key: 'associate_5', label: 'Associate 5', defaultRate: 325 },
+  { key: 'associate_4', label: 'Associate 4', defaultRate: 300 },
+  { key: 'associate_3', label: 'Associate 3', defaultRate: 275 },
+  { key: 'associate_2', label: 'Associate 2', defaultRate: 250 },
+  { key: 'associate_1', label: 'Associate 1', defaultRate: 225 }
 ];
 
 const europeanCountries = [
@@ -40,9 +48,8 @@ type EuropeanCountry = 'Deutschland' | 'Österreich' | 'Schweiz' | 'Frankreich' 
   'Portugal' | 'Irland' | 'Dänemark' | 'Schweden' | 'Norwegen' | 'Finnland' |
   'Island' | 'Luxemburg' | 'Malta' | 'Zypern' | 'Estland' | 'Lettland' | 'Litauen';
 
-type SeniorityLevel = 'Equity Partner' | 'Senior Partner' | 'Partner' | 'Senior Principal Associate' |
-  'Principal Associate' | 'Senior Associate' | 'Associate' | 'Junior Associate' |
-  'Senior Trainee' | 'Trainee';
+type SeniorityLevel = 'Equity Partner' | 'Partner' | 'Counsel' | 'Associate 8' | 'Associate 7' | 
+  'Associate 6' | 'Associate 5' | 'Associate 4' | 'Associate 3' | 'Associate 2' | 'Associate 1';
 
 interface RateData {
   id?: string;
@@ -194,7 +201,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
       
       columns.forEach(column => {
         seniorityLevels.forEach(level => {
-          const key = `${level}_${column.matter_type}_${column.jurisdiction}`;
+          const key = `${level.label}_${column.matter_type}_${column.jurisdiction}`;
           const rate = rateData[key];
           
           if (rate && rate > 0) {
@@ -202,7 +209,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               anbieter_id: selectedAnbieter,
               matter_type: column.matter_type,
               jurisdiction: column.jurisdiction,
-              seniority_level: level as SeniorityLevel,
+              seniority_level: level.label as SeniorityLevel,
               hourly_rate: rate,
             });
           }
@@ -246,7 +253,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
 
   // Filter seniority levels
   const filteredSeniorityLevels = selectedSeniorityFilter && selectedSeniorityFilter !== 'all'
-    ? seniorityLevels.filter(level => level === selectedSeniorityFilter)
+    ? seniorityLevels.filter(level => level.label === selectedSeniorityFilter)
     : seniorityLevels;
 
   if (isLoading) {
@@ -309,8 +316,8 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               <SelectContent>
                 <SelectItem value="all">Alle anzeigen</SelectItem>
                 {seniorityLevels.map(level => (
-                  <SelectItem key={level} value={level}>
-                    {level}
+                  <SelectItem key={level.key} value={level.label}>
+                    {level.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -391,19 +398,19 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               </TableHeader>
               <TableBody>
                 {filteredSeniorityLevels.map(level => (
-                  <TableRow key={level}>
+                  <TableRow key={level.key}>
                     <TableCell className="font-medium sticky left-0 bg-background z-10">
-                      {level}
+                      {level.label}
                     </TableCell>
                     {columns.map((column, colIndex) => {
-                      const key = `${level}_${column.matter_type}_${column.jurisdiction}`;
+                      const key = `${level.label}_${column.matter_type}_${column.jurisdiction}`;
                       const value = rateData[key];
                       return (
                         <TableCell key={colIndex}>
                           <Input
                             type="text"
                             value={value ? formatGermanCurrency(value) : ''}
-                            onChange={(e) => updateRate(level as SeniorityLevel, column.matter_type, column.jurisdiction, e.target.value)}
+                            onChange={(e) => updateRate(level.label as SeniorityLevel, column.matter_type, column.jurisdiction, e.target.value)}
                             placeholder="0,00"
                             className="text-right"
                           />
