@@ -47,6 +47,8 @@ export default function TemplateWorkflow() {
             error = 'No matter template found';
           }
         } else {
+          // For all non-matter templates, user should have edit rights by default
+          setIsReadOnly(false);
           // Use consolidated service for template loading
           const tableMap = {
             personal: 'personal_templates',
@@ -95,6 +97,11 @@ export default function TemplateWorkflow() {
         }
 
         // Template loaded successfully
+        console.log('Template loaded:', { 
+          templateType: data?.template_type, 
+          currentIsReadOnly: isReadOnly,
+          systemCheck: data?.template_type === 'system'
+        });
         setTemplateData(data);
       } catch (error) {
         console.error('Error loading template:', error);
@@ -238,7 +245,15 @@ export default function TemplateWorkflow() {
                 return fallback;
               })()}
               onSave={handleSave}
-              readOnly={templateData?.template_type === 'system' || isReadOnly}
+              readOnly={(() => {
+                const finalReadOnly = templateData?.template_type === 'system' || isReadOnly;
+                console.log('ReadOnly calculation:', { 
+                  templateType: templateData?.template_type, 
+                  isReadOnly, 
+                  finalReadOnly 
+                });
+                return finalReadOnly;
+              })()}
             />
           </div>
         </main>
