@@ -135,21 +135,36 @@ export function ExternalWorkPackageDrawer({
 
   // FIXED: Single save path with consistent field naming
   const handleCurrencyChange = (field: string, value: string) => {
+    console.log('🔍 [CURRENCY CHANGE] Called with:', { field, value });
+    console.log('🔍 [CURRENCY CHANGE] Prerequisites check:', {
+      hasOnPricingChange: !!onPricingChange,
+      editedWorkPackageId: editedWorkPackage?.id,
+      mode
+    });
+    
     const numericValue = parseGermanCurrency(value);
+    console.log('🔍 [CURRENCY CHANGE] Parsed value:', { original: value, numeric: numericValue });
+    
     if (onPricingChange && editedWorkPackage?.id) {
       // ALWAYS save with rate_ prefix for hourly rates
       const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
                            'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
       
       const saveField = isHourlyRate ? `rate_${field}` : field;
-      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue?.toString() || '' });
       
-      console.log('💾 [UNIFIED_SAVE] Single save path with consistent naming:', {
+      console.log('🔍 [CURRENCY CHANGE] About to save:', {
         originalField: field,
         saveField: saveField,
         value: numericValue,
-        isHourlyRate
+        isHourlyRate,
+        workPackageId: editedWorkPackage.id
       });
+      
+      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue?.toString() || '' });
+      
+      console.log('💾 [UNIFIED_SAVE] Single save path with consistent naming - COMPLETED');
+    } else {
+      console.log('🔍 [CURRENCY CHANGE] Skipping save - missing prerequisites');
     }
   };
 
@@ -171,13 +186,25 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyInputChange = (field: string, value: string) => {
+    console.log('🔍 [CURRENCY INPUT] Called with:', { field, value, mode });
+    
     // Only allow numbers, commas, and periods during editing
     const cleanValue = value.replace(/[^\d,.-]/g, '');
     setFocusedValue(cleanValue);
     
+    console.log('🔍 [CURRENCY INPUT] Debug state:', {
+      mode,
+      hasOnPricingChange: !!onPricingChange,
+      editedWorkPackageId: editedWorkPackage?.id,
+      cleanValue
+    });
+    
     // CRITICAL FIX: Actually save the data as the user types
     if (mode === 'external') {
+      console.log('🔍 [CURRENCY INPUT] Calling handleCurrencyChange...');
       handleCurrencyChange(field, cleanValue);
+    } else {
+      console.log('🔍 [CURRENCY INPUT] Mode is not external, skipping save');
     }
   };
 
