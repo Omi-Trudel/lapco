@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
+import { Database } from '@/integrations/supabase/types';
 
 interface AnbieterRateCardProps {
   anbieter: {
@@ -56,7 +57,7 @@ interface RateData {
   anbieter_id: string;
   matter_type: string;
   jurisdiction: EuropeanCountry;
-  seniority_level: SeniorityLevel;
+  seniority_level: Database['public']['Enums']['seniority_level'];
   hourly_rate: number;
 }
 
@@ -177,7 +178,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   };
 
   // Update rate
-  const updateRate = (seniorityLevel: SeniorityLevel, matterType: string, jurisdiction: EuropeanCountry, value: string) => {
+  const updateRate = (seniorityLevel: Database['public']['Enums']['seniority_level'], matterType: string, jurisdiction: EuropeanCountry, value: string) => {
     const numericValue = parseGermanCurrency(value);
     const key = `${seniorityLevel}_${matterType}_${jurisdiction}`;
     
@@ -209,7 +210,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               anbieter_id: selectedAnbieter,
               matter_type: column.matter_type,
               jurisdiction: column.jurisdiction,
-              seniority_level: level.label as SeniorityLevel,
+              seniority_level: level.label as Database['public']['Enums']['seniority_level'],
               hourly_rate: rate,
             });
           }
@@ -410,7 +411,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                           <Input
                             type="text"
                             value={value ? formatGermanCurrency(value) : ''}
-                            onChange={(e) => updateRate(level.label as SeniorityLevel, column.matter_type, column.jurisdiction, e.target.value)}
+                            onChange={(e) => updateRate(level.label as Database['public']['Enums']['seniority_level'], column.matter_type, column.jurisdiction, e.target.value)}
                             placeholder="0,00"
                             className="text-right"
                           />

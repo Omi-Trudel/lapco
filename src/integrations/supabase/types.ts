@@ -1932,15 +1932,16 @@ export type Database = {
       rfp_status: "open" | "sent" | "pending" | "closed" | "ready_for_auction"
       seniority_level:
         | "Equity Partner"
-        | "Senior Partner"
         | "Partner"
-        | "Senior Principal Associate"
-        | "Principal Associate"
-        | "Senior Associate"
-        | "Associate"
-        | "Junior Associate"
-        | "Senior Trainee"
-        | "Trainee"
+        | "Counsel"
+        | "Associate 8"
+        | "Associate 7"
+        | "Associate 6"
+        | "Associate 5"
+        | "Associate 4"
+        | "Associate 3"
+        | "Associate 2"
+        | "Associate 1"
       template_status: "draft" | "active" | "archived" | "under_review"
       user_type: "inhouse" | "external" | "provider"
       work_package_status: "open" | "in_progress" | "done"
@@ -2132,15 +2133,16 @@ export const Constants = {
       rfp_status: ["open", "sent", "pending", "closed", "ready_for_auction"],
       seniority_level: [
         "Equity Partner",
-        "Senior Partner",
         "Partner",
-        "Senior Principal Associate",
-        "Principal Associate",
-        "Senior Associate",
-        "Associate",
-        "Junior Associate",
-        "Senior Trainee",
-        "Trainee",
+        "Counsel",
+        "Associate 8",
+        "Associate 7",
+        "Associate 6",
+        "Associate 5",
+        "Associate 4",
+        "Associate 3",
+        "Associate 2",
+        "Associate 1",
       ],
       template_status: ["draft", "active", "archived", "under_review"],
       user_type: ["inhouse", "external", "provider"],
