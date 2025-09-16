@@ -174,6 +174,11 @@ export function ExternalWorkPackageDrawer({
     // Only allow numbers, commas, and periods during editing
     const cleanValue = value.replace(/[^\d,.-]/g, '');
     setFocusedValue(cleanValue);
+    
+    // CRITICAL FIX: Actually save the data as the user types
+    if (mode === 'external') {
+      handleCurrencyChange(field, cleanValue);
+    }
   };
 
   // FIXED: Get display value with consistent field reading (prioritize rate_ prefix format)
