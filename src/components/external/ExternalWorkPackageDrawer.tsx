@@ -186,8 +186,25 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyFocus = (field: string) => {
+    console.log('🔍 [FOCUS_DEBUG] handleCurrencyFocus called:', { 
+      field, 
+      directValue: pricingData[field],
+      rateValue: pricingData[`rate_${field}`]
+    });
+    
     setFocusedField(field);
-    const currentValue = pricingData[field];
+    
+    // Use the same logic as getCurrencyDisplayValue for consistency
+    let currentValue;
+    if (seniorityLevels.some(level => level.key === field)) {
+      // For hourly rates, prioritize rate_ prefix format
+      currentValue = pricingData[`rate_${field}`] !== undefined ? pricingData[`rate_${field}`] : pricingData[field];
+    } else {
+      // For other fields (fixed_price, cap_amount), use direct field name
+      currentValue = pricingData[field];
+    }
+    
+    console.log('🔍 [FOCUS_VALUE] Final value for focus:', { field, currentValue });
     setFocusedValue(currentValue ? currentValue.toString() : '');
   };
 
