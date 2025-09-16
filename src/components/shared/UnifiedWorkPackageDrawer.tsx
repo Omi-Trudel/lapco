@@ -121,20 +121,33 @@ export function UnifiedWorkPackageDrawer({
   useEffect(() => {
     if (!workPackage) return;
     
+    console.log('🔍 UnifiedWorkPackageDrawer - Received workPackage:', {
+      id: workPackage.id,
+      title: workPackage.title,
+      pricing_details: workPackage.pricing_details,
+      hourly_rates: workPackage.pricing_details?.hourly_rates
+    });
+    
     resetWorkPackage(workPackage);
 
     // Initialize currency displays - ONLY format non-null, non-zero values
     if (workPackage.pricing_details?.hourly_rates) {
+      console.log('🔍 Processing hourly_rates for display:', workPackage.pricing_details.hourly_rates);
       const displays: { [key: string]: string } = {};
       Object.entries(workPackage.pricing_details.hourly_rates).forEach(([key, value]) => {
         // Only format if value exists and is not null/undefined
         if (value !== null && value !== undefined && value > 0) {
           displays[key] = formatGermanCurrency(value);
+          console.log(`🔍 Formatting ${key}: ${value} -> ${displays[key]}`);
         } else {
           displays[key] = ''; // Keep empty fields empty
+          console.log(`🔍 Skipping empty ${key}: ${value}`);
         }
       });
+      console.log('🔍 Final ratesDisplay:', displays);
       setRatesDisplay(displays);
+    } else {
+      console.log('🔍 No hourly_rates found in pricing_details');
     }
     
     // Only format non-null, non-zero amounts

@@ -213,18 +213,25 @@ export default function ExternalAnbieterBoard() {
       
       // Extract hourly rates from pricing_data, handling different formats
       Object.entries(existingSubmission.pricing_data).forEach(([key, value]) => {
+        console.log(`🔍 Processing rate key: ${key}, value: ${value}, type: ${typeof value}`);
         if (typeof value === 'number' && value > 0) {
           // Handle legacy format with 'rate_' prefix
           if (key.startsWith('rate_')) {
             const normalizedKey = key.replace('rate_', '');
             normalizedHourlyRates[normalizedKey] = value;
+            console.log(`🔍 Legacy format: ${key} -> ${normalizedKey} = ${value}`);
           }
           // Handle modern format for seniority levels
           else if (['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(key)) {
             normalizedHourlyRates[key] = value;
+            console.log(`🔍 Modern format: ${key} = ${value}`);
           }
+        } else {
+          console.log(`🔍 Skipped key ${key} with value ${value} (type: ${typeof value})`);
         }
       });
+      
+      console.log('🔍 Final normalized hourly rates:', normalizedHourlyRates);
       
       // Merge the normalized pricing data back into the work package
       mergedWorkPackage = {
@@ -245,13 +252,22 @@ export default function ExternalAnbieterBoard() {
           : (existingSubmission.assumptions || workPackage.assumptions)
       };
       
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Normalized and merged:', {
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Final merged work package:', {
         workPackageId: workPackage.id,
-        normalizedHourlyRates,
         finalPricingDetails: mergedWorkPackage.pricing_details,
-        finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates
+        finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
+        willPassToDrawer: true
       });
+    } else {
+      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] No existing submission found for:', workPackage.id);
     }
+    
+    console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] About to open drawer with:', {
+      workPackageId: mergedWorkPackage.id,
+      title: mergedWorkPackage.title,
+      finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
+      hasExistingSubmission: !!existingSubmission
+    });
     
     setSelectedWorkPackage(mergedWorkPackage);
     setIsExternalDrawerOpen(true);
