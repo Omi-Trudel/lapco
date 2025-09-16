@@ -147,10 +147,14 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyBlur = (field: string) => {
+    // Save the value BEFORE clearing focusedValue
+    const numericValue = parseFloat(focusedValue) || 0;
+    
+    // Now clear the focus states
     setFocusedField(null);
     setFocusedValue('');
-    // Save the value
-    const numericValue = parseFloat(focusedValue) || 0;
+    
+    // Save the already-calculated value
     if (onPricingChange && editedWorkPackage?.id) {
       onPricingChange(editedWorkPackage.id, { [field]: numericValue.toString() });
     }
