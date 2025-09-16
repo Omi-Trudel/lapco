@@ -276,143 +276,30 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  // Handle work package editing with ExternalWorkPackageDrawer
+  // Handle work package editing - SIMPLIFIED
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
-    // CRITICAL: Always use the LATEST submission data from state
-    const latestSubmissions = submissionsRef.current;
-    const existingSubmission = latestSubmissions[workPackage.id];
+    const existingSubmission = submissions[workPackage.id];
     
-    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Called with LATEST data:', {
-      workPackageId: workPackage.id,
-      workPackageTitle: workPackage.title,
-      availableSubmissions: Object.keys(latestSubmissions),
-      foundSubmission: !!existingSubmission,
-      submissionId: existingSubmission?.id,
-      submissionStatus: existingSubmission?.status,
-      submissionPricingData: existingSubmission?.pricing_data,
-      hasHourlyRates: existingSubmission?.pricing_data ? Object.keys(existingSubmission.pricing_data).some(k => 
-        ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
-        k.startsWith('associate_')
-      ) : false,
-      specificEquityPartnerValue: existingSubmission?.pricing_data?.equity_partner,
-      specificPartnerValue: existingSubmission?.pricing_data?.partner,
-      allSubmissionsData: latestSubmissions
-    });
+    // SIMPLE: Just merge saved hourly rates directly
+    let finalWorkPackage = { ...workPackage };
     
-    let mergedWorkPackage = { ...workPackage };
-    
-    if (existingSubmission) {
-      console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Merging submission data:', {
-        submissionPricingData: existingSubmission.pricing_data,
-        originalHourlyRates: workPackage.pricing_details?.hourly_rates,
-        equityPartnerInSubmission: existingSubmission.pricing_data?.equity_partner,
-        partnerInSubmission: existingSubmission.pricing_data?.partner
-      });
-      
-      // Create base hourly rates structure from board data
-      const baseHourlyRates = workPackage.pricing_details?.hourly_rates || {};
-      
-      // Create merged hourly rates - submission data takes precedence over null board values
-      const mergedHourlyRates: Record<string, number | null> = {};
-      
-      // Get all possible rate keys from both sources
-      const submissionRates = existingSubmission.pricing_data || {};
-      // CRITICAL FIX: hourly rates are stored directly in pricing_data, not nested under hourly_rates
-      const submissionHourlyRates = submissionRates;
-      
-      // Standard seniority level keys
-      const seniorityKeys = [
-        'equity_partner', 'partner', 'counsel', 'senior_associate', 
-        'associate', 'junior_associate', 'associate_8', 'associate_7', 
-        'associate_6', 'associate_5', 'associate_4', 'associate_3', 
-        'associate_2', 'associate_1'
-      ];
-      
-      console.log('🔍 [MERGE LOGIC] Data sources:', {
-        baseHourlyRates,
-        submissionRates,
-        submissionHourlyRates,
-        availableSubmissionKeys: Object.keys(submissionHourlyRates)
-      });
-      
-      // For each seniority level, prioritize submission data if it exists and is not null
-      seniorityKeys.forEach(key => {
-        const submissionValue = submissionHourlyRates[key];
-        const boardValue = baseHourlyRates[key];
-        
-        // Use submission value if it exists and is valid, otherwise use board value
-        if (submissionValue !== null && submissionValue !== undefined && typeof submissionValue === 'number' && submissionValue >= 0) { // FIXED: Allow 0 values
-          mergedHourlyRates[key] = submissionValue;
-          console.log(`🔍 Using submission value for ${key}: ${submissionValue}`);
-        } else if (boardValue !== null && boardValue !== undefined) {
-          mergedHourlyRates[key] = boardValue;
-          console.log(`🔍 Using board value for ${key}: ${boardValue}`);
-        } else {
-          mergedHourlyRates[key] = null;
-          console.log(`🔍 Both values null for ${key}, setting to null`);
-        }
-      });
-      
-      // Standard format only - no more legacy handling needed
-      
-      console.log('🔍 [MERGE RESULT] Final hourly rates:', mergedHourlyRates);
-      
-      // Merge the existing submission data into the work package for display
-      mergedWorkPackage = {
-        ...workPackage,
-        pricing_details: {
-          ...workPackage.pricing_details,
-          currency: submissionRates.currency || workPackage.pricing_details?.currency || 'EUR',
-          hourly_rates: mergedHourlyRates,
-          total_amount: submissionRates.total_amount || workPackage.pricing_details?.total_amount || null,
-          cap_amount: submissionRates.cap_amount || workPackage.pricing_details?.cap_amount || null
-        },
-        // Map questions if they exist
-        questions: existingSubmission.question_answers ? 
-          Object.entries(existingSubmission.question_answers).map(([q, a]) => `${q}: ${a}`) :
-          workPackage.questions || [],
-        // Map external comments
-        external_comments: (Array.isArray(existingSubmission.assumptions) 
-          ? existingSubmission.assumptions.join('\n') 
-          : existingSubmission.assumptions) || workPackage.external_comments || '',
-        // Set status based on submission
-        status: existingSubmission.status === 'final' ? 'done' : 'in_progress'
+    if (existingSubmission?.pricing_data) {
+      // Direct mapping - no complex logic
+      finalWorkPackage.pricing_details = {
+        currency: 'EUR',
+        hourly_rates: existingSubmission.pricing_data, // Direct assignment
+        total_amount: existingSubmission.pricing_data.total_amount || null,
+        cap_amount: existingSubmission.pricing_data.cap_amount || null
       };
-      
-      console.log('🔍 [FINAL MERGE] After merging submission data:', {
-        workPackageId: workPackage.id,
-        mergedHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
-        totalAmount: mergedWorkPackage.pricing_details?.total_amount,
-        capAmount: mergedWorkPackage.pricing_details?.cap_amount,
-        status: mergedWorkPackage.status
-      });
+    } else {
+      // Empty state
+      finalWorkPackage.pricing_details = {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null
+      };
     }
-    
-    console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] About to open drawer with:', {
-      workPackageId: mergedWorkPackage.id,
-      title: mergedWorkPackage.title,
-      finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
-      hasExistingSubmission: !!existingSubmission,
-      fullPricingDetails: mergedWorkPackage.pricing_details
-    });
-    
-    // Ensure the pricing_details structure is complete
-    const finalWorkPackage = {
-      ...mergedWorkPackage,
-      pricing_details: {
-        currency: mergedWorkPackage.pricing_details?.currency || 'EUR',
-        hourly_rates: mergedWorkPackage.pricing_details?.hourly_rates || {},
-        total_amount: mergedWorkPackage.pricing_details?.total_amount || null,
-        cap_amount: mergedWorkPackage.pricing_details?.cap_amount || null,
-        ...mergedWorkPackage.pricing_details
-      }
-    };
-    
-    console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Final work package for drawer:', {
-      workPackageId: finalWorkPackage.id,
-      pricing_details: finalWorkPackage.pricing_details,
-      hourly_rates: finalWorkPackage.pricing_details.hourly_rates
-    });
     
     setSelectedWorkPackage(finalWorkPackage);
     setIsExternalDrawerOpen(true);
@@ -524,7 +411,7 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(false);
   };
 
-  // Handle external submission saves
+  // Handle external submission saves - SIMPLIFIED
   const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false, forceStatus?: string) => {
     if (!externalUser || !anbieterBoard) return;
     
@@ -540,32 +427,12 @@ export default function ExternalAnbieterBoard() {
 
       if (invError) throw invError;
 
-      // Ensure pricing_data has consistent format - no rate_ prefix, clean hourly_rates object
-      const normalizedPricingData = { ...submissionData.pricing_data };
-      
-      // Clean up hourly_rates to remove null values and ensure proper structure
-      if (normalizedPricingData.hourly_rates) {
-        const cleanedRates: Record<string, number> = {};
-        Object.entries(normalizedPricingData.hourly_rates).forEach(([key, value]) => {
-          if (typeof value === 'number' && value >= 0) { // FIXED: Allow 0 values
-            cleanedRates[key] = value;
-          }
-        });
-        normalizedPricingData.hourly_rates = cleanedRates;
-      }
-
-      console.log('🔍 [ExternalAnbieterBoard.handleExternalSubmissionSave] Saving normalized data:', {
-        workPackageId,
-        originalPricingData: submissionData.pricing_data,
-        normalizedPricingData,
-        isFinal
-      });
-
+      // SIMPLE: Save pricing data exactly as received - no transformations
       const dataToSave = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
-        pricing_data: normalizedPricingData,
+        pricing_data: submissionData.pricing_data, // Direct save, no modifications
         question_answers: submissionData.question_answers || {},
         status: forceStatus || (isFinal ? 'final' : 'draft'),
         ...(isFinal && { submitted_at: new Date().toISOString() })
@@ -581,37 +448,28 @@ export default function ExternalAnbieterBoard() {
 
       if (error) throw error;
 
-      const savedPricingData = savedData.pricing_data as any || {};
-      
-      console.log('🔍 [SAVE] Successfully saved submission:', {
-        submissionId: savedData.id,
-        workPackageId,
-        status: savedData.status,
-        pricingDataKeys: Object.keys(savedPricingData),
-        savedEquityPartner: savedPricingData.equity_partner,
-        savedPartner: savedPricingData.partner
-      });
-
-      // CRITICAL FIX: Update local state immediately with the EXACT saved data from database
+      // SIMPLE: Update local state with exact saved data
       const updatedSubmission = {
         id: savedData.id,
         work_package_id: workPackageId,
-        pricing_data: savedPricingData, // Use the actual saved data from database
-        question_answers: (savedData.question_answers as any) || {},
-        assumptions: savedPricingData.assumptions || [],
+        pricing_data: savedData.pricing_data, // Exact data from database
+        question_answers: savedData.question_answers || {},
+        assumptions: [],
         status: savedData.status,
         submitted_at: savedData.submitted_at
       };
 
-      console.log('🔍 [SAVE] Updating local state with database data:', {
-        workPackageId,
-        oldSubmission: submissions[workPackageId],
-        newSubmission: updatedSubmission,
-        hourlyRatesInSaved: Object.keys(savedPricingData).filter(k => 
-          ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
-          k.startsWith('associate_')
-        )
-      });
+      // Update submissions state immediately
+      setSubmissions(prev => ({
+        ...prev,
+        [workPackageId]: updatedSubmission
+      }));
+      
+      // Update ref as well
+      submissionsRef.current = {
+        ...submissionsRef.current,
+        [workPackageId]: updatedSubmission
+      };
 
       setSubmissions(prev => ({
         ...prev,
