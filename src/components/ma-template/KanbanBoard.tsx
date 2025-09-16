@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { WorkItemDrawer } from "./WorkItemDrawer";
+import { UnifiedWorkPackageDrawer } from "@/components/shared/UnifiedWorkPackageDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
+import { StandardWorkPackage, StandardBucket } from "@/types/workpackage";
+import { WorkPackageService } from "@/services/workPackageService";
 
 interface Phase {
   id: string;
@@ -51,8 +53,36 @@ const getFeeModelColor = (feeModel: string) => {
 };
 
 export function KanbanBoard({ phases, workItems }: KanbanBoardProps) {
-  const [selectedItem, setSelectedItem] = useState<WorkItem | null>(null);
+  const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [items, setItems] = useState(workItems);
+
+  // Convert legacy WorkItem to StandardWorkPackage
+  const convertToStandardWorkPackage = (item: WorkItem): StandardWorkPackage => {
+    return WorkPackageService.normalizeWorkPackage({
+      id: item.id,
+      title: item.title,
+      description: item.desc,
+      phase_id: item.phase_id,
+      bucket_id: item.phase_id,
+      position: 0,
+      status: item.status as "open" | "in_progress" | "done",
+      owner: item.owner,
+      due_date: item.due_date,
+      pricing_type: item.fee_model === 'Aufwand' ? 'aufwand' : 
+                    item.fee_model === 'Festpreis' ? 'festpreis' : 'cap',
+      currency: 'EUR',
+      in_scope: [],
+      out_of_scope: [],
+      questions: [],
+      assumptions: '',
+      pricing_details: {
+        currency: 'EUR',
+        hourly_rates: {},
+        total_amount: null,
+        cap_amount: null
+      }
+    });
+  };
 
   const handleDragEnd = (result: any) => {
     if (!result.destination) return;
@@ -122,7 +152,7 @@ export function KanbanBoard({ phases, workItems }: KanbanBoardProps) {
                                   className={`cursor-pointer transition-all hover:shadow-elevated ${
                                     snapshot.isDragging ? 'shadow-professional rotate-2' : ''
                                   }`}
-                                  onClick={() => setSelectedItem(item)}
+                                  onClick={() => setSelectedWorkPackage(convertToStandardWorkPackage(item))}
                                 >
                                   <CardContent className="p-4">
                                     <div className="space-y-3">
@@ -182,20 +212,33 @@ export function KanbanBoard({ phases, workItems }: KanbanBoardProps) {
         ))}
       </DragDropContext>
       
-      {selectedItem && (
-        <WorkItemDrawer
-          item={selectedItem}
-          phase={phases.find(p => p.id === selectedItem.phase_id)!}
-          open={!!selectedItem}
-          onClose={() => setSelectedItem(null)}
-          onSave={(updatedItem) => {
+      {selectedWorkPackage && (
+        <UnifiedWorkPackageDrawer
+          open={!!selectedWorkPackage}
+          onClose={() => setSelectedWorkPackage(null)}
+          workPackage={selectedWorkPackage}
+          onSave={(updatedWorkPackage) => {
+            // Convert back to legacy format and update
+            const updatedItem: WorkItem = {
+              id: updatedWorkPackage.id,
+              phase_id: updatedWorkPackage.phase_id || updatedWorkPackage.bucket_id || '',
+              title: updatedWorkPackage.title,
+              desc: updatedWorkPackage.description,
+              fee_model: updatedWorkPackage.pricing_type === 'aufwand' ? 'Aufwand' : 
+                         updatedWorkPackage.pricing_type === 'festpreis' ? 'Festpreis' : 'Cap',
+              status: updatedWorkPackage.status,
+              owner: updatedWorkPackage.owner || '',
+              due_date: updatedWorkPackage.deadline || updatedWorkPackage.due_date || ''
+            };
+            
             setItems(prevItems =>
               prevItems.map(item =>
                 item.id === updatedItem.id ? updatedItem : item
               )
             );
-            setSelectedItem(null);
+            setSelectedWorkPackage(null);
           }}
+          mode="template"
         />
       )}
     </div>

@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
-import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
+import { UnifiedWorkPackageDrawer } from '@/components/shared/UnifiedWorkPackageDrawer';
 import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
 import { ExternalService } from '@/services/externalService';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
@@ -528,33 +528,20 @@ export default function ExternalAnbieterBoard() {
             />
             
             {/* External Work Package Drawer */}
-            <ExternalWorkPackageDrawer
+            <UnifiedWorkPackageDrawer
               open={isExternalDrawerOpen}
               onClose={() => {
                 setIsExternalDrawerOpen(false);
                 setSelectedWorkPackage(null);
               }}
-              workPackage={selectedWorkPackage ? {
-                ...selectedWorkPackage,
-                pricing_type: (selectedWorkPackage.fee_model?.toLowerCase() === 'festpreis' ? 'festpreis' : 
-                             selectedWorkPackage.fee_model?.toLowerCase() === 'cap' ? 'cap' : 'aufwand') as "aufwand" | "festpreis" | "cap",
-                pricing: selectedWorkPackage.fee_model || 'Aufwand',
-                external_comments: '',
-                deadline: '',
-                pricing_details: selectedWorkPackage.pricing_details || {
-                  currency: 'EUR',
-                  hourly_rates: {},
-                  total_amount: null,
-                  cap_amount: null
-                }
-              } : null}
-              submission={selectedWorkPackage && submissions[selectedWorkPackage.id] ? {
-                ...submissions[selectedWorkPackage.id],
-                submitted_at: submissions[selectedWorkPackage.id].submitted_at || ''
-              } : null}
-              onPricingChange={handlePricingChange}
-              onSave={handleDrawerSave}
-              saving={saving}
+              workPackage={selectedWorkPackage}
+              onSave={(updatedWorkPackage) => {
+                handleDrawerSave(updatedWorkPackage.id, false);
+              }}
+              mode="external"
+              isExternal={true}
+              submissionStatus={selectedWorkPackage && submissions[selectedWorkPackage.id] ? 
+                submissions[selectedWorkPackage.id].status as 'draft' | 'final' : undefined}
             />
           </>
         )}
