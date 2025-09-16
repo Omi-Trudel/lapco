@@ -166,6 +166,18 @@ export function MigratedTemplateWorkflowBoard({
   };
 
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
+    // In external mode, delegate to parent's onWorkPackageEdit
+    if (externalMode && onWorkPackageEdit) {
+      console.log('🔍 [MigratedTemplateWorkflowBoard] Delegating to parent onWorkPackageEdit:', {
+        workPackageId: workPackage.id,
+        hasParentCallback: !!onWorkPackageEdit,
+        externalMode
+      });
+      onWorkPackageEdit(workPackage);
+      return;
+    }
+    
+    // Default internal handling
     setEditingWorkPackage(workPackage);
     setIsWorkPackageDrawerOpen(true);
   };
