@@ -9,7 +9,7 @@ import { StarRating } from "@/components/providers/StarRating";
 import { RadarChart } from "@/components/providers/RadarChart";
 import { ShortlistButton } from "@/components/providers/ShortlistButton";
 import { ProviderCrudDialog } from "./ProviderCrudDialog";
-import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp, Eye } from "lucide-react";
+import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp, Eye, Mail, CheckCircle, Trophy } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,9 @@ interface Provider {
   mandate_count: number;
   category?: "panel_1st_tier" | "panel_2nd_tier";
   ansprechpartner?: string;
+  invited_count?: number;
+  participated_count?: number;
+  won_count?: number;
 }
 
 interface Rating {
@@ -202,8 +205,16 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           </div>
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm">
-              <Award className="h-4 w-4 text-muted-foreground" />
-              <span>{provider.mandate_count} Projekte</span>
+              <Mail className="h-4 w-4 text-muted-foreground" />
+              <span>{provider.invited_count || 0} Eingeladen</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              <span>{provider.participated_count || 0} Teilgenommen</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <Trophy className="h-4 w-4 text-muted-foreground" />
+              <span>{provider.won_count || 0} Gewonnen</span>
             </div>
           </div>
         </div>

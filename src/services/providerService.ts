@@ -1,10 +1,11 @@
 import { SupabaseService } from './supabaseService';
 import { ErrorHandler } from '@/utils/errorHandler';
+import { supabase } from '@/integrations/supabase/client';
 import type { Provider, Rating, Benchmark, RatingCriteria } from '@/types/provider';
 
 export class ProviderService {
   /**
-   * Load all providers with transformed data
+   * Load all providers with transformed data and RFP statistics
    */
   static async getProviders(): Promise<Provider[]> {
     try {
@@ -19,13 +20,66 @@ export class ProviderService {
         throw ErrorHandler.handleSupabaseError(error);
       }
 
-      // Transform provider data to handle JSON specialties
-      return (data || []).map(provider => ({
+      // Transform provider data and add RFP statistics
+      const providers = (data || []).map(provider => ({
         ...provider,
         specialties: Array.isArray(provider.specialties) ? provider.specialties : []
       }));
+
+      // Get RFP statistics for all providers
+      const providersWithStats = await Promise.all(
+        providers.map(async (provider) => {
+          const stats = await this.getProviderRFPStats(provider.id);
+          return {
+            ...provider,
+            ...stats
+          };
+        })
+      );
+
+      return providersWithStats;
     } catch (error) {
       throw ErrorHandler.handle(error, ErrorHandler.getOperationErrorMessage('load', 'Anbieter'));
+    }
+  }
+
+  /**
+   * Get RFP statistics for a specific provider
+   */
+  static async getProviderRFPStats(providerId: string): Promise<{
+    invited_count: number;
+    participated_count: number;
+    won_count: number;
+  }> {
+    try {
+      // Get invited count - all invitations for this anbieter
+      const { count: invitedCount } = await supabase
+        .from('rfp_invitations')
+        .select('*', { count: 'exact', head: true })
+        .eq('anbieter_id', providerId);
+
+      // Get participated count - invitations with status 'submitted'
+      const { count: participatedCount } = await supabase
+        .from('rfp_invitations')
+        .select('*', { count: 'exact', head: true })
+        .eq('anbieter_id', providerId)
+        .eq('status', 'submitted');
+
+      // Won count is placeholder (0) until winner selection is implemented
+      const wonCount = 0;
+
+      return {
+        invited_count: invitedCount || 0,
+        participated_count: participatedCount || 0,
+        won_count: wonCount
+      };
+    } catch (error) {
+      console.error('Error getting provider RFP stats:', error);
+      return {
+        invited_count: 0,
+        participated_count: 0,
+        won_count: 0
+      };
     }
   }
 

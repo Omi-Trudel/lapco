@@ -15,6 +15,9 @@ export interface Provider {
   afa_rate: number;
   mandate_count: number;
   ansprechpartner?: string;
+  invited_count?: number;
+  participated_count?: number;
+  won_count?: number;
 }
 
 export interface Rating {
