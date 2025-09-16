@@ -119,6 +119,12 @@ export function ExternalWorkPackageDrawer({
     resetWorkPackage(workPackage);
   }, [workPackage, resetWorkPackage]);
 
+  // Clear editing state when drawer opens with new data
+  useEffect(() => {
+    setEditingFields({});
+    setFocusedField(null);
+  }, [workPackage?.id, submission]);
+
   if (!editedWorkPackage) return null;
 
   // Determine edit state based on mode and props
