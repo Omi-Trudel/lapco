@@ -278,30 +278,21 @@ export default function ExternalAnbieterBoard() {
 
   // Handle work package editing with ExternalWorkPackageDrawer
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
+    // Merge any existing submission data back into the work package for display
+    const existingSubmission = submissions[workPackage.id];
+    
     console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Called with:', {
       workPackageId: workPackage.id,
       workPackageTitle: workPackage.title,
       availableSubmissions: Object.keys(submissions),
-      submissionsState: Object.entries(submissions).map(([id, sub]) => ({
-        workPackageId: id,
-        submissionId: sub.id,
-        status: sub.status,
-        hasHourlyRates: Object.keys(sub.pricing_data || {}).some(k => 
-          ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
-          k.startsWith('rate_') ||
-          k.startsWith('associate_')
-        )
-      }))
-    });
-    
-    // Merge any existing submission data back into the work package for display
-    const existingSubmission = submissions[workPackage.id];
-    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Existing submission lookup:', {
-      workPackageId: workPackage.id,
       foundSubmission: !!existingSubmission,
       submissionId: existingSubmission?.id,
       submissionStatus: existingSubmission?.status,
-      submissionPricingKeys: existingSubmission ? Object.keys(existingSubmission.pricing_data || {}) : []
+      hasHourlyRates: existingSubmission?.pricing_data ? Object.keys(existingSubmission.pricing_data).some(k => 
+        ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+        k.startsWith('rate_') ||
+        k.startsWith('associate_')
+      ) : false
     });
     
     let mergedWorkPackage = { ...workPackage };
@@ -382,10 +373,29 @@ export default function ExternalAnbieterBoard() {
       workPackageId: mergedWorkPackage.id,
       title: mergedWorkPackage.title,
       finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
-      hasExistingSubmission: !!existingSubmission
+      hasExistingSubmission: !!existingSubmission,
+      fullPricingDetails: mergedWorkPackage.pricing_details
     });
     
-    setSelectedWorkPackage(mergedWorkPackage);
+    // Ensure the pricing_details structure is complete
+    const finalWorkPackage = {
+      ...mergedWorkPackage,
+      pricing_details: {
+        currency: mergedWorkPackage.pricing_details?.currency || 'EUR',
+        hourly_rates: mergedWorkPackage.pricing_details?.hourly_rates || {},
+        total_amount: mergedWorkPackage.pricing_details?.total_amount || null,
+        cap_amount: mergedWorkPackage.pricing_details?.cap_amount || null,
+        ...mergedWorkPackage.pricing_details
+      }
+    };
+    
+    console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Final work package for drawer:', {
+      workPackageId: finalWorkPackage.id,
+      pricing_details: finalWorkPackage.pricing_details,
+      hourly_rates: finalWorkPackage.pricing_details.hourly_rates
+    });
+    
+    setSelectedWorkPackage(finalWorkPackage);
     setIsExternalDrawerOpen(true);
   };
 
