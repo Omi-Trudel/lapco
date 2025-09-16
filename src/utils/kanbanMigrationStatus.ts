@@ -2,7 +2,7 @@
  * Kanban Board Migration Status Tracker
  * 
  * This file tracks the migration progress of all Kanban boards to use
- * the enhanced UnifiedWorkPackageDrawer and StandardWorkPackage interface.
+ * the enhanced ExternalWorkPackageDrawer and StandardWorkPackage interface.
  */
 
 export interface KanbanBoardStatus {
@@ -36,7 +36,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
   },
   
   'unified-drawer': {
-    componentPath: 'src/components/shared/UnifiedWorkPackageDrawer.tsx',
+    componentPath: 'src/components/shared/UniversalWorkPackageDrawer.tsx',
     status: 'migrated',
     features: {
       unifiedDrawer: true,
@@ -46,7 +46,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: '4-tab interface with German currency formatting and context-aware features'
+    notes: 'Universal wrapper providing backward compatibility while using ExternalWorkPackageDrawer internally'
   },
 
   // Phase 3: Legacy Kanban Components Migration (IN PROGRESS)
@@ -61,7 +61,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: 'Converted to use UnifiedWorkPackageDrawer with legacy-to-standard mapping'
+    notes: 'Converted to use ExternalWorkPackageDrawer via UniversalWorkPackageDrawer wrapper'
   },
 
   'external-anbieter-board': {
@@ -75,7 +75,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: 'Integrated UnifiedWorkPackageDrawer for external mode with read-only constraints'
+    notes: 'Uses ExternalWorkPackageDrawer directly for external law firm mode'
   },
 
   'template-kanban-board': {
@@ -103,7 +103,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: 'New enhanced version with full UnifiedWorkPackageDrawer integration'
+    notes: 'Enhanced version now uses ExternalWorkPackageDrawer via UniversalWorkPackageDrawer'
   },
 
   // Phase 4: Modern Board Components (COMPLETED)
@@ -118,7 +118,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: 'Already using enhanced infrastructure'
+    notes: 'Uses ExternalWorkPackageDrawer via UniversalWorkPackageDrawer wrapper'
   },
 
   'mandate-board': {
@@ -132,7 +132,7 @@ export const KANBAN_MIGRATION_STATUS: Record<string, KanbanBoardStatus> = {
       activitiesSupport: true,
       contextAware: true,
     },
-    notes: 'Already using enhanced infrastructure via MigratedTemplateWorkflowBoard'
+    notes: 'Uses ExternalWorkPackageDrawer via MigratedTemplateWorkflowBoard → UniversalWorkPackageDrawer'
   },
 
   // Phase 5: Context-Specific Features (PENDING)

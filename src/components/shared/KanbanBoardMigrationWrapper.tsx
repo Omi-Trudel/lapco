@@ -1,5 +1,5 @@
 /**
- * Migration wrapper to ensure all Kanban boards use the enhanced UnifiedWorkPackageDrawer
+ * Migration wrapper to ensure all Kanban boards use the enhanced ExternalWorkPackageDrawer
  */
 
 import React from 'react';
@@ -29,7 +29,7 @@ interface KanbanBoardMigrationWrapperProps {
 }
 
 /**
- * Wrapper component that provides consistent UnifiedWorkPackageDrawer integration
+ * Wrapper component that provides consistent ExternalWorkPackageDrawer integration
  * for all Kanban board implementations across the application
  */
 export function KanbanBoardMigrationWrapper({

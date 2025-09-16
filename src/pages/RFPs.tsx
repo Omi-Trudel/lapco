@@ -36,7 +36,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { KanbanBoard } from "@/components/ma-template/KanbanBoard";
-import WorkPackageDrawer from "@/components/mandates/WorkPackageDrawer";
+import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 
 interface RFP {
   id: string;
@@ -1045,28 +1045,19 @@ export default function RFPs() {
 
             {/* Work Package Drawer */}
             {selectedWorkPackage && (
-              <WorkPackageDrawer
+              <UniversalWorkPackageDrawer
                 open={workPackageDrawerOpen}
                 onClose={() => {
                   setWorkPackageDrawerOpen(false);
                   setSelectedWorkPackage(null);
                 }}
-                phaseId={selectedWorkPackage.phase_id}
                 workPackage={selectedWorkPackage}
-                onSaved={() => {
+                mode="template"
+                onSave={() => {
                   setWorkPackageDrawerOpen(false);
                   setSelectedWorkPackage(null);
                   toast({
                     title: "Arbeitspaket gespeichert",
-                    description: "Die Änderungen wurden erfolgreich gespeichert.",
-                  });
-                }}
-                isTemplateMode={true}
-                onTemplateSave={() => {
-                  setWorkPackageDrawerOpen(false);
-                  setSelectedWorkPackage(null);
-                  toast({
-                    title: "Arbeitspaket Template gespeichert",
                     description: "Die Änderungen wurden erfolgreich gespeichert.",
                   });
                 }}

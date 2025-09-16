@@ -26,7 +26,7 @@ import {
 import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
-import { UnifiedWorkPackageDrawer } from '@/components/shared/UnifiedWorkPackageDrawer';
+import { UniversalWorkPackageDrawer } from '@/components/shared/UniversalWorkPackageDrawer';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 
@@ -291,7 +291,7 @@ const KanbanColumn = ({
   );
 };
 
-// Enhanced TemplateKanbanBoard with UnifiedWorkPackageDrawer integration
+// Enhanced TemplateKanbanBoard with ExternalWorkPackageDrawer integration
 export function EnhancedTemplateKanbanBoard({ 
   showHeader = true, 
   hideSystemTemplates = false, 
@@ -627,7 +627,7 @@ export function EnhancedTemplateKanbanBoard({
         <div>
           <h2 className="text-2xl font-bold">Enhanced Vorlagen-Verwaltung</h2>
           <p className="text-muted-foreground">
-            Enhanced Kanban-Board with UnifiedWorkPackageDrawer integration
+            Enhanced Kanban-Board with ExternalWorkPackageDrawer integration
           </p>
         </div>
       )}
@@ -709,7 +709,7 @@ export function EnhancedTemplateKanbanBoard({
       </DndContext>
 
       {/* Enhanced Work Package Drawer */}
-      <UnifiedWorkPackageDrawer
+      <UniversalWorkPackageDrawer
         open={workPackageDrawerOpen}
         onClose={() => {
           setWorkPackageDrawerOpen(false);

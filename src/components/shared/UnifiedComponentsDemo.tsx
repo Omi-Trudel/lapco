@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { UnifiedWorkPackageCard } from './UnifiedWorkPackageCard';
-import { UnifiedWorkPackageDrawer } from './UnifiedWorkPackageDrawer';
+import { UniversalWorkPackageDrawer } from './UniversalWorkPackageDrawer';
 import { UnifiedDroppableContainer } from './UnifiedDroppableContainer';
 import { UnifiedBoardLayout } from './UnifiedBoardLayout';
 import { StandardWorkPackage, StandardBucket } from '@/types/workpackage';
@@ -235,7 +235,7 @@ export function UnifiedComponentsDemo() {
       </section>
 
       {/* Unified Drawer */}
-      <UnifiedWorkPackageDrawer
+      <UniversalWorkPackageDrawer
         workPackage={selectedWorkPackage}
         mode={drawerMode}
         open={!!selectedWorkPackage}
