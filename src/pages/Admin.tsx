@@ -455,7 +455,7 @@ export default function Admin() {
             </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-7">
+              <TabsList className="grid w-full grid-cols-8">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
@@ -463,6 +463,7 @@ export default function Admin() {
                 <TabsTrigger value="size-categories">Größenkategorien</TabsTrigger>
                 <TabsTrigger value="templates">Vorlagen</TabsTrigger>
                 <TabsTrigger value="email">E-Mail</TabsTrigger>
+                <TabsTrigger value="rate-cards">Rate Cards</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -707,6 +708,31 @@ export default function Admin() {
 
               <TabsContent value="email" className="space-y-6">
                 <EmailTemplateAdmin />
+              </TabsContent>
+
+              <TabsContent value="rate-cards" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Rate Cards Verwaltung</CardTitle>
+                    <CardDescription>
+                      Verwaltung der Stundensätze für alle Anbieter
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <p className="text-sm text-muted-foreground">
+                        Rate Cards werden automatisch über die Anbieter-Detail-Seiten verwaltet. 
+                        Hier können Sie eine Übersicht aller Rate Cards einsehen.
+                      </p>
+                      <Button 
+                        onClick={() => navigate('/rate-cards')}
+                        className="w-full md:w-auto"
+                      >
+                        Rate Cards Übersicht öffnen
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
