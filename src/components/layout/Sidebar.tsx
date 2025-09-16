@@ -43,6 +43,11 @@ const navigationItems = [
     href: "/providers",
   },
   {
+    title: "Rate Cards",
+    icon: Receipt,
+    href: "/rate-cards",
+  },
+  {
     title: "Auktionen",
     icon: TrendingUp,
     href: "/auctions",
