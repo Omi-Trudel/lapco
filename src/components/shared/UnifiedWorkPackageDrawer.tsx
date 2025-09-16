@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Sheet, 
   SheetContent, 
@@ -108,6 +108,10 @@ export function UnifiedWorkPackageDrawer({
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
   const [newQuestion, setNewQuestion] = useState('');
   const [newActivity, setNewActivity] = useState('');
+  
+  // Refs for auto-expanding textareas
+  const inScopeTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const outScopeTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Initialize state when workPackage changes
   useEffect(() => {
@@ -168,6 +172,29 @@ export function UnifiedWorkPackageDrawer({
       const currentItems = editedWorkPackage[type] || [];
       updateScope(type, [...currentItems, item]);
       setNewScopeItem(prev => ({ ...prev, [type]: '' }));
+      
+      // Reset textarea height
+      const textareaRef = type === 'in_scope' ? inScopeTextareaRef : outScopeTextareaRef;
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+        textareaRef.current.rows = 2;
+      }
+    }
+  };
+
+  // Handle auto-expanding textarea
+  const handleTextareaChange = (type: 'in_scope' | 'out_of_scope', value: string, textareaRef: React.RefObject<HTMLTextAreaElement>) => {
+    setNewScopeItem(prev => ({ ...prev, [type]: value }));
+    
+    if (textareaRef.current) {
+      // Reset height to auto to get the correct scrollHeight
+      textareaRef.current.style.height = 'auto';
+      // Calculate number of rows needed (minimum 2)
+      const lineHeight = 20; // Approximate line height
+      const padding = 16; // Approximate padding
+      const scrollHeight = textareaRef.current.scrollHeight;
+      const rows = Math.max(2, Math.ceil((scrollHeight - padding) / lineHeight));
+      textareaRef.current.rows = rows;
     }
   };
 
@@ -498,7 +525,7 @@ export function UnifiedWorkPackageDrawer({
                 </Card>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <Card className="shadow-card border-success/20">
                   <CardHeader>
                     <CardTitle className="text-base text-legal-gray flex items-center gap-2">
@@ -528,16 +555,19 @@ export function UnifiedWorkPackageDrawer({
                     
                     {!isReadOnly && (
                       <div className="flex gap-2">
-                        <Input
+                        <Textarea
+                          ref={inScopeTextareaRef}
                           value={newScopeItem.in_scope}
-                          onChange={(e) => setNewScopeItem(prev => ({ ...prev, in_scope: e.target.value }))}
+                          onChange={(e) => handleTextareaChange('in_scope', e.target.value, inScopeTextareaRef)}
                           placeholder="Neuen Punkt hinzufügen..."
-                          onKeyDown={(e) => e.key === 'Enter' && addScopeItem('in_scope')}
+                          rows={2}
+                          className="resize-none"
                         />
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => addScopeItem('in_scope')}
+                          className="self-start mt-2"
                         >
                           +
                         </Button>
@@ -575,16 +605,19 @@ export function UnifiedWorkPackageDrawer({
                     
                     {!isReadOnly && (
                       <div className="flex gap-2">
-                        <Input
+                        <Textarea
+                          ref={outScopeTextareaRef}
                           value={newScopeItem.out_of_scope}
-                          onChange={(e) => setNewScopeItem(prev => ({ ...prev, out_of_scope: e.target.value }))}
+                          onChange={(e) => handleTextareaChange('out_of_scope', e.target.value, outScopeTextareaRef)}
                           placeholder="Neuen Punkt hinzufügen..."
-                          onKeyDown={(e) => e.key === 'Enter' && addScopeItem('out_of_scope')}
+                          rows={2}
+                          className="resize-none"
                         />
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => addScopeItem('out_of_scope')}
+                          className="self-start mt-2"
                         >
                           +
                         </Button>
