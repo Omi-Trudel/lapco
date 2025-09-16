@@ -90,6 +90,9 @@ export function ExternalWorkPackageDrawer({
   saveButtonText,
   title
 }: ExternalWorkPackageDrawerProps) {
+  // Early return before any hooks to avoid hook count mismatch
+  if (!workPackage) return null;
+
   const { toast } = useToast();
   
   // Enhanced state management using the unified hook
