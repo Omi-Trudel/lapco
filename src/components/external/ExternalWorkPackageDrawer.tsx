@@ -205,6 +205,16 @@ export function ExternalWorkPackageDrawer({
   const handleCurrencyInputChange = (field: string, value: string) => {
     console.log('🔍 [CURRENCY INPUT] Called with:', { field, value, mode });
     
+    // Special debug for equity_partner
+    if (field === 'equity_partner') {
+      console.log('🔍 [EQUITY_PARTNER_DEBUG] Special tracking:', {
+        value,
+        mode,
+        hasOnPricingChange: !!onPricingChange,
+        editedWorkPackageId: editedWorkPackage?.id
+      });
+    }
+    
     // Only allow numbers, commas, and periods during editing
     const cleanValue = value.replace(/[^\d,.-]/g, '');
     setFocusedValue(cleanValue);
