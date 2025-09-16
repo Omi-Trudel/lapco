@@ -278,13 +278,14 @@ export default function ExternalAnbieterBoard() {
 
   // Handle work package editing with ExternalWorkPackageDrawer
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
-    // Merge any existing submission data back into the work package for display
-    const existingSubmission = submissions[workPackage.id];
+    // CRITICAL: Always use the LATEST submission data from state
+    const latestSubmissions = submissionsRef.current;
+    const existingSubmission = latestSubmissions[workPackage.id];
     
-    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Called with:', {
+    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Called with LATEST data:', {
       workPackageId: workPackage.id,
       workPackageTitle: workPackage.title,
-      availableSubmissions: Object.keys(submissions),
+      availableSubmissions: Object.keys(latestSubmissions),
       foundSubmission: !!existingSubmission,
       submissionId: existingSubmission?.id,
       submissionStatus: existingSubmission?.status,
@@ -293,7 +294,9 @@ export default function ExternalAnbieterBoard() {
         ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
         k.startsWith('associate_')
       ) : false,
-      allSubmissionsData: submissions // ADDED: Show all submissions for debugging
+      specificEquityPartnerValue: existingSubmission?.pricing_data?.equity_partner,
+      specificPartnerValue: existingSubmission?.pricing_data?.partner,
+      allSubmissionsData: latestSubmissions
     });
     
     let mergedWorkPackage = { ...workPackage };
@@ -417,6 +420,13 @@ export default function ExternalAnbieterBoard() {
 
   // Handle pricing changes in the drawer with auto-save
   const handlePricingChange = (workPackageId: string, pricingData: Record<string, any>) => {
+    console.log('🔍 [PRICING_CHANGE] Called with:', {
+      workPackageId,
+      pricingData,
+      dataKeys: Object.keys(pricingData),
+      existingSubmission: submissionsRef.current[workPackageId]?.pricing_data
+    });
+
     setSubmissions(prev => {
       const currentSubmission = prev[workPackageId] || {
         id: `temp-${workPackageId}`,
@@ -454,6 +464,18 @@ export default function ExternalAnbieterBoard() {
         }
       };
       
+      console.log('🔍 [PRICING_CHANGE] State update:', {
+        workPackageId,
+        oldPricingData: currentSubmission.pricing_data,
+        newActualPricingData: actualPricingData,
+        finalPricingData: newSubmissions[workPackageId].pricing_data,
+        equityPartnerCheck: {
+          old: currentSubmission.pricing_data?.equity_partner,
+          new: actualPricingData.equity_partner,
+          final: newSubmissions[workPackageId].pricing_data.equity_partner
+        }
+      });
+      
       // Update the ref with current submissions
       submissionsRef.current = newSubmissions;
       return newSubmissions;
@@ -469,6 +491,7 @@ export default function ExternalAnbieterBoard() {
         // Use the ref to get the current submissions state
         const submission = submissionsRef.current[workPackageId];
         if (submission) {
+          console.log('🔍 [AUTO_SAVE] Triggering auto-save for work package:', workPackageId);
           await handleExternalSubmissionSave(workPackageId, submission, false);
         }
       } catch (error) {
@@ -548,27 +571,58 @@ export default function ExternalAnbieterBoard() {
         ...(isFinal && { submitted_at: new Date().toISOString() })
       };
 
-      const { error } = await supabase
+      const { data: savedData, error } = await supabase
         .from('external_work_package_submissions')
         .upsert(dataToSave, {
           onConflict: 'work_package_id,external_user_id'
-        });
+        })
+        .select()
+        .single();
 
       if (error) throw error;
 
-      // Update local submissions state
+      const savedPricingData = savedData.pricing_data as any || {};
+      
+      console.log('🔍 [SAVE] Successfully saved submission:', {
+        submissionId: savedData.id,
+        workPackageId,
+        status: savedData.status,
+        pricingDataKeys: Object.keys(savedPricingData),
+        savedEquityPartner: savedPricingData.equity_partner,
+        savedPartner: savedPricingData.partner
+      });
+
+      // CRITICAL FIX: Update local state immediately with the EXACT saved data from database
+      const updatedSubmission = {
+        id: savedData.id,
+        work_package_id: workPackageId,
+        pricing_data: savedPricingData, // Use the actual saved data from database
+        question_answers: (savedData.question_answers as any) || {},
+        assumptions: savedPricingData.assumptions || [],
+        status: savedData.status,
+        submitted_at: savedData.submitted_at
+      };
+
+      console.log('🔍 [SAVE] Updating local state with database data:', {
+        workPackageId,
+        oldSubmission: submissions[workPackageId],
+        newSubmission: updatedSubmission,
+        hourlyRatesInSaved: Object.keys(savedPricingData).filter(k => 
+          ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+          k.startsWith('associate_')
+        )
+      });
+
       setSubmissions(prev => ({
         ...prev,
-        [workPackageId]: {
-          id: prev[workPackageId]?.id || `temp-${workPackageId}`,
-          work_package_id: workPackageId,
-          pricing_data: normalizedPricingData, // FIXED: Use the normalized data that was actually saved
-          question_answers: submissionData.question_answers || {},
-          assumptions: submissionData.assumptions || [],
-          status: forceStatus || (isFinal ? 'final' : 'draft'),
-          submitted_at: isFinal ? new Date().toISOString() : undefined
-        }
+        [workPackageId]: updatedSubmission
       }));
+
+      // Force a complete re-render by updating the ref as well
+      submissionsRef.current = {
+        ...submissionsRef.current,
+        [workPackageId]: updatedSubmission
+      };
 
       const finalStatus = forceStatus || (isFinal ? 'final' : 'draft');
       toast({
