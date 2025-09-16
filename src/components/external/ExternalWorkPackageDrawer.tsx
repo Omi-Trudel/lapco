@@ -133,17 +133,18 @@ export function ExternalWorkPackageDrawer({
 
   // Using shared currency utilities from @/utils/currencyUtils
 
+  // FIXED: Single save path with consistent field naming
   const handleCurrencyChange = (field: string, value: string) => {
     const numericValue = parseGermanCurrency(value);
     if (onPricingChange && editedWorkPackage?.id) {
-      // For hourly rates, save with rate_ prefix to match expected format (consistent with handleCurrencyBlur)
+      // ALWAYS save with rate_ prefix for hourly rates
       const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
                            'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
       
       const saveField = isHourlyRate ? `rate_${field}` : field;
       onPricingChange(editedWorkPackage.id, { [saveField]: numericValue?.toString() || '' });
       
-      console.log('🔄 [KEYSTROKE_SAVE] Consistent field naming:', {
+      console.log('💾 [UNIFIED_SAVE] Single save path with consistent naming:', {
         originalField: field,
         saveField: saveField,
         value: numericValue,
@@ -159,29 +160,14 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyBlur = (field: string) => {
-    // Save the value BEFORE clearing focusedValue
-    const numericValue = parseFloat(focusedValue) || 0;
-    
-    // Now clear the focus states
+    // SIMPLIFIED: Only clear focus states - saving is handled by keystroke for consistency
     setFocusedField(null);
     setFocusedValue('');
     
-    // Save the already-calculated value with proper field naming
-    if (onPricingChange && editedWorkPackage?.id) {
-      // For hourly rates, save with rate_ prefix to match expected format
-      const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
-                           'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
-      
-      const saveField = isHourlyRate ? `rate_${field}` : field;
-      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue.toString() });
-      
-      console.log('💾 [SAVE_FIX] Saving field with correct naming:', {
-        originalField: field,
-        saveField: saveField,
-        value: numericValue,
-        isHourlyRate
-      });
-    }
+    console.log('💾 [BLUR_ONLY] Clearing focus (no duplicate save):', {
+      field: field,
+      note: 'Saving is handled consistently by keystroke only'
+    });
   };
 
   const handleCurrencyInputChange = (field: string, value: string) => {
@@ -190,19 +176,28 @@ export function ExternalWorkPackageDrawer({
     setFocusedValue(cleanValue);
   };
 
+  // FIXED: Get display value with consistent field reading (prioritize rate_ prefix format)
   const getCurrencyDisplayValue = (field: string): string => {
     // If this field is focused, show the raw editing value
     if (focusedField === field) {
       return focusedValue;
     }
     
-    // Check both with and without rate_ prefix for backward compatibility
+    // For hourly rates, check BOTH formats and prioritize rate_ prefix format
     const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
                          'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
     
-    let value = pricingData[field]; // Try without prefix first
-    if (isHourlyRate && (!value || value === '')) {
-      value = pricingData[`rate_${field}`]; // Try with rate_ prefix
+    let value;
+    if (isHourlyRate) {
+      // Check new format first (rate_ prefix)
+      value = pricingData[`rate_${field}`];
+      if (!value || value === '') {
+        // Fallback to old format (no prefix) for migration
+        value = pricingData[field];
+      }
+    } else {
+      // For non-hourly fields, use direct field name
+      value = pricingData[field];
     }
     
     if (!value || value === '') return '';
