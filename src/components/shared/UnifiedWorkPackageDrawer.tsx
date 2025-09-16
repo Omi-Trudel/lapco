@@ -123,21 +123,31 @@ export function UnifiedWorkPackageDrawer({
     
     resetWorkPackage(workPackage);
 
-    // Initialize currency displays
+    // Initialize currency displays - ONLY format non-null, non-zero values
     if (workPackage.pricing_details?.hourly_rates) {
       const displays: { [key: string]: string } = {};
       Object.entries(workPackage.pricing_details.hourly_rates).forEach(([key, value]) => {
-        displays[key] = formatGermanCurrency(value);
+        // Only format if value exists and is not null/undefined
+        if (value !== null && value !== undefined && value > 0) {
+          displays[key] = formatGermanCurrency(value);
+        } else {
+          displays[key] = ''; // Keep empty fields empty
+        }
       });
       setRatesDisplay(displays);
     }
     
-    if (workPackage.pricing_details?.total_amount) {
+    // Only format non-null, non-zero amounts
+    if (workPackage.pricing_details?.total_amount && workPackage.pricing_details.total_amount > 0) {
       setFixedFeeDisplay(formatGermanCurrency(workPackage.pricing_details.total_amount));
+    } else {
+      setFixedFeeDisplay('');
     }
     
-    if (workPackage.pricing_details?.cap_amount) {
+    if (workPackage.pricing_details?.cap_amount && workPackage.pricing_details.cap_amount > 0) {
       setCapAmountDisplay(formatGermanCurrency(workPackage.pricing_details.cap_amount));
+    } else {
+      setCapAmountDisplay('');
     }
   }, [workPackage, resetWorkPackage]);
 
