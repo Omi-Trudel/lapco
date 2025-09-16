@@ -15,9 +15,7 @@ interface EnhancedWorkPackageState {
 }
 
 export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPackage | null) {
-  const [workPackage, setWorkPackage] = useState<StandardWorkPackage | null>(
-    initialWorkPackage ? WorkPackageService.normalizeWorkPackage(initialWorkPackage) : null
-  );
+  const [workPackage, setWorkPackage] = useState<StandardWorkPackage | null>(initialWorkPackage || null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [originalWorkPackage, setOriginalWorkPackage] = useState<StandardWorkPackage | null>(null);
@@ -25,9 +23,8 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
   // Initialize state when workPackage changes
   useEffect(() => {
     if (initialWorkPackage) {
-      const normalized = WorkPackageService.normalizeWorkPackage(initialWorkPackage);
-      setWorkPackage(normalized);
-      setOriginalWorkPackage(normalized);
+      setWorkPackage(initialWorkPackage);
+      setOriginalWorkPackage(initialWorkPackage);
       setHasChanges(false);
     }
   }, [initialWorkPackage]);
@@ -37,45 +34,23 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
       if (!current) return null;
       
       const updated = { ...current, ...updates };
-      const normalized = WorkPackageService.normalizeWorkPackage(updated);
       
       // Check if there are actual changes
-      setHasChanges(JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage));
+      setHasChanges(JSON.stringify(updated) !== JSON.stringify(originalWorkPackage));
       
-      return normalized;
+      return updated;
     });
   }, [originalWorkPackage]);
 
   const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
-    console.log('🔍 [useEnhancedWorkPackageState.updateScope] Updating scope:', {
-      type,
-      items,
-      items_length: items?.length,
-      current_workpackage_id: workPackage?.id,
-      timestamp: new Date().toISOString()
-    });
-    
-    updateWorkPackage({ [type]: [...items] }); // Ensure fresh array
+    updateWorkPackage({ [type]: [...items] });
   }, [updateWorkPackage]);
 
   const updateQuestions = useCallback((questions: string[]) => {
-    console.log('🔍 [useEnhancedWorkPackageState.updateQuestions] Updating questions:', {
-      questions,
-      questions_length: questions?.length,
-      current_workpackage_id: workPackage?.id,
-      timestamp: new Date().toISOString()
-    });
-    
-    updateWorkPackage({ questions: [...questions] }); // Ensure fresh array
+    updateWorkPackage({ questions: [...questions] });
   }, [updateWorkPackage]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
-    console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updating pricing:', {
-      pricing,
-      current_workpackage_id: workPackage?.id,
-      timestamp: new Date().toISOString()
-    });
-    
     setWorkPackage(current => {
       if (!current) return null;
       
@@ -87,23 +62,14 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
         }
       };
       
-      // CRITICAL FIX: Don't normalize here - preserve the merged hourly rates
       setHasChanges(JSON.stringify(updated) !== JSON.stringify(originalWorkPackage));
-      
-      console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updated (no normalization):', {
-        originalHourlyRates: current.pricing_details?.hourly_rates,
-        updatedHourlyRates: updated.pricing_details?.hourly_rates,
-        hasChanges: JSON.stringify(updated) !== JSON.stringify(originalWorkPackage)
-      });
-      
       return updated;
     });
-  }, [originalWorkPackage, workPackage?.id]);
+  }, [originalWorkPackage]);
 
   const resetWorkPackage = useCallback((newWorkPackage?: StandardWorkPackage | null) => {
-    const normalized = newWorkPackage ? WorkPackageService.normalizeWorkPackage(newWorkPackage) : null;
-    setWorkPackage(normalized);
-    setOriginalWorkPackage(normalized);
+    setWorkPackage(newWorkPackage || null);
+    setOriginalWorkPackage(newWorkPackage || null);
     setHasChanges(false);
   }, []);
 

@@ -116,7 +116,7 @@ export function ExternalWorkPackageDrawer({
     onPricingChange(workPackage.id, { [questionKey]: value });
   };
 
-  // Exact seniority levels from original mandate board
+  // Standard seniority levels - using standardized keys (no rate_ prefix)
   const seniorityLevels = [
     { key: 'equity_partner', label: 'Equity Partner' },
     { key: 'partner', label: 'Partner' },
@@ -142,10 +142,10 @@ export function ExternalWorkPackageDrawer({
                 <Input
                   type="text"
                   placeholder="0,00"
-                  value={getCurrencyDisplayValue(`rate_${level.key}`)}
-                  onChange={(e) => handleCurrencyInputChange(`rate_${level.key}`, e.target.value)}
-                  onFocus={() => handleCurrencyFocus(`rate_${level.key}`)}
-                  onBlur={() => handleCurrencyBlur(`rate_${level.key}`)}
+                  value={getCurrencyDisplayValue(level.key)}
+                  onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                  onFocus={() => handleCurrencyFocus(level.key)}
+                  onBlur={() => handleCurrencyBlur(level.key)}
                   disabled={!isEditable}
                 />
                 <Euro className="w-4 h-4" />
@@ -192,10 +192,10 @@ export function ExternalWorkPackageDrawer({
                   <Input
                     type="text"
                     placeholder="0,00"
-                    value={getCurrencyDisplayValue(`rate_${level.key}`)}
-                    onChange={(e) => handleCurrencyInputChange(`rate_${level.key}`, e.target.value)}
-                    onFocus={() => handleCurrencyFocus(`rate_${level.key}`)}
-                    onBlur={() => handleCurrencyBlur(`rate_${level.key}`)}
+                    value={getCurrencyDisplayValue(level.key)}
+                    onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                    onFocus={() => handleCurrencyFocus(level.key)}
+                    onBlur={() => handleCurrencyBlur(level.key)}
                     disabled={!isEditable}
                   />
                   <Euro className="w-4 h-4" />

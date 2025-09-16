@@ -188,30 +188,9 @@ export class WorkPackageService {
   private static normalizePricingDetails(wp: any): StandardWorkPackage['pricing_details'] {
     const details = wp.pricing_details || {};
     
-    // CRITICAL FIX: Preserve existing hourly rates if they exist at the top level (from external submissions)
-    // External submissions store rates directly in wp (partner, equity_partner, etc.)
-    const existingHourlyRates: Record<string, number | null> = {};
-    
-    // Standard seniority level keys that might be stored directly on wp
-    const seniorityKeys = [
-      'equity_partner', 'partner', 'counsel', 'senior_associate', 'associate',
-      'junior_associate', 'associate_8', 'associate_7', 'associate_6', 
-      'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'
-    ];
-    
-    // Extract hourly rates from top level if they exist (external submission format)
-    seniorityKeys.forEach(key => {
-      if (wp[key] !== undefined && wp[key] !== null) {
-        existingHourlyRates[key] = wp[key];
-      }
-    });
-    
     return {
       currency: details.currency || wp.currency || 'EUR',
-      hourly_rates: {
-        ...(details.hourly_rates || {}),
-        ...existingHourlyRates // Preserve merged rates from external submissions
-      },
+      hourly_rates: details.hourly_rates || {},
       total_amount: details.total_amount || wp.total_amount || null,
       cap_amount: details.cap_amount || wp.cap_amount || null
     };

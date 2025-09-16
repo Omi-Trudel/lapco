@@ -291,7 +291,6 @@ export default function ExternalAnbieterBoard() {
       submissionPricingData: existingSubmission?.pricing_data,
       hasHourlyRates: existingSubmission?.pricing_data ? Object.keys(existingSubmission.pricing_data).some(k => 
         ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
-        k.startsWith('rate_') ||
         k.startsWith('associate_')
       ) : false,
       allSubmissionsData: submissions // ADDED: Show all submissions for debugging
@@ -351,16 +350,7 @@ export default function ExternalAnbieterBoard() {
         }
       });
       
-      // Also check for legacy 'rate_' prefixed keys in submission data
-      Object.entries(submissionHourlyRates).forEach(([key, value]) => {
-        if (key.startsWith('rate_') && typeof value === 'number' && value > 0) {
-          const normalizedKey = key.replace('rate_', '');
-          if (seniorityKeys.includes(normalizedKey)) {
-            mergedHourlyRates[normalizedKey] = value;
-            console.log(`🔍 Legacy rate format: ${key} -> ${normalizedKey} = ${value}`);
-          }
-        }
-      });
+      // Standard format only - no more legacy handling needed
       
       console.log('🔍 [MERGE RESULT] Final hourly rates:', mergedHourlyRates);
       
