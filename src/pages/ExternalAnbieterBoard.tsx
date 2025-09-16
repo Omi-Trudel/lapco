@@ -335,7 +335,7 @@ export default function ExternalAnbieterBoard() {
         const boardValue = baseHourlyRates[key];
         
         // Use submission value if it exists and is valid, otherwise use board value
-        if (submissionValue !== null && submissionValue !== undefined && typeof submissionValue === 'number' && submissionValue > 0) {
+        if (submissionValue !== null && submissionValue !== undefined && typeof submissionValue === 'number' && submissionValue >= 0) { // FIXED: Allow 0 values
           mergedHourlyRates[key] = submissionValue;
           console.log(`🔍 Using submission value for ${key}: ${submissionValue}`);
         } else if (boardValue !== null && boardValue !== undefined) {
@@ -530,7 +530,7 @@ export default function ExternalAnbieterBoard() {
       if (normalizedPricingData.hourly_rates) {
         const cleanedRates: Record<string, number> = {};
         Object.entries(normalizedPricingData.hourly_rates).forEach(([key, value]) => {
-          if (typeof value === 'number' && value > 0) {
+          if (typeof value === 'number' && value >= 0) { // FIXED: Allow 0 values
             cleanedRates[key] = value;
           }
         });
@@ -568,7 +568,7 @@ export default function ExternalAnbieterBoard() {
         [workPackageId]: {
           id: prev[workPackageId]?.id || `temp-${workPackageId}`,
           work_package_id: workPackageId,
-          pricing_data: submissionData.pricing_data || {},
+          pricing_data: normalizedPricingData, // FIXED: Use the normalized data that was actually saved
           question_answers: submissionData.question_answers || {},
           assumptions: submissionData.assumptions || [],
           status: forceStatus || (isFinal ? 'final' : 'draft'),
