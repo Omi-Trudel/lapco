@@ -144,6 +144,15 @@ export function UnifiedWorkPackageDrawer({
   if (!editedWorkPackage) return null;
 
   const isReadOnly = !canEdit || mode === 'view-only';
+  
+  // Debug logging to trace prop values
+  console.log('UnifiedWorkPackageDrawer debug:', {
+    canEdit,
+    mode,
+    isReadOnly,
+    workPackageTitle: workPackage?.title || 'No title',
+    renderingIcons: !isReadOnly
+  });
   const currentPricingType = editedWorkPackage.pricing_type || 'aufwand';
 
   const handleSave = () => {
@@ -297,6 +306,10 @@ export function UnifiedWorkPackageDrawer({
       <SheetContent className="w-[600px] sm:max-w-[600px] overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="text-legal-gray">{getDrawerTitle()}</SheetTitle>
+          {/* Temporary debug indicator */}
+          <div className="text-xs bg-yellow-100 p-2 rounded border mb-2">
+            DEBUG: canEdit={String(canEdit)}, mode={mode}, isReadOnly={String(isReadOnly)}
+          </div>
           <div className="flex items-center gap-2">
             {phaseData?.name && (
               <Badge variant="outline" className="text-xs">
