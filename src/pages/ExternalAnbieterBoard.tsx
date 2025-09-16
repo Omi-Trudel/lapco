@@ -288,11 +288,13 @@ export default function ExternalAnbieterBoard() {
       foundSubmission: !!existingSubmission,
       submissionId: existingSubmission?.id,
       submissionStatus: existingSubmission?.status,
+      submissionPricingData: existingSubmission?.pricing_data,
       hasHourlyRates: existingSubmission?.pricing_data ? Object.keys(existingSubmission.pricing_data).some(k => 
         ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
         k.startsWith('rate_') ||
         k.startsWith('associate_')
-      ) : false
+      ) : false,
+      allSubmissionsData: submissions // ADDED: Show all submissions for debugging
     });
     
     let mergedWorkPackage = { ...workPackage };
@@ -300,7 +302,9 @@ export default function ExternalAnbieterBoard() {
     if (existingSubmission) {
       console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Merging submission data:', {
         submissionPricingData: existingSubmission.pricing_data,
-        originalHourlyRates: workPackage.pricing_details?.hourly_rates
+        originalHourlyRates: workPackage.pricing_details?.hourly_rates,
+        equityPartnerInSubmission: existingSubmission.pricing_data?.equity_partner,
+        partnerInSubmission: existingSubmission.pricing_data?.partner
       });
       
       // Create base hourly rates structure from board data
