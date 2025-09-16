@@ -725,6 +725,17 @@ export default function ExternalAnbieterBoard() {
               onSave={handleDrawerSave}
               saving={saving}
             />
+            
+            {/* DEBUG: Log what we're passing to the drawer */}
+            {console.log('🔍 [PARENT_RENDER] Props being passed to ExternalWorkPackageDrawer:', {
+              isExternalDrawerOpen,
+              selectedWorkPackageId: selectedWorkPackage?.id,
+              hasHandlePricingChange: !!handlePricingChange,
+              handlePricingChangeType: typeof handlePricingChange,
+              hasHandleDrawerSave: !!handleDrawerSave,
+              saving,
+              timestamp: new Date().toISOString()
+            })}
           </>
         )}
       </main>
