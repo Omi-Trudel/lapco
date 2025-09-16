@@ -202,10 +202,6 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           </div>
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm">
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              <span>AFA: {provider.afa_rate}%</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
               <Award className="h-4 w-4 text-muted-foreground" />
               <span>{provider.mandate_count} Projekte</span>
             </div>
