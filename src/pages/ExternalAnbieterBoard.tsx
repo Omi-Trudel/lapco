@@ -144,6 +144,15 @@ export default function ExternalAnbieterBoard() {
             .filter(Boolean);
           const allPossibleIds = [...workPackageIds, ...originalTemplateIds];
           
+          console.log('🔍 [SUBMISSIONS LOADING] ID Mapping Debug:', {
+            workPackageCount: workPackages.length,
+            workPackageIds,
+            originalTemplateIds,
+            allPossibleIds,
+            externalUserId: externalUser.id,
+            invitationId: invitationData.id
+          });
+          
             if (allPossibleIds.length > 0) {
               const { data: submissionsData, error: submissionsError } = await supabase
                 .from('external_work_package_submissions')
@@ -152,19 +161,53 @@ export default function ExternalAnbieterBoard() {
                 .eq('rfp_invitation_id', invitationData.id)
                 .in('work_package_id', allPossibleIds);
 
+              console.log('🔍 [SUBMISSIONS LOADING] Database Query Result:', {
+                submissionsFound: submissionsData?.length || 0,
+                submissionsError,
+                submissionsData: submissionsData?.map(s => ({
+                  id: s.id,
+                  work_package_id: s.work_package_id,
+                  status: s.status,
+                  has_pricing_data: !!s.pricing_data,
+                  hourly_rates_in_pricing: Object.keys(s.pricing_data || {}).filter(k => 
+                    ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+                    k.startsWith('rate_') ||
+                    k.startsWith('associate_')
+                  )
+                }))
+              });
+
               if (submissionsError) {
                 console.error('Error loading submissions:', submissionsError);
                 setSubmissions({});
               } else {
                 const submissionsMap: Record<string, AnbieterSubmission> = {};
+                
                 submissionsData?.forEach((sub) => {
+                  console.log(`🔍 [SUBMISSIONS MAPPING] Processing submission:`, {
+                    submissionId: sub.id,
+                    storedWorkPackageId: sub.work_package_id,
+                    pricing_data: sub.pricing_data,
+                    trying_to_match: 'Looking for work package...'
+                  });
+                  
                   // Map submission to current work package ID (might be different from stored ID)
                   const currentWorkPackage = workPackages.find(wp => 
                     wp.id === sub.work_package_id || (wp as any).original_template_id === sub.work_package_id
                   );
                   
+                  console.log(`🔍 [SUBMISSIONS MAPPING] Match result:`, {
+                    submissionId: sub.id,
+                    storedWorkPackageId: sub.work_package_id,
+                    foundMatch: !!currentWorkPackage,
+                    matchedWorkPackageId: currentWorkPackage?.id,
+                    matchedWorkPackageTitle: currentWorkPackage?.title,
+                    matchType: currentWorkPackage && currentWorkPackage.id === sub.work_package_id ? 'direct_id_match' : 
+                              currentWorkPackage && (currentWorkPackage as any).original_template_id === sub.work_package_id ? 'template_id_match' : 'no_match'
+                  });
+                  
                   if (currentWorkPackage) {
-                    submissionsMap[currentWorkPackage.id] = {
+                    const mappedSubmission = {
                       id: sub.id,
                       work_package_id: currentWorkPackage.id,
                       pricing_data: sub.pricing_data,
@@ -173,8 +216,46 @@ export default function ExternalAnbieterBoard() {
                       status: sub.status,
                       submitted_at: sub.submitted_at
                     };
+                    
+                    submissionsMap[currentWorkPackage.id] = mappedSubmission;
+                    
+                    console.log(`🔍 [SUBMISSIONS MAPPING] Added to map:`, {
+                      key: currentWorkPackage.id,
+                      submission: mappedSubmission,
+                      hourlyRatesKeys: Object.keys(sub.pricing_data || {}).filter(k => 
+                        ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+                        k.startsWith('rate_') ||
+                        k.startsWith('associate_')
+                      )
+                    });
+                  } else {
+                    console.warn(`🔍 [SUBMISSIONS MAPPING] No match found for submission:`, {
+                      submissionId: sub.id,
+                      storedWorkPackageId: sub.work_package_id,
+                      availableWorkPackages: workPackages.map(wp => ({
+                        id: wp.id,
+                        title: wp.title,
+                        original_template_id: (wp as any).original_template_id
+                      }))
+                    });
                   }
                 });
+                
+                console.log('🔍 [SUBMISSIONS LOADING] Final submissions map:', {
+                  totalMapped: Object.keys(submissionsMap).length,
+                  mappedKeys: Object.keys(submissionsMap),
+                  submissionsMap: Object.entries(submissionsMap).map(([key, sub]) => ({
+                    workPackageId: key,
+                    submissionId: sub.id,
+                    status: sub.status,
+                    hourlyRatesInPricing: Object.keys(sub.pricing_data || {}).filter(k => 
+                      ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+                      k.startsWith('rate_') ||
+                      k.startsWith('associate_')
+                    )
+                  }))
+                });
+                
                 setSubmissions(submissionsMap);
               }
             } else {
@@ -197,8 +278,32 @@ export default function ExternalAnbieterBoard() {
 
   // Handle work package editing with ExternalWorkPackageDrawer
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
+    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Called with:', {
+      workPackageId: workPackage.id,
+      workPackageTitle: workPackage.title,
+      availableSubmissions: Object.keys(submissions),
+      submissionsState: Object.entries(submissions).map(([id, sub]) => ({
+        workPackageId: id,
+        submissionId: sub.id,
+        status: sub.status,
+        hasHourlyRates: Object.keys(sub.pricing_data || {}).some(k => 
+          ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(k) ||
+          k.startsWith('rate_') ||
+          k.startsWith('associate_')
+        )
+      }))
+    });
+    
     // Merge any existing submission data back into the work package for display
     const existingSubmission = submissions[workPackage.id];
+    console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Existing submission lookup:', {
+      workPackageId: workPackage.id,
+      foundSubmission: !!existingSubmission,
+      submissionId: existingSubmission?.id,
+      submissionStatus: existingSubmission?.status,
+      submissionPricingKeys: existingSubmission ? Object.keys(existingSubmission.pricing_data || {}) : []
+    });
+    
     let mergedWorkPackage = { ...workPackage };
     
     if (existingSubmission?.pricing_data) {
