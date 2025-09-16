@@ -214,6 +214,7 @@ export function MigratedTemplateWorkflowBoard({
           in_scope: Array.isArray(updatedData.in_scope) ? [...updatedData.in_scope] : [...(editingWorkPackage.in_scope || [])],
           out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(editingWorkPackage.out_of_scope || [])],
           questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(editingWorkPackage.questions || [])],
+          pricing_type: updatedData.pricing_type || editingWorkPackage.pricing_type,
           pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
         };
 
@@ -221,6 +222,8 @@ export function MigratedTemplateWorkflowBoard({
         console.log('🔍 [MigratedTemplateWorkflowBoard.handleWorkPackageDrawerSave] About to save to service:', {
           id: updatedWorkPackage.id,
           title: updatedWorkPackage.title,
+          pricing_type: updatedWorkPackage.pricing_type,
+          pricing_details: updatedWorkPackage.pricing_details,
           in_scope: updatedWorkPackage.in_scope,
           out_of_scope: updatedWorkPackage.out_of_scope,
           questions: updatedWorkPackage.questions,
