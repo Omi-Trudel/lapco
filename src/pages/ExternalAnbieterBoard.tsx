@@ -276,8 +276,55 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  // Handle work package editing - SIMPLIFIED for ExternalWorkPackageDrawer
-  const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
+  // Handle work package editing with fresh data refresh
+  const handleWorkPackageEdit = async (workPackage: StandardWorkPackage) => {
+    try {
+      // Refresh submission data for this work package to ensure we have the latest data
+      if (externalUser && anbieterBoard) {
+        const { data: invitationData, error: invError } = await supabase
+          .from('rfp_invitations')
+          .select('id')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+          .single();
+
+        if (!invError && invitationData) {
+          const { data: freshSubmission, error: submissionError } = await supabase
+            .from('external_work_package_submissions')
+            .select('*')
+            .eq('external_user_id', externalUser.id)
+            .eq('rfp_invitation_id', invitationData.id)
+            .eq('work_package_id', workPackage.id)
+            .single();
+
+          if (!submissionError && freshSubmission) {
+            // Update local state with fresh data from database
+            setSubmissions(prev => ({
+              ...prev,
+              [workPackage.id]: {
+                id: freshSubmission.id,
+                work_package_id: workPackage.id,
+                pricing_data: freshSubmission.pricing_data,
+                question_answers: freshSubmission.question_answers || {},
+                assumptions: [],
+                status: freshSubmission.status,
+                submitted_at: freshSubmission.submitted_at || ''
+              }
+            }));
+
+            console.log('🔍 [FRESH_DATA] Refreshed submission for drawer:', {
+              workPackageId: workPackage.id,
+              freshPricingData: freshSubmission.pricing_data,
+              timestamp: new Date().toISOString()
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing submission data:', error);
+    }
+
+    // Open drawer with refreshed data
     setSelectedWorkPackage(workPackage);
     setIsExternalDrawerOpen(true);
   };
