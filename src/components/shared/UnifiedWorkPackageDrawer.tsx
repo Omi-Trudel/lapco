@@ -288,7 +288,7 @@ export function UnifiedWorkPackageDrawer({
                 <Label htmlFor="description">Beschreibung</Label>
                 <Textarea
                   id="description"
-                  value={editedWorkPackage.description || ''}
+                  value={editedWorkPackage.description === '' ? undefined : editedWorkPackage.description || ''}
                   onChange={(e) => updateWorkPackage({ description: e.target.value })}
                   placeholder="Beschreibung des Arbeitspakets"
                   rows={4}
