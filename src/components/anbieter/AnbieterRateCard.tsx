@@ -80,6 +80,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   const [selectedJurisdiction, setSelectedJurisdiction] = useState('');
   const [selectedSeniorityFilter, setSelectedSeniorityFilter] = useState('');
   const [multiRateData, setMultiRateData] = useState<MultiRateData>({});
+  const [ratesDisplay, setRatesDisplay] = useState<{[key: string]: string}>({});
   const [hasChanges, setHasChanges] = useState(false);
   
   // Comparison mode state
@@ -94,8 +95,6 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   const { activeOrgId, activeOrg } = useOrganizationContext();
   const { isAdmin, canEdit, isLoading: adminLoading } = useOrganizationAdmin();
   
-  // Temporary: Allow editing for all authenticated users for testing
-  const tempCanEdit = !!user; // Remove this line after testing
 
   // Fetch all anbieter for dropdown
   const { data: allAnbieter } = useQuery({
@@ -149,6 +148,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   useEffect(() => {
     if (rates && selectedAnbieter.length > 0) {
       const newMultiRateData: MultiRateData = {};
+      const newRatesDisplay: {[key: string]: string} = {};
       
       // Initialize data structure for all selected anbieter
       selectedAnbieter.forEach(anbieter_id => {
@@ -161,9 +161,14 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           newMultiRateData[rate.anbieter_id] = {};
         }
         newMultiRateData[rate.anbieter_id][rate.seniority_level] = rate.hourly_rate;
+        
+        // Initialize display values
+        const displayKey = `${rate.anbieter_id}-${rate.seniority_level}`;
+        newRatesDisplay[displayKey] = formatGermanCurrency(rate.hourly_rate);
       });
       
       setMultiRateData(newMultiRateData);
+      setRatesDisplay(newRatesDisplay);
       setHasChanges(false);
     }
   }, [rates, selectedAnbieter]);
@@ -216,6 +221,14 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
 
   // Update rate for specific anbieter
   const updateRate = (anbieterId: string, seniorityLevel: Database['public']['Enums']['seniority_level'], value: string) => {
+    const displayKey = `${anbieterId}-${seniorityLevel}`;
+    
+    // Update display state immediately
+    setRatesDisplay(prev => ({
+      ...prev,
+      [displayKey]: value
+    }));
+    
     const numericValue = parseGermanCurrency(value);
     
     setMultiRateData(prev => {
@@ -235,11 +248,30 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
     setHasChanges(true);
   };
 
+  // Handle rate blur for formatting
+  const handleRateBlur = (anbieterId: string, seniorityLevel: Database['public']['Enums']['seniority_level']) => {
+    const displayKey = `${anbieterId}-${seniorityLevel}`;
+    const currentValue = ratesDisplay[displayKey] || '';
+    const numericValue = parseGermanCurrency(currentValue);
+    
+    if (numericValue !== null && numericValue > 0) {
+      setRatesDisplay(prev => ({
+        ...prev,
+        [displayKey]: formatGermanCurrency(numericValue)
+      }));
+    } else {
+      setRatesDisplay(prev => ({
+        ...prev,
+        [displayKey]: ''
+      }));
+    }
+  };
+
   // Save rates mutation
   const saveRatesMutation = useMutation({
     mutationFn: async () => {
-      // Check admin permissions - temporarily disabled for testing
-      if (!tempCanEdit) {
+      // Check admin permissions
+      if (!canEdit) {
         throw new Error('Sie haben keine Berechtigung, Stundensätze zu bearbeiten');
       }
 
@@ -337,14 +369,10 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                 {activeOrg.org_name}
               </Badge>
             )}
-            {/* Debug Info - Remove after testing */}
-            <Badge variant="outline" className="text-xs">
-              Admin: {isAdmin ? 'Yes' : 'No'} | Loading: {adminLoading ? 'Yes' : 'No'}
-            </Badge>
-            {tempCanEdit ? (
+            {canEdit ? (
               <Badge variant="secondary" className="text-xs flex items-center gap-1">
                 <Shield className="h-3 w-3" />
-                Bearbeitbar (Test)
+                Admin - Bearbeitbar
               </Badge>
             ) : (
               <Badge variant="outline" className="text-xs flex items-center gap-1">
@@ -353,7 +381,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               </Badge>
             )}
           </div>
-          {hasChanges && tempCanEdit && (
+          {hasChanges && canEdit && (
             <Button 
               onClick={() => saveRatesMutation.mutate()}
               disabled={saveRatesMutation.isPending}
@@ -506,7 +534,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
         </div>
 
         {/* Admin Help Text */}
-        {tempCanEdit && (
+        {canEdit && (
           <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
             <div className="flex items-start gap-2">
               <Shield className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
@@ -583,17 +611,19 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                           </div>
                         </TableCell>
                         {displayedFirms.map(anbieterId => {
-                          const value = multiRateData[anbieterId]?.[level.label];
+                          const displayKey = `${anbieterId}-${level.label}`;
+                          const displayValue = ratesDisplay[displayKey] || '';
                           return (
                             <TableCell key={anbieterId}>
                               <Input
                                 type="text"
-                                value={value ? formatGermanCurrency(value) : ''}
+                                value={displayValue}
                                 onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
-                                placeholder={tempCanEdit ? "Rate eingeben" : "Keine Rate"}
-                                className={`text-right ${tempCanEdit ? 'border-primary/20 focus:border-primary' : 'border-muted bg-muted/50'}`}
-                                disabled={!tempCanEdit}
-                                title={tempCanEdit ? "Rate bearbeiten" : "Nur für Admins bearbeitbar"}
+                                onBlur={() => handleRateBlur(anbieterId, level.label as Database['public']['Enums']['seniority_level'])}
+                                placeholder={canEdit ? "Rate eingeben" : "Keine Rate"}
+                                className={`text-right ${canEdit ? 'border-primary/20 focus:border-primary' : 'border-muted bg-muted/50'}`}
+                                disabled={!canEdit}
+                                title={canEdit ? "Rate bearbeiten" : "Nur für Admins bearbeitbar"}
                               />
                             </TableCell>
                           );
