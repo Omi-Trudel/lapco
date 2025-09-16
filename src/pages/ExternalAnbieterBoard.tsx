@@ -317,7 +317,18 @@ export default function ExternalAnbieterBoard() {
       const normalizedHourlyRates: Record<string, number> = {};
       
       // Extract hourly rates from pricing_data, handling different formats
-      Object.entries(existingSubmission.pricing_data).forEach(([key, value]) => {
+      const pricingData = existingSubmission.pricing_data;
+      
+      // Check if hourly rates are stored in nested hourly_rates object or directly in pricing_data
+      const hourlyRatesSource = pricingData.hourly_rates || pricingData;
+      
+      console.log('🔍 Extracting hourly rates from:', {
+        hasNestedHourlyRates: !!pricingData.hourly_rates,
+        hourlyRatesSource,
+        allPricingDataKeys: Object.keys(pricingData)
+      });
+      
+      Object.entries(hourlyRatesSource).forEach(([key, value]) => {
         console.log(`🔍 Processing rate key: ${key}, value: ${value}, type: ${typeof value}`);
         if (typeof value === 'number' && value > 0) {
           // Handle legacy format with 'rate_' prefix
