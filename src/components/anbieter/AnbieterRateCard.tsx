@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, Calculator, Filter, Save, Users, Building } from 'lucide-react';
+import { Plus, Calculator, Filter, Save, Users, Building, GitCompare, ArrowLeftRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -77,6 +77,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   const [selectedSeniorityFilter, setSelectedSeniorityFilter] = useState('');
   const [multiRateData, setMultiRateData] = useState<MultiRateData>({});
   const [hasChanges, setHasChanges] = useState(false);
+  
+  // Comparison mode state
+  const [isComparisonMode, setIsComparisonMode] = useState(false);
+  const [comparisonFirms, setComparisonFirms] = useState<string[]>([]);
+  
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -175,6 +180,33 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   const clearAllAnbieter = () => {
     setSelectedAnbieter([]);
   };
+
+  // Comparison mode handlers
+  const toggleComparisonMode = () => {
+    setIsComparisonMode(!isComparisonMode);
+    if (!isComparisonMode && comparisonFirms.length === 0) {
+      // Initialize with first 2 selected firms if none selected for comparison
+      setComparisonFirms(selectedAnbieter.slice(0, 2));
+    }
+  };
+
+  const toggleComparisonFirm = (firmId: string) => {
+    setComparisonFirms(prev => 
+      prev.includes(firmId) 
+        ? prev.filter(id => id !== firmId)
+        : [...prev, firmId]
+    );
+  };
+
+  const resetComparison = () => {
+    setComparisonFirms([]);
+    setIsComparisonMode(false);
+  };
+
+  // Get displayed firms based on mode
+  const displayedFirms = isComparisonMode && comparisonFirms.length > 0 
+    ? comparisonFirms 
+    : selectedAnbieter;
 
   // Update rate for specific anbieter
   const updateRate = (anbieterId: string, seniorityLevel: Database['public']['Enums']['seniority_level'], value: string) => {
@@ -293,6 +325,39 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Comparison Mode Toggle */}
+        {selectedAnbieter.length > 1 && (
+          <div className="flex items-center justify-between p-4 bg-primary/5 rounded-lg border">
+            <div className="flex items-center gap-3">
+              <GitCompare className="h-5 w-5 text-primary" />
+              <div>
+                <h4 className="font-medium">Vergleichsmodus</h4>
+                <p className="text-sm text-muted-foreground">
+                  {isComparisonMode 
+                    ? `${comparisonFirms.length} Kanzleien im Vergleich` 
+                    : 'Kanzleien für fokussierten Vergleich auswählen'
+                  }
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {isComparisonMode && (
+                <Button variant="outline" size="sm" onClick={resetComparison}>
+                  Zurücksetzen
+                </Button>
+              )}
+              <Button 
+                variant={isComparisonMode ? "default" : "outline"} 
+                size="sm" 
+                onClick={toggleComparisonMode}
+              >
+                <ArrowLeftRight className="mr-2 h-4 w-4" />
+                {isComparisonMode ? 'Vollansicht' : 'Vergleichen'}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Enhanced Filters */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4 bg-muted/50 rounded-lg">
           {/* Law Firms Selection */}
@@ -314,15 +379,27 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             <ScrollArea className="h-32 rounded border bg-background p-2">
               <div className="space-y-2">
                 {allAnbieter?.map(a => (
-                  <div key={a.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={a.id}
-                      checked={selectedAnbieter.includes(a.id)}
-                      onCheckedChange={() => toggleAnbieterSelection(a.id)}
-                    />
-                    <Label htmlFor={a.id} className="text-sm cursor-pointer">
-                      {a.name}
-                    </Label>
+                  <div key={a.id} className="flex items-center justify-between space-x-2">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id={a.id}
+                        checked={selectedAnbieter.includes(a.id)}
+                        onCheckedChange={() => toggleAnbieterSelection(a.id)}
+                      />
+                      <Label htmlFor={a.id} className="text-sm cursor-pointer">
+                        {a.name}
+                      </Label>
+                    </div>
+                    {selectedAnbieter.includes(a.id) && isComparisonMode && (
+                      <Button
+                        variant={comparisonFirms.includes(a.id) ? "default" : "outline"}
+                        size="sm"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => toggleComparisonFirm(a.id)}
+                      >
+                        {comparisonFirms.includes(a.id) ? 'Im Vergleich' : 'Hinzufügen'}
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -390,54 +467,88 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
 
         {/* Rate Comparison Table */}
         {selectedAnbieter.length > 0 && selectedMatterType && selectedJurisdiction ? (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[200px] sticky left-0 bg-background z-10">
-                    Seniority Level
-                  </TableHead>
-                  {selectedAnbieter.map(anbieterId => {
-                    const anbieterInfo = allAnbieter?.find(a => a.id === anbieterId);
-                    return (
-                      <TableHead key={anbieterId} className="min-w-[180px] text-center">
-                        <div className="space-y-1">
-                          <Badge variant="secondary" className="text-xs">
-                            {anbieterInfo?.name || 'Unknown'}
-                          </Badge>
-                          <div className="text-xs text-muted-foreground">
-                            {selectedMatterType} • {selectedJurisdiction}
-                          </div>
-                        </div>
+          <div className="space-y-4">
+            {/* Table Status Info */}
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                {isComparisonMode 
+                  ? `Vergleich: ${displayedFirms.length} von ${selectedAnbieter.length} Kanzleien`
+                  : `Vollansicht: ${displayedFirms.length} Kanzleien`
+                }
+              </span>
+              {displayedFirms.length > 3 && (
+                <span className="flex items-center gap-1">
+                  <ArrowLeftRight className="h-3 w-3" />
+                  Horizontal scrollen für mehr Spalten
+                </span>
+              )}
+            </div>
+            
+            {/* Enhanced Scrollable Table */}
+            <ScrollArea className="w-full">
+              <div className="min-w-full overflow-visible">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="min-w-[200px] sticky left-0 bg-background z-20 border-r">
+                        Seniority Level
                       </TableHead>
-                    );
-                  })}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSeniorityLevels.map(level => (
-                  <TableRow key={level.key}>
-                    <TableCell className="font-medium sticky left-0 bg-background z-10">
-                      {level.label}
-                    </TableCell>
-                    {selectedAnbieter.map(anbieterId => {
-                      const value = multiRateData[anbieterId]?.[level.label];
-                      return (
-                        <TableCell key={anbieterId}>
-                          <Input
-                            type="text"
-                            value={value ? formatGermanCurrency(value) : ''}
-                            onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
-                            placeholder="0,00"
-                            className="text-right"
-                          />
+                      {displayedFirms.map(anbieterId => {
+                        const anbieterInfo = allAnbieter?.find(a => a.id === anbieterId);
+                        return (
+                          <TableHead key={anbieterId} className="min-w-[180px] text-center">
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-center gap-2">
+                                <Badge 
+                                  variant={isComparisonMode ? "default" : "secondary"} 
+                                  className="text-xs"
+                                >
+                                  {anbieterInfo?.name || 'Unknown'}
+                                </Badge>
+                                {isComparisonMode && comparisonFirms.includes(anbieterId) && (
+                                  <GitCompare className="h-3 w-3 text-primary" />
+                                )}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {selectedMatterType} • {selectedJurisdiction}
+                              </div>
+                            </div>
+                          </TableHead>
+                        );
+                      })}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredSeniorityLevels.map(level => (
+                      <TableRow key={level.key}>
+                        <TableCell className="font-medium sticky left-0 bg-background z-20 border-r">
+                          <div className="flex items-center gap-2">
+                            <span>{level.label}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {formatGermanCurrency(level.defaultRate)}
+                            </Badge>
+                          </div>
                         </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                        {displayedFirms.map(anbieterId => {
+                          const value = multiRateData[anbieterId]?.[level.label];
+                          return (
+                            <TableCell key={anbieterId}>
+                              <Input
+                                type="text"
+                                value={value ? formatGermanCurrency(value) : ''}
+                                onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
+                                placeholder="0,00"
+                                className="text-right"
+                              />
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </ScrollArea>
           </div>
         ) : (
           <div className="text-center py-8 text-muted-foreground">
