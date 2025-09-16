@@ -266,9 +266,17 @@ export default function ExternalAnbieterBoard() {
   };
 
   // Handle save from drawer - now supports reopen functionality
-  const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
-    const submission = submissions[workPackageId];
+  const handleDrawerSave = async (workPackageId: string, isFinal: boolean, updatedSubmissionData?: any) => {
+    const submission = updatedSubmissionData || submissions[workPackageId];
     if (!submission) return;
+    
+    console.log('🔍 [ExternalAnbieterBoard.handleDrawerSave] Saving with data:', {
+      workPackageId,
+      isFinal,
+      submissionData: submission,
+      hasUpdatedData: !!updatedSubmissionData,
+      timestamp: new Date().toISOString()
+    });
     
     // If currently final and isFinal is false, reopen for editing
     if (submission.status === 'final' && !isFinal) {
@@ -536,7 +544,32 @@ export default function ExternalAnbieterBoard() {
               }}
               workPackage={selectedWorkPackage}
               onSave={(updatedWorkPackage) => {
-                handleDrawerSave(updatedWorkPackage.id, false);
+                console.log('🔍 [ExternalAnbieterBoard] Saving work package with updated data:', {
+                  id: updatedWorkPackage.id,
+                  pricing_details: updatedWorkPackage.pricing_details,
+                  hourly_rates: updatedWorkPackage.pricing_details?.hourly_rates,
+                  timestamp: new Date().toISOString()
+                });
+                
+                // Create updated submission data from the work package
+                const updatedSubmissionData = {
+                  work_package_id: updatedWorkPackage.id,
+                  pricing_data: {
+                    ...updatedWorkPackage.pricing_details,
+                    hourly_rates: updatedWorkPackage.pricing_details?.hourly_rates || {},
+                    pricing_type: updatedWorkPackage.pricing_type,
+                    total_amount: updatedWorkPackage.pricing_details?.total_amount,
+                    cap_amount: updatedWorkPackage.pricing_details?.cap_amount
+                  },
+                  question_answers: updatedWorkPackage.questions?.reduce((acc, question, index) => {
+                    acc[`question_${index}`] = question;
+                    return acc;
+                  }, {} as any) || {},
+                  assumptions: updatedWorkPackage.assumptions || [],
+                  status: 'draft'
+                };
+                
+                handleExternalSubmissionSave(updatedWorkPackage.id, updatedSubmissionData, false);
               }}
               mode="external"
               isExternal={true}
