@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
-import { RateCardsOverview } from "@/components/rate-cards/RateCardsOverview";
+import { AnbieterRateCard } from "@/components/anbieter/AnbieterRateCard";
 
 const RateCards = () => {
   return (
@@ -16,7 +16,7 @@ const RateCards = () => {
                 Vergleichen Sie Stundensätze verschiedener Anbieter nach Seniorität, Rechtsgebiet und Jurisdiction
               </p>
             </div>
-            <RateCardsOverview />
+            <AnbieterRateCard />
           </div>
         </main>
       </div>

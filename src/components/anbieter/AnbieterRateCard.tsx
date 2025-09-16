@@ -21,7 +21,7 @@ import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { useAuth } from '@/hooks/useAuth';
 
 interface AnbieterRateCardProps {
-  anbieter: {
+  anbieter?: {
     id: string;
     name: string;
   };
@@ -75,7 +75,7 @@ interface MultiRateData {
 }
 
 export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
-  const [selectedAnbieter, setSelectedAnbieter] = useState<string[]>([anbieter.id]);
+  const [selectedAnbieter, setSelectedAnbieter] = useState<string[]>(anbieter ? [anbieter.id] : []);
   const [selectedMatterType, setSelectedMatterType] = useState('');
   const [selectedJurisdiction, setSelectedJurisdiction] = useState('');
   const [selectedSeniorityFilter, setSelectedSeniorityFilter] = useState('');
