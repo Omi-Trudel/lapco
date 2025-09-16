@@ -160,22 +160,6 @@ export const FilterControls = ({
             </Select>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Label htmlFor="size-filter" className="text-sm">Größe:</Label>
-            <Select value={filterSize} onValueChange={onFilterSizeChange}>
-              <SelectTrigger className="w-48" id="size-filter">
-                <SelectValue placeholder="Größe auswählen" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border shadow-lg z-50">
-                <SelectItem value="all">Alle Größen</SelectItem>
-                {sizeCategories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
 
           <div className="flex items-center gap-2">
             <Label className="text-sm">Spezialisierung:</Label>
