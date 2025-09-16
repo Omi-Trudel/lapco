@@ -297,76 +297,97 @@ export default function ExternalAnbieterBoard() {
     
     let mergedWorkPackage = { ...workPackage };
     
-    if (existingSubmission?.pricing_data) {
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Raw submission data:', {
-        workPackageId: workPackage.id,
-        existingPricingData: existingSubmission.pricing_data,
-        originalPricingDetails: workPackage.pricing_details
+    if (existingSubmission) {
+      console.log('🔍 [HANDLE_WORK_PACKAGE_EDIT] Merging submission data:', {
+        submissionPricingData: existingSubmission.pricing_data,
+        originalHourlyRates: workPackage.pricing_details?.hourly_rates
       });
       
-      // Normalize hourly rates - handle both legacy 'rate_' prefix and new format
-      const normalizedHourlyRates: Record<string, number> = {};
+      // Create base hourly rates structure from board data
+      const baseHourlyRates = workPackage.pricing_details?.hourly_rates || {};
       
-      // Extract hourly rates from pricing_data, handling different formats
-      const pricingData = existingSubmission.pricing_data;
+      // Create merged hourly rates - submission data takes precedence over null board values
+      const mergedHourlyRates: Record<string, number | null> = {};
       
-      // Check if hourly rates are stored in nested hourly_rates object or directly in pricing_data
-      const hourlyRatesSource = pricingData.hourly_rates || pricingData;
+      // Get all possible rate keys from both sources
+      const submissionRates = existingSubmission.pricing_data || {};
+      const submissionHourlyRates = submissionRates.hourly_rates || submissionRates;
       
-      console.log('🔍 Extracting hourly rates from:', {
-        hasNestedHourlyRates: !!pricingData.hourly_rates,
-        hourlyRatesSource,
-        allPricingDataKeys: Object.keys(pricingData)
+      // Standard seniority level keys
+      const seniorityKeys = [
+        'equity_partner', 'partner', 'counsel', 'senior_associate', 
+        'associate', 'junior_associate', 'associate_8', 'associate_7', 
+        'associate_6', 'associate_5', 'associate_4', 'associate_3', 
+        'associate_2', 'associate_1'
+      ];
+      
+      console.log('🔍 [MERGE LOGIC] Data sources:', {
+        baseHourlyRates,
+        submissionRates,
+        submissionHourlyRates,
+        availableSubmissionKeys: Object.keys(submissionHourlyRates)
       });
       
-      Object.entries(hourlyRatesSource).forEach(([key, value]) => {
-        console.log(`🔍 Processing rate key: ${key}, value: ${value}, type: ${typeof value}`);
-        if (typeof value === 'number' && value > 0) {
-          // Handle legacy format with 'rate_' prefix
-          if (key.startsWith('rate_')) {
-            const normalizedKey = key.replace('rate_', '');
-            normalizedHourlyRates[normalizedKey] = value;
-            console.log(`🔍 Legacy format: ${key} -> ${normalizedKey} = ${value}`);
-          }
-          // Handle modern format for seniority levels
-          else if (['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(key)) {
-            normalizedHourlyRates[key] = value;
-            console.log(`🔍 Modern format: ${key} = ${value}`);
-          }
+      // For each seniority level, prioritize submission data if it exists and is not null
+      seniorityKeys.forEach(key => {
+        const submissionValue = submissionHourlyRates[key];
+        const boardValue = baseHourlyRates[key];
+        
+        // Use submission value if it exists and is valid, otherwise use board value
+        if (submissionValue !== null && submissionValue !== undefined && typeof submissionValue === 'number' && submissionValue > 0) {
+          mergedHourlyRates[key] = submissionValue;
+          console.log(`🔍 Using submission value for ${key}: ${submissionValue}`);
+        } else if (boardValue !== null && boardValue !== undefined) {
+          mergedHourlyRates[key] = boardValue;
+          console.log(`🔍 Using board value for ${key}: ${boardValue}`);
         } else {
-          console.log(`🔍 Skipped key ${key} with value ${value} (type: ${typeof value})`);
+          mergedHourlyRates[key] = null;
+          console.log(`🔍 Both values null for ${key}, setting to null`);
         }
       });
       
-      console.log('🔍 Final normalized hourly rates:', normalizedHourlyRates);
+      // Also check for legacy 'rate_' prefixed keys in submission data
+      Object.entries(submissionHourlyRates).forEach(([key, value]) => {
+        if (key.startsWith('rate_') && typeof value === 'number' && value > 0) {
+          const normalizedKey = key.replace('rate_', '');
+          if (seniorityKeys.includes(normalizedKey)) {
+            mergedHourlyRates[normalizedKey] = value;
+            console.log(`🔍 Legacy rate format: ${key} -> ${normalizedKey} = ${value}`);
+          }
+        }
+      });
       
-      // Merge the normalized pricing data back into the work package
+      console.log('🔍 [MERGE RESULT] Final hourly rates:', mergedHourlyRates);
+      
+      // Merge the existing submission data into the work package for display
       mergedWorkPackage = {
         ...workPackage,
         pricing_details: {
           ...workPackage.pricing_details,
-          currency: existingSubmission.pricing_data.currency || workPackage.pricing_details?.currency || 'EUR',
-          total_amount: existingSubmission.pricing_data.total_amount || workPackage.pricing_details?.total_amount,
-          cap_amount: existingSubmission.pricing_data.cap_amount || workPackage.pricing_details?.cap_amount,
-          hourly_rates: {
-            ...workPackage.pricing_details?.hourly_rates,
-            ...normalizedHourlyRates
-          }
+          currency: submissionRates.currency || workPackage.pricing_details?.currency || 'EUR',
+          hourly_rates: mergedHourlyRates,
+          total_amount: submissionRates.total_amount || workPackage.pricing_details?.total_amount || null,
+          cap_amount: submissionRates.cap_amount || workPackage.pricing_details?.cap_amount || null
         },
-        // Also merge other fields if they exist in submission
-        assumptions: Array.isArray(existingSubmission.assumptions) 
+        // Map questions if they exist
+        questions: existingSubmission.question_answers ? 
+          Object.entries(existingSubmission.question_answers).map(([q, a]) => `${q}: ${a}`) :
+          workPackage.questions || [],
+        // Map external comments
+        external_comments: (Array.isArray(existingSubmission.assumptions) 
           ? existingSubmission.assumptions.join('\n') 
-          : (existingSubmission.assumptions || workPackage.assumptions)
+          : existingSubmission.assumptions) || workPackage.external_comments || '',
+        // Set status based on submission
+        status: existingSubmission.status === 'final' ? 'done' : 'in_progress'
       };
       
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] Final merged work package:', {
+      console.log('🔍 [FINAL MERGE] After merging submission data:', {
         workPackageId: workPackage.id,
-        finalPricingDetails: mergedWorkPackage.pricing_details,
-        finalHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
-        willPassToDrawer: true
+        mergedHourlyRates: mergedWorkPackage.pricing_details?.hourly_rates,
+        totalAmount: mergedWorkPackage.pricing_details?.total_amount,
+        capAmount: mergedWorkPackage.pricing_details?.cap_amount,
+        status: mergedWorkPackage.status
       });
-    } else {
-      console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] No existing submission found for:', workPackage.id);
     }
     
     console.log('🔍 [ExternalAnbieterBoard.handleWorkPackageEdit] About to open drawer with:', {
