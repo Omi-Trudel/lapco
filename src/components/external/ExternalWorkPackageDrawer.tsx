@@ -136,7 +136,19 @@ export function ExternalWorkPackageDrawer({
   const handleCurrencyChange = (field: string, value: string) => {
     const numericValue = parseGermanCurrency(value);
     if (onPricingChange && editedWorkPackage?.id) {
-      onPricingChange(editedWorkPackage.id, { [field]: numericValue?.toString() || '' });
+      // For hourly rates, save with rate_ prefix to match expected format (consistent with handleCurrencyBlur)
+      const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
+                           'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
+      
+      const saveField = isHourlyRate ? `rate_${field}` : field;
+      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue?.toString() || '' });
+      
+      console.log('🔄 [KEYSTROKE_SAVE] Consistent field naming:', {
+        originalField: field,
+        saveField: saveField,
+        value: numericValue,
+        isHourlyRate
+      });
     }
   };
 
