@@ -387,15 +387,6 @@ export function MigratedTemplateWorkflowBoard({
   // Use UnifiedBoardLayout for consistent layout
   return (
     <div className="p-6">
-      {/* Header with save button */}
-      {!readOnly && hasChanges && (
-        <div className="mb-6 flex justify-end">
-          <Button onClick={handleSave} className="flex items-center gap-2">
-            <Save className="h-4 w-4" />
-            Änderungen speichern
-          </Button>
-        </div>
-      )}
 
       {/* Use UnifiedBoardLayout */}
       <UnifiedBoardLayout
@@ -411,7 +402,7 @@ export function MigratedTemplateWorkflowBoard({
         variant="template"
         readOnly={readOnly}
         hasChanges={hasChanges}
-        showSaveButton={!readOnly && hasChanges}
+        showSaveButton={false}
         onSave={handleSave}
         onDragEnd={(event) => {
           const { active, over } = event;
@@ -576,6 +567,16 @@ export function MigratedTemplateWorkflowBoard({
         onSave={handleWorkPackageDrawerSave}
         canEdit={!readOnly}
       />
+
+      {/* Bottom save button */}
+      {!readOnly && hasChanges && (
+        <div className="mt-6 flex justify-center">
+          <Button onClick={handleSave} className="flex items-center gap-2">
+            <Save className="h-4 w-4" />
+            Änderungen speichern
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
