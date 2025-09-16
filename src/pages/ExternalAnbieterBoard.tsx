@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
-import { UnifiedWorkPackageDrawer } from '@/components/shared/UnifiedWorkPackageDrawer';
+import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
 import { ExternalService } from '@/services/externalService';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
@@ -34,7 +34,7 @@ interface AnbieterSubmission {
   question_answers: any;
   assumptions: string[];
   status: string;
-  submitted_at?: string;
+  submitted_at: string; // Make this required to match ExternalSubmission
 }
 
 export default function ExternalAnbieterBoard() {
@@ -214,7 +214,7 @@ export default function ExternalAnbieterBoard() {
                       question_answers: sub.question_answers || {},
                       assumptions: (sub.pricing_data as any)?.assumptions || [],
                       status: sub.status,
-                      submitted_at: sub.submitted_at
+                      submitted_at: sub.submitted_at || '' // Ensure string value
                     };
                     
                     submissionsMap[currentWorkPackage.id] = mappedSubmission;
@@ -276,32 +276,9 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  // Handle work package editing - SIMPLIFIED
+  // Handle work package editing - SIMPLIFIED for ExternalWorkPackageDrawer
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
-    const existingSubmission = submissions[workPackage.id];
-    
-    // SIMPLE: Just merge saved hourly rates directly
-    let finalWorkPackage = { ...workPackage };
-    
-    if (existingSubmission?.pricing_data) {
-      // Direct mapping - no complex logic
-      finalWorkPackage.pricing_details = {
-        currency: 'EUR',
-        hourly_rates: existingSubmission.pricing_data, // Direct assignment
-        total_amount: existingSubmission.pricing_data.total_amount || null,
-        cap_amount: existingSubmission.pricing_data.cap_amount || null
-      };
-    } else {
-      // Empty state
-      finalWorkPackage.pricing_details = {
-        currency: 'EUR',
-        hourly_rates: {},
-        total_amount: null,
-        cap_amount: null
-      };
-    }
-    
-    setSelectedWorkPackage(finalWorkPackage);
+    setSelectedWorkPackage(workPackage);
     setIsExternalDrawerOpen(true);
   };
 
@@ -321,7 +298,8 @@ export default function ExternalAnbieterBoard() {
         pricing_data: {},
         question_answers: {},
         assumptions: [],
-        status: 'open'
+        status: 'open',
+        submitted_at: '' // Add default value
       };
       
       // Separate question answers from pricing data
@@ -389,25 +367,19 @@ export default function ExternalAnbieterBoard() {
     setAutoSaveTimer(timer);
   };
 
-  // Handle save from drawer - now supports reopen functionality
-  const handleDrawerSave = async (workPackageId: string, isFinal: boolean, updatedSubmissionData?: any) => {
-    const submission = updatedSubmissionData || submissions[workPackageId];
+  // Handle save from ExternalWorkPackageDrawer
+  const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
+    const submission = submissions[workPackageId];
     if (!submission) return;
     
     console.log('🔍 [ExternalAnbieterBoard.handleDrawerSave] Saving with data:', {
       workPackageId,
       isFinal,
       submissionData: submission,
-      hasUpdatedData: !!updatedSubmissionData,
       timestamp: new Date().toISOString()
     });
-    
-    // If currently final and isFinal is false, reopen for editing
-    if (submission.status === 'final' && !isFinal) {
-      await handleExternalSubmissionSave(workPackageId, submission, false, 'draft');
-    } else {
-      await handleExternalSubmissionSave(workPackageId, submission, isFinal);
-    }
+
+    await handleExternalSubmissionSave(workPackageId, submission, isFinal);
     setIsExternalDrawerOpen(false);
   };
 
@@ -683,45 +655,17 @@ export default function ExternalAnbieterBoard() {
             />
             
             {/* External Work Package Drawer */}
-            <UnifiedWorkPackageDrawer
+            <ExternalWorkPackageDrawer
               open={isExternalDrawerOpen}
               onClose={() => {
                 setIsExternalDrawerOpen(false);
                 setSelectedWorkPackage(null);
               }}
               workPackage={selectedWorkPackage}
-              onSave={(updatedWorkPackage) => {
-                console.log('🔍 [ExternalAnbieterBoard] Saving work package with updated data:', {
-                  id: updatedWorkPackage.id,
-                  pricing_details: updatedWorkPackage.pricing_details,
-                  hourly_rates: updatedWorkPackage.pricing_details?.hourly_rates,
-                  timestamp: new Date().toISOString()
-                });
-                
-                // Create updated submission data from the work package
-                const updatedSubmissionData = {
-                  work_package_id: updatedWorkPackage.id,
-                  pricing_data: {
-                    ...updatedWorkPackage.pricing_details,
-                    hourly_rates: updatedWorkPackage.pricing_details?.hourly_rates || {},
-                    pricing_type: updatedWorkPackage.pricing_type,
-                    total_amount: updatedWorkPackage.pricing_details?.total_amount,
-                    cap_amount: updatedWorkPackage.pricing_details?.cap_amount
-                  },
-                  question_answers: updatedWorkPackage.questions?.reduce((acc, question, index) => {
-                    acc[`question_${index}`] = question;
-                    return acc;
-                  }, {} as any) || {},
-                  assumptions: updatedWorkPackage.assumptions || [],
-                  status: 'draft'
-                };
-                
-                handleExternalSubmissionSave(updatedWorkPackage.id, updatedSubmissionData, false);
-              }}
-              mode="external"
-              isExternal={true}
-              submissionStatus={selectedWorkPackage && submissions[selectedWorkPackage.id] ? 
-                submissions[selectedWorkPackage.id].status as 'draft' | 'final' : undefined}
+              submission={selectedWorkPackage ? submissions[selectedWorkPackage.id] || null : null}
+              onPricingChange={handlePricingChange}
+              onSave={handleDrawerSave}
+              saving={saving}
             />
           </>
         )}
