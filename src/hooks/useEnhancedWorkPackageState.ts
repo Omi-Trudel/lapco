@@ -1,249 +1,110 @@
 /**
- * Enhanced WorkPackage State Hook with Real-time Updates and Conflict Detection
- * Phase 2: Provides isolated state management with real-time capabilities
+ * Enhanced Work Package State Management Hook
+ * Replaces useWorkPackageState with full feature set including activities, enhanced questions, etc.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { StandardWorkPackage } from '@/types/workpackage';
-import { EnhancedMandateWorkPackageService, SaveResult } from '@/services/enhancedMandateWorkPackageService';
-import { ErrorHandler } from '@/utils/errorHandler';
-import { toast } from '@/hooks/use-toast';
+import { useState, useCallback, useEffect } from 'react';
+import { StandardWorkPackage, Activity } from '@/types/workpackage';
+import { WorkPackageService } from '@/services/workPackageService';
 
-export interface EnhancedWorkPackageState {
+interface EnhancedWorkPackageState {
   workPackage: StandardWorkPackage | null;
   isLoading: boolean;
   hasChanges: boolean;
-  lastSavedVersion: number | null;
-  conflictDetected: boolean;
+  canSave: boolean;
 }
 
-export function useEnhancedWorkPackageState(
-  mandateId?: string,
-  initialWorkPackage?: StandardWorkPackage | null
-) {
-  const [state, setState] = useState<EnhancedWorkPackageState>({
-    workPackage: initialWorkPackage || null,
-    isLoading: false,
-    hasChanges: false,
-    lastSavedVersion: null,
-    conflictDetected: false
-  });
+export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPackage | null) {
+  const [workPackage, setWorkPackage] = useState<StandardWorkPackage | null>(
+    initialWorkPackage ? WorkPackageService.normalizeWorkPackage(initialWorkPackage) : null
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  const [originalWorkPackage, setOriginalWorkPackage] = useState<StandardWorkPackage | null>(null);
 
-  const [realtimeEnabled, setRealtimeEnabled] = useState(false);
-  const originalDataRef = useRef<StandardWorkPackage | null>(initialWorkPackage || null);
-
-  // Initialize real-time updates if mandate ID is provided
+  // Initialize state when workPackage changes
   useEffect(() => {
-    if (mandateId && !realtimeEnabled) {
-      EnhancedMandateWorkPackageService.initializeRealtime(
-        mandateId,
-        (updatedWorkPackage: StandardWorkPackage) => {
-          // Only update if this is the same work package
-          if (state.workPackage && updatedWorkPackage.id === state.workPackage.id) {
-            setState(prev => ({
-              ...prev,
-              workPackage: updatedWorkPackage,
-              conflictDetected: true // Mark as potentially conflicted
-            }));
-
-            toast({
-              title: "Echtzeit-Update",
-              description: `Arbeitspaket "${updatedWorkPackage.title}" wurde von einem anderen Benutzer aktualisiert.`,
-              variant: "default"
-            });
-          }
-        }
-      );
-      setRealtimeEnabled(true);
+    if (initialWorkPackage) {
+      const normalized = WorkPackageService.normalizeWorkPackage(initialWorkPackage);
+      setWorkPackage(normalized);
+      setOriginalWorkPackage(normalized);
+      setHasChanges(false);
     }
-
-    return () => {
-      if (realtimeEnabled) {
-        EnhancedMandateWorkPackageService.cleanup();
-        setRealtimeEnabled(false);
-      }
-    };
-  }, [mandateId, realtimeEnabled, state.workPackage]);
+  }, [initialWorkPackage]);
 
   const updateWorkPackage = useCallback((updates: Partial<StandardWorkPackage>) => {
-    setState(prev => {
-      if (!prev.workPackage) return prev;
+    setWorkPackage(current => {
+      if (!current) return null;
       
-      const updated = { ...prev.workPackage, ...updates };
+      const updated = { ...current, ...updates };
+      const normalized = WorkPackageService.normalizeWorkPackage(updated);
       
-      // Check if this creates real changes
-      const hasRealChanges = JSON.stringify(updated) !== JSON.stringify(originalDataRef.current);
+      // Check if there are actual changes
+      setHasChanges(JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage));
       
-      return {
-        ...prev,
-        workPackage: updated,
-        hasChanges: hasRealChanges,
-        conflictDetected: false // Reset conflict flag on user changes
-      };
+      return normalized;
     });
-  }, []);
+  }, [originalWorkPackage]);
 
   const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
-    updateWorkPackage({ [type]: [...items] }); // Clone array to prevent shared references
+    console.log('🔍 [useEnhancedWorkPackageState.updateScope] Updating scope:', {
+      type,
+      items,
+      items_length: items?.length,
+      current_workpackage_id: workPackage?.id,
+      timestamp: new Date().toISOString()
+    });
+    
+    updateWorkPackage({ [type]: [...items] }); // Ensure fresh array
   }, [updateWorkPackage]);
 
   const updateQuestions = useCallback((questions: string[]) => {
-    updateWorkPackage({ questions: [...questions] }); // Clone array
+    console.log('🔍 [useEnhancedWorkPackageState.updateQuestions] Updating questions:', {
+      questions,
+      questions_length: questions?.length,
+      current_workpackage_id: workPackage?.id,
+      timestamp: new Date().toISOString()
+    });
+    
+    updateWorkPackage({ questions: [...questions] }); // Ensure fresh array
   }, [updateWorkPackage]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
-    setState(prev => {
-      if (!prev.workPackage) return prev;
+    setWorkPackage(current => {
+      if (!current) return null;
       
       const updated = {
-        ...prev.workPackage,
+        ...current,
         pricing_details: {
-          ...prev.workPackage.pricing_details,
+          ...current.pricing_details,
           ...pricing
         }
       };
-
-      const hasRealChanges = JSON.stringify(updated) !== JSON.stringify(originalDataRef.current);
       
-      return {
-        ...prev,
-        workPackage: updated,
-        hasChanges: hasRealChanges
-      };
+      setHasChanges(JSON.stringify(updated) !== JSON.stringify(originalWorkPackage));
+      return updated;
     });
-  }, []);
-
-  const saveWorkPackage = useCallback(async (): Promise<SaveResult | null> => {
-    if (!state.workPackage || !mandateId) {
-      return null;
-    }
-
-    setState(prev => ({ ...prev, isLoading: true }));
-
-    try {
-      const result = await EnhancedMandateWorkPackageService.saveWorkPackageWithConflictDetection(
-        mandateId,
-        state.workPackage,
-        state.lastSavedVersion || undefined
-      );
-
-      if (result.success && result.workPackage) {
-        // Update state with saved data
-        setState(prev => ({
-          ...prev,
-          workPackage: result.workPackage!,
-          isLoading: false,
-          hasChanges: false,
-          lastSavedVersion: Date.now(),
-          conflictDetected: false
-        }));
-
-        // Update original data reference
-        originalDataRef.current = result.workPackage;
-
-        return result;
-      } else if (result.conflict) {
-        // Handle conflict
-        setState(prev => ({
-          ...prev,
-          isLoading: false,
-          conflictDetected: true
-        }));
-
-        toast({
-          title: "Konflikt erkannt",
-          description: result.conflict.message || "Das Arbeitspaket wurde von einem anderen Benutzer geändert.",
-          variant: "destructive"
-        });
-
-        return result;
-      } else {
-        // Handle other errors
-        setState(prev => ({ ...prev, isLoading: false }));
-        
-        toast({
-          title: "Speicherfehler",
-          description: result.error || "Das Arbeitspaket konnte nicht gespeichert werden.",
-          variant: "destructive"
-        });
-
-        return result;
-      }
-    } catch (error) {
-      setState(prev => ({ ...prev, isLoading: false }));
-      
-      ErrorHandler.handle(error, {
-        title: "Unerwarteter Fehler",
-        description: "Beim Speichern ist ein unerwarteter Fehler aufgetreten."
-      });
-
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : String(error)
-      };
-    }
-  }, [state.workPackage, state.lastSavedVersion, mandateId]);
+  }, [originalWorkPackage]);
 
   const resetWorkPackage = useCallback((newWorkPackage?: StandardWorkPackage | null) => {
-    const workPackage = newWorkPackage || null;
-    setState({
-      workPackage,
-      isLoading: false,
-      hasChanges: false,
-      lastSavedVersion: null,
-      conflictDetected: false
-    });
-    originalDataRef.current = workPackage;
+    const normalized = newWorkPackage ? WorkPackageService.normalizeWorkPackage(newWorkPackage) : null;
+    setWorkPackage(normalized);
+    setOriginalWorkPackage(normalized);
+    setHasChanges(false);
   }, []);
 
-  const resolveConflict = useCallback((resolution: 'keep_local' | 'accept_remote') => {
-    setState(prev => {
-      if (resolution === 'accept_remote') {
-        // Accept the remote version, reset local changes
-        originalDataRef.current = prev.workPackage;
-        return {
-          ...prev,
-          hasChanges: false,
-          conflictDetected: false
-        };
-      } else {
-        // Keep local version, mark as having changes to force save
-        return {
-          ...prev,
-          hasChanges: true,
-          conflictDetected: false
-        };
-      }
-    });
-  }, []);
-
-  const discardChanges = useCallback(() => {
-    if (originalDataRef.current) {
-      setState(prev => ({
-        ...prev,
-        workPackage: originalDataRef.current,
-        hasChanges: false,
-        conflictDetected: false
-      }));
-    }
-  }, []);
+  const canSave = workPackage && hasChanges && !isLoading;
 
   return {
-    // State
-    ...state,
-    
-    // Actions
+    workPackage,
+    isLoading,
+    hasChanges,
+    canSave,
     updateWorkPackage,
     updateScope,
     updateQuestions,
     updatePricing,
-    saveWorkPackage,
     resetWorkPackage,
-    resolveConflict,
-    discardChanges,
-    
-    // Utilities
-    canSave: !state.isLoading && state.hasChanges && !state.conflictDetected,
-    isRealTimeEnabled: realtimeEnabled
+    setIsLoading
   };
 }

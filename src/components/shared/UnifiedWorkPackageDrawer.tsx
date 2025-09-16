@@ -169,18 +169,14 @@ export function UnifiedWorkPackageDrawer({
   const addQuestion = () => {
     const question = newQuestion.trim();
     if (question) {
-      const currentQuestions = Array.isArray(editedWorkPackage.questions) ? 
-        editedWorkPackage.questions.map(q => typeof q === 'string' ? q : q.text) : 
-        [];
+      const currentQuestions = editedWorkPackage.questions || [];
       updateQuestions([...currentQuestions, question]);
       setNewQuestion('');
     }
   };
 
   const removeQuestion = (index: number) => {
-    const currentQuestions = Array.isArray(editedWorkPackage.questions) ? 
-      editedWorkPackage.questions.map(q => typeof q === 'string' ? q : q.text) : 
-      [];
+    const currentQuestions = editedWorkPackage.questions || [];
     updateQuestions(currentQuestions.filter((_, i) => i !== index));
   };
 

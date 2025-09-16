@@ -37,8 +37,8 @@ export interface StandardWorkPackage {
   deadline?: string | null;
   due_date?: string; // Legacy compatibility
   
-  // Activities management
-  activities: Activity[];
+  // Activities management - optional for backward compatibility
+  activities?: Activity[];
   
   // Scope definition (always arrays, never null)
   in_scope: string[];

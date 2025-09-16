@@ -414,7 +414,7 @@ export class EnhancedMandateWorkPackageService {
       title: wp.title,
       in_scope: wp.in_scope,
       out_of_scope: wp.out_of_scope,
-      questions: Array.isArray(wp.questions) ? wp.questions.map(q => typeof q === 'string' ? q : q.text) : [],
+      questions: Array.isArray(wp.questions) ? wp.questions : [],
       in_scope_length: wp.in_scope?.length,
       out_of_scope_length: wp.out_of_scope?.length,
       questions_length: wp.questions?.length,

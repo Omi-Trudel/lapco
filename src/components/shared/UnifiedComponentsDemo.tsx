@@ -13,6 +13,7 @@ const sampleWorkPackage: StandardWorkPackage = {
   phase_id: 'phase-1',
   position: 1,
   status: 'open',
+  activities: [], // Added activities field
   in_scope: ['Legal document review', 'Financial analysis', 'Risk assessment'],
   out_of_scope: ['Tax advisory', 'IT security audit'],
   questions: ['What is the expected timeline?', 'Are there any regulatory concerns?'],

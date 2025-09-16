@@ -28,7 +28,7 @@ export class WorkPackageService {
       deadline: wp.deadline || null,
       due_date: wp.due_date || null,
       
-      // Activities
+      // Activities - optional for backward compatibility
       activities: wp.activities || [],
       
       // Scope (ensure arrays, prevent shared references)
