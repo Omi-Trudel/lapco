@@ -9,13 +9,16 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, Calculator, Filter, Save, Users, Building, GitCompare, ArrowLeftRight } from 'lucide-react';
+import { Plus, Calculator, Filter, Save, Users, Building, GitCompare, ArrowLeftRight, Shield, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { Database } from '@/integrations/supabase/types';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
+import { useOrganizationAdmin } from '@/hooks/useOrganizationAdmin';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
+import { useAuth } from '@/hooks/useAuth';
 
 interface AnbieterRateCardProps {
   anbieter: {
@@ -85,6 +88,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Authentication and organization context
+  const { user } = useAuth();
+  const { activeOrgId, activeOrg } = useOrganizationContext();
+  const { isAdmin, canEdit } = useOrganizationAdmin();
 
   // Fetch all anbieter for dropdown
   const { data: allAnbieter } = useQuery({
@@ -103,9 +111,9 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   // Fetch matter types
   const { data: matterTypes } = useMatterTypes();
 
-  // Fetch rate data for multiple anbieter
+  // Fetch rate data for multiple anbieter (prioritize organization-specific rates)
   const { data: rates, isLoading } = useQuery({
-    queryKey: ['multi-anbieter-rates', selectedAnbieter, selectedMatterType, selectedJurisdiction],
+    queryKey: ['multi-anbieter-rates', selectedAnbieter, selectedMatterType, selectedJurisdiction, activeOrgId],
     queryFn: async () => {
       if (selectedAnbieter.length === 0) return [];
       
@@ -121,8 +129,13 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
       if (selectedJurisdiction) {
         query = query.eq('jurisdiction', selectedJurisdiction as Database['public']['Enums']['european_country']);
       }
+
+      // Prioritize organization-specific rates if available
+      if (activeOrgId) {
+        query = query.or(`organization_id.eq.${activeOrgId},organization_id.is.null`);
+      }
       
-      const { data, error } = await query;
+      const { data, error } = await query.order('organization_id', { ascending: false, nullsFirst: false });
       if (error) throw error;
       return data as RateData[];
     },
@@ -222,12 +235,21 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
   // Save rates mutation
   const saveRatesMutation = useMutation({
     mutationFn: async () => {
+      // Check admin permissions
+      if (!canEdit) {
+        throw new Error('Sie haben keine Berechtigung, Stundensätze zu bearbeiten');
+      }
+
       if (!selectedMatterType || !selectedJurisdiction) {
         throw new Error('Bitte wählen Sie Mandatstyp und Jurisdiction aus');
       }
 
-      // Prepare data for upsert
-      const ratesToSave: Omit<RateData, 'id'>[] = [];
+      if (!user?.id || !activeOrgId) {
+        throw new Error('Benutzer oder Organisation nicht verfügbar');
+      }
+
+      // Prepare data for upsert with organization context
+      const ratesToSave: any[] = [];
       
       Object.entries(multiRateData).forEach(([anbieterId, seniorityRates]) => {
         Object.entries(seniorityRates).forEach(([seniorityLevel, rate]) => {
@@ -238,18 +260,21 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               jurisdiction: selectedJurisdiction as Database['public']['Enums']['european_country'],
               seniority_level: seniorityLevel as Database['public']['Enums']['seniority_level'],
               hourly_rate: rate,
+              created_by: user.id,
+              organization_id: activeOrgId,
             });
           }
         });
       });
 
-      // Delete existing rates for these anbieter, matter type, and jurisdiction
+      // Delete existing rates for these anbieter, matter type, and jurisdiction from this organization
       const { error: deleteError } = await supabase
         .from('anbieter_rate_cards')
         .delete()
         .in('anbieter_id', selectedAnbieter)
         .eq('matter_type', selectedMatterType)
-        .eq('jurisdiction', selectedJurisdiction as Database['public']['Enums']['european_country']);
+        .eq('jurisdiction', selectedJurisdiction as Database['public']['Enums']['european_country'])
+        .eq('organization_id', activeOrgId);
       
       if (deleteError) throw deleteError;
 
@@ -299,11 +324,29 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5" />
-            Rate Card
-          </CardTitle>
-          {hasChanges && (
+          <div className="flex items-center gap-3">
+            <CardTitle className="flex items-center gap-2">
+              <Calculator className="h-5 w-5" />
+              Rate Card
+            </CardTitle>
+            {activeOrg && (
+              <Badge variant="outline" className="text-xs">
+                {activeOrg.org_name}
+              </Badge>
+            )}
+            {canEdit ? (
+              <Badge variant="secondary" className="text-xs flex items-center gap-1">
+                <Shield className="h-3 w-3" />
+                Admin - Bearbeitbar
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="text-xs flex items-center gap-1">
+                <Eye className="h-3 w-3" />
+                Nur Anzeige
+              </Badge>
+            )}
+          </div>
+          {hasChanges && canEdit && (
             <Button 
               onClick={() => saveRatesMutation.mutate()}
               disabled={saveRatesMutation.isPending}
@@ -455,6 +498,22 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           </Select>
         </div>
 
+        {/* Admin Help Text */}
+        {canEdit && (
+          <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+            <div className="flex items-start gap-2">
+              <Shield className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+              <div className="text-sm">
+                <p className="font-medium text-primary">Administrator-Modus</p>
+                <p className="text-muted-foreground">
+                  Sie können Stundensätze für {activeOrg?.org_name} bearbeiten. 
+                  Diese werden von Bietern bereitgestellt und hier gespeichert.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Rate Comparison Table */}
         {selectedAnbieter.length > 0 && selectedMatterType && selectedJurisdiction ? (
           <div className="space-y-4">
@@ -524,8 +583,10 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                                 type="text"
                                 value={value ? formatGermanCurrency(value) : ''}
                                 onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
-                                placeholder="0,00"
-                                className="text-right"
+                                placeholder={canEdit ? "Rate eingeben" : "Keine Rate"}
+                                className={`text-right ${canEdit ? 'border-primary/20 focus:border-primary' : 'border-muted bg-muted/50'}`}
+                                disabled={!canEdit}
+                                title={canEdit ? "Rate bearbeiten" : "Nur für Admins bearbeitbar"}
                               />
                             </TableCell>
                           );

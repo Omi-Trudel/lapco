@@ -130,30 +130,36 @@ export type Database = {
         Row: {
           anbieter_id: string
           created_at: string | null
+          created_by: string | null
           hourly_rate: number
           id: string
           jurisdiction: Database["public"]["Enums"]["european_country"]
           matter_type: string
+          organization_id: string | null
           seniority_level: Database["public"]["Enums"]["seniority_level"]
           updated_at: string | null
         }
         Insert: {
           anbieter_id: string
           created_at?: string | null
+          created_by?: string | null
           hourly_rate: number
           id?: string
           jurisdiction: Database["public"]["Enums"]["european_country"]
           matter_type: string
+          organization_id?: string | null
           seniority_level: Database["public"]["Enums"]["seniority_level"]
           updated_at?: string | null
         }
         Update: {
           anbieter_id?: string
           created_at?: string | null
+          created_by?: string | null
           hourly_rate?: number
           id?: string
           jurisdiction?: Database["public"]["Enums"]["european_country"]
           matter_type?: string
+          organization_id?: string | null
           seniority_level?: Database["public"]["Enums"]["seniority_level"]
           updated_at?: string | null
         }
@@ -163,6 +169,13 @@ export type Database = {
             columns: ["anbieter_id"]
             isOneToOne: false
             referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anbieter_rate_cards_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1846,6 +1859,10 @@ export type Database = {
       }
       is_member_of_mandate: {
         Args: { _mandate_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_organization_admin: {
+        Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
       is_owner_of_mandate: {
