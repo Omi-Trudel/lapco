@@ -311,7 +311,8 @@ export default function ExternalAnbieterBoard() {
       
       // Get all possible rate keys from both sources
       const submissionRates = existingSubmission.pricing_data || {};
-      const submissionHourlyRates = submissionRates.hourly_rates || submissionRates;
+      // CRITICAL FIX: hourly rates are stored directly in pricing_data, not nested under hourly_rates
+      const submissionHourlyRates = submissionRates;
       
       // Standard seniority level keys
       const seniorityKeys = [
