@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { StarRating } from "@/components/providers/StarRating";
 import { RadarChart } from "@/components/providers/RadarChart";
 import { ShortlistButton } from "@/components/providers/ShortlistButton";
 import { ProviderCrudDialog } from "./ProviderCrudDialog";
-import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp } from "lucide-react";
+import { Heart, Building2, Users, TrendingUp, Award, Edit, Trash2, MoreVertical, ChevronDown, ChevronUp, Eye } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,6 +59,7 @@ interface RatingCriteria {
 }
 
 export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpdate }: ProviderCardProps) => {
+  const navigate = useNavigate();
   const [showRadar, setShowRadar] = useState(false);
   const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
   const [criteria, setCriteria] = useState<RatingCriteria[]>([]);
@@ -155,6 +157,10 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                       </DropdownMenuItem>
                     }
                   />
+                  <DropdownMenuItem onClick={() => navigate(`/providers/${provider.id}`)}>
+                    <Eye className="h-4 w-4 mr-2" />
+                    Details
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

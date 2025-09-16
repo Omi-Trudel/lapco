@@ -94,6 +94,79 @@ export type Database = {
         }
         Relationships: []
       }
+      anbieter_profiles: {
+        Row: {
+          anbieter_id: string
+          created_at: string | null
+          id: string
+          profile_content: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string | null
+          id?: string
+          profile_content?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string | null
+          id?: string
+          profile_content?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anbieter_profiles_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: true
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anbieter_rate_cards: {
+        Row: {
+          anbieter_id: string
+          created_at: string | null
+          hourly_rate: number
+          id: string
+          jurisdiction: Database["public"]["Enums"]["european_country"]
+          matter_type: string
+          seniority_level: Database["public"]["Enums"]["seniority_level"]
+          updated_at: string | null
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string | null
+          hourly_rate: number
+          id?: string
+          jurisdiction: Database["public"]["Enums"]["european_country"]
+          matter_type: string
+          seniority_level: Database["public"]["Enums"]["seniority_level"]
+          updated_at?: string | null
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string | null
+          hourly_rate?: number
+          id?: string
+          jurisdiction?: Database["public"]["Enums"]["european_country"]
+          matter_type?: string
+          seniority_level?: Database["public"]["Enums"]["seniority_level"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anbieter_rate_cards_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anbieter_rfp_boards: {
         Row: {
           access_token: string
@@ -1803,6 +1876,37 @@ export type Database = {
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
+      european_country:
+        | "Deutschland"
+        | "Österreich"
+        | "Schweiz"
+        | "Frankreich"
+        | "Italien"
+        | "Spanien"
+        | "Niederlande"
+        | "Belgien"
+        | "Polen"
+        | "Tschechien"
+        | "Ungarn"
+        | "Slowakei"
+        | "Slowenien"
+        | "Kroatien"
+        | "Rumänien"
+        | "Bulgarien"
+        | "Griechenland"
+        | "Portugal"
+        | "Irland"
+        | "Dänemark"
+        | "Schweden"
+        | "Norwegen"
+        | "Finnland"
+        | "Island"
+        | "Luxemburg"
+        | "Malta"
+        | "Zypern"
+        | "Estland"
+        | "Lettland"
+        | "Litauen"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
@@ -1826,6 +1930,17 @@ export type Database = {
         | "post_closing"
       pricing_type: "aufwand" | "festpreis" | "cap"
       rfp_status: "open" | "sent" | "pending" | "closed" | "ready_for_auction"
+      seniority_level:
+        | "Equity Partner"
+        | "Senior Partner"
+        | "Partner"
+        | "Senior Principal Associate"
+        | "Principal Associate"
+        | "Senior Associate"
+        | "Associate"
+        | "Junior Associate"
+        | "Senior Trainee"
+        | "Trainee"
       template_status: "draft" | "active" | "archived" | "under_review"
       user_type: "inhouse" | "external" | "provider"
       work_package_status: "open" | "in_progress" | "done"
@@ -1958,6 +2073,38 @@ export const Constants = {
     Enums: {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
+      european_country: [
+        "Deutschland",
+        "Österreich",
+        "Schweiz",
+        "Frankreich",
+        "Italien",
+        "Spanien",
+        "Niederlande",
+        "Belgien",
+        "Polen",
+        "Tschechien",
+        "Ungarn",
+        "Slowakei",
+        "Slowenien",
+        "Kroatien",
+        "Rumänien",
+        "Bulgarien",
+        "Griechenland",
+        "Portugal",
+        "Irland",
+        "Dänemark",
+        "Schweden",
+        "Norwegen",
+        "Finnland",
+        "Island",
+        "Luxemburg",
+        "Malta",
+        "Zypern",
+        "Estland",
+        "Lettland",
+        "Litauen",
+      ],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [
@@ -1983,6 +2130,18 @@ export const Constants = {
       ],
       pricing_type: ["aufwand", "festpreis", "cap"],
       rfp_status: ["open", "sent", "pending", "closed", "ready_for_auction"],
+      seniority_level: [
+        "Equity Partner",
+        "Senior Partner",
+        "Partner",
+        "Senior Principal Associate",
+        "Principal Associate",
+        "Senior Associate",
+        "Associate",
+        "Junior Associate",
+        "Senior Trainee",
+        "Trainee",
+      ],
       template_status: ["draft", "active", "archived", "under_review"],
       user_type: ["inhouse", "external", "provider"],
       work_package_status: ["open", "in_progress", "done"],

@@ -9,6 +9,7 @@ import LiveAuction from "./pages/LiveAuction";
 import MATemplate from "./pages/MATemplate";
 import ProposalComparison from "./pages/ProposalComparison";
 import ProviderOverview from "./pages/ProviderOverview";
+import AnbieterDetails from "./pages/AnbieterDetails";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
@@ -53,6 +54,7 @@ const App = () => (
             <Route path="/template-workflow/:id" element={<TemplateWorkflow />} />
             <Route path="/proposals" element={<ProposalComparison />} />
             <Route path="/providers" element={<ProviderOverview />} />
+            <Route path="/providers/:id" element={<AnbieterDetails />} />
             
             {/* External user routes with separate auth context */}
             <Route path="/external/auth" element={
