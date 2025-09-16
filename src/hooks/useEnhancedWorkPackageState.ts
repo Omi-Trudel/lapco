@@ -87,18 +87,16 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
         }
       };
       
-      // CRITICAL FIX: Normalize the updated work package like other update functions
-      const normalized = WorkPackageService.normalizeWorkPackage(updated);
+      // CRITICAL FIX: Don't normalize here - preserve the merged hourly rates
+      setHasChanges(JSON.stringify(updated) !== JSON.stringify(originalWorkPackage));
       
-      setHasChanges(JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage));
-      
-      console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updated and normalized:', {
+      console.log('🔍 [useEnhancedWorkPackageState.updatePricing] Updated (no normalization):', {
         originalHourlyRates: current.pricing_details?.hourly_rates,
-        updatedHourlyRates: normalized.pricing_details?.hourly_rates,
-        hasChanges: JSON.stringify(normalized) !== JSON.stringify(originalWorkPackage)
+        updatedHourlyRates: updated.pricing_details?.hourly_rates,
+        hasChanges: JSON.stringify(updated) !== JSON.stringify(originalWorkPackage)
       });
       
-      return normalized;
+      return updated;
     });
   }, [originalWorkPackage, workPackage?.id]);
 
