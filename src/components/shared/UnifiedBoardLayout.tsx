@@ -3,7 +3,6 @@ import { DndContext, DragEndEvent, DragOverEvent, DragStartEvent, DragOverlay } 
 import { SortableContext } from '@dnd-kit/sortable';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Save, Download } from 'lucide-react';
 import { StandardWorkPackage, StandardBucket } from '@/types/workpackage';
 
@@ -45,7 +44,6 @@ interface UnifiedBoardLayoutProps {
   
   // Layout options
   containerSpacing?: 'tight' | 'normal' | 'wide';
-  forceHorizontal?: boolean;
   
   // Custom rendering
   renderContainer?: (container: any, items: StandardWorkPackage[]) => React.ReactNode;
@@ -73,7 +71,6 @@ export function UnifiedBoardLayout({
   readOnly = false,
   hasChanges = false,
   containerSpacing = 'normal',
-  forceHorizontal = false,
   renderContainer,
   renderItem,
   renderDragOverlay,
@@ -81,23 +78,24 @@ export function UnifiedBoardLayout({
 }: UnifiedBoardLayoutProps) {
   
   const getLayoutStyles = () => {
+    if (orientation === 'vertical') {
+      // For vertical orientation, use flex-col
+      const spacingStyles = {
+        tight: 'gap-2',
+        normal: 'gap-4', 
+        wide: 'gap-6'
+      };
+      return `flex flex-col ${spacingStyles[containerSpacing]}`;
+    }
+    
+    // For horizontal orientation, use CSS Grid for equal-width columns
     const spacingStyles = {
       tight: 'gap-2',
       normal: 'gap-4', 
       wide: 'gap-6'
     };
-
-    if (forceHorizontal || (orientation === 'horizontal' && variant === 'kanban')) {
-      // True horizontal Kanban layout with scroll
-      return `flex ${spacingStyles[containerSpacing]} overflow-x-auto`;
-    }
     
-    if (orientation === 'vertical') {
-      // For vertical orientation, use flex-col
-      return `flex flex-col ${spacingStyles[containerSpacing]}`;
-    }
-    
-    // For horizontal orientation, use CSS Grid for equal-width columns
+    // Responsive grid columns based on container count
     const containerCount = data.containers?.length || 0;
     let gridCols = 'grid-cols-1';
     
@@ -168,8 +166,8 @@ export function UnifiedBoardLayout({
     if (children) {
       return children;
     }
-
-    const boardContent = (
+    
+    return (
       <div className={getLayoutStyles()}>
         {data.containers?.filter(container => container != null).map((container) => {
           if (!container || !container.id) {
@@ -183,12 +181,8 @@ export function UnifiedBoardLayout({
             return renderContainer(container, containerItems);
           }
           
-          const containerClasses = forceHorizontal || (orientation === 'horizontal' && variant === 'kanban')
-            ? "flex-shrink-0 w-80 min-w-80" // Fixed width for horizontal scroll
-            : "";
-          
           return (
-            <div key={container.id} className={containerClasses}>
+            <div key={container.id}>
               <Card className="p-4 h-fit">
                 <h3 className="font-semibold text-legal-gray mb-4">
                   {container.title || 'Untitled Container'}
@@ -216,17 +210,6 @@ export function UnifiedBoardLayout({
         })}
       </div>
     );
-
-    // Wrap in ScrollArea for better scroll experience when forceHorizontal
-    if (forceHorizontal || (orientation === 'horizontal' && variant === 'kanban')) {
-      return (
-        <ScrollArea className="w-full">
-          {boardContent}
-        </ScrollArea>
-      );
-    }
-    
-    return boardContent;
   };
 
   // If no drag handlers provided, render without DndContext

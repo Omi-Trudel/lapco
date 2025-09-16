@@ -402,9 +402,7 @@ export function MigratedTemplateWorkflowBoard({
           })),
           items: workPackages
         }}
-        variant="kanban"
-        orientation="horizontal"
-        forceHorizontal={true}
+        variant="template"
         readOnly={readOnly}
         hasChanges={hasChanges}
         showSaveButton={false}
