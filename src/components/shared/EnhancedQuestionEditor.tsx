@@ -44,20 +44,49 @@ export function EnhancedQuestionEditor({
     questionsData: questions
   });
   
+  const [newQuestionType, setNewQuestionType] = useState<'text' | 'checkbox' | 'multiple_choice' | null>(null);
   const [newQuestionText, setNewQuestionText] = useState('');
+  const [newQuestionOptions, setNewQuestionOptions] = useState<string[]>(['']);
 
   const addQuestion = () => {
-    if (!newQuestionText.trim()) return;
+    if (!newQuestionText.trim() || !newQuestionType) return;
     
     const newQuestion: Question = {
       id: `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       text: newQuestionText.trim(),
-      type: 'text',
-      required: false
+      type: newQuestionType,
+      required: false,
+      ...(newQuestionType === 'multiple_choice' && { options: newQuestionOptions.filter(opt => opt.trim()) })
     };
     
     onQuestionsChange([...questions, newQuestion]);
+    
+    // Reset state
     setNewQuestionText('');
+    setNewQuestionType(null);
+    setNewQuestionOptions(['']);
+  };
+
+  const cancelNewQuestion = () => {
+    setNewQuestionText('');
+    setNewQuestionType(null);
+    setNewQuestionOptions(['']);
+  };
+
+  const addNewOption = () => {
+    setNewQuestionOptions([...newQuestionOptions, '']);
+  };
+
+  const updateNewOption = (index: number, value: string) => {
+    const updated = [...newQuestionOptions];
+    updated[index] = value;
+    setNewQuestionOptions(updated);
+  };
+
+  const removeNewOption = (index: number) => {
+    if (newQuestionOptions.length > 1) {
+      setNewQuestionOptions(newQuestionOptions.filter((_, i) => i !== index));
+    }
   };
 
   const updateQuestion = (questionId: string, field: keyof Question, value: any) => {
@@ -262,24 +291,115 @@ export function EnhancedQuestionEditor({
       {mode === 'edit' && !disabled && (
         <Card className="border-dashed">
           <CardContent className="pt-6">
-            <div className="space-y-3">
-              <Textarea
-                placeholder="Neue Frage eingeben..."
-                value={newQuestionText}
-                onChange={(e) => setNewQuestionText(e.target.value)}
-                rows={2}
-                className="resize-none"
-              />
-              <Button 
-                variant="outline" 
-                onClick={addQuestion}
-                disabled={!newQuestionText.trim()}
-                className="w-full"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Frage hinzufügen
-              </Button>
-            </div>
+            {!newQuestionType ? (
+              // Step 1: Question type selection
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Welchen Fragetyp möchten Sie hinzufügen?</Label>
+                <div className="grid grid-cols-1 gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setNewQuestionType('text')}
+                    className="justify-start"
+                  >
+                    <div className="text-left">
+                      <div className="font-medium">Freitext</div>
+                      <div className="text-xs text-muted-foreground">Offene Antwort mit Textfeld</div>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setNewQuestionType('checkbox')}
+                    className="justify-start"
+                  >
+                    <div className="text-left">
+                      <div className="font-medium">Checkbox</div>
+                      <div className="text-xs text-muted-foreground">Ja/Nein Antwort</div>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setNewQuestionType('multiple_choice')}
+                    className="justify-start"
+                  >
+                    <div className="text-left">
+                      <div className="font-medium">Multiple Choice</div>
+                      <div className="text-xs text-muted-foreground">Auswahl aus vordefinierten Optionen</div>
+                    </div>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              // Step 2: Question details
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm font-medium">
+                    Neue {newQuestionType === 'text' ? 'Freitext' : newQuestionType === 'checkbox' ? 'Checkbox' : 'Multiple Choice'} Frage
+                  </Label>
+                </div>
+                
+                <div className="space-y-3">
+                  <Textarea
+                    placeholder="Ihre Frage eingeben..."
+                    value={newQuestionText}
+                    onChange={(e) => setNewQuestionText(e.target.value)}
+                    rows={2}
+                    className="resize-none"
+                  />
+                  
+                  {newQuestionType === 'multiple_choice' && (
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium">Antwortoptionen:</Label>
+                      {newQuestionOptions.map((option, index) => (
+                        <div key={index} className="flex gap-2">
+                          <Input
+                            value={option}
+                            onChange={(e) => updateNewOption(index, e.target.value)}
+                            placeholder={`Option ${index + 1}`}
+                            className="flex-1"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removeNewOption(index)}
+                            disabled={newQuestionOptions.length <= 1}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addNewOption}
+                        className="w-full"
+                      >
+                        <Plus className="h-3 w-3 mr-1" />
+                        Option hinzufügen
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={cancelNewQuestion}
+                    className="flex-1"
+                  >
+                    Abbrechen
+                  </Button>
+                  <Button 
+                    onClick={addQuestion}
+                    disabled={!newQuestionText.trim() || (newQuestionType === 'multiple_choice' && !newQuestionOptions.some(opt => opt.trim()))}
+                    className="flex-1"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Frage hinzufügen
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
