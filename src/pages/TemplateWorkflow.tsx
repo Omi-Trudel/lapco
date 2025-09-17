@@ -142,12 +142,36 @@ export default function TemplateWorkflow() {
           id: wp.id,
           title: wp.title,
           questionsCount: wp.questions?.length,
+          questions: wp.questions,
+          questionTypes: wp.questions?.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options }))
+        }))
+      });
+
+      // Ensure questions are properly structured before saving
+      const sanitizedData = {
+        ...data,
+        workPackages: data.workPackages?.map(wp => ({
+          ...wp,
+          questions: wp.questions?.map(q => ({
+            id: q.id,
+            text: q.text,
+            type: q.type,
+            required: q.required || false,
+            ...(q.type === 'multiple_choice' && { options: q.options || [] })
+          })) || []
+        })) || []
+      };
+
+      console.log('🔍 [TemplateWorkflow.handleSave] Sanitized questions before save:', {
+        workPackagesWithQuestions: sanitizedData.workPackages?.filter(wp => wp.questions?.length > 0).map(wp => ({
+          id: wp.id,
+          title: wp.title,
           questions: wp.questions
         }))
       });
 
       const response = await ConsolidatedDataService.update(tableName, id!, { 
-        phases: data,
+        phases: sanitizedData,
         updated_at: new Date().toISOString()
       });
 

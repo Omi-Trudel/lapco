@@ -170,14 +170,24 @@ export class WorkPackageService {
             required: false
           };
         } else if (typeof item === 'object' && item.text) {
-          // Ensure Question object has all required fields
-          return {
+          // Ensure Question object has all required fields and preserve type information
+          const normalizedQuestion = {
             id: item.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             text: item.text,
             type: item.type || 'text',
-            options: item.options,
-            required: item.required || false
+            required: item.required || false,
+            ...(item.type === 'multiple_choice' && { options: item.options || [] })
           };
+          
+          // Log for debugging question type preservation
+          console.log('🔍 [WorkPackageService.normalizeQuestions] Normalizing question:', {
+            originalType: item.type,
+            normalizedType: normalizedQuestion.type,
+            hasOptions: !!normalizedQuestion.options,
+            optionsCount: normalizedQuestion.options?.length
+          });
+          
+          return normalizedQuestion;
         }
         return {
           id: `fallback_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,

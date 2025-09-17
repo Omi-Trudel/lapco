@@ -295,12 +295,36 @@ export function MigratedTemplateWorkflowBoard({
           pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
         };
 
+        // DEBUG: Validate questions before saving
+        console.log('🔍 [MigratedTemplateWorkflowBoard] Template mode - validating questions before save:', {
+          workPackageId: updatedWorkPackage.id,
+          questionsCount: updatedWorkPackage.questions?.length,
+          questions: updatedWorkPackage.questions,
+          questionTypes: updatedWorkPackage.questions?.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options }))
+        });
+
         handleWorkPackageUpdate(updatedWorkPackage);
         
-        // Save to database via consolidated service
-        const templateData = { buckets, workPackages: workPackages.map(wp => 
-          wp.id === editingWorkPackage.id ? updatedWorkPackage : wp
-        )};
+        // Prepare template data with proper question structure preservation
+        const updatedWorkPackages = workPackages.map(wp => {
+          if (wp.id === editingWorkPackage.id) {
+            return updatedWorkPackage;
+          }
+          return wp;
+        });
+        
+        const templateData = { 
+          buckets, 
+          workPackages: updatedWorkPackages
+        };
+        
+        // Save immediately to database to persist questions
+        console.log('🔍 [MigratedTemplateWorkflowBoard] Saving template data to database:', {
+          bucketsCount: templateData.buckets.length,
+          workPackagesCount: templateData.workPackages.length,
+          updatedWorkPackageQuestions: updatedWorkPackage.questions
+        });
+        
         await onSave(templateData);
       }
       
