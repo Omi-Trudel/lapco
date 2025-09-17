@@ -132,6 +132,20 @@ export default function TemplateWorkflow() {
         tableName = `${templateData.template_type}_templates`;
       }
       
+      // DEBUG: Log the data being saved for debugging question type issues
+      console.log('🔍 [TemplateWorkflow.handleSave] Saving template data:', {
+        tableName,
+        templateId: id,
+        bucketsCount: data.buckets?.length,
+        workPackagesCount: data.workPackages?.length,
+        questionsData: data.workPackages?.map(wp => ({
+          id: wp.id,
+          title: wp.title,
+          questionsCount: wp.questions?.length,
+          questions: wp.questions
+        }))
+      });
+
       const response = await ConsolidatedDataService.update(tableName, id!, { 
         phases: data,
         updated_at: new Date().toISOString()
