@@ -250,46 +250,9 @@ export class ExcelStyleProposalService {
               const hasBoardData = boardWp;
 
               if (hasExternalData || hasBoardData) {
-                let pricingSummary = '';
-                
-                if (hasExternalData) {
-                  const pricingData = (externalSubmission.pricing_data as any) || {};
-                  console.log('[ExcelStyleProposalService] Pricing summary check:', {
-                    anbieter: anbieter.name,
-                    workPackage: wp.title,
-                    pricingData,
-                    fixed_price: pricingData.fixed_price
-                  });
-                  
-                  if (pricingData.fixed_price) {
-                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(pricingData.fixed_price))}`;
-                  } else {
-                    // Extract hourly rates from rate_* fields
-                    const hourlyRates: string[] = [];
-                    Object.keys(pricingData).forEach(key => {
-                      if (key.startsWith('rate_') && pricingData[key] !== undefined && pricingData[key] !== null) {
-                        const roleName = key.replace('rate_', '').replace('_', ' ');
-                        const formattedRole = roleName.charAt(0).toUpperCase() + roleName.slice(1);
-                        hourlyRates.push(`${formattedRole}: €${Number(pricingData[key])}`);
-                      }
-                    });
-                    
-                    if (hourlyRates.length > 0) {
-                      pricingSummary = hourlyRates.join(', ');
-                    }
-                  }
-                } else if (hasBoardData) {
-                  const pricingDetails = boardWp.pricing_details || {};
-                  
-                  if (boardWp.fee_model === 'Festpreis' && pricingDetails.total_amount) {
-                    pricingSummary = `${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(pricingDetails.total_amount)}`;
-                  } else if (boardWp.fee_model === 'Aufwand' && pricingDetails.hours_estimate) {
-                    pricingSummary = `${pricingDetails.hours_estimate} Std.`;
-                  }
-                }
-
+                // For work package level, show simple status instead of detailed pricing
                 return {
-                  pricing_summary: pricingSummary,
+                  pricing_summary: 'Eingereicht',
                   status: 'submitted' as const
                 };
               }
