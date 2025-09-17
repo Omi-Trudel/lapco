@@ -162,29 +162,57 @@ export class WorkPackageService {
     if (Array.isArray(value)) {
       return [...value.map(item => {
         if (typeof item === 'string') {
-          // Convert legacy string to Question object
-          return {
+          // Convert legacy string to Question object with intelligent type detection
+          const text = item.toLowerCase();
+          let type: 'text' | 'checkbox' | 'multiple_choice' = 'text';
+          
+          if (text.includes('ja/nein') || text.includes('yes/no') || text.includes('checkbox') || 
+              text.includes('bestätig') || text.includes('confirm') || text.includes('check') || 
+              text.includes('tick')) {
+            type = 'checkbox';
+          } else if (text.includes('auswahl') || text.includes('option') || text.includes('wählen') || 
+                     text.includes('choose') || text.includes('select') || text.includes('multiple') || 
+                     text.includes('choice')) {
+            type = 'multiple_choice';
+          }
+          
+          const question: Question = {
             id: `legacy_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             text: item,
-            type: 'text' as const,
+            type,
             required: false
           };
+          
+          if (type === 'multiple_choice') {
+            question.options = ['Option 1', 'Option 2', 'Option 3'];
+          }
+          
+          console.log('🔍 [WorkPackageService] Converted string to question:', { text: item, type });
+          return question;
         } else if (typeof item === 'object' && item.text) {
-          // Ensure Question object has all required fields and preserve type information
-          const normalizedQuestion = {
+          // CRITICAL: Preserve existing question type and structure
+          const normalizedQuestion: Question = {
             id: item.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             text: item.text,
-            type: item.type || 'text',
-            required: item.required || false,
-            ...(item.type === 'multiple_choice' && { options: item.options || [] })
+            type: item.type || 'text', // Preserve existing type
+            required: Boolean(item.required)
           };
           
-          // Log for debugging question type preservation
-          console.log('🔍 [WorkPackageService.normalizeQuestions] Normalizing question:', {
+          // Ensure multiple choice questions have options
+          if (normalizedQuestion.type === 'multiple_choice') {
+            normalizedQuestion.options = Array.isArray(item.options) && item.options.length > 0
+              ? [...item.options] // Clone existing options
+              : ['Option 1', 'Option 2', 'Option 3']; // Default options
+          }
+          
+          // Extensive logging for debugging question type preservation
+          console.log('🔍 [WorkPackageService.normalizeQuestions] Processing question:', {
             originalType: item.type,
             normalizedType: normalizedQuestion.type,
             hasOptions: !!normalizedQuestion.options,
-            optionsCount: normalizedQuestion.options?.length
+            optionsCount: normalizedQuestion.options?.length,
+            text: item.text,
+            typePreserved: item.type === normalizedQuestion.type
           });
           
           return normalizedQuestion;
