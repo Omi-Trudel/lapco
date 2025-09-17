@@ -298,16 +298,27 @@ export function ExternalWorkPackageDrawer({
 
   const handleQuestionChange = (questionKey: string, value: any) => {
     if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-      // Question answers should be stored separately from pricing data
-      // We need to update the submission's question_answers
-      const updatedQuestionAnswers = {
-        ...submission?.question_answers,
+      // Extract existing answers, handling nested structures
+      let currentAnswers = {};
+      if (submission?.question_answers) {
+        // If question_answers is nested, extract the actual answers
+        const qa = submission.question_answers;
+        if (qa.question_answers && typeof qa.question_answers === 'object') {
+          currentAnswers = qa.question_answers;
+        } else {
+          currentAnswers = qa;
+        }
+      }
+      
+      // Update with new answer
+      const updatedAnswers = {
+        ...currentAnswers,
         [questionKey]: value
       };
       
-      // Call onPricingChange with the question answers object
+      // Store as flat structure
       onPricingChange(editedWorkPackage.id, { 
-        question_answers: updatedQuestionAnswers 
+        question_answers: updatedAnswers 
       });
     }
   };
@@ -1017,7 +1028,16 @@ export function ExternalWorkPackageDrawer({
               questions={editedWorkPackage.questions || []}
               onQuestionsChange={updateQuestions}
               mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
-              answers={submission?.question_answers || {}}
+              answers={(() => {
+                // Extract answers from potentially nested structure
+                if (!submission?.question_answers) return {};
+                const qa = submission.question_answers;
+                // If question_answers contains nested question_answers, use the inner one
+                if (qa.question_answers && typeof qa.question_answers === 'object') {
+                  return qa.question_answers;
+                }
+                return qa;
+              })()}
               onAnswerChange={(questionId, answer) => {
                 handleQuestionChange(questionId, answer);
               }}
