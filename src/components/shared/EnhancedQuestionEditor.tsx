@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { Question } from "@/types/workpackage";
+import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
 
 interface EnhancedQuestionEditorProps {
   questions: Question[];
@@ -35,13 +36,26 @@ export function EnhancedQuestionEditor({
   disabled = false
 }: EnhancedQuestionEditorProps) {
   
+  // Validate and fix questions on component load
+  const validatedQuestions = React.useMemo(() => {
+    const fixed = QuestionTypeValidator.fixQuestions(questions);
+    
+    // Detect if questions were corrupted and log warning
+    if (QuestionTypeValidator.detectQuestionCorruption(questions)) {
+      console.warn('🔍 [EnhancedQuestionEditor] Detected corrupted questions, auto-fixing...');
+    }
+    
+    return fixed;
+  }, [questions]);
+
   // Debug logging
   console.log('🔍 [EnhancedQuestionEditor] Component rendered with:', {
     questionsCount: questions.length,
+    validatedQuestionsCount: validatedQuestions.length,
     mode,
     disabled,
     hasAnswers: Object.keys(answers).length > 0,
-    questionsData: questions
+    questionsData: validatedQuestions
   });
   
   const [newQuestionType, setNewQuestionType] = useState<'text' | 'checkbox' | 'multiple_choice' | null>(null);
@@ -59,7 +73,15 @@ export function EnhancedQuestionEditor({
       ...(newQuestionType === 'multiple_choice' && { options: newQuestionOptions.filter(opt => opt.trim()) })
     };
     
-    onQuestionsChange([...questions, newQuestion]);
+    // Validate the new question before adding
+    const validatedQuestion = QuestionTypeValidator.fixQuestion(newQuestion);
+    
+    console.log('🔍 [EnhancedQuestionEditor.addQuestion] Adding new question:', {
+      original: newQuestion,
+      validated: validatedQuestion
+    });
+    
+    onQuestionsChange([...validatedQuestions, validatedQuestion]);
     
     // Reset state
     setNewQuestionText('');
@@ -90,18 +112,31 @@ export function EnhancedQuestionEditor({
   };
 
   const updateQuestion = (questionId: string, field: keyof Question, value: any) => {
-    const updatedQuestions = questions.map(q => 
-      q.id === questionId ? { ...q, [field]: value } : q
-    );
+    const updatedQuestions = validatedQuestions.map(q => {
+      if (q.id === questionId) {
+        const updated = { ...q, [field]: value };
+        // Validate the updated question
+        return QuestionTypeValidator.fixQuestion(updated);
+      }
+      return q;
+    });
+    
+    console.log('🔍 [EnhancedQuestionEditor.updateQuestion] Updated question:', {
+      questionId,
+      field,
+      value,
+      updatedCount: updatedQuestions.length
+    });
+    
     onQuestionsChange(updatedQuestions);
   };
 
   const removeQuestion = (questionId: string) => {
-    onQuestionsChange(questions.filter(q => q.id !== questionId));
+    onQuestionsChange(validatedQuestions.filter(q => q.id !== questionId));
   };
 
   const addOption = (questionId: string) => {
-    const question = questions.find(q => q.id === questionId);
+    const question = validatedQuestions.find(q => q.id === questionId);
     if (question) {
       const newOptions = [...(question.options || []), ''];
       updateQuestion(questionId, 'options', newOptions);
@@ -109,7 +144,7 @@ export function EnhancedQuestionEditor({
   };
 
   const updateOption = (questionId: string, optionIndex: number, value: string) => {
-    const question = questions.find(q => q.id === questionId);
+    const question = validatedQuestions.find(q => q.id === questionId);
     if (question) {
       const newOptions = [...(question.options || [])];
       newOptions[optionIndex] = value;
@@ -118,7 +153,7 @@ export function EnhancedQuestionEditor({
   };
 
   const removeOption = (questionId: string, optionIndex: number) => {
-    const question = questions.find(q => q.id === questionId);
+    const question = validatedQuestions.find(q => q.id === questionId);
     if (question) {
       const newOptions = (question.options || []).filter((_, i) => i !== optionIndex);
       updateQuestion(questionId, 'options', newOptions);
@@ -286,7 +321,7 @@ export function EnhancedQuestionEditor({
 
   return (
     <div className="space-y-4">
-      {questions.map(renderQuestion)}
+      {validatedQuestions.map(renderQuestion)}
       
       {mode === 'edit' && !disabled && (
         <Card className="border-dashed">

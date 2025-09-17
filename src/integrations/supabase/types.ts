@@ -1885,6 +1885,10 @@ export type Database = {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
       }
+      repair_question_types: {
+        Args: { _mandate_id: string }
+        Returns: undefined
+      }
       standardize_template_phases: {
         Args: { phases_data: Json }
         Returns: Json
