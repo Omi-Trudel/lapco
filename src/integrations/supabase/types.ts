@@ -1893,6 +1893,10 @@ export type Database = {
         Args: { phases_data: Json }
         Returns: Json
       }
+      validate_question_types: {
+        Args: { phases_data: Json }
+        Returns: Json
+      }
     }
     Enums: {
       activity_status: "open" | "done"
