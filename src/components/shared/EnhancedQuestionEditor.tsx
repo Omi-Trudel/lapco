@@ -35,6 +35,15 @@ export function EnhancedQuestionEditor({
   disabled = false
 }: EnhancedQuestionEditorProps) {
   
+  // Debug logging
+  console.log('🔍 [EnhancedQuestionEditor] Component rendered with:', {
+    questionsCount: questions.length,
+    mode,
+    disabled,
+    hasAnswers: Object.keys(answers).length > 0,
+    questionsData: questions
+  });
+  
   const [newQuestionText, setNewQuestionText] = useState('');
 
   const addQuestion = () => {

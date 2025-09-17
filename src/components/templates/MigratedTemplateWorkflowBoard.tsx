@@ -119,7 +119,7 @@ export function MigratedTemplateWorkflowBoard({
           currency: "EUR",
           in_scope: Array.from([]), // Create fresh array instances
           out_of_scope: Array.from([]),
-          questions: Array.from([]),
+          questions: [],
           assumptions: "",
           pricing_details: {
             currency: 'EUR',
@@ -340,7 +340,7 @@ export function MigratedTemplateWorkflowBoard({
       position: bucketWorkPackages.length,
       in_scope: Array.from([]), // Create fresh array instances for each new work package
       out_of_scope: Array.from([]),
-      questions: Array.from([]),
+      questions: [],
       assumptions: "",
       pricing_details: {
         currency: 'EUR',

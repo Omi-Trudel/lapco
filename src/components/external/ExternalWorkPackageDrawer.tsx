@@ -101,6 +101,8 @@ export function ExternalWorkPackageDrawer({
     open,
     mode,
     workPackageId: workPackage?.id,
+    questionsCount: workPackage?.questions?.length || 0,
+    questions: workPackage?.questions,
     hasOnPricingChange: !!onPricingChange,
     onPricingChangeType: typeof onPricingChange,
     hasOnSave: !!onSave,
@@ -127,7 +129,7 @@ export function ExternalWorkPackageDrawer({
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [focusedValue, setFocusedValue] = useState<string>('');
   const [newScopeItem, setNewScopeItem] = useState({ in_scope: '', out_of_scope: '' });
-  const [newQuestion, setNewQuestion] = useState('');
+  
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
 
@@ -363,25 +365,6 @@ export function ExternalWorkPackageDrawer({
     updateScope(type, updatedItems);
   };
 
-  const addQuestion = () => {
-    const question = newQuestion.trim();
-    if (question) {
-      const currentQuestions = editedWorkPackage.questions || [];
-      const newQuestionObj = {
-        id: `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        text: question,
-        type: 'text' as const,
-        required: false
-      };
-      updateQuestions([...currentQuestions, newQuestionObj]);
-      setNewQuestion('');
-    }
-  };
-
-  const removeQuestion = (index: number) => {
-    const currentQuestions = editedWorkPackage.questions || [];
-    updateQuestions(currentQuestions.filter((_, i) => i !== index));
-  };
 
   // Standard seniority levels - using standardized keys (no rate_ prefix)
   const seniorityLevels = [
@@ -1018,49 +1001,18 @@ export function ExternalWorkPackageDrawer({
                 <HelpCircle className="w-5 h-5" />
                 Questions
               </h3>
-              {mode !== 'external' && !isReadOnly && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={addQuestion}
-                  disabled={!newQuestion.trim()}
-                  className="h-6 px-2"
-                >
-                  <Plus className="h-3 w-3" />
-                </Button>
-              )}
             </div>
-            
-            {mode !== 'external' && !isReadOnly && (
-              <div className="mb-4">
-                <Textarea
-                  placeholder="Add new question..."
-                  value={newQuestion}
-                  onChange={(e) => setNewQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      addQuestion();
-                    }
-                  }}
-                  rows={2}
-                  className="resize-none"
-                />
-              </div>
-            )}
 
-            {editedWorkPackage.questions && editedWorkPackage.questions.length > 0 && (
-              <EnhancedQuestionEditor
-                questions={editedWorkPackage.questions}
-                onQuestionsChange={updateQuestions}
-                mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
-                answers={submission?.question_answers || {}}
-                onAnswerChange={(questionId, answer) => {
-                  handleQuestionChange(questionId, answer);
-                }}
-                disabled={isReadOnly || (mode === 'external' && isFinal)}
-              />
-            )}
+            <EnhancedQuestionEditor
+              questions={editedWorkPackage.questions || []}
+              onQuestionsChange={updateQuestions}
+              mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
+              answers={submission?.question_answers || {}}
+              onAnswerChange={(questionId, answer) => {
+                handleQuestionChange(questionId, answer);
+              }}
+              disabled={isReadOnly || (mode === 'external' && isFinal)}
+            />
           </div>
 
           {/* Editable pricing section */}
