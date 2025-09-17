@@ -298,7 +298,17 @@ export function ExternalWorkPackageDrawer({
 
   const handleQuestionChange = (questionKey: string, value: any) => {
     if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-      onPricingChange(editedWorkPackage.id, { [questionKey]: value });
+      // Question answers should be stored separately from pricing data
+      // We need to update the submission's question_answers
+      const updatedQuestionAnswers = {
+        ...submission?.question_answers,
+        [questionKey]: value
+      };
+      
+      // Call onPricingChange with the question answers object
+      onPricingChange(editedWorkPackage.id, { 
+        question_answers: updatedQuestionAnswers 
+      });
     }
   };
 
