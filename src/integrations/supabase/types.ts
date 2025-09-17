@@ -813,7 +813,7 @@ export type Database = {
           pricing: string | null
           pricing_details: Json
           pricing_type: string
-          questions: string[]
+          questions: Json
           status: string
           sync_version: number
           title: string
@@ -842,7 +842,7 @@ export type Database = {
           pricing?: string | null
           pricing_details?: Json
           pricing_type?: string
-          questions?: string[]
+          questions?: Json
           status?: string
           sync_version?: number
           title: string
@@ -871,7 +871,7 @@ export type Database = {
           pricing?: string | null
           pricing_details?: Json
           pricing_type?: string
-          questions?: string[]
+          questions?: Json
           status?: string
           sync_version?: number
           title?: string
@@ -1768,6 +1768,10 @@ export type Database = {
       can_manage_organization: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
+      }
+      convert_text_array_to_question_objects: {
+        Args: { questions_array: string[] }
+        Returns: Json
       }
       create_password_reset_token: {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }

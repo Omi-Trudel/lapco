@@ -7,6 +7,7 @@ import { QueryProvider } from './providers/QueryProvider'
 import './utils/runQuestionRepair';
 import './utils/templateQuestionRepair';
 import './utils/questionTypeDebugger';
+import './utils/questionTypePersistenceTest';
 
 createRoot(document.getElementById("root")!).render(
   <QueryProvider>

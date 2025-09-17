@@ -21,7 +21,7 @@ export interface MandateWorkPackageRow {
   deadline?: string;
   in_scope: string[];
   out_of_scope: string[];
-  questions: string[];
+  questions: any; // JSONB data from database
   assumptions?: string;
   pricing_type: string;
   fee_model?: string;
@@ -155,10 +155,13 @@ export class MandateWorkPackageService {
       in_scope: row.in_scope,
       out_of_scope: row.out_of_scope,
       questions: Array.isArray(row.questions) ? 
-        row.questions.map((q: any) => typeof q === 'string' ? 
-          { id: `legacy_${Date.now()}_${Math.random()}`, text: q, type: 'text' as const, required: false } : 
-          q
-        ) : [],
+        (row.questions as any[]).map((q: any) => ({
+          id: q.id || `q_${Date.now()}_${Math.random()}`,
+          text: q.text || '',
+          type: q.type || 'text',
+          required: q.required || false,
+          ...(q.options && { options: [...q.options] })
+        })) : [],
       assumptions: row.assumptions || '',
       pricing_type: row.pricing_type as "aufwand" | "festpreis" | "cap",
       fee_model: row.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,
@@ -197,7 +200,13 @@ export class MandateWorkPackageService {
       in_scope: wp.in_scope,
       out_of_scope: wp.out_of_scope,
       questions: Array.isArray(wp.questions) ? 
-        wp.questions.map((q: Question) => q.text || String(q)) : [], // Convert to strings for database storage
+        wp.questions.map((q: Question) => ({
+          id: q.id || `q_${Date.now()}_${Math.random()}`,
+          text: q.text || '',
+          type: q.type || 'text',
+          required: q.required || false,
+          ...(q.options && { options: [...q.options] })
+        })) as any : [], // Store full Question objects in JSONB
       assumptions: wp.assumptions,
       pricing_type: wp.pricing_type,
       fee_model: wp.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,
