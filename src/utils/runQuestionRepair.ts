@@ -6,7 +6,7 @@
 import { ManualQuestionRepair } from './manualQuestionRepair';
 
 // Export a global function that can be called from browser console
-(window as any).repairMittwochQuestions = async () => {
+const repairMittwochQuestions = async () => {
   console.log('🚀 Starting manual question repair for Mittwoch1...');
   
   const result = await ManualQuestionRepair.repairMittwoch1Questions();
@@ -27,6 +27,9 @@ import { ManualQuestionRepair } from './manualQuestionRepair';
     return result;
   }
 };
+
+// Expose to global scope
+(window as any).repairMittwochQuestions = repairMittwochQuestions;
 
 console.log('🔧 Question repair utility loaded. Run repairMittwochQuestions() to fix question types.');
 
