@@ -5,9 +5,10 @@
 
 import { EnhancedMandateWorkPackageService } from '@/services/enhancedMandateWorkPackageService';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
+import { QuestionTypeValidator } from '@/utils/questionTypeValidator';
 
 export async function testQuestionTypePersistence(): Promise<void> {
-  console.log('🧪 Testing Question Type Persistence Fix...');
+  console.log('🧪 [Enhanced Test] Testing Question Type Persistence with UI Compatibility...');
   
   // Sample test data with all question types
   const testQuestions: Question[] = [
@@ -123,9 +124,25 @@ export async function testQuestionTypePersistence(): Promise<void> {
       }
     }
     
+    // Additional UI compatibility test
+    console.log('🎨 Testing UI compatibility...');
+    const uiValidatedQuestions = QuestionTypeValidator.fixQuestions(loadedWP.questions);
+    const questionsMatchUI = JSON.stringify(loadedWP.questions) === JSON.stringify(uiValidatedQuestions);
+    
+    if (questionsMatchUI) {
+      console.log('✅ Questions are UI-compatible without additional validation');
+    } else {
+      console.log('⚠️ Questions required UI validation fixes:', {
+        original: loadedWP.questions.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options })),
+        fixed: uiValidatedQuestions.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options }))
+      });
+      success = false;
+    }
+
     if (success) {
       console.log('🎉 SUCCESS: All question types and properties preserved correctly!');
       console.log('🔧 The fix is working - question types now persist through save/reload cycles');
+      console.log('✨ UI compatibility verified - questions render correctly without corruption');
     } else {
       console.log('💥 FAILED: Some question types or properties were not preserved');
     }

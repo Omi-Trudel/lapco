@@ -36,7 +36,7 @@ export function EnhancedQuestionEditor({
   disabled = false
 }: EnhancedQuestionEditorProps) {
   
-  // Validate and fix questions on component load
+  // Validate and fix questions on component load with change detection
   const validatedQuestions = React.useMemo(() => {
     const fixed = QuestionTypeValidator.fixQuestions(questions);
     
@@ -45,8 +45,16 @@ export function EnhancedQuestionEditor({
       console.warn('🔍 [EnhancedQuestionEditor] Detected corrupted questions, auto-fixing...');
     }
     
+    // If validation fixed issues, update parent immediately
+    const hasChanges = JSON.stringify(questions) !== JSON.stringify(fixed);
+    if (hasChanges && fixed.length > 0) {
+      console.log('🔍 [EnhancedQuestionEditor] Auto-correcting question data');
+      // Use setTimeout to avoid state update during render
+      setTimeout(() => onQuestionsChange(fixed), 0);
+    }
+    
     return fixed;
-  }, [questions]);
+  }, [questions, onQuestionsChange]);
 
   // Debug logging
   console.log('🔍 [EnhancedQuestionEditor] Component rendered with:', {
@@ -208,15 +216,24 @@ export function EnhancedQuestionEditor({
             <Label className="text-xs">Typ:</Label>
             <Select
               value={question.type}
-              onValueChange={(value: "text" | "checkbox" | "multiple_choice") => 
-                updateQuestion(question.id, 'type', value)
-              }
+              onValueChange={(value: "text" | "checkbox" | "multiple_choice") => {
+                console.log('🔍 [EnhancedQuestionEditor] Type change:', { questionId: question.id, from: question.type, to: value });
+                // When changing to multiple_choice, ensure options exist
+                if (value === 'multiple_choice' && (!question.options || question.options.length === 0)) {
+                  const updatedQuestion = { ...question, type: value, options: ['Option 1', 'Option 2'] };
+                  const validated = QuestionTypeValidator.fixQuestion(updatedQuestion);
+                  const updatedQuestions = validatedQuestions.map(q => q.id === question.id ? validated : q);
+                  onQuestionsChange(updatedQuestions);
+                } else {
+                  updateQuestion(question.id, 'type', value);
+                }
+              }}
               disabled={disabled}
             >
               <SelectTrigger className="w-36">
-                <SelectValue />
+                <SelectValue placeholder="Typ wählen" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-background border border-border shadow-lg z-50">
                 <SelectItem value="text">Freitext</SelectItem>
                 <SelectItem value="checkbox">Checkbox</SelectItem>
                 <SelectItem value="multiple_choice">Multiple Choice</SelectItem>

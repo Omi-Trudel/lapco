@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { WorkPackageService } from './workPackageService';
 import { ErrorHandler } from '@/utils/errorHandler';
+import { QuestionTypeValidator } from '@/utils/questionTypeValidator';
 import { toast } from '@/hooks/use-toast';
 
 export interface EnhancedMandateWorkPackageRow {
@@ -434,14 +435,19 @@ export class EnhancedMandateWorkPackageService {
       deadline: wp.deadline,
       in_scope: [...wp.in_scope], // Clone arrays to prevent shared references
       out_of_scope: [...wp.out_of_scope],
-      questions: Array.isArray(wp.questions) ? 
-        wp.questions.map((q: Question) => ({
-          id: q.id || `q_${Date.now()}_${Math.random()}`,
-          text: q.text || '',
-          type: q.type || 'text',
-          required: q.required || false,
-          ...(q.options && { options: [...q.options] })
-        })) as any : [], // Cast to any for database compatibility
+      questions: (() => {
+        const validatedQuestions = QuestionTypeValidator.fixQuestions(wp.questions || []);
+        console.log('🔍 [EnhancedMandateWorkPackageService] Storing questions:', {
+          workPackageId: wp.id,
+          originalQuestionsCount: wp.questions?.length || 0,
+          validatedQuestionsCount: validatedQuestions.length,
+          typeDistribution: validatedQuestions.reduce((acc, q) => {
+            acc[q.type] = (acc[q.type] || 0) + 1;
+            return acc;
+          }, {} as Record<string, number>)
+        });
+        return validatedQuestions as any; // Store validated questions as JSONB
+      })(),
       assumptions: wp.assumptions,
       pricing_type: wp.pricing_type,
       fee_model: wp.fee_model,
@@ -496,14 +502,22 @@ export class EnhancedMandateWorkPackageService {
       deadline: row.deadline,
       in_scope: [...(row.in_scope || [])], // Clone to prevent shared references
       out_of_scope: [...(row.out_of_scope || [])],
-      questions: Array.isArray(row.questions) ? 
-        (row.questions as any[]).map((q: any) => ({
-          id: q.id || `q_${Date.now()}_${Math.random()}`,
-          text: q.text || '',
-          type: q.type || 'text',
-          required: q.required || false,
-          ...(q.options && { options: [...q.options] })
-        })) : [],
+      questions: (() => {
+        const rawQuestions = Array.isArray(row.questions) ? row.questions : [];
+        const validatedQuestions = QuestionTypeValidator.fixQuestions(rawQuestions);
+        
+        console.log('🔍 [EnhancedMandateWorkPackageService] Loading questions:', {
+          workPackageId: row.work_package_id,
+          rawQuestionsCount: rawQuestions.length,
+          validatedQuestionsCount: validatedQuestions.length,
+          typeDistribution: validatedQuestions.reduce((acc, q) => {
+            acc[q.type] = (acc[q.type] || 0) + 1;
+            return acc;
+          }, {} as Record<string, number>)
+        });
+        
+        return validatedQuestions;
+      })(),
       assumptions: row.assumptions || '',
       pricing_type: row.pricing_type as "aufwand" | "festpreis" | "cap",
       fee_model: row.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,

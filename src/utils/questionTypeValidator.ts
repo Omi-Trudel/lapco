@@ -65,35 +65,68 @@ export class QuestionTypeValidator {
     const fixed: Question = {
       id: question.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       text: question.text || '',
-      type: question.type || 'text',
+      type: 'text', // Default to text, will be inferred or corrected below
       required: question.required || false
     };
 
-    // Validate and fix type
-    const validTypes = ['text', 'checkbox', 'multiple_choice'];
-    if (!validTypes.includes(fixed.type)) {
-      console.warn('🔍 [QuestionTypeValidator] Fixing invalid type from', fixed.type, 'to text');
-      fixed.type = 'text';
+    // Smart type inference and preservation
+    let inferredType = question.type;
+    
+    // If no type specified, try to infer from content
+    if (!inferredType || !['text', 'checkbox', 'multiple_choice'].includes(inferredType)) {
+      // Infer from options existence
+      if (Array.isArray(question.options) && question.options.length > 0) {
+        inferredType = 'multiple_choice';
+      }
+      // Infer from question text patterns
+      else if (question.text) {
+        const text = question.text.toLowerCase();
+        if (text.includes('ja/nein') || text.includes('checkbox') || text.includes('confirm')) {
+          inferredType = 'checkbox';
+        } else if (text.includes('auswahl') || text.includes('wählen') || text.includes('option')) {
+          inferredType = 'multiple_choice';
+        } else {
+          inferredType = 'text';
+        }
+      } else {
+        inferredType = 'text';
+      }
     }
 
-    // Ensure multiple choice has options
+    fixed.type = inferredType as 'text' | 'checkbox' | 'multiple_choice';
+
+    // Ensure multiple choice has options - preserve existing or add defaults
     if (fixed.type === 'multiple_choice') {
       if (!Array.isArray(question.options) || question.options.length === 0) {
-        console.warn('🔍 [QuestionTypeValidator] Adding missing options for multiple choice question');
+        console.warn('🔍 [QuestionTypeValidator] Adding default options for multiple choice question');
         fixed.options = ['Option 1', 'Option 2'];
       } else {
-        fixed.options = question.options.filter((opt: any) => typeof opt === 'string' && opt.trim());
+        // Filter and clean options, preserve non-empty ones
+        fixed.options = question.options
+          .filter((opt: any) => typeof opt === 'string' && opt.trim())
+          .map((opt: string) => opt.trim());
+        
+        // Ensure at least two options
         if (fixed.options.length === 0) {
           fixed.options = ['Option 1', 'Option 2'];
+        } else if (fixed.options.length === 1) {
+          fixed.options.push('Option 2');
         }
       }
+    }
+
+    // Remove options property for non-multiple-choice questions to prevent confusion
+    if (fixed.type !== 'multiple_choice' && 'options' in fixed) {
+      delete (fixed as any).options;
     }
 
     console.log('🔍 [QuestionTypeValidator.fixQuestion] Fixed result:', {
       id: fixed.id,
       type: fixed.type,
       hasOptions: !!fixed.options,
-      optionsCount: fixed.options?.length
+      optionsCount: fixed.options?.length,
+      originalType: question.type,
+      inferredType
     });
 
     return fixed;
