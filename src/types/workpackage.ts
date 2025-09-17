@@ -43,7 +43,7 @@ export interface StandardWorkPackage {
   // Scope definition (always arrays, never null)
   in_scope: string[];
   out_of_scope: string[];
-  questions: string[]; // Simplified to strings for now to fix compatibility
+  questions: Question[]; // Enhanced to support structured questions
   assumptions: string;
   
   // Pricing information

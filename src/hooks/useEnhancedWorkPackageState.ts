@@ -4,7 +4,7 @@
  */
 
 import { useState, useCallback, useEffect } from 'react';
-import { StandardWorkPackage, Activity } from '@/types/workpackage';
+import { StandardWorkPackage, Activity, Question } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 
 interface EnhancedWorkPackageState {
@@ -46,7 +46,7 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
     updateWorkPackage({ [type]: [...items] });
   }, [updateWorkPackage]);
 
-  const updateQuestions = useCallback((questions: string[]) => {
+  const updateQuestions = useCallback((questions: Question[]) => {
     updateWorkPackage({ questions: [...questions] });
   }, [updateWorkPackage]);
 

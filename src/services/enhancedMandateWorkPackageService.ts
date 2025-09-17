@@ -4,7 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { StandardWorkPackage } from '@/types/workpackage';
+import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { WorkPackageService } from './workPackageService';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { toast } from '@/hooks/use-toast';
@@ -434,7 +434,8 @@ export class EnhancedMandateWorkPackageService {
       deadline: wp.deadline,
       in_scope: [...wp.in_scope], // Clone arrays to prevent shared references
       out_of_scope: [...wp.out_of_scope],
-      questions: [...wp.questions],
+      questions: Array.isArray(wp.questions) ? 
+        wp.questions.map((q: Question) => q.text || String(q)) : [], // Convert to strings for database
       assumptions: wp.assumptions,
       pricing_type: wp.pricing_type,
       fee_model: wp.fee_model,
@@ -489,7 +490,11 @@ export class EnhancedMandateWorkPackageService {
       deadline: row.deadline,
       in_scope: [...(row.in_scope || [])], // Clone to prevent shared references
       out_of_scope: [...(row.out_of_scope || [])],
-      questions: [...(row.questions || [])],
+      questions: Array.isArray(row.questions) ? 
+        row.questions.map((q: any) => typeof q === 'string' ? 
+          { id: `legacy_${Date.now()}_${Math.random()}`, text: q, type: 'text' as const, required: false } : 
+          q
+        ) : [],
       assumptions: row.assumptions || '',
       pricing_type: row.pricing_type as "aufwand" | "festpreis" | "cap",
       fee_model: row.fee_model as "Aufwand" | "Festpreis" | "Cap" | undefined,

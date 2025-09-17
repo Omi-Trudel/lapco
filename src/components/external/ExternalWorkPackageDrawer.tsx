@@ -12,8 +12,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Euro, CheckCircle, Clock, HelpCircle, Plus, Trash2, Edit2, Check, X, ChevronUp, ChevronDown, Activity, User, Calendar } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
-import { StandardWorkPackage } from '@/types/workpackage';
+import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
+import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
 
 // Universal drawer mode types
 type DrawerMode = 'external' | 'internal' | 'template' | 'ma-template' | 'view-only';
@@ -366,7 +367,13 @@ export function ExternalWorkPackageDrawer({
     const question = newQuestion.trim();
     if (question) {
       const currentQuestions = editedWorkPackage.questions || [];
-      updateQuestions([...currentQuestions, question]);
+      const newQuestionObj = {
+        id: `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        text: question,
+        type: 'text' as const,
+        required: false
+      };
+      updateQuestions([...currentQuestions, newQuestionObj]);
       setNewQuestion('');
     }
   };
@@ -1043,80 +1050,16 @@ export function ExternalWorkPackageDrawer({
             )}
 
             {editedWorkPackage.questions && editedWorkPackage.questions.length > 0 && (
-              <div className="space-y-4">
-                {editedWorkPackage.questions.map((question, index) => {
-                  const questionKey = `question_${index}`;
-                  
-                  if (question.startsWith('[CHECKBOX]')) {
-                    const questionText = question.replace('[CHECKBOX] ', '');
-                    return (
-                      <div key={index} className="space-y-2">
-                        <Label className="text-sm font-medium">{questionText}</Label>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id={questionKey}
-                            checked={submission?.question_answers?.[questionKey] === "true" || submission?.question_answers?.[questionKey] === true}
-                            onCheckedChange={(checked) => {
-                              handleQuestionChange(questionKey, checked);
-                            }}
-                            disabled={isReadOnly || (mode === 'external' && isFinal)}
-                          />
-                          <Label htmlFor={questionKey} className="text-sm">Yes</Label>
-                        </div>
-                      </div>
-                    );
-                  } else if (question.startsWith('[MULTIPLE_CHOICE]')) {
-                    const parts = question.replace('[MULTIPLE_CHOICE] ', '').split(' | ');
-                    const questionText = parts[0];
-                    const options = parts.slice(1);
-                    return (
-                      <div key={index} className="space-y-2">
-                        <Label className="text-sm font-medium">{questionText}</Label>
-                        <RadioGroup
-                          value={submission?.question_answers?.[questionKey] || ''}
-                          onValueChange={(value) => handleQuestionChange(questionKey, value)}
-                          disabled={isReadOnly || (mode === 'external' && isFinal)}
-                        >
-                          {options.map((option, optIndex) => (
-                            <div key={optIndex} className="flex items-center space-x-2">
-                              <RadioGroupItem value={option} id={`${questionKey}_${optIndex}`} />
-                              <Label htmlFor={`${questionKey}_${optIndex}`} className="text-sm">{option}</Label>
-                            </div>
-                          ))}
-                        </RadioGroup>
-                      </div>
-                    );
-                  } else {
-                    // Text question
-                    return (
-                      <div key={index} className="space-y-2 group">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-sm font-medium">{question}</Label>
-                          {mode !== 'external' && !isReadOnly && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeQuestion(index)}
-                              className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-destructive"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          )}
-                        </div>
-                        <Textarea
-                          placeholder="Your answer..."
-                          value={submission?.question_answers?.[questionKey] || ""}
-                          onChange={(e) => {
-                            handleQuestionChange(questionKey, e.target.value);
-                          }}
-                          disabled={isReadOnly || (mode === 'external' && isFinal)}
-                          rows={3}
-                        />
-                      </div>
-                    );
-                  }
-                })}
-              </div>
+              <EnhancedQuestionEditor
+                questions={editedWorkPackage.questions}
+                onQuestionsChange={updateQuestions}
+                mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
+                answers={submission?.question_answers || {}}
+                onAnswerChange={(questionId, answer) => {
+                  handleQuestionChange(questionId, answer);
+                }}
+                disabled={isReadOnly || (mode === 'external' && isFinal)}
+              />
             )}
           </div>
 

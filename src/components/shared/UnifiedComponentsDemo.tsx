@@ -16,7 +16,10 @@ const sampleWorkPackage: StandardWorkPackage = {
   activities: [], // Added activities field
   in_scope: ['Legal document review', 'Financial analysis', 'Risk assessment'],
   out_of_scope: ['Tax advisory', 'IT security audit'],
-  questions: ['What is the expected timeline?', 'Are there any regulatory concerns?'],
+  questions: [
+    { id: "q1", text: "What is the expected timeline?", type: "text" as const, required: false },
+    { id: "q2", text: "Are there any regulatory concerns?", type: "text" as const, required: false }
+  ],
   assumptions: 'Standard M&A transaction structure',
   pricing_type: 'aufwand',
   currency: 'EUR',

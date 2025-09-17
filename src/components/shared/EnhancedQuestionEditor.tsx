@@ -1,0 +1,279 @@
+/**
+ * Enhanced Question Editor Component
+ * Supports Text, Checkbox, and Multiple Choice questions
+ * Reusable for templates, RFPs, and proposal submissions
+ */
+
+import React, { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Question } from "@/types/workpackage";
+
+interface EnhancedQuestionEditorProps {
+  questions: Question[];
+  onQuestionsChange: (questions: Question[]) => void;
+  mode?: 'edit' | 'answer' | 'view';
+  answers?: Record<string, any>;
+  onAnswerChange?: (questionId: string, answer: any) => void;
+  disabled?: boolean;
+}
+
+export function EnhancedQuestionEditor({
+  questions,
+  onQuestionsChange,
+  mode = 'edit',
+  answers = {},
+  onAnswerChange,
+  disabled = false
+}: EnhancedQuestionEditorProps) {
+  
+  const [newQuestionText, setNewQuestionText] = useState('');
+
+  const addQuestion = () => {
+    if (!newQuestionText.trim()) return;
+    
+    const newQuestion: Question = {
+      id: `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      text: newQuestionText.trim(),
+      type: 'text',
+      required: false
+    };
+    
+    onQuestionsChange([...questions, newQuestion]);
+    setNewQuestionText('');
+  };
+
+  const updateQuestion = (questionId: string, field: keyof Question, value: any) => {
+    const updatedQuestions = questions.map(q => 
+      q.id === questionId ? { ...q, [field]: value } : q
+    );
+    onQuestionsChange(updatedQuestions);
+  };
+
+  const removeQuestion = (questionId: string) => {
+    onQuestionsChange(questions.filter(q => q.id !== questionId));
+  };
+
+  const addOption = (questionId: string) => {
+    const question = questions.find(q => q.id === questionId);
+    if (question) {
+      const newOptions = [...(question.options || []), ''];
+      updateQuestion(questionId, 'options', newOptions);
+    }
+  };
+
+  const updateOption = (questionId: string, optionIndex: number, value: string) => {
+    const question = questions.find(q => q.id === questionId);
+    if (question) {
+      const newOptions = [...(question.options || [])];
+      newOptions[optionIndex] = value;
+      updateQuestion(questionId, 'options', newOptions);
+    }
+  };
+
+  const removeOption = (questionId: string, optionIndex: number) => {
+    const question = questions.find(q => q.id === questionId);
+    if (question) {
+      const newOptions = (question.options || []).filter((_, i) => i !== optionIndex);
+      updateQuestion(questionId, 'options', newOptions);
+    }
+  };
+
+  const handleAnswerChange = (questionId: string, answer: any) => {
+    if (onAnswerChange) {
+      onAnswerChange(questionId, answer);
+    }
+  };
+
+  // Render question based on mode
+  const renderQuestion = (question: Question, index: number) => {
+    if (mode === 'answer' || mode === 'view') {
+      return renderAnswerMode(question, index);
+    }
+    return renderEditMode(question, index);
+  };
+
+  const renderEditMode = (question: Question, index: number) => (
+    <Card key={question.id} className="p-4 border">
+      <div className="space-y-3">
+        <div className="flex gap-2 items-start">
+          <div className="flex-1 space-y-2">
+            <div className="flex items-center gap-2">
+              <GripVertical className="h-4 w-4 text-muted-foreground" />
+              <Label className="text-sm font-medium">Frage {index + 1}</Label>
+            </div>
+            <Textarea
+              placeholder="Ihre Frage eingeben..."
+              value={question.text}
+              onChange={(e) => updateQuestion(question.id, 'text', e.target.value)}
+              disabled={disabled}
+              rows={2}
+              className="resize-none"
+            />
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => removeQuestion(question.id)}
+            disabled={disabled || questions.length === 1}
+            className="text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+        
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Label className="text-xs">Typ:</Label>
+            <Select
+              value={question.type}
+              onValueChange={(value: "text" | "checkbox" | "multiple_choice") => 
+                updateQuestion(question.id, 'type', value)
+              }
+              disabled={disabled}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="text">Freitext</SelectItem>
+                <SelectItem value="checkbox">Checkbox</SelectItem>
+                <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <Switch
+              checked={question.required || false}
+              onCheckedChange={(checked) => updateQuestion(question.id, 'required', checked)}
+              disabled={disabled}
+            />
+            <Label className="text-xs">Pflichtfeld</Label>
+          </div>
+        </div>
+
+        {question.type === 'multiple_choice' && (
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Antwortoptionen:</Label>
+            {(question.options || []).map((option, optionIndex) => (
+              <div key={optionIndex} className="flex gap-2">
+                <Input
+                  value={option}
+                  onChange={(e) => updateOption(question.id, optionIndex, e.target.value)}
+                  placeholder={`Option ${optionIndex + 1}`}
+                  disabled={disabled}
+                  className="flex-1"
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeOption(question.id, optionIndex)}
+                  disabled={disabled || (question.options?.length || 0) <= 1}
+                  className="text-destructive"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => addOption(question.id)}
+              disabled={disabled}
+              className="w-full"
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              Option hinzufügen
+            </Button>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+
+  const renderAnswerMode = (question: Question, index: number) => (
+    <div key={question.id} className="space-y-2">
+      <Label className="text-sm font-medium">
+        {question.text}
+        {question.required && <span className="text-destructive ml-1">*</span>}
+      </Label>
+      
+      {question.type === 'text' && (
+        <Textarea
+          placeholder="Ihre Antwort..."
+          value={answers[question.id] || ""}
+          onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+          disabled={disabled || mode === 'view'}
+          rows={3}
+        />
+      )}
+      
+      {question.type === 'checkbox' && (
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id={question.id}
+            checked={answers[question.id] === true || answers[question.id] === "true"}
+            onCheckedChange={(checked) => handleAnswerChange(question.id, checked)}
+            disabled={disabled || mode === 'view'}
+          />
+          <Label htmlFor={question.id} className="text-sm">Ja</Label>
+        </div>
+      )}
+      
+      {question.type === 'multiple_choice' && (
+        <RadioGroup
+          value={answers[question.id] || ''}
+          onValueChange={(value) => handleAnswerChange(question.id, value)}
+          disabled={disabled || mode === 'view'}
+        >
+          {(question.options || []).map((option, optionIndex) => (
+            <div key={optionIndex} className="flex items-center space-x-2">
+              <RadioGroupItem value={option} id={`${question.id}_${optionIndex}`} />
+              <Label htmlFor={`${question.id}_${optionIndex}`} className="text-sm">{option}</Label>
+            </div>
+          ))}
+        </RadioGroup>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      {questions.map(renderQuestion)}
+      
+      {mode === 'edit' && !disabled && (
+        <Card className="border-dashed">
+          <CardContent className="pt-6">
+            <div className="space-y-3">
+              <Textarea
+                placeholder="Neue Frage eingeben..."
+                value={newQuestionText}
+                onChange={(e) => setNewQuestionText(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+              <Button 
+                variant="outline" 
+                onClick={addQuestion}
+                disabled={!newQuestionText.trim()}
+                className="w-full"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Frage hinzufügen
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

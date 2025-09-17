@@ -14,6 +14,8 @@ import { Plus, Trash2, GripVertical, DollarSign, Clock, Users, Scale, Kanban } f
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { EnhancedQuestionEditor } from "@/components/shared/EnhancedQuestionEditor";
+import { Question } from "@/types/workpackage";
 
 interface RFPStructureProps {
   data: any;
@@ -45,8 +47,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
     { name: "", description: "", budget: "", duration: "" }
   ]);
 
-  const [questions, setQuestions] = useState([
-    { id: 1, text: "", type: "freitext", weight: 1, required: true }
+  const [questions, setQuestions] = useState<Question[]>([
+    { id: "1", text: "", type: "text", required: true }
   ]);
 
   const [enableDEI, setEnableDEI] = useState(false);
@@ -200,25 +202,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
     setPhases(prev => prev.filter((_, i) => i !== index));
   };
 
-  const addQuestion = () => {
-    setQuestions(prev => [...prev, {
-      id: Date.now(),
-      text: "",
-      type: "freitext",
-      weight: 1,
-      required: true
-    }]);
-  };
-
-  const updateQuestion = (id: number, field: string, value: any) => {
-    setQuestions(prev => prev.map(q => 
-      q.id === id ? { ...q, [field]: value } : q
-    ));
-  };
-
-  const removeQuestion = (id: number) => {
-    setQuestions(prev => prev.filter(q => q.id !== id));
-  };
+  // Questions are now handled by EnhancedQuestionEditor component
 
   const handleSaveAsDraft = () => {
     const structureData = {
@@ -492,79 +476,12 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
             <CardHeader>
               <CardTitle className="text-legal-gray">Fragen an Kanzleien</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {questions.map((question) => (
-                <Card key={question.id} className="p-4 border">
-                  <div className="space-y-3">
-                    <div className="flex gap-2">
-                      <RichTextEditor
-                        placeholder="Ihre Frage eingeben..."
-                        value={question.text}
-                        onChange={(value) => updateQuestion(question.id, "text", value)}
-                        rows={2}
-                        className="flex-1"
-                      />
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => removeQuestion(question.id)}
-                        disabled={questions.length === 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-2">
-                        <Label className="text-xs">Typ:</Label>
-                        <Select
-                          value={question.type}
-                          onValueChange={(value) => updateQuestion(question.id, "type", value)}
-                        >
-                          <SelectTrigger className="w-32">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="freitext">Freitext</SelectItem>
-                            <SelectItem value="multiple-choice">Multiple Choice</SelectItem>
-                            <SelectItem value="skala">Skala (1-10)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <Label className="text-xs">Gewichtung:</Label>
-                        <Select
-                          value={question.weight.toString()}
-                          onValueChange={(value) => updateQuestion(question.id, "weight", parseInt(value))}
-                        >
-                          <SelectTrigger className="w-20">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="1">1x</SelectItem>
-                            <SelectItem value="2">2x</SelectItem>
-                            <SelectItem value="3">3x</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div className="flex items-center space-x-2">
-                        <Switch
-                          checked={question.required}
-                          onCheckedChange={(checked) => updateQuestion(question.id, "required", checked)}
-                        />
-                        <Label className="text-xs">Pflichtfeld</Label>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-              
-              <Button variant="outline" onClick={addQuestion} className="w-full">
-                <Plus className="h-4 w-4 mr-2" />
-                Frage hinzufügen
-              </Button>
+            <CardContent>
+              <EnhancedQuestionEditor
+                questions={questions}
+                onQuestionsChange={setQuestions}
+                mode="edit"
+              />
             </CardContent>
           </Card>
 

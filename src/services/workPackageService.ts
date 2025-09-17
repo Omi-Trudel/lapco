@@ -4,7 +4,7 @@
  * This eliminates complex parsing logic scattered throughout components
  */
 
-import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
+import { StandardWorkPackage, StandardBucket, TemplateData, Question } from '@/types/workpackage';
 
 export class WorkPackageService {
   /**
@@ -158,17 +158,42 @@ export class WorkPackageService {
     return [];
   }
 
-  private static normalizeQuestions(value: any): string[] {
+  private static normalizeQuestions(value: any): Question[] {
     if (Array.isArray(value)) {
-      // For backward compatibility, convert Question objects to strings if needed
-      return [...value.map(item => 
-        typeof item === 'string' ? item : 
-        typeof item === 'object' && item.text ? item.text : 
-        String(item)
-      )];
+      return [...value.map(item => {
+        if (typeof item === 'string') {
+          // Convert legacy string to Question object
+          return {
+            id: `legacy_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            text: item,
+            type: 'text' as const,
+            required: false
+          };
+        } else if (typeof item === 'object' && item.text) {
+          // Ensure Question object has all required fields
+          return {
+            id: item.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            text: item.text,
+            type: item.type || 'text',
+            options: item.options,
+            required: item.required || false
+          };
+        }
+        return {
+          id: `fallback_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          text: String(item),
+          type: 'text' as const,
+          required: false
+        };
+      })];
     }
     if (typeof value === 'string') {
-      return [value];
+      return [{
+        id: `single_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        text: value,
+        type: 'text' as const,
+        required: false
+      }];
     }
     return [];
   }

@@ -4,7 +4,7 @@
  */
 
 import { useState, useCallback } from 'react';
-import { StandardWorkPackage } from '@/types/workpackage';
+import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 
 export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | null) {
@@ -34,7 +34,7 @@ export function useWorkPackageState(initialWorkPackage?: StandardWorkPackage | n
     updateWorkPackage({ [type]: Array.from([...items]) }); // Double-clone to ensure fresh arrays
   }, [updateWorkPackage]); // FIXED: Removed workPackage?.id to prevent stale closures
 
-  const updateQuestions = useCallback((questions: string[]) => {
+  const updateQuestions = useCallback((questions: Question[]) => {
     // DEBUG: Log question updates in the hook
     console.log('🔍 [useWorkPackageState.updateQuestions] Updating questions:', {
       questions,
