@@ -131,7 +131,7 @@ export class ExcelStyleProposalService {
             name: invitation.anbieter?.name || 'Anbieter',
             logo_url: invitation.anbieter?.logo_url,
             overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
-            total_festpreis_amount: board?.total_festpreis_amount || 0
+            total_festpreis_amount: invitation.status === 'submitted' ? (board?.total_festpreis_amount || 0) : 0
           };
         });
       } else {
@@ -201,9 +201,16 @@ export class ExcelStyleProposalService {
             expandable: true,
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               
-              // Show data for all anbieter, regardless of invitation status
+              // Only show data for submitted bidders, others get "ENTWURF"
+              if (invitation?.status !== 'submitted') {
+                return {
+                  pricing_summary: 'ENTWURF',
+                  status: 'draft' as const
+                };
+              }
+              
+              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               const boardData = (anbieterBoard?.board_data as any) || {};
               const boardWorkPackages = (boardData.work_packages || []) as any[];
               const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
@@ -239,7 +246,7 @@ export class ExcelStyleProposalService {
               });
 
               // Use external submission data if available, otherwise fall back to board data
-              const hasExternalData = externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft');
+              const hasExternalData = externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft');
               const hasBoardData = boardWp;
 
               if (hasExternalData || hasBoardData) {
@@ -283,15 +290,13 @@ export class ExcelStyleProposalService {
 
                 return {
                   pricing_summary: pricingSummary,
-                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
-                         invitation?.status === 'pending' ? 'draft' as const :
-                         (hasExternalData && externalSubmission.status === 'submitted') ? 'submitted' as const : 'draft' as const
+                  status: 'submitted' as const
                 };
               }
 
               return {
                 pricing_summary: 'n/a',
-                status: invitation?.status === 'pending' ? 'draft' as const : 'not_provided' as const
+                status: 'submitted' as const
               };
             })
           };
@@ -324,7 +329,11 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Show data for all anbieter, regardless of invitation status
+                  // Only show data for submitted bidders
+                  if (invitation?.status !== 'submitted') {
+                    return { text: 'ENTWURF' };
+                  }
+                  
                   const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                   const boardData = (anbieterBoard?.board_data as any) || {};
                   const boardWorkPackages = (boardData.work_packages || []) as any[];
@@ -337,7 +346,7 @@ export class ExcelStyleProposalService {
                   );
 
                   // Try external submission first, then board data
-                  if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                     const questionAnswers = externalSubmission.question_answers || {};
                     let answerText = questionAnswers[`question_${qIndex}`];
                     
@@ -392,7 +401,11 @@ export class ExcelStyleProposalService {
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               
-              // Show data for all anbieter, regardless of invitation status
+              // Only show data for submitted bidders
+              if (invitation?.status !== 'submitted') {
+                return { text: 'ENTWURF' };
+              }
+              
               const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               const boardData = (anbieterBoard?.board_data as any) || {};
               const boardWorkPackages = (boardData.work_packages || []) as any[];
@@ -406,7 +419,7 @@ export class ExcelStyleProposalService {
 
               let commentsText = 'Keine Anmerkungen';
               
-              if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+              if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                 commentsText = (externalSubmission.pricing_data as any)?.comments || 'Keine Anmerkungen';
               } else if (boardWp) {
                 commentsText = boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Anmerkungen';
@@ -453,7 +466,11 @@ export class ExcelStyleProposalService {
               anbieter_data: anbieterColumns.map(anbieter => {
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 
-                // Show data for all anbieter, regardless of invitation status
+                // Only show data for submitted bidders
+                if (invitation?.status !== 'submitted') {
+                  return { amount: null };
+                }
+                
                 const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                 const boardData = (anbieterBoard?.board_data as any) || {};
                 const boardWorkPackages = (boardData.work_packages || []) as any[];
@@ -465,7 +482,7 @@ export class ExcelStyleProposalService {
                   sub.work_package_id === wp.id
                 );
 
-                if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
                   console.log('[ExcelStyleProposalService] Fixed price check:', {
                     anbieter: anbieter.name,
@@ -518,7 +535,11 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Show data for all anbieter, regardless of invitation status
+                  // Only show data for submitted bidders
+                  if (invitation?.status !== 'submitted') {
+                    return { text: "ENTWURF" };
+                  }
+                  
                   const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                   const boardData = (anbieterBoard?.board_data as any) || {};
                   const boardWorkPackages = (boardData.work_packages || []) as any[];
@@ -530,7 +551,7 @@ export class ExcelStyleProposalService {
                     sub.work_package_id === wp.id
                   );
 
-                  if (externalSubmission && (externalSubmission.status === 'submitted' || externalSubmission.status === 'draft')) {
+                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                     const pricingData = (externalSubmission.pricing_data as any) || {};
                     // Look for rate directly in pricing_data with the correct field names
                     const rateFieldName = `rate_${levelConfig.field}`;
