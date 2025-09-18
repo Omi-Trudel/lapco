@@ -338,7 +338,7 @@ export function EnhancedQuestionEditor({
 
   return (
     <div className="space-y-4">
-      {validatedQuestions.map(renderQuestion)}
+      {validatedQuestions.map((question, index) => renderQuestion(question, index))}
       
       {mode === 'edit' && !disabled && (
         <Card className="border-dashed">
