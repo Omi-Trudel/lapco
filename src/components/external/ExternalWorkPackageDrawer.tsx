@@ -940,21 +940,6 @@ export function ExternalWorkPackageDrawer({
               )}
             </div>
 
-            <div>
-              <Label className="text-sm font-medium text-legal-gray">Pricing Model (View Only)</Label>
-              <div className="mt-1">
-                <Select value={editedWorkPackage.pricing_type} disabled>
-                  <SelectTrigger className="bg-muted/30">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="aufwand">Aufwand</SelectItem>
-                    <SelectItem value="festpreis">Festpreis</SelectItem>
-                    <SelectItem value="cap">Cap</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
           </div>
 
           {/* Questions section */}
@@ -985,6 +970,29 @@ export function ExternalWorkPackageDrawer({
               }}
               disabled={isReadOnly || (mode === 'external' && isFinal)}
             />
+          </div>
+
+          {/* Pricing Model section - moved below Questions and made editable for matter templates */}
+          <div className="border-t pt-6">
+            <Label className="text-sm font-medium text-legal-gray">
+              Pricing Model {mode === 'external' ? '(View Only)' : ''}
+            </Label>
+            <div className="mt-1">
+              <Select 
+                value={editedWorkPackage.pricing_type} 
+                disabled={mode === 'external' || isReadOnly}
+                onValueChange={(value) => updateWorkPackage({ pricing_type: value as "aufwand" | "festpreis" | "cap" })}
+              >
+                <SelectTrigger className={mode === 'external' || isReadOnly ? "bg-muted/30" : ""}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="aufwand">Aufwand</SelectItem>
+                  <SelectItem value="festpreis">Festpreis</SelectItem>
+                  <SelectItem value="cap">Cap</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Editable pricing section */}
