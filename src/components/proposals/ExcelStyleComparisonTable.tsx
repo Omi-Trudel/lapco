@@ -283,7 +283,24 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
         }
         
-        return cellData.text || <span className="text-muted-foreground">-</span>;
+        // Safety check: ensure cellData.text is a string, not an object
+        let displayText = cellData.text;
+        if (displayText && typeof displayText === 'object') {
+          console.error('[ExcelStyleComparisonTable] Found object in cellData.text:', {
+            rowId: row.id,
+            rowType: row.type,
+            cellData,
+            objectKeys: Object.keys(displayText)
+          });
+          // If it's a Question object, try to extract text
+          if ((displayText as any).text) {
+            displayText = (displayText as any).text;
+          } else {
+            displayText = '[Object]';
+          }
+        }
+        
+        return displayText || <span className="text-muted-foreground">-</span>;
     }
   };
 

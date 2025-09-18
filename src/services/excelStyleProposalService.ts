@@ -311,20 +311,36 @@ export class ExcelStyleProposalService {
                   // Try external submission first, then board data
                   if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                     const questionAnswers = externalSubmission.question_answers || {};
-                    let answerText = questionAnswers[`question_${qIndex}`];
-                    
-                    // Handle boolean checkbox values
-                    if (answerText === true || answerText === "true") {
-                      answerText = "Ja";
-                    } else if (answerText === false || answerText === "false") {
-                      answerText = "Nein";
-                    } else if (!answerText) {
-                      answerText = "Nicht beantwortet";
-                    }
-                    
-                    return {
-                      text: answerText
-                    };
+                     let answerText = questionAnswers[`question_${qIndex}`];
+                     
+                     // DEBUG: Check if answerText is an object (could be a Question)
+                     if (typeof answerText === 'object' && answerText !== null) {
+                       console.warn('[ExcelStyleProposalService] Found object as answer:', {
+                         questionIndex: qIndex,
+                         answerType: typeof answerText,
+                         answerKeys: Object.keys(answerText),
+                         answerData: answerText
+                       });
+                       // If it's a Question object, extract the text
+                       if (answerText.text) {
+                         answerText = answerText.text;
+                       } else {
+                         answerText = JSON.stringify(answerText);
+                       }
+                     }
+                     
+                     // Handle boolean checkbox values
+                     if (answerText === true || answerText === "true") {
+                       answerText = "Ja";
+                     } else if (answerText === false || answerText === "false") {
+                       answerText = "Nein";
+                     } else if (!answerText) {
+                       answerText = "Nicht beantwortet";
+                     }
+                     
+                     return {
+                       text: answerText
+                     };
                   } else if (boardWp) {
                     // Handle question answers - look for exact question match or index-based
                     const questionAnswers = boardWp.question_answers || boardWp.questions || {};
