@@ -65,16 +65,22 @@ export default function ExternalAnbieterBoard() {
     }
   }, [rfpId, anbieterId, token, externalUser]);
 
-  // Keep ref in sync with submissions state
+  // FIXED: Keep ref in sync with submissions state + immediate updates
   useEffect(() => {
     submissionsRef.current = submissions;
+    console.log('🔍 [STATE_SYNC] Updated submissionsRef:', {
+      submissionKeys: Object.keys(submissions),
+      refKeys: Object.keys(submissionsRef.current),
+      timestamp: new Date().toISOString()
+    });
   }, [submissions]);
 
-  // Cleanup auto-save timer on unmount
+  // Cleanup auto-save timer on unmount + drawer close
   useEffect(() => {
     return () => {
       if (autoSaveTimer) {
         clearTimeout(autoSaveTimer);
+        setAutoSaveTimer(null);
       }
     };
   }, [autoSaveTimer]);
@@ -342,17 +348,22 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(true);
   };
 
-  // Handle pricing changes in the drawer with auto-save
+  // FIXED: Enhanced pricing changes handler with immediate state sync and optimized auto-save
   const handlePricingChange = (workPackageId: string, pricingData: Record<string, any>) => {
-    console.log('🔍 [PRICING_CHANGE] Parent function called with:', {
+    console.log('💾 [ENHANCED_PRICING_CHANGE] Parent function called:', {
       workPackageId,
       pricingData,
       dataKeys: Object.keys(pricingData),
-      existingSubmission: submissionsRef.current[workPackageId]?.pricing_data,
-      functionExists: true,
       timestamp: new Date().toISOString()
     });
 
+    // Clear any existing auto-save timer to prevent race conditions
+    if (autoSaveTimer) {
+      clearTimeout(autoSaveTimer);
+      setAutoSaveTimer(null);
+    }
+
+    // FIXED: Immediate state + ref synchronization
     setSubmissions(prev => {
       const currentSubmission = prev[workPackageId] || {
         id: `temp-${workPackageId}`,
@@ -361,7 +372,7 @@ export default function ExternalAnbieterBoard() {
         question_answers: {},
         assumptions: [],
         status: 'open',
-        submitted_at: '' // Add default value
+        submitted_at: ''
       };
       
       // Separate question answers from pricing data
@@ -391,73 +402,127 @@ export default function ExternalAnbieterBoard() {
         }
       };
       
-      console.log('🔍 [PRICING_CHANGE] State update:', {
+      // FIXED: Immediate ref update to prevent stale data
+      submissionsRef.current = newSubmissions;
+      
+      console.log('💾 [STATE_UPDATE] Updated both state and ref:', {
         workPackageId,
-        oldPricingData: currentSubmission.pricing_data,
-        newActualPricingData: actualPricingData,
-        finalPricingData: newSubmissions[workPackageId].pricing_data,
-        equityPartnerCheck: {
-          old: currentSubmission.pricing_data?.equity_partner,
-          new: actualPricingData.equity_partner,
-          final: newSubmissions[workPackageId].pricing_data.equity_partner
-        }
+        newPricingData: newSubmissions[workPackageId].pricing_data,
+        refCheck: submissionsRef.current[workPackageId]?.pricing_data,
+        bothInSync: JSON.stringify(newSubmissions[workPackageId]) === JSON.stringify(submissionsRef.current[workPackageId])
       });
       
-      // Update the ref with current submissions
-      submissionsRef.current = newSubmissions;
       return newSubmissions;
     });
 
-    // Auto-save after 2 seconds of inactivity
-    if (autoSaveTimer) {
-      clearTimeout(autoSaveTimer);
-    }
-    
+    // FIXED: Optimized auto-save with shorter delay and improved error handling
     const timer = setTimeout(async () => {
       try {
-        // Use the ref to get the current submissions state
         const submission = submissionsRef.current[workPackageId];
         if (submission) {
-          console.log('🔍 [AUTO_SAVE] Triggering auto-save for work package:', workPackageId);
+          console.log('💾 [AUTO_SAVE] Triggering optimized auto-save:', {
+            workPackageId,
+            hasData: !!submission.pricing_data,
+            timestamp: new Date().toISOString()
+          });
+          
           await handleExternalSubmissionSave(workPackageId, submission, false);
+          
+          toast({
+            title: "Auto-gespeichert",
+            description: "Änderungen wurden automatisch gespeichert",
+            variant: "default"
+          });
         }
       } catch (error) {
-        console.error('Auto-save failed:', error);
+        console.error('💾 [AUTO_SAVE_ERROR] Auto-save failed:', error);
+        toast({
+          title: "Auto-Speichern fehlgeschlagen",
+          description: "Ihre Änderungen konnten nicht automatisch gespeichert werden",
+          variant: "destructive"
+        });
       }
-    }, 6000);
+    }, 2000); // FIXED: Reduced from 6s to 2s for better UX
     
     setAutoSaveTimer(timer);
   };
 
-  // Handle save from ExternalWorkPackageDrawer
+  // FIXED: Enhanced drawer save with current data validation and comprehensive error handling
   const handleDrawerSave = async (workPackageId: string, isFinal: boolean) => {
-    // Clear auto-save timer to prevent race conditions
-    if (autoSaveTimer) {
-      clearTimeout(autoSaveTimer);
-      setAutoSaveTimer(null);
-    }
-    
-    const submission = submissions[workPackageId];
-    if (!submission) return;
-    
-    console.log('🔍 [ExternalAnbieterBoard.handleDrawerSave] Saving with data:', {
-      workPackageId,
-      isFinal,
-      submissionData: submission,
-      timestamp: new Date().toISOString()
-    });
+    try {
+      setSaving(true);
+      
+      // Clear auto-save timer to prevent race conditions
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        setAutoSaveTimer(null);
+      }
+      
+      // FIXED: Use current ref data instead of potentially stale state
+      const submission = submissionsRef.current[workPackageId];
+      if (!submission) {
+        toast({
+          title: "Fehler beim Speichern",
+          description: "Keine Daten zum Speichern gefunden",
+          variant: "destructive"
+        });
+        return;
+      }
 
-    await handleExternalSubmissionSave(workPackageId, submission, isFinal);
-    setIsExternalDrawerOpen(false);
+      console.log('💾 [DRAWER_SAVE] Starting save with current data:', {
+        workPackageId,
+        isFinal,
+        hasData: !!submission.pricing_data,
+        dataKeys: Object.keys(submission.pricing_data || {}),
+        timestamp: new Date().toISOString()
+      });
+      
+      await handleExternalSubmissionSave(workPackageId, submission, isFinal);
+      
+      toast({
+        title: isFinal ? "Als final markiert" : "Als Entwurf gespeichert",
+        description: "Ihre Änderungen wurden erfolgreich gespeichert",
+        variant: "default"
+      });
+      
+      // FIXED: Refresh state after successful save
+      await loadAnbieterBoard();
+      
+      // Close drawer after successful save
+      setIsExternalDrawerOpen(false);
+      setSelectedWorkPackage(null);
+    } catch (error) {
+      console.error('💾 [DRAWER_SAVE_ERROR] Save failed:', error);
+      toast({
+        title: "Speichern fehlgeschlagen",
+        description: "Ihre Änderungen konnten nicht gespeichert werden",
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Handle external submission saves - ENHANCED with auto-creation
-  const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false, forceStatus?: string) => {
-    if (!externalUser || !anbieterBoard) return;
-    
-    setSaving(true);
+  // FIXED: Enhanced external submission saving with validation and state consistency  
+  const handleExternalSubmissionSave = async (workPackageId: string, submission: AnbieterSubmission, isFinal: boolean = false): Promise<void> => {
+    if (!externalUser || !anbieterBoard) {
+      console.error('💾 [SAVE_ERROR] Missing prerequisites:', {
+        hasExternalUser: !!externalUser,
+        hasAnbieterBoard: !!anbieterBoard
+      });
+      throw new Error('Missing prerequisites for saving');
+    }
+
     try {
-      // Get the correct RFP invitation ID
+      console.log('💾 [EXTERNAL_SUBMISSION_SAVE] Starting save process:', {
+        workPackageId,
+        isFinal,
+        submissionId: submission.id,
+        dataValid: !!submission.pricing_data,
+        timestamp: new Date().toISOString()
+      });
+
+      // Get the current invitation data
       const { data: invitationData, error: invError } = await supabase
         .from('rfp_invitations')
         .select('id')
@@ -465,92 +530,86 @@ export default function ExternalAnbieterBoard() {
         .eq('anbieter_id', anbieterId)
         .single();
 
-      if (invError) throw invError;
+      if (invError || !invitationData) {
+        throw new Error('RFP invitation not found');
+      }
 
-      // ENHANCED: Ensure submission exists before saving data
-      const dataToSave = {
+      // FIXED: Data validation before save
+      const pricingData = submission.pricing_data || {};
+      const questionAnswers = submission.question_answers || {};
+      
+      // Prepare submission data with validation
+      const submissionData = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
-        pricing_data: submissionData.pricing_data || {}, // Ensure object exists
-        question_answers: submissionData.question_answers || {},
-        status: forceStatus || (isFinal ? 'final' : 'draft'),
-        ...(isFinal && { submitted_at: new Date().toISOString() })
+        pricing_data: pricingData,
+        question_answers: questionAnswers,
+        status: isFinal ? 'final' : 'draft',
+        submitted_at: isFinal ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString()
       };
 
-      console.log('🔍 [ENHANCED_SAVE] About to save:', {
+      console.log('💾 [EXTERNAL_SUBMISSION_SAVE] Validated submission data:', {
         workPackageId,
-        dataToSave,
-        pricingDataKeys: Object.keys(dataToSave.pricing_data),
-        hasExternalUser: !!externalUser,
-        invitationId: invitationData.id
+        isFinal,
+        pricingDataKeys: Object.keys(pricingData),
+        questionAnswersKeys: Object.keys(questionAnswers),
+        hasEquityPartnerRate: !!(pricingData.equity_partner || pricingData.rate_equity_partner)
       });
 
-      const { data: savedData, error } = await supabase
+      // Upsert the submission with conflict resolution
+      const { data: savedSubmission, error: saveError } = await supabase
         .from('external_work_package_submissions')
-        .upsert(dataToSave, {
-          onConflict: 'work_package_id,external_user_id'
+        .upsert(submissionData, {
+          onConflict: 'external_user_id,rfp_invitation_id,work_package_id'
         })
         .select()
         .single();
 
-      if (error) throw error;
+      if (saveError) {
+        console.error('💾 [SAVE_ERROR] Database error:', saveError);
+        throw saveError;
+      }
 
-      // SIMPLE: Update local state with exact saved data
-      const updatedSubmission = {
-        id: savedData.id,
-        work_package_id: workPackageId,
-        pricing_data: savedData.pricing_data, // Exact data from database
-        question_answers: savedData.question_answers || {},
-        assumptions: [],
-        status: savedData.status,
-        submitted_at: savedData.submitted_at || ''
-      };
-
-      console.log('🔍 [SAVE SUCCESS] Updated submission:', {
+      console.log('💾 [EXTERNAL_SUBMISSION_SAVE] Successfully saved:', {
+        submissionId: savedSubmission?.id,
         workPackageId,
-        updatedSubmission,
-        savedDataFromDB: savedData,
-        pricingDataKeys: Object.keys(savedData.pricing_data || {})
+        status: savedSubmission?.status,
+        finalTimestamp: savedSubmission?.submitted_at
       });
 
-      // Single state update to prevent race conditions
+      // FIXED: Update both state and ref immediately for consistency
+      const updatedSubmission = {
+        id: savedSubmission.id,
+        work_package_id: workPackageId,
+        pricing_data: savedSubmission.pricing_data,
+        question_answers: savedSubmission.question_answers || {},
+        assumptions: [],
+        status: savedSubmission.status,
+        submitted_at: savedSubmission.submitted_at || ''
+      };
+
       setSubmissions(prev => {
         const newSubmissions = {
           ...prev,
           [workPackageId]: updatedSubmission
         };
-        
-        // Keep ref in sync
+        // Immediately sync ref
         submissionsRef.current = newSubmissions;
-        
-        console.log('🔍 [STATE UPDATE] Final submissions state:', {
-          workPackageId,
-          newSubmissionForWP: newSubmissions[workPackageId],
-          allSubmissionKeys: Object.keys(newSubmissions)
-        });
-        
         return newSubmissions;
       });
 
-      const finalStatus = forceStatus || (isFinal ? 'final' : 'draft');
-      toast({
-        title: finalStatus === 'final' ? "Work Package marked as Final" : 
-               finalStatus === 'draft' ? "Saved as Draft" : "Work Package reopened",
-        description: finalStatus === 'final' ? "Work package is ready for submission" : 
-                    finalStatus === 'draft' ? "Your changes have been saved" : "Work package is now editable",
-      });
+      // Success - no return value needed for Promise<void>
 
     } catch (error) {
-      console.error('Error saving submission:', error);
+      console.error('💾 [EXTERNAL_SUBMISSION_SAVE_ERROR] Save failed:', error);
       toast({
-        title: "Fehler",
-        description: "Speichern fehlgeschlagen",
+        title: "Fehler beim Speichern",
+        description: "Die Daten konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
-      throw error;
-    } finally {
-      setSaving(false);
+      throw error; // Re-throw for caller to handle
     }
   };
 

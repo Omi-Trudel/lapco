@@ -391,14 +391,40 @@ export function ExternalWorkPackageDrawer({
     }
   };
 
-  // Universal save handler that works for all modes
+  // FIXED: Enhanced universal save handler with validation and feedback
   const handleSave = (isFinal: boolean = false) => {
-    if (mode === 'external' && onSave) {
-      onSave(editedWorkPackage.id, isFinal);
-    } else if (onUniversalSave) {
-      onUniversalSave(editedWorkPackage);
-    } else if (onSubmit) {
-      onSubmit(editedWorkPackage);
+    console.log('💾 [DRAWER_SAVE] Save triggered:', {
+      mode,
+      isFinal,
+      workPackageId: editedWorkPackage.id,
+      hasOnSave: !!onSave,
+      hasOnUniversalSave: !!onUniversalSave,
+      hasOnSubmit: !!onSubmit,
+      timestamp: new Date().toISOString()
+    });
+
+    try {
+      if (mode === 'external' && onSave) {
+        onSave(editedWorkPackage.id, isFinal);
+      } else if (onUniversalSave) {
+        onUniversalSave(editedWorkPackage);
+      } else if (onSubmit) {
+        onSubmit(editedWorkPackage);
+      } else {
+        console.warn('💾 [DRAWER_SAVE] No save handler available');
+        toast({
+          title: "Speichern nicht verfügbar",
+          description: "Kein Speicher-Handler verfügbar",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('💾 [DRAWER_SAVE_ERROR] Save handler failed:', error);
+      toast({
+        title: "Speichern fehlgeschlagen",
+        description: "Fehler beim Ausführen des Speicher-Vorgangs",
+        variant: "destructive"
+      });
     }
   };
 
