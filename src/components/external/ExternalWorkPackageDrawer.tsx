@@ -856,8 +856,8 @@ export function ExternalWorkPackageDrawer({
                 </div>
               )}
 
-              <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
-                {editedWorkPackage.in_scope && editedWorkPackage.in_scope.length > 0 ? (
+              {editedWorkPackage.in_scope && editedWorkPackage.in_scope.length > 0 && (
+                <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                   <div className="space-y-2">
                     {editedWorkPackage.in_scope.map((item: string, idx: number) => (
                       <AutoResizeTextarea
@@ -879,10 +879,8 @@ export function ExternalWorkPackageDrawer({
                       />
                     ))}
                   </div>
-                ) : (
-                  <span className="text-sm text-muted-foreground">-</span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Out of Scope section */}
@@ -915,8 +913,8 @@ export function ExternalWorkPackageDrawer({
                 </div>
               )}
 
-              <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
-                {editedWorkPackage.out_of_scope && editedWorkPackage.out_of_scope.length > 0 ? (
+              {editedWorkPackage.out_of_scope && editedWorkPackage.out_of_scope.length > 0 && (
+                <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                   <div className="space-y-2">
                     {editedWorkPackage.out_of_scope.map((item: string, idx: number) => (
                       <AutoResizeTextarea
@@ -938,10 +936,8 @@ export function ExternalWorkPackageDrawer({
                       />
                     ))}
                   </div>
-                ) : (
-                  <span className="text-sm text-muted-foreground">-</span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             <div>
