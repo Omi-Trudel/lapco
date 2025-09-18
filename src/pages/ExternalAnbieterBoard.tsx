@@ -439,9 +439,10 @@ export default function ExternalAnbieterBoard() {
           }}
           onPricingChange={(workPackageId, data) => {
             console.log('🔧 [DRAWER_PRICING] Pricing change called:', { workPackageId, data, selectedId: selectedWorkPackage.id });
+            const currentSubmission = submissions[selectedWorkPackage.id];
             handleSubmissionSave(selectedWorkPackage.id, { 
               pricing_data: data, 
-              question_answers: {} 
+              question_answers: currentSubmission?.question_answers || {} 
             });
           }}
           mode="external"
