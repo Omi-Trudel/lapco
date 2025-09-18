@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
+import { useBoardDataLoader } from '@/hooks/useBoardDataLoader';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Clock, Building2, CheckCircle, FileText } from 'lucide-react';
@@ -12,9 +12,16 @@ import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
+import { BoardLoadingSkeleton } from '@/components/shared/BoardLoadingSkeleton';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
-import { WorkPackageService } from '@/services/workPackageService';
 import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
+
+interface RFPInfo {
+  id: string;
+  title: string;
+  deadline?: string;
+  organization_name?: string;
+}
 
 interface AnbieterBoard {
   id: string;
@@ -27,221 +34,63 @@ interface AnbieterBoard {
   updated_at: string;
 }
 
-interface RFPInfo {
-  id: string;
-  title: string;
-  deadline?: string;
-  organization_name?: string;
-}
-
 export default function ExternalAnbieterBoard() {
   const { rfpId, anbieterId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { externalUser } = useExternalAuth();
   const { toast } = useToast();
+  const { loading, loadingState, loadBoardData } = useBoardDataLoader();
   
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
   const [rfpInfo, setRFPInfo] = useState<RFPInfo | null>(null);
   const [submissions, setSubmissions] = useState<Record<string, ExternalSubmission>>({});
-  const [loading, setLoading] = useState(true);
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
   
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
-  const [isCreatingSubmissions, setIsCreatingSubmissions] = useState(false);
   
   const token = searchParams.get('token');
 
   useEffect(() => {
     if (rfpId && anbieterId && token && externalUser) {
-      loadBoardAndSubmissions();
+      loadOptimizedBoardData();
     }
   }, [rfpId, anbieterId, token, externalUser]);
 
-  const loadBoardAndSubmissions = async () => {
-    try {
-      // Verify access token
-      const { data: invitationData, error: invError } = await supabase
-        .from('rfp_invitations')
-        .select('id, access_token, conflict_check_required, conflict_check_completed, status, einreichungsfrist, invitation_title, invitation_description')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
+  const loadOptimizedBoardData = async () => {
+    if (!rfpId || !anbieterId || !token || !externalUser) return;
 
-      if (invError || invitationData.access_token !== token) {
-        throw new Error('Invalid access token');
-      }
-
-      // Check conflict status
-      if (invitationData.status === 'conflict_identified' || 
-          (invitationData.conflict_check_required && !invitationData.conflict_check_completed)) {
-        toast({
-          title: 'Konfliktprüfung erforderlich',
-          description: 'Bitte schließen Sie zuerst die Konfliktprüfung im Dashboard ab.',
-          variant: 'destructive',
-        });
-        navigate('/external/dashboard');
-        return;
-      }
-
-      // Load RFP info
-      const { data: rfpData, error: rfpError } = await supabase
-        .from('rfps')
-        .select(`
-          id, 
-          zusammenfassung,
-          mandates!inner(
-            title,
-            organizations(name)
-          )
-        `)
-        .eq('id', rfpId)
-        .single();
-
-      if (!rfpError && rfpData) {
-        setRFPInfo({
-          id: rfpData.id,
-          title: rfpData.mandates?.title || 'Unbekanntes Mandat',
-          deadline: invitationData.einreichungsfrist,
-          organization_name: rfpData.mandates?.organizations?.name
-        });
-      }
-
-      // Load anbieter board
-      const { data: boardData, error: boardError } = await supabase
-        .from('anbieter_rfp_boards')
-        .select('*')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
-
-      if (boardError) throw boardError;
+    const result = await loadBoardData(rfpId, anbieterId, token, externalUser.id);
+    
+    if (result.success && result.data) {
+      setRFPInfo(result.data.rfpInfo);
+      setAnbieterBoard(result.data.anbieterBoard);
+      setTemplateData(result.data.templateData);
+      setSubmissions(result.data.submissions);
       
-      setAnbieterBoard(boardData);
-
-      // Transform board data for display
-      if (boardData.board_data) {
-        const boardDataParsed = typeof boardData.board_data === 'string' 
-          ? JSON.parse(boardData.board_data) 
-          : boardData.board_data;
-        
-        const buckets: StandardBucket[] = (boardDataParsed.phases || []).map((phase: any, index: number) => 
-          WorkPackageService.normalizeBucket(phase, index)
-        );
-
-        const workPackages: StandardWorkPackage[] = (boardDataParsed.work_packages || []).map((wp: any) => 
-          WorkPackageService.normalizeWorkPackage(wp)
-        );
-
-        setTemplateData({ buckets, workPackages });
-
-        // Load existing submissions with enhanced error handling
-        const { submissions: existingSubmissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(
-          rfpId!,
-          anbieterId!,
-          externalUser.id
-        );
-
-        console.log('🔧 [LOAD_BOARD] Submissions load result:', { 
-          existingSubmissions, 
-          loadError,
-          submissionCount: Object.keys(existingSubmissions).length,
-          workPackageCount: workPackages.length
+      // Show success message if submissions were created
+      const submissionCount = Object.keys(result.data.submissions).length;
+      if (submissionCount > 0) {
+        toast({
+          title: "Board loaded successfully",
+          description: `${submissionCount} work packages ready for editing.`,
         });
-
-        if (loadError) {
-          console.error('🔧 [LOAD_BOARD] Error loading submissions:', loadError);
-          
-          // Try to create submissions for all work packages (only once)
-          if (!isCreatingSubmissions) {
-            setIsCreatingSubmissions(true);
-            console.log('🔧 [LOAD_BOARD] Attempting to create submissions for all work packages...');
-            const { success, error: createError, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
-              rfpId!,
-              anbieterId!,
-              externalUser.id
-            );
-
-          if (success) {
-            console.log(`🔧 [LOAD_BOARD] Successfully created ${submissionsCreated} submissions`);
-            
-            // Reload submissions after creation
-            const { submissions: newSubmissions, error: reloadError } = await ExternalSubmissionService.loadSubmissions(
-              rfpId!,
-              anbieterId!,
-              externalUser.id
-            );
-            
-            if (!reloadError) {
-              setSubmissions(newSubmissions);
-              console.log('🔧 [LOAD_BOARD] Successfully loaded newly created submissions:', Object.keys(newSubmissions));
-              
-              if (submissionsCreated && submissionsCreated > 0) {
-                toast({
-                  title: "Bereit zum Bearbeiten",
-                  description: `${submissionsCreated} Arbeitspaket-Eingaben wurden vorbereitet.`,
-                });
-              }
-            } else {
-              console.error('🔧 [LOAD_BOARD] Failed to reload submissions after creation:', reloadError);
-              setSubmissions({});
-            }
-          } else {
-            console.error('🔧 [LOAD_BOARD] Failed to create submissions:', createError);
-            setSubmissions({});
-            toast({
-              title: "Fehler",
-              description: createError || "Fehler beim Vorbereiten der Eingaben",
-              variant: "destructive",
-            });
-          }
-          setIsCreatingSubmissions(false);
-          }
-        } else {
-          console.log('🔧 [LOAD_BOARD] Successfully loaded existing submissions:', Object.keys(existingSubmissions));
-          setSubmissions(existingSubmissions);
-          
-          // Check if we have submissions for all work packages
-          const missingSubmissions = workPackages.filter((wp: any) => !existingSubmissions[wp.id]);
-          if (missingSubmissions.length > 0 && !isCreatingSubmissions) {
-            console.log('🔧 [LOAD_BOARD] Some submissions missing, creating them:', missingSubmissions.map((wp: any) => wp.id));
-            setIsCreatingSubmissions(true);
-            
-            // Create missing submissions
-            const { success, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
-              rfpId!,
-              anbieterId!,
-              externalUser.id
-            );
-            
-            if (success && submissionsCreated && submissionsCreated > 0) {
-              // Reload to get complete submission set
-              const { submissions: completeSubmissions } = await ExternalSubmissionService.loadSubmissions(
-                rfpId!,
-                anbieterId!,
-                externalUser.id
-              );
-              setSubmissions(completeSubmissions);
-              console.log('🔧 [LOAD_BOARD] Added missing submissions, total now:', Object.keys(completeSubmissions).length);
-            }
-            setIsCreatingSubmissions(false);
-          }
-        }
       }
-    } catch (error) {
-      console.error('Error loading board:', error);
+    } else {
       toast({
-        title: "Fehler",
-        description: "Board-Daten konnten nicht geladen werden",
+        title: "Loading failed",
+        description: result.error || "Failed to load board data",
         variant: "destructive",
       });
-      navigate('/external/dashboard');
-    } finally {
-      setLoading(false);
+      
+      if (result.error?.includes('Conflict check required') || result.error?.includes('Invalid access token')) {
+        navigate('/external/dashboard');
+      }
     }
   };
+
 
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
     setSelectedWorkPackage(workPackage);
@@ -395,12 +244,11 @@ export default function ExternalAnbieterBoard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Lade Board-Daten...</p>
-        </div>
-      </div>
+      <BoardLoadingSkeleton 
+        stage={loadingState.stage}
+        progress={loadingState.progress}
+        message={loadingState.message}
+      />
     );
   }
 
