@@ -108,7 +108,7 @@ interface ExternalWorkPackageDrawerProps {
   // External mode props (backward compatibility)
   submission?: ExternalSubmission | null;
   onPricingChange?: (workPackageId: string, data: Record<string, any>) => void;
-  onSave?: (workPackageId: string, isFinal: boolean) => void;
+  onSave?: (workPackageId: string, isFinal: boolean, status?: string) => void;
   saving?: boolean;
   
   // Universal mode props
@@ -403,7 +403,7 @@ export function ExternalWorkPackageDrawer({
     }
   };
 
-  // FIXED: Enhanced universal save handler with validation and feedback
+  // FIXED: Enhanced save handler with proper status management and data persistence
   const handleSave = (isFinal: boolean = false) => {
     console.log('💾 [DRAWER_SAVE] Save triggered:', {
       mode,
@@ -412,28 +412,61 @@ export function ExternalWorkPackageDrawer({
       hasOnSave: !!onSave,
       hasOnUniversalSave: !!onUniversalSave,
       hasOnSubmit: !!onSubmit,
+      currentPricingData: submission?.pricing_data,
+      currentAnswers: Object.keys(localAnswers).length,
       timestamp: new Date().toISOString()
     });
 
     try {
       if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-        // Collect all current data and save it
-        const currentPricingData = submission?.pricing_data || {};
+        // Collect all current pricing data from the form fields
+        const currentPricingData = { ...submission?.pricing_data };
         
-        // Save both pricing data and current local answers
-        onPricingChange(editedWorkPackage.id, { 
-          pricing_data: currentPricingData,
-          question_answers: localAnswers 
+        // Get all current form values for pricing
+        const pricingFields = ['fixed_price', 'cap_amount', 'total_amount'];
+        const seniorityLevels = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate'];
+        
+        pricingFields.forEach(field => {
+          const value = getCurrencyDisplayValue(field);
+          if (value) {
+            const numericValue = parseGermanCurrency(value);
+            if (numericValue !== null) {
+              currentPricingData[field] = numericValue.toString();
+            }
+          }
         });
         
-        // Then call the save handler if available
+        seniorityLevels.forEach(level => {
+          const value = getCurrencyDisplayValue(level);
+          if (value) {
+            const numericValue = parseGermanCurrency(value);
+            if (numericValue !== null) {
+              currentPricingData[`rate_${level}`] = numericValue.toString();
+            }
+          }
+        });
+        
+        // Save with the correct status
+        const status = isFinal ? 'final' : 'draft';
+        
+        // First save the data via onPricingChange
+        onPricingChange(editedWorkPackage.id, { 
+          pricing_data: currentPricingData,
+          question_answers: localAnswers,
+          status: status
+        });
+        
+        // Then call the save handler with the correct status
         if (onSave) {
-          onSave(editedWorkPackage.id, isFinal);
+          onSave(editedWorkPackage.id, isFinal, status);
         }
         
+        // DO NOT RESET localAnswers - this is critical for data persistence
+        console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI');
+        
         toast({
-          title: isFinal ? "Final gespeichert" : "Als Entwurf gespeichert",
-          description: "Ihre Daten wurden erfolgreich gespeichert",
+          title: isFinal ? "Als Final markiert" : "Als Entwurf gespeichert",
+          description: `Status: ${status} - Ihre Daten bleiben erhalten`,
         });
       } else if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
@@ -1089,15 +1122,22 @@ export function ExternalWorkPackageDrawer({
                 variant="outline"
                 onClick={() => handleSave(false)}
                 disabled={saving}
+                className={currentStatus === 'draft' ? 'bg-yellow-50 border-yellow-300' : ''}
               >
                 Save as Draft
+                {currentStatus === 'draft' && (
+                  <Badge variant="secondary" className="ml-2 text-xs">Current</Badge>
+                )}
               </Button>
               <Button
                 onClick={() => handleSave(true)}
                 disabled={saving}
-                className="bg-green-600 hover:bg-green-700"
+                className={currentStatus === 'final' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}
               >
                 Mark as Final
+                {currentStatus === 'final' && (
+                  <Badge variant="outline" className="ml-2 text-xs">Current</Badge>
+                )}
               </Button>
             </>
           )}

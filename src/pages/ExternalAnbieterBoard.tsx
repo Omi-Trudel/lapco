@@ -238,7 +238,7 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(true);
   };
 
-  const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any }) => {
+  const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
     if (!externalUser) {
       toast({
         title: "Fehler",
@@ -251,10 +251,13 @@ export default function ExternalAnbieterBoard() {
     const submission = submissions[workPackageId];
     if (!submission) return;
 
+    // Use the provided status or default to 'draft'
+    const finalStatus = data.status || 'draft';
+
     const { success, error } = await ExternalSubmissionService.saveSubmission(submission.id, {
       pricing_data: data.pricing_data,
       question_answers: data.question_answers,
-      status: 'draft'
+      status: finalStatus as 'draft' | 'submitted'
     });
 
     if (success) {
@@ -264,14 +267,21 @@ export default function ExternalAnbieterBoard() {
           ...prev[workPackageId],
           pricing_data: data.pricing_data,
           question_answers: data.question_answers,
-          status: 'draft' as const,
+          status: finalStatus as 'draft' | 'submitted' | 'final',
           updated_at: new Date().toISOString()
         }
       }));
       
+      console.log('💾 [SUBMISSION_SAVE] Updated submission state:', {
+        workPackageId,
+        newStatus: finalStatus,
+        hasData: !!data.pricing_data,
+        hasAnswers: !!data.question_answers
+      });
+      
       toast({
         title: "Gespeichert",
-        description: "Ihre Eingaben wurden erfolgreich gespeichert.",
+        description: `Status: ${finalStatus} - Ihre Eingaben wurden erfolgreich gespeichert.`,
       });
     } else {
       toast({
@@ -312,11 +322,29 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  // Calculate progress
+  // Calculate progress with final status support
   const totalWorkPackages = templateData?.workPackages.length || 0;
   const submittedCount = Object.values(submissions).filter(s => s.status === 'submitted').length;
+  const finalCount = Object.values(submissions).filter(s => s.status === 'final').length;
   const draftCount = Object.values(submissions).filter(s => s.status === 'draft').length;
-  const progressPercentage = totalWorkPackages > 0 ? ((submittedCount + draftCount * 0.5) / totalWorkPackages) * 100 : 0;
+  const openCount = totalWorkPackages - submittedCount - finalCount - draftCount;
+  
+  // Progress calculation: submitted = 100%, final = 90%, draft = 50%, open = 0%
+  const progressPercentage = totalWorkPackages > 0 ? 
+    ((submittedCount * 100 + finalCount * 90 + draftCount * 50) / (totalWorkPackages * 100)) * 100 : 0;
+  
+  // Validation: Can only submit proposal when all work packages are final or submitted
+  const canSubmitProposal = totalWorkPackages > 0 && (finalCount + submittedCount) === totalWorkPackages;
+  
+  console.log('📊 [PROGRESS_CALC] Status breakdown:', {
+    total: totalWorkPackages,
+    submitted: submittedCount,
+    final: finalCount,
+    draft: draftCount,
+    open: openCount,
+    canSubmit: canSubmitProposal,
+    progressPercent: progressPercentage
+  });
 
   if (loading) {
     return (
@@ -389,8 +417,18 @@ export default function ExternalAnbieterBoard() {
               <div>
                 <h2 className="text-lg font-medium">Fortschritt</h2>
                 <p className="text-sm text-muted-foreground">
-                  {submittedCount} von {totalWorkPackages} Arbeitspaketen eingereicht
+                  {submittedCount + finalCount} von {totalWorkPackages} Arbeitspaketen bereit zur Einreichung
                 </p>
+                {!canSubmitProposal && (
+                  <p className="text-sm text-amber-600 mt-1">
+                    ⚠️ Alle Arbeitspakete müssen "Final" oder "Eingereicht" sein, bevor das Angebot eingereicht werden kann
+                  </p>
+                )}
+                {canSubmitProposal && (
+                  <p className="text-sm text-green-600 mt-1">
+                    ✅ Bereit zur Einreichung des Gesamtangebots
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-2">
@@ -398,12 +436,16 @@ export default function ExternalAnbieterBoard() {
                   Eingereicht: {submittedCount}
                 </div>
                 <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                  Final: {finalCount}
+                </div>
+                <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
                   Entwurf: {draftCount}
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-                  Offen: {totalWorkPackages - submittedCount - draftCount}
+                  Offen: {openCount}
                 </div>
               </div>
             </div>
@@ -430,30 +472,45 @@ export default function ExternalAnbieterBoard() {
             setIsExternalDrawerOpen(false);
             setSelectedWorkPackage(null);
           }}
-          onSave={(workPackageId, isFinal) => {
+          onSave={(workPackageId, isFinal, status) => {
+            console.log('🔧 [DRAWER_SAVE] onSave called:', { workPackageId, isFinal, status });
+            
             if (isFinal) {
+              // For final submissions, use the handleSubmissionSubmit which marks as submitted
               handleSubmissionSubmit(selectedWorkPackage.id);
             } else {
-              console.log('🔧 [DRAWER_SAVE] Save called but not final - using onPricingChange instead');
+              // For draft saves, the data is already saved via onPricingChange
+              console.log('🔧 [DRAWER_SAVE] Draft save - data already persisted via onPricingChange');
             }
           }}
           onPricingChange={(workPackageId, data) => {
-            console.log('🔧 [DRAWER_PRICING] Pricing change called:', { workPackageId, data, selectedId: selectedWorkPackage.id });
+            console.log('🔧 [DRAWER_PRICING] Pricing change called:', { 
+              workPackageId, 
+              selectedId: selectedWorkPackage.id,
+              hasStatus: !!data.status,
+              status: data.status,
+              hasPricingData: !!data.pricing_data,
+              hasQuestionAnswers: !!data.question_answers,
+              dataKeys: Object.keys(data)
+            });
+            
             const currentSubmission = submissions[selectedWorkPackage.id];
             
-            // Extract pricing_data and question_answers from the data object sent by drawer
-            const { pricing_data, question_answers } = data;
+            // Extract all data including the status from the drawer
+            const { pricing_data, question_answers, status } = data;
             
-            console.log('🔧 [DATA_VALIDATION] Processing drawer data:', {
+            console.log('🔧 [DATA_VALIDATION] Processing complete drawer data:', {
               hasPricingData: !!pricing_data,
               hasQuestionAnswers: !!question_answers,
-              dataKeys: Object.keys(data),
+              hasStatus: !!status,
+              finalStatus: status || 'draft',
               currentAnswers: Object.keys(currentSubmission?.question_answers || {})
             });
             
             handleSubmissionSave(selectedWorkPackage.id, { 
               pricing_data: pricing_data || {},
-              question_answers: question_answers || {} 
+              question_answers: question_answers || {},
+              status: status || 'draft'
             });
           }}
           mode="external"

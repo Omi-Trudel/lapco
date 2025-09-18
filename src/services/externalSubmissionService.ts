@@ -7,7 +7,7 @@ export interface ExternalSubmission {
   rfp_invitation_id: string;
   pricing_data: Record<string, any>;
   question_answers: Record<string, any>;
-  status: 'draft' | 'submitted';
+  status: 'draft' | 'submitted' | 'final'; // Added 'final' status for proper status management
   created_at: string;
   updated_at: string;
   submitted_at: string; // Make required to match drawer interface
