@@ -348,23 +348,52 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
               {editedItem.fee_model === "Cap" && (
                 <Card className="shadow-card">
                   <CardHeader>
-                    <CardTitle className="text-base text-legal-gray">Budgetobergrenze</CardTitle>
+                    <CardTitle className="text-base text-legal-gray">Cap-Budget mit Stundensätzen</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">€</span>
-                      <Input
-                        type="text"
-                        value={capAmountDisplay}
-                        onChange={(e) => handleCapAmountChange(e.target.value)}
-                        onBlur={handleCapAmountBlur}
-                        className="text-right"
-                        placeholder="0,00"
-                      />
+                    {/* Hours and rates breakdown by seniority */}
+                    <div className="space-y-3">
+                      {seniorityLevels.map((level) => (
+                        <div key={level.key} className="flex items-center gap-2 text-sm">
+                          <span className="w-32 text-left font-medium">{level.label}:</span>
+                          <Input
+                            type="number"
+                            placeholder="Hours"
+                            className="w-20"
+                            min="0"
+                          />
+                          <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
+                          <Input
+                            type="text"
+                            placeholder="0,00"
+                            className="w-28"
+                            value={ratesDisplay[level.key]}
+                            onChange={(e) => updateRate(level.key, e.target.value)}
+                            onBlur={() => handleRateBlur(level.key)}
+                          />
+                          <span className="text-sm text-muted-foreground">/h</span>
+                        </div>
+                      ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
-                    </p>
+                    
+                    {/* Total cap amount */}
+                    <div className="border-t pt-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-legal-gray">Gesamt Cap-Betrag:</span>
+                        <span className="text-sm text-muted-foreground">€</span>
+                        <Input
+                          type="text"
+                          value={capAmountDisplay}
+                          onChange={(e) => handleCapAmountChange(e.target.value)}
+                          onBlur={handleCapAmountBlur}
+                          className="w-32 text-right font-medium"
+                          placeholder="0,00"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
               )}
