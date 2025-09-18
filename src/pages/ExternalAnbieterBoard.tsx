@@ -65,13 +65,55 @@ export default function ExternalAnbieterBoard() {
     try {
       console.log('🔧 [BOARD_LOAD] Starting board load with:', { rfpId, anbieterId, token, externalUserId: externalUser.id });
 
-      // First verify access token and get board data
+      // Single Token Authority: Always validate through rfp_invitations first
+      const { data: invitation, error: invitationError } = await supabase
+        .from('rfp_invitations')
+        .select('id, rfp_id, anbieter_id, access_token')
+        .eq('access_token', token)
+        .single();
+
+      console.log('🔧 [BOARD_LOAD] Invitation validation result:', { 
+        found: !!invitation, 
+        error: invitationError?.message,
+        invitationId: invitation?.id,
+        rfpMatch: invitation?.rfp_id === rfpId,
+        anbieterMatch: invitation?.anbieter_id === anbieterId
+      });
+
+      if (invitationError || !invitation) {
+        console.error('🔧 [BOARD_LOAD] Invalid access token or invitation not found:', invitationError);
+        toast({
+          title: "Zugriff verweigert",
+          description: "Ungültiger Zugriffstoken oder Einladung nicht gefunden",
+          variant: "destructive",
+        });
+        navigate('/external/dashboard');
+        return;
+      }
+
+      // Verify the invitation matches the requested RFP and Anbieter
+      if (invitation.rfp_id !== rfpId || invitation.anbieter_id !== anbieterId) {
+        console.error('🔧 [BOARD_LOAD] Token mismatch:', { 
+          expectedRfp: rfpId, 
+          actualRfp: invitation.rfp_id,
+          expectedAnbieter: anbieterId, 
+          actualAnbieter: invitation.anbieter_id 
+        });
+        toast({
+          title: "Zugriff verweigert",
+          description: "Zugriffstoken stimmt nicht mit der angeforderten RFP oder Anbieter überein",
+          variant: "destructive",
+        });
+        navigate('/external/dashboard');
+        return;
+      }
+
+      // Now get the board data using the validated RFP and Anbieter IDs
       const { data: boardData, error: boardError } = await supabase
         .from('anbieter_rfp_boards')
         .select('*')
         .eq('rfp_id', rfpId)
         .eq('anbieter_id', anbieterId)
-        .eq('access_token', token)
         .single();
 
       console.log('🔧 [BOARD_LOAD] Board query result:', { 
@@ -82,26 +124,10 @@ export default function ExternalAnbieterBoard() {
       });
 
       if (boardError || !boardData) {
-        // Try without access token to see if board exists at all
-        const { data: boardWithoutToken, error: boardWithoutTokenError } = await supabase
-          .from('anbieter_rfp_boards')
-          .select('id, access_token, status')
-          .eq('rfp_id', rfpId)
-          .eq('anbieter_id', anbieterId)
-          .single();
-
-        console.log('🔧 [BOARD_LOAD] Board exists check:', { 
-          exists: !!boardWithoutToken,
-          expectedToken: token,
-          actualToken: boardWithoutToken?.access_token,
-          tokensMatch: boardWithoutToken?.access_token === token,
-          status: boardWithoutToken?.status 
-        });
-
-        console.error('Board access error:', boardError);
+        console.error('🔧 [BOARD_LOAD] Board not found:', boardError);
         toast({
-          title: "Zugriff verweigert",
-          description: `Ungültiger Zugriffstoken oder Board nicht gefunden. ${boardError?.message || ''}`,
+          title: "Board nicht gefunden",
+          description: "Das Anbieter-Board für diese RFP wurde nicht gefunden",
           variant: "destructive",
         });
         navigate('/external/dashboard');
