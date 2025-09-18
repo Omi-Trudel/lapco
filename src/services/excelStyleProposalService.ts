@@ -394,10 +394,7 @@ export class ExcelStyleProposalService {
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               
-              // Only show data for submitted bidders
-              if (invitation?.status !== 'submitted') {
-                return { text: 'ENTWURF' };
-              }
+               // Show data for all bidders regardless of status
               
               const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               const boardData = (anbieterBoard?.board_data as any) || {};
