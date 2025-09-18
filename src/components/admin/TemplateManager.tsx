@@ -501,11 +501,6 @@ const TemplateManager: React.FC = () => {
                 </div>
               </div>
               
-              <div className="flex items-center justify-between text-sm">
-                <Badge variant="outline" className="text-xs">
-                  {template.matter_type}
-                </Badge>
-              </div>
               
               <div className="flex items-center gap-1 flex-wrap">
                 {/* Show Bearbeiten button for company and personal templates */}
