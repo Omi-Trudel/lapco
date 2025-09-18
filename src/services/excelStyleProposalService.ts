@@ -131,7 +131,7 @@ export class ExcelStyleProposalService {
             name: invitation.anbieter?.name || 'Anbieter',
             logo_url: invitation.anbieter?.logo_url,
             overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
-            total_festpreis_amount: invitation.status === 'submitted' ? (board?.total_festpreis_amount || 0) : 0
+            total_festpreis_amount: board?.total_festpreis_amount || 0 // Always show amount regardless of status
           };
         });
       } else {
@@ -202,13 +202,7 @@ export class ExcelStyleProposalService {
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
               
-              // Only show data for submitted bidders, others get "ENTWURF"
-              if (invitation?.status !== 'submitted') {
-                return {
-                  pricing_summary: 'ENTWURF',
-                  status: 'draft' as const
-                };
-              }
+              // Always show data regardless of status - removed status filtering
               
               const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
               const boardData = (anbieterBoard?.board_data as any) || {};
@@ -308,10 +302,7 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Only show data for submitted bidders
-                  if (invitation?.status !== 'submitted') {
-                    return { text: 'ENTWURF' };
-                  }
+                  // Always show data regardless of status - removed status filtering
                   
                   const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                   const boardData = (anbieterBoard?.board_data as any) || {};
@@ -473,10 +464,7 @@ export class ExcelStyleProposalService {
               anbieter_data: anbieterColumns.map(anbieter => {
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 
-                // Only show data for submitted bidders
-                if (invitation?.status !== 'submitted') {
-                  return { amount: null };
-                }
+                // Always show data regardless of status - removed status filtering
                 
                 const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                 const boardData = (anbieterBoard?.board_data as any) || {};
@@ -542,10 +530,7 @@ export class ExcelStyleProposalService {
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                   
-                  // Only show data for submitted bidders
-                  if (invitation?.status !== 'submitted') {
-                    return { text: "ENTWURF" };
-                  }
+                  // Always show data regardless of status - removed status filtering
                   
                   const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                   const boardData = (anbieterBoard?.board_data as any) || {};

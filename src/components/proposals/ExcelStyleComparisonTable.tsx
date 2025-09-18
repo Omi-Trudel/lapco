@@ -203,16 +203,10 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     const cellData = row.anbieter_data?.[anbieterIndex];
     const anbieter = tableData.anbieter_columns[anbieterIndex];
     
-    // Check if this anbieter has submitted their proposal
-    const isSubmitted = anbieter.overall_status === 'submitted';
+    // Always show data regardless of submission status - removed status filtering
     
     if (!cellData) {
       return <span className="text-muted-foreground">n/a</span>;
-    }
-
-    // Show "ENTWURF" for non-submitted bidders
-    if (!isSubmitted) {
-      return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
     }
 
     switch (row.type) {
@@ -220,55 +214,57 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         return getStatusBadge(cellData.status);
         
       case 'work_package':
-        // Handle ENTWURF case for pricing summary
-        if (cellData.pricing_summary === 'ENTWURF') {
-          return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
-        }
-        
         return (
           <div className="space-y-1">
             {cellData.pricing_summary && (
-              <div className="font-medium text-sm">{cellData.pricing_summary}</div>
+              <div className="font-medium text-sm">
+                {cellData.pricing_summary}
+                {anbieter.overall_status === 'draft' && cellData.pricing_summary !== 'n/a' && (
+                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                )}
+              </div>
             )}
             {getStatusBadge(cellData.status)}
           </div>
         );
         
       case 'question_item':
-        // Handle ENTWURF case for question answers
-        if (cellData.text === 'ENTWURF') {
-          return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
-        }
-        
         return (
           <div className="text-sm">
             {cellData.text || <span className="text-muted-foreground">Keine Antwort</span>}
+            {anbieter.overall_status === 'draft' && cellData.text && cellData.text !== 'Keine Antwort' && (
+              <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+            )}
           </div>
         );
         
       case 'pricing_item':
-        // Handle ENTWURF case for pricing items
-        if (cellData.text === 'ENTWURF') {
-          return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
-        }
-        
         return (
           <div className="font-medium text-sm">
             {cellData.amount !== null && cellData.amount !== undefined 
-              ? formatCurrency(cellData.amount) 
+              ? (
+                <>
+                  {formatCurrency(cellData.amount)}
+                  {anbieter.overall_status === 'draft' && (
+                    <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  )}
+                </>
+              )
               : cellData.rate && cellData.rate !== 'n/a' 
-                ? cellData.rate 
+                ? (
+                  <>
+                    {cellData.rate}
+                    {anbieter.overall_status === 'draft' && (
+                      <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                    )}
+                  </>
+                )
                 : <span className="text-muted-foreground">n/a</span>
             }
           </div>
         );
         
       case 'comments':
-        // Handle ENTWURF case for comments
-        if (cellData.text === 'ENTWURF') {
-          return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
-        }
-        
         return (
           <div className="text-sm">
             {cellData.text && cellData.text !== 'Keine Annahmen' 
@@ -279,10 +275,6 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         );
         
       default:
-        if (cellData.text === 'ENTWURF') {
-          return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20">ENTWURF</Badge>;
-        }
-        
         // Safety check: ensure cellData.text is a string, not an object
         let displayText = cellData.text;
         if (displayText && typeof displayText === 'object') {
@@ -435,10 +427,15 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                   </TableHead>
                   {tableData.anbieter_columns?.map((anbieter, index) => (
                     <TableHead key={index} className="text-center border-r border-border min-w-[250px]">
-                      <div className="flex flex-col items-center gap-1 px-2">
-                        <div className="font-semibold whitespace-nowrap text-sm">{anbieter.name}</div>
-                        {getStatusBadge(anbieter.overall_status)}
-                      </div>
+                       <div className="flex flex-col items-center gap-1 px-2">
+                         <div className="font-semibold whitespace-nowrap text-sm">{anbieter.name}</div>
+                         {getStatusBadge(anbieter.overall_status)}
+                         {anbieter.total_festpreis_amount > 0 && (
+                           <div className="text-xs text-muted-foreground">
+                             {formatCurrency(anbieter.total_festpreis_amount)}
+                           </div>
+                         )}
+                       </div>
                     </TableHead>
                   ))}
                 </UITableRow>
