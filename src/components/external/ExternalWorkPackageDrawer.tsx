@@ -583,14 +583,16 @@ export function ExternalWorkPackageDrawer({
                   <Input
                     type="number"
                     placeholder="Hours"
+                    className="w-20"
                   value={pricingData[`hours_${level.key}`] || ''}
                   onChange={(e) => onPricingChange && editedWorkPackage?.id && onPricingChange(editedWorkPackage.id, { [`hours_${level.key}`]: e.target.value })}
                   disabled={isReadOnly || (mode === 'external' && isFinal)}
                   />
-                  <span className="text-sm text-muted-foreground">hrs @</span>
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
                   <Input
                     type="text"
                     placeholder="0,00"
+                    className="w-28"
                     value={getCurrencyDisplayValue(level.key)}
                     onChange={(e) => {
                       // Special debug for equity_partner in cap pricing
