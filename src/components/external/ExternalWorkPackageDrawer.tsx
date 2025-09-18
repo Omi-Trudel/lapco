@@ -200,12 +200,22 @@ export function ExternalWorkPackageDrawer({
   
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
+  
+  // Local state for immediate question answer updates
+  const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
 
   // Initialize when workPackage changes  
   useEffect(() => {
     if (!workPackage) return;
     resetWorkPackage(workPackage);
   }, [workPackage, resetWorkPackage]);
+
+  // Initialize local answers when submission changes
+  useEffect(() => {
+    if (submission?.question_answers) {
+      setLocalAnswers(submission.question_answers);
+    }
+  }, [submission?.question_answers]);
 
 
   if (!editedWorkPackage) return null;
@@ -377,29 +387,18 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
+    // Immediately update local state for instant UI feedback
+    const updatedLocalAnswers = {
+      ...localAnswers,
+      [questionKey]: value
+    };
+    setLocalAnswers(updatedLocalAnswers);
+    
+    // Save to database in background
     if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-      // Extract existing answers, handling nested structures
-      let currentAnswers = {};
-      if (submission?.question_answers) {
-        // If question_answers is nested, extract the actual answers
-        const qa = submission.question_answers;
-        if (qa.question_answers && typeof qa.question_answers === 'object') {
-          currentAnswers = qa.question_answers;
-        } else {
-          currentAnswers = qa;
-        }
-      }
-      
-      // Update with new answer
-      const updatedAnswers = {
-        ...currentAnswers,
-        [questionKey]: value
-      };
-      
-      // Store as complete structure with both pricing and questions
       onPricingChange(editedWorkPackage.id, { 
         pricing_data: editedWorkPackage.pricing_details || {},
-        question_answers: updatedAnswers 
+        question_answers: updatedLocalAnswers 
       });
     }
   };
@@ -996,7 +995,7 @@ export function ExternalWorkPackageDrawer({
               questions={editedWorkPackage.questions || []}
               onQuestionsChange={updateQuestions}
               mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
-              answers={submission?.question_answers || {}}
+              answers={localAnswers}
               onAnswerChange={(questionId, answer) => {
                 handleQuestionChange(questionId, answer);
               }}
