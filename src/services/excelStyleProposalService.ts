@@ -249,6 +249,15 @@ export class ExcelStyleProposalService {
               const hasExternalData = externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft');
               const hasBoardData = boardWp;
 
+              console.log('[ExcelStyleProposalService] Work package data check:', {
+                anbieter: anbieter.name,
+                workPackage: wp.title,
+                hasExternalData,
+                hasBoardData,
+                externalSubmissionStatus: externalSubmission?.status,
+                boardWpExists: !!boardWp
+              });
+
               if (hasExternalData || hasBoardData) {
                 // For work package level, show simple status instead of detailed pricing
                 return {
@@ -318,7 +327,13 @@ export class ExcelStyleProposalService {
                   // Try external submission first, then board data
                   if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
                     const questionAnswers = externalSubmission.question_answers || {};
-                     let answerText = questionAnswers[`question_${qIndex}`];
+                    
+                    // Try multiple keys for question answers - external submissions use different formats
+                    const questionId = typeof question === 'object' && question.id ? question.id : null;
+                    let answerText = questionAnswers[questionId] || 
+                                   questionAnswers[questionText] || 
+                                   questionAnswers[`question_${qIndex}`] ||
+                                   questionAnswers[question];
                      
                      // DEBUG: Check if answerText is an object (could be a Question)
                      if (typeof answerText === 'object' && answerText !== null) {
@@ -404,21 +419,26 @@ export class ExcelStyleProposalService {
                 sub.work_package_id === wp.id
               );
 
-              let commentsText = 'Keine Anmerkungen';
-              
+              // Try external submission first, then board data
               if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
-                commentsText = (externalSubmission.pricing_data as any)?.comments || 'Keine Anmerkungen';
+                const pricingData = externalSubmission.pricing_data as any;
+                const comments = pricingData?.comments || 
+                               pricingData?.assumptions ||
+                               '';
+                return {
+                  text: comments || 'Keine Kommentare'
+                };
               } else if (boardWp) {
-                commentsText = boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Anmerkungen';
-              } else if (!invitation) {
-                commentsText = 'n/a';
+                const commentsText = boardWp?.assumptions || boardWp?.annahme || boardWp?.external_comments || 'Keine Anmerkungen';
+                // Strip HTML tags for display
+                const cleanText = commentsText.replace(/<[^>]*>/g, '');
+                return {
+                  text: cleanText
+                };
               }
 
-              // Strip HTML tags for display
-              const cleanText = commentsText.replace(/<[^>]*>/g, '');
-
               return {
-                text: cleanText
+                text: invitation ? 'Keine Anmerkungen' : 'n/a'
               };
             })
           };
