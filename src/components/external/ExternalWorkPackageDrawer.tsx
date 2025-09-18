@@ -793,7 +793,7 @@ export function ExternalWorkPackageDrawer({
                 </div>
               )}
 
-              <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px] hidden">
+              <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                 {editedWorkPackage.in_scope && editedWorkPackage.in_scope.length > 0 ? (
                   <ul className="space-y-2">
                     {editedWorkPackage.in_scope.map((item: string, idx: number) => (
