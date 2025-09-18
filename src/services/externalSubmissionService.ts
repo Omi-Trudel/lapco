@@ -63,7 +63,7 @@ export class ExternalSubmissionService {
 
       const existingWpIds = new Set(existing?.map(s => s.work_package_id) || []);
 
-      // Create missing submissions
+      // Create missing submissions with empty but proper structure
       const submissionsToCreate = workPackages
         .filter((wp: any) => !existingWpIds.has(wp.id))
         .map((wp: any) => ({
@@ -71,7 +71,7 @@ export class ExternalSubmissionService {
           external_user_id: externalUserId,
           rfp_invitation_id: invitation.id,
           pricing_data: {},
-          question_answers: {},
+          question_answers: null, // Initialize as null instead of {} to avoid state conflicts
           status: 'draft' as const,
         }));
 

@@ -996,16 +996,7 @@ export function ExternalWorkPackageDrawer({
               questions={editedWorkPackage.questions || []}
               onQuestionsChange={updateQuestions}
               mode={mode === 'external' ? 'answer' : (isReadOnly ? 'view' : 'edit')}
-              answers={(() => {
-                // Extract answers from potentially nested structure
-                if (!submission?.question_answers) return {};
-                const qa = submission.question_answers;
-                // If question_answers contains nested question_answers, use the inner one
-                if (qa.question_answers && typeof qa.question_answers === 'object') {
-                  return qa.question_answers;
-                }
-                return qa;
-              })()}
+              answers={submission?.question_answers || {}}
               onAnswerChange={(questionId, answer) => {
                 handleQuestionChange(questionId, answer);
               }}

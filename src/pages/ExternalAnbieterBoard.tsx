@@ -453,7 +453,7 @@ export default function ExternalAnbieterBoard() {
             
             handleSubmissionSave(selectedWorkPackage.id, { 
               pricing_data: pricing_data || {},
-              question_answers: question_answers || currentSubmission?.question_answers || {} 
+              question_answers: question_answers || {} 
             });
           }}
           mode="external"
