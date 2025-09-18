@@ -63,6 +63,8 @@ export default function ExternalAnbieterBoard() {
 
     setLoading(true);
     try {
+      console.log('🔧 [BOARD_LOAD] Starting board load with:', { rfpId, anbieterId, token, externalUserId: externalUser.id });
+
       // First verify access token and get board data
       const { data: boardData, error: boardError } = await supabase
         .from('anbieter_rfp_boards')
@@ -72,11 +74,34 @@ export default function ExternalAnbieterBoard() {
         .eq('access_token', token)
         .single();
 
+      console.log('🔧 [BOARD_LOAD] Board query result:', { 
+        success: !boardError, 
+        error: boardError?.message, 
+        hasData: !!boardData,
+        boardId: boardData?.id 
+      });
+
       if (boardError || !boardData) {
+        // Try without access token to see if board exists at all
+        const { data: boardWithoutToken, error: boardWithoutTokenError } = await supabase
+          .from('anbieter_rfp_boards')
+          .select('id, access_token, status')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+          .single();
+
+        console.log('🔧 [BOARD_LOAD] Board exists check:', { 
+          exists: !!boardWithoutToken,
+          expectedToken: token,
+          actualToken: boardWithoutToken?.access_token,
+          tokensMatch: boardWithoutToken?.access_token === token,
+          status: boardWithoutToken?.status 
+        });
+
         console.error('Board access error:', boardError);
         toast({
           title: "Zugriff verweigert",
-          description: "Ungültiger Zugriffstoken oder Board nicht gefunden",
+          description: `Ungültiger Zugriffstoken oder Board nicht gefunden. ${boardError?.message || ''}`,
           variant: "destructive",
         });
         navigate('/external/dashboard');
@@ -90,14 +115,26 @@ export default function ExternalAnbieterBoard() {
         .eq('id', rfpId)
         .single();
 
+      console.log('🔧 [BOARD_LOAD] RFP query result:', { 
+        success: !rfpError, 
+        error: rfpError?.message,
+        title: rfpData?.zusammenfassung,
+        mandateId: rfpData?.mandate_id 
+      });
+
       // Get mandate and organization info separately
       let organizationName = '';
       if (rfpData?.mandate_id) {
         const { data: mandateData } = await supabase
           .from('mandates')
-          .select('organization_id')
+          .select('organization_id, title')
           .eq('id', rfpData.mandate_id)
           .single();
+        
+        console.log('🔧 [BOARD_LOAD] Mandate query result:', { 
+          mandateTitle: mandateData?.title,
+          orgId: mandateData?.organization_id 
+        });
         
         if (mandateData?.organization_id) {
           const { data: orgData } = await supabase
@@ -107,6 +144,7 @@ export default function ExternalAnbieterBoard() {
             .single();
           
           organizationName = orgData?.name || '';
+          console.log('🔧 [BOARD_LOAD] Organization name:', organizationName);
         }
       }
 
@@ -122,6 +160,8 @@ export default function ExternalAnbieterBoard() {
       // Convert board data to template data
       const boardJsonData = boardData.board_data as any;
       const workPackages = boardJsonData?.work_packages || [];
+      
+      console.log('🔧 [BOARD_LOAD] Work packages found:', workPackages.length);
       
       const templateData: TemplateData = {
         buckets: boardJsonData?.phases || [],
@@ -152,8 +192,10 @@ export default function ExternalAnbieterBoard() {
       const { submissions: finalSubmissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
       setSubmissions(finalSubmissions);
 
+      console.log('🔧 [BOARD_LOAD] Board load completed successfully');
+
     } catch (error) {
-      console.error('Error loading board data:', error);
+      console.error('🔧 [BOARD_LOAD] Error loading board data:', error);
       toast({
         title: "Fehler beim Laden",
         description: "Board-Daten konnten nicht geladen werden",
