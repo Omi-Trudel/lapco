@@ -5,6 +5,12 @@
 
 export { UnifiedWorkPackageService } from './UnifiedWorkPackageService';
 export { SafeDatabaseOperations } from './SafeDatabaseOperations';
+export { ConsolidatedDataService } from './ConsolidatedDataService';
+export { ConsolidatedTemplateService } from './ConsolidatedTemplateService';
+
+// Alias for backward compatibility
+export { UnifiedWorkPackageService as ConsolidatedWorkPackageService } from './UnifiedWorkPackageService';
+
 export type { 
   WorkPackageContext,
   UnifiedOperationResult,
@@ -15,6 +21,14 @@ export type {
   SafeOperationResult,
   UpsertOptions 
 } from './SafeDatabaseOperations';
+export type { 
+  QueryOptions,
+  ConsolidatedResponse 
+} from './ConsolidatedDataService';
+export type { 
+  TemplateType,
+  TemplateMetadata 
+} from './ConsolidatedTemplateService';
 
 // Convenience exports for backward compatibility
 export { WorkPackageService } from '../workPackageService';
