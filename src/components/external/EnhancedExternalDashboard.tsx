@@ -55,7 +55,7 @@ export default function EnhancedExternalDashboard() {
   const [retryFunction, setRetryFunction] = useState<(() => void) | null>(null);
   const [activeTab, setActiveTab] = useState('conflict_check');
   const { externalUser, signOut, user, loading: authLoading } = useExternalAuth();
-  const { activeAnbieterId, anbieterOrganizations } = useProviderContext();
+  const { activeAnbieterId, anbieterOrganizations, setActiveAnbieterOrganization } = useProviderContext();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -327,16 +327,34 @@ export default function EnhancedExternalDashboard() {
           <div className="space-y-6">
             {/* Header */}
             <div className="flex justify-between items-start">
-              <div>
+              <div className="space-y-3">
                 <h1 className="text-3xl font-bold text-legal-gray">RFP Dashboard</h1>
                 <p className="text-muted-foreground">
                   Welcome, {externalUser?.name}
-                  {(() => {
-                    const currentAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
-                    const displayName = currentAnbieter?.name || externalUser?.anbieter?.name;
-                    return displayName ? ` (${displayName})` : '';
-                  })()}
                 </p>
+                
+                {/* Anbieter Selector */}
+                {anbieterOrganizations.length > 1 && (
+                  <div className="flex items-center space-x-3">
+                    <span className="text-sm font-medium text-muted-foreground">Working as:</span>
+                    <select
+                      value={activeAnbieterId || ''}
+                      onChange={(e) => {
+                        const newId = e.target.value;
+                        if (newId && anbieterOrganizations.find(org => org.id === newId)) {
+                          setActiveAnbieterOrganization(newId);
+                        }
+                      }}
+                      className="px-3 py-1 text-sm border border-border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                      {anbieterOrganizations.map((anbieter) => (
+                        <option key={anbieter.id} value={anbieter.id}>
+                          {anbieter.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
               <div className="flex gap-2">
                 <Button 
