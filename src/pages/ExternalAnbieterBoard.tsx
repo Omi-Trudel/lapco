@@ -63,7 +63,7 @@ export default function ExternalAnbieterBoard() {
 
     setLoading(true);
     try {
-      // Verify access token and get board data
+      // First verify access token and get board data
       const { data: boardData, error: boardError } = await supabase
         .from('anbieter_rfp_boards')
         .select('*')
@@ -73,6 +73,7 @@ export default function ExternalAnbieterBoard() {
         .single();
 
       if (boardError || !boardData) {
+        console.error('Board access error:', boardError);
         toast({
           title: "Zugriff verweigert",
           description: "Ungültiger Zugriffstoken oder Board nicht gefunden",
@@ -89,16 +90,24 @@ export default function ExternalAnbieterBoard() {
         .eq('id', rfpId)
         .single();
 
-      // Get mandate info if available
+      // Get mandate and organization info separately
       let organizationName = '';
       if (rfpData?.mandate_id) {
         const { data: mandateData } = await supabase
           .from('mandates')
-          .select('organization_id, organizations(name)')
+          .select('organization_id')
           .eq('id', rfpData.mandate_id)
           .single();
         
-        organizationName = (mandateData?.organizations as any)?.name || '';
+        if (mandateData?.organization_id) {
+          const { data: orgData } = await supabase
+            .from('organizations')
+            .select('name')
+            .eq('id', mandateData.organization_id)
+            .single();
+          
+          organizationName = orgData?.name || '';
+        }
       }
 
       // Set board and RFP info
@@ -115,7 +124,7 @@ export default function ExternalAnbieterBoard() {
       const workPackages = boardJsonData?.work_packages || [];
       
       const templateData: TemplateData = {
-        buckets: [],
+        buckets: boardJsonData?.phases || [],
         workPackages: workPackages.map((wp: any) => ({
           id: wp.id || `wp-${Date.now()}-${Math.random()}`,
           title: wp.title || 'Unbenanntes Arbeitspaket',
