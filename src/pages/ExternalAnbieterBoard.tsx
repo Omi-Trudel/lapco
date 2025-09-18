@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
-import { useBoardDataLoader } from '@/hooks/useBoardDataLoader';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Clock, Building2, CheckCircle, FileText } from 'lucide-react';
+import { ArrowLeft, Clock, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
-import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPackageCard';
-import { BoardLoadingSkeleton } from '@/components/shared/BoardLoadingSkeleton';
-import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
+import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
+import { WorkPackageService } from '@/services/workPackageService';
 import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
 
 interface RFPInfo {
@@ -40,8 +39,8 @@ export default function ExternalAnbieterBoard() {
   const navigate = useNavigate();
   const { externalUser } = useExternalAuth();
   const { toast } = useToast();
-  const { loading, loadingState, loadBoardData } = useBoardDataLoader();
   
+  const [loading, setLoading] = useState(true);
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
   const [rfpInfo, setRFPInfo] = useState<RFPInfo | null>(null);
   const [submissions, setSubmissions] = useState<Record<string, ExternalSubmission>>({});
@@ -55,39 +54,104 @@ export default function ExternalAnbieterBoard() {
 
   useEffect(() => {
     if (rfpId && anbieterId && token && externalUser) {
-      loadOptimizedBoardData();
+      loadBoardData();
     }
   }, [rfpId, anbieterId, token, externalUser]);
 
-  const loadOptimizedBoardData = async () => {
+  const loadBoardData = async () => {
     if (!rfpId || !anbieterId || !token || !externalUser) return;
 
-    const result = await loadBoardData(rfpId, anbieterId, token, externalUser.id);
-    
-    if (result.success && result.data) {
-      setRFPInfo(result.data.rfpInfo);
-      setAnbieterBoard(result.data.anbieterBoard);
-      setTemplateData(result.data.templateData);
-      setSubmissions(result.data.submissions);
-      
-      // Show success message if submissions were created
-      const submissionCount = Object.keys(result.data.submissions).length;
-      if (submissionCount > 0) {
+    setLoading(true);
+    try {
+      // Verify access token and get board data
+      const { data: boardData, error: boardError } = await supabase
+        .from('anbieter_rfp_boards')
+        .select('*')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .eq('access_token', token)
+        .single();
+
+      if (boardError || !boardData) {
         toast({
-          title: "Board loaded successfully",
-          description: `${submissionCount} work packages ready for editing.`,
+          title: "Zugriff verweigert",
+          description: "Ungültiger Zugriffstoken oder Board nicht gefunden",
+          variant: "destructive",
         });
+        navigate('/external/dashboard');
+        return;
       }
-    } else {
+
+      // Get RFP info separately
+      const { data: rfpData, error: rfpError } = await supabase
+        .from('rfps')
+        .select('zusammenfassung, step_data, mandate_id')
+        .eq('id', rfpId)
+        .single();
+
+      // Get mandate info if available
+      let organizationName = '';
+      if (rfpData?.mandate_id) {
+        const { data: mandateData } = await supabase
+          .from('mandates')
+          .select('organization_id, organizations(name)')
+          .eq('id', rfpData.mandate_id)
+          .single();
+        
+        organizationName = (mandateData?.organizations as any)?.name || '';
+      }
+
+      // Set board and RFP info
+      setAnbieterBoard(boardData);
+      setRFPInfo({
+        id: rfpId,
+        title: rfpData?.zusammenfassung || 'Unbekannte Ausschreibung',
+        deadline: (rfpData?.step_data as any)?.einreichungsfrist as string,
+        organization_name: organizationName
+      });
+
+      // Convert board data to template data
+      const boardJsonData = boardData.board_data as any;
+      const workPackages = boardJsonData?.work_packages || [];
+      
+      const templateData: TemplateData = {
+        buckets: [],
+        workPackages: workPackages.map((wp: any) => ({
+          id: wp.id || `wp-${Date.now()}-${Math.random()}`,
+          title: wp.title || 'Unbenanntes Arbeitspaket',
+          description: wp.description || '',
+          bucket_id: wp.bucket_id || 'default',
+          position: wp.position || 0,
+          in_scope: wp.in_scope || [],
+          out_of_scope: wp.out_of_scope || [],
+          assumptions: wp.assumptions || '',
+          pricing_type: wp.pricing_type || 'aufwand',
+          pricing_details: wp.pricing_details || {},
+          questions: wp.questions || []
+        }))
+      };
+      
+      setTemplateData(templateData);
+
+      // Load existing submissions
+      const { submissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
+      
+      // Create missing submissions
+      await ExternalSubmissionService.createSubmissionsForRFP(rfpId, anbieterId, externalUser.id);
+      
+      // Reload submissions to get complete data
+      const { submissions: finalSubmissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
+      setSubmissions(finalSubmissions);
+
+    } catch (error) {
+      console.error('Error loading board data:', error);
       toast({
-        title: "Loading failed",
-        description: result.error || "Failed to load board data",
+        title: "Fehler beim Laden",
+        description: "Board-Daten konnten nicht geladen werden",
         variant: "destructive",
       });
-      
-      if (result.error?.includes('Conflict check required') || result.error?.includes('Invalid access token')) {
-        navigate('/external/dashboard');
-      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -98,16 +162,7 @@ export default function ExternalAnbieterBoard() {
   };
 
   const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any }) => {
-    console.log('🔧 [SUBMISSION_SAVE] Called with:', { 
-      workPackageId, 
-      data, 
-      hasSubmission: !!submissions[workPackageId],
-      submissionId: submissions[workPackageId]?.id,
-      externalUserId: externalUser?.id
-    });
-    
     if (!externalUser) {
-      console.error('🔧 [SUBMISSION_SAVE] No external user found');
       toast({
         title: "Fehler",
         description: "Benutzer nicht authentifiziert",
@@ -116,59 +171,9 @@ export default function ExternalAnbieterBoard() {
       return;
     }
     
-    let submission = submissions[workPackageId];
-    
-    // If no submission exists or it's temporary, ensure a real one exists
-    if (!submission || submission.id.startsWith('temp-')) {
-      console.log('🔧 [SUBMISSION_SAVE] No real submission exists, ensuring one...');
-      
-      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
-        workPackageId,
-        rfpId!,
-        anbieterId!,
-        externalUser.id
-      );
-      
-      if (ensureSuccess && submissionId) {
-        // Reload all submissions to get the updated state
-        const { submissions: refreshedSubmissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(
-          rfpId!,
-          anbieterId!,
-          externalUser.id
-        );
-        
-        if (!loadError) {
-          setSubmissions(refreshedSubmissions);
-          submission = refreshedSubmissions[workPackageId];
-          console.log('🔧 [SUBMISSION_SAVE] Ensured and loaded submission:', { 
-            submissionId, 
-            submission: submission,
-            allSubmissionIds: Object.keys(refreshedSubmissions)
-          });
-        }
-      } else {
-        console.error('🔧 [SUBMISSION_SAVE] Failed to ensure submission exists:', ensureError);
-        toast({
-          title: "Fehler",
-          description: "Konnte Eingabe nicht vorbereiten: " + ensureError,
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-    
-    if (!submission || submission.id.startsWith('temp-')) {
-      console.error('🔧 [SUBMISSION_SAVE] Still no real submission after ensure attempt');
-      toast({
-        title: "Fehler",
-        description: "Konnte keine gültige Eingabe erstellen",
-        variant: "destructive",
-      });
-      return;
-    }
+    const submission = submissions[workPackageId];
+    if (!submission) return;
 
-    // Now save the data
-    console.log('🔧 [SUBMISSION_SAVE] Attempting to save with real submission ID:', submission.id);
     const { success, error } = await ExternalSubmissionService.saveSubmission(submission.id, {
       pricing_data: data.pricing_data,
       question_answers: data.question_answers,
@@ -176,28 +181,22 @@ export default function ExternalAnbieterBoard() {
     });
 
     if (success) {
-      // Update local state
-      setSubmissions(prev => {
-        const updated = {
-          ...prev,
-          [workPackageId]: {
-            ...prev[workPackageId],
-            pricing_data: data.pricing_data,
-            question_answers: data.question_answers,
-            status: 'draft' as const,
-            updated_at: new Date().toISOString()
-          }
-        };
-        console.log('🔧 [SUBMISSION_SAVE] Updated local state:', { workPackageId, updated: updated[workPackageId] });
-        return updated;
-      });
+      setSubmissions(prev => ({
+        ...prev,
+        [workPackageId]: {
+          ...prev[workPackageId],
+          pricing_data: data.pricing_data,
+          question_answers: data.question_answers,
+          status: 'draft' as const,
+          updated_at: new Date().toISOString()
+        }
+      }));
       
       toast({
         title: "Gespeichert",
         description: "Ihre Eingaben wurden erfolgreich gespeichert.",
       });
     } else {
-      console.error('🔧 [SUBMISSION_SAVE] Save failed:', error);
       toast({
         title: "Fehler beim Speichern",
         description: error || "Unbekannter Fehler",
@@ -244,11 +243,12 @@ export default function ExternalAnbieterBoard() {
 
   if (loading) {
     return (
-      <BoardLoadingSkeleton 
-        stage={loadingState.stage}
-        progress={loadingState.progress}
-        message={loadingState.message}
-      />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Board wird geladen...</p>
+        </div>
+      </div>
     );
   }
 
