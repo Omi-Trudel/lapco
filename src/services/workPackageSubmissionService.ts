@@ -86,14 +86,16 @@ export class WorkPackageSubmissionService {
       if (submissionsToCreate.length > 0) {
         const { error: insertError } = await supabase
           .from('external_work_package_submissions')
-          .insert(submissionsToCreate);
+          .upsert(submissionsToCreate, {
+            onConflict: 'work_package_id, external_user_id, rfp_invitation_id'
+          });
 
         if (insertError) {
           console.error('Failed to create submissions:', insertError);
           return { data: null, error: insertError };
         }
 
-        console.log('🔍 [SUBMISSION_SERVICE] Created submissions:', {
+        console.log('🔍 [SUBMISSION_SERVICE] Created/updated submissions:', {
           count: submissionsToCreate.length,
           workPackageIds: submissionsToCreate.map(s => s.work_package_id)
         });

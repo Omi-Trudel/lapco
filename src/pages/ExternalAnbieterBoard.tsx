@@ -110,6 +110,23 @@ export default function ExternalAnbieterBoard() {
         return;
       }
 
+      // WORKFLOW REPAIR: Ensure external work package submissions exist BEFORE loading board
+      if (externalUser) {
+        console.log('🔧 [WORKFLOW_REPAIR] Ensuring external submissions exist before board load');
+        const ensureResult = await WorkPackageSubmissionService.ensureSubmissionsExist(
+          rfpId!, 
+          anbieterId!, 
+          externalUser.id
+        );
+        
+        if (ensureResult.error) {
+          console.warn('Failed to ensure submissions exist:', ensureResult.error);
+          // Don't fail completely - continue with board loading
+        } else {
+          console.log('✅ [WORKFLOW_REPAIR] External submissions ensured successfully');
+        }
+      }
+
       // Load anbieter board
       const { data: boardData, error: boardError } = await supabase
         .from('anbieter_rfp_boards')

@@ -239,34 +239,73 @@ export class ExcelStyleProposalService {
                 return matches;
               });
 
-      // CRITICAL FIX: Prioritize external submissions but always fall back to board data
-      const hasExternalData = externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted');
-      const hasBoardData = boardWp && (boardWp.pricing_type || boardWp.fee_model || boardWp.pricing_details);
+      // WORKFLOW REPAIR: Enhanced data prioritization with robust fallback
+      const hasExternalData = externalSubmission && (
+        externalSubmission.status === 'final' || 
+        externalSubmission.status === 'draft' || 
+        externalSubmission.status === 'submitted'
+      );
+      const hasBoardData = boardWp && (
+        boardWp.pricing_type || 
+        boardWp.fee_model || 
+        boardWp.pricing_details ||
+        boardWp.total_amount ||
+        boardWp.fixed_price
+      );
 
-      console.log('[ExcelStyleProposalService] Work package data check:', {
+      console.log('[WORKFLOW_REPAIR] Work package data check:', {
         anbieter: anbieter.name,
         workPackage: wp.title,
+        workPackageId: wp.id,
         hasExternalData,
         hasBoardData,
         externalSubmissionStatus: externalSubmission?.status,
+        externalPricingData: externalSubmission?.pricing_data,
         boardWpExists: !!boardWp,
         boardPricingType: boardWp?.pricing_type,
         boardFeeModel: boardWp?.fee_model
       });
 
-      // ENHANCED: Always show data if either source has it
+      // PRIORITY 1: External submissions (primary source)
       if (hasExternalData) {
+        const pricingData = (externalSubmission.pricing_data as any) || {};
+        const hasFixedPrice = pricingData.fixed_price !== undefined && pricingData.fixed_price !== null;
+        const hasHourlyRates = Object.keys(pricingData).some(key => key.startsWith('rate_') || 
+          ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(key));
+        
+        let pricingSummary = 'External Data';
+        if (hasFixedPrice) {
+          pricingSummary = `Festpreis: €${Number(pricingData.fixed_price).toLocaleString('de-DE')}`;
+        } else if (hasHourlyRates) {
+          pricingSummary = 'Aufwand (Stundensätze)';
+        }
+        
         return {
-          pricing_summary: 'External Submission',
+          pricing_summary: pricingSummary,
           status: externalSubmission.status === 'final' ? 'submitted' as const : 'draft' as const
         };
-      } else if (hasBoardData) {
+      }
+      
+      // PRIORITY 2: Board data (fallback)
+      if (hasBoardData) {
+        const pricingDetails = boardWp.pricing_details || {};
+        const hasFixedPrice = boardWp.total_amount || boardWp.fixed_price || pricingDetails.total_amount;
+        
+        let pricingSummary = 'Board Data';
+        if (hasFixedPrice) {
+          const amount = boardWp.total_amount || boardWp.fixed_price || pricingDetails.total_amount;
+          pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
+        } else if (boardWp.pricing_type === 'aufwand' || boardWp.fee_model === 'Aufwand') {
+          pricingSummary = 'Aufwand (Board)';
+        }
+        
         return {
-          pricing_summary: 'Board Data Available',
+          pricing_summary: pricingSummary,
           status: 'draft' as const
         };
       }
 
+      // NO DATA AVAILABLE
       return {
         pricing_summary: 'Keine Daten',
         status: 'not_provided' as const
@@ -322,28 +361,39 @@ export class ExcelStyleProposalService {
                     sub.work_package_id === wp.id
                   );
 
-                  // Try external submission first, then board data
-                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
+                   // WORKFLOW REPAIR: Enhanced question answer extraction
+                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                     const questionAnswers = externalSubmission.question_answers || {};
+                    
+                    console.log('[WORKFLOW_REPAIR] Processing question answer:', {
+                      anbieter: anbieter.name,
+                      questionText,
+                      questionIndex: qIndex,
+                      availableAnswerKeys: Object.keys(questionAnswers),
+                      questionAnswers
+                    });
                     
                     // Try multiple keys for question answers - external submissions use different formats
                     const questionId = typeof question === 'object' && question.id ? question.id : null;
                     let answerText = questionAnswers[questionId] || 
                                    questionAnswers[questionText] || 
                                    questionAnswers[`question_${qIndex}`] ||
-                                   questionAnswers[question];
+                                   questionAnswers[question] ||
+                                   questionAnswers[`q_${qIndex}`];
                      
-                     // DEBUG: Check if answerText is an object (could be a Question)
+                     // Handle complex answer formats
                      if (typeof answerText === 'object' && answerText !== null) {
-                       console.warn('[ExcelStyleProposalService] Found object as answer:', {
+                       console.log('[WORKFLOW_REPAIR] Found object as answer:', {
                          questionIndex: qIndex,
                          answerType: typeof answerText,
                          answerKeys: Object.keys(answerText),
                          answerData: answerText
                        });
-                       // If it's a Question object, extract the text
+                       // If it's a Question object, extract the text or value
                        if (answerText.text) {
                          answerText = answerText.text;
+                       } else if (answerText.value) {
+                         answerText = answerText.value;
                        } else {
                          answerText = JSON.stringify(answerText);
                        }
@@ -354,12 +404,17 @@ export class ExcelStyleProposalService {
                        answerText = "Ja";
                      } else if (answerText === false || answerText === "false") {
                        answerText = "Nein";
-                     } else if (!answerText) {
+                     } else if (!answerText || answerText === '' || answerText === 'undefined') {
                        answerText = "Nicht beantwortet";
                      }
                      
+                     console.log('[WORKFLOW_REPAIR] Final answer text:', {
+                       questionText,
+                       finalAnswer: answerText
+                     });
+                     
                      return {
-                       text: answerText
+                       text: String(answerText)
                      };
                   } else if (boardWp) {
                     // Handle question answers - look for exact question match or index-based
