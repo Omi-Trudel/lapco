@@ -444,8 +444,15 @@ export default function ExternalAnbieterBoard() {
             // Extract pricing_data and question_answers from the data object sent by drawer
             const { pricing_data, question_answers } = data;
             
+            console.log('🔧 [DATA_VALIDATION] Processing drawer data:', {
+              hasPricingData: !!pricing_data,
+              hasQuestionAnswers: !!question_answers,
+              dataKeys: Object.keys(data),
+              currentAnswers: Object.keys(currentSubmission?.question_answers || {})
+            });
+            
             handleSubmissionSave(selectedWorkPackage.id, { 
-              pricing_data: pricing_data || data, // fallback for backward compatibility
+              pricing_data: pricing_data || {},
               question_answers: question_answers || currentSubmission?.question_answers || {} 
             });
           }}

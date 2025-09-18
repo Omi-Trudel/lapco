@@ -396,8 +396,9 @@ export function ExternalWorkPackageDrawer({
         [questionKey]: value
       };
       
-      // Store as flat structure
+      // Store as complete structure with both pricing and questions
       onPricingChange(editedWorkPackage.id, { 
+        pricing_data: editedWorkPackage.pricing_details || {},
         question_answers: updatedAnswers 
       });
     }
