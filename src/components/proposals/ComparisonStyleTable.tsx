@@ -418,17 +418,24 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       ));
                                     })()}
 
-                                     {/* Question Rows */}
-                                     {workPackage.questions.map((question, qIndex) => (
-                                       <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
-                                         <TableCell className="pl-16 text-sm font-medium text-orange-700">
-                                           <HelpCircle className="h-4 w-4 inline mr-2" />
-                                           {question}
-                                         </TableCell>
-                                          {selected_anbieter.map((anbieter) => {
-                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
-                                            const wpData = submission?.submission_data[workPackage.id];
-                                            const answer = wpData?.question_answers?.[question];
+                                       {/* Question Rows */}
+                                       {workPackage.questions.map((question, qIndex) => {
+                                         // Handle both string and Question object formats
+                                         const questionObj = question as any;
+                                         const questionText = questionObj?.text || String(question) || `Question ${qIndex + 1}`;
+                                         
+                                         return (
+                                           <TableRow key={`${workPackage.id}-q-${qIndex}`} className="bg-orange-50/50">
+                                             <TableCell className="pl-16 text-sm font-medium text-orange-700">
+                                               <HelpCircle className="h-4 w-4 inline mr-2" />
+                                               {questionText}
+                                             </TableCell>
+                                              {selected_anbieter.map((anbieter) => {
+                                                const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
+                                                const wpData = submission?.submission_data[workPackage.id];
+                                                // Use question ID for lookup instead of question object
+                                                const questionKey = questionObj?.id || String(question) || `question_${qIndex}`;
+                                                const answer = wpData?.question_answers?.[questionKey] || wpData?.question_answers?.[`question_${qIndex}`];
                                             
                                             return (
                                               <React.Fragment key={anbieter.id}>
@@ -444,9 +451,10 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                                 </TableCell>
                                               </React.Fragment>
                                             );
-                                          })}
-                                       </TableRow>
-                                      ))}
+                                           })}
+                                          </TableRow>
+                                        );
+                                      })}
                                    </>
                                  )}
                               </React.Fragment>
