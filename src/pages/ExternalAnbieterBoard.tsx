@@ -440,9 +440,13 @@ export default function ExternalAnbieterBoard() {
           onPricingChange={(workPackageId, data) => {
             console.log('🔧 [DRAWER_PRICING] Pricing change called:', { workPackageId, data, selectedId: selectedWorkPackage.id });
             const currentSubmission = submissions[selectedWorkPackage.id];
+            
+            // Extract pricing_data and question_answers from the data object sent by drawer
+            const { pricing_data, question_answers } = data;
+            
             handleSubmissionSave(selectedWorkPackage.id, { 
-              pricing_data: data, 
-              question_answers: currentSubmission?.question_answers || {} 
+              pricing_data: pricing_data || data, // fallback for backward compatibility
+              question_answers: question_answers || currentSubmission?.question_answers || {} 
             });
           }}
           mode="external"
