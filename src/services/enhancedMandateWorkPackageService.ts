@@ -511,26 +511,36 @@ export class EnhancedMandateWorkPackageService {
       out_of_scope: [...(row.out_of_scope || [])],
       questions: (() => {
         const rawQuestions = Array.isArray(row.questions) ? row.questions : [];
-        const validatedQuestions = QuestionTypeValidator.fixQuestions(rawQuestions);
         
-        console.log('🔍 [EnhancedMandateWorkPackageService] Loading questions from DB:', {
+        // CRITICAL FIX: Don't use validator during sync - preserve original questions exactly as saved
+        // Only validate if questions appear corrupted (all text with no structure)
+        const needsValidation = rawQuestions.length > 0 && 
+          rawQuestions.every(q => typeof q === 'string' || 
+            (!q.type || (q.type === 'text' && !q.id)));
+        
+        const processedQuestions = needsValidation ? 
+          QuestionTypeValidator.fixQuestions(rawQuestions) : 
+          rawQuestions.map(q => ({ ...q })); // Clone without modification
+        
+        console.log('🔍 [EnhancedMandateWorkPackageService] Processing questions from DB:', {
           workPackageId: row.work_package_id,
           rawQuestionsCount: rawQuestions.length,
-          validatedQuestionsCount: validatedQuestions.length,
-          typeDistribution: validatedQuestions.reduce((acc, q) => {
+          needsValidation,
+          processedQuestionsCount: processedQuestions.length,
+          typeDistribution: processedQuestions.reduce((acc, q) => {
             acc[q.type] = (acc[q.type] || 0) + 1;
             return acc;
           }, {} as Record<string, number>),
-          detailedQuestions: validatedQuestions.map(q => ({
+          multipleChoiceQuestions: processedQuestions.filter(q => q.type === 'multiple_choice').map(q => ({
             id: q.id,
-            type: q.type,
             text: q.text,
             hasOptions: !!q.options,
+            optionsCount: q.options?.length || 0,
             options: q.options
           }))
         });
         
-        return validatedQuestions;
+        return processedQuestions;
       })(),
       assumptions: row.assumptions || '',
       pricing_type: row.pricing_type as "aufwand" | "festpreis" | "cap",
@@ -578,17 +588,44 @@ export class EnhancedMandateWorkPackageService {
   }
 
   /**
-   * Enhanced sync to template with error handling
+   * Enhanced sync to template with error handling and question preservation
    */
   private static async syncToTemplate(mandateId: string): Promise<void> {
     try {
+      console.log('🔍 [EnhancedMandateWorkPackageService.syncToTemplate] Starting sync for mandate:', mandateId);
+
       const { data: individualWPs } = await supabase
         .from('mandate_work_packages')
         .select('*')
         .eq('mandate_id', mandateId)
         .order('position');
 
-      if (!individualWPs?.length) return;
+      if (!individualWPs?.length) {
+        console.log('🔍 [syncToTemplate] No individual work packages found, skipping sync');
+        return;
+      }
+
+      console.log('🔍 [syncToTemplate] Found individual work packages:', {
+        count: individualWPs.length,
+        questionsAnalysis: individualWPs.map(wp => {
+          const questions = Array.isArray(wp.questions) ? wp.questions : [];
+          return {
+            id: wp.work_package_id,
+            title: wp.title,
+            questionsCount: questions.length,
+            questionTypes: questions.reduce((acc: any, q: any) => {
+              acc[q.type] = (acc[q.type] || 0) + 1;
+              return acc;
+            }, {}),
+            multipleChoiceDetails: questions.filter((q: any) => q.type === 'multiple_choice').map((q: any) => ({
+              id: q.id,
+              text: q.text,
+              hasOptions: !!q.options,
+              optionsCount: q.options?.length || 0
+            }))
+          };
+        })
+      });
 
       const { data: template } = await supabase
         .from('matter_templates')
@@ -596,10 +633,24 @@ export class EnhancedMandateWorkPackageService {
         .eq('mandate_id', mandateId)
         .maybeSingle();
 
-      if (!template) return;
+      if (!template) {
+        console.log('🔍 [syncToTemplate] No template found, skipping sync');
+        return;
+      }
 
       const currentTemplate = WorkPackageService.parseTemplateData(template.phases);
       const updatedWPs = individualWPs.map(this.rowToStandardWorkPackage);
+      
+      console.log('🔍 [syncToTemplate] Converted work packages for template update:', {
+        count: updatedWPs.length,
+        questionsAfterConversion: updatedWPs.map(wp => ({
+          id: wp.id,
+          title: wp.title,
+          questionsCount: wp.questions?.length || 0,
+          multipleChoiceCount: wp.questions?.filter(q => q.type === 'multiple_choice').length || 0,
+          questionsWithOptions: wp.questions?.filter(q => q.type === 'multiple_choice' && q.options?.length > 0).length || 0
+        }))
+      });
       
       const updatedTemplate = {
         buckets: currentTemplate.buckets,
@@ -608,7 +659,17 @@ export class EnhancedMandateWorkPackageService {
 
       const preparedData = WorkPackageService.prepareForStorage(updatedTemplate);
       
-      await supabase
+      console.log('🔍 [syncToTemplate] Final prepared data before database update:', {
+        workPackagesCount: preparedData.workPackages?.length || 0,
+        finalMultipleChoiceCheck: preparedData.workPackages?.map((wp: any) => ({
+          id: wp.id,
+          title: wp.title,
+          questionsCount: wp.questions?.length || 0,
+          multipleChoiceWithOptions: wp.questions?.filter((q: any) => q.type === 'multiple_choice' && q.options?.length > 0).length || 0
+        }))
+      });
+      
+      const { error } = await supabase
         .from('matter_templates')
         .update({ 
           phases: preparedData,
@@ -616,8 +677,15 @@ export class EnhancedMandateWorkPackageService {
         })
         .eq('mandate_id', mandateId);
 
+      if (error) {
+        console.error('🔍 [syncToTemplate] Database update failed:', error);
+        throw error;
+      }
+
+      console.log('🔍 [syncToTemplate] Successfully synced to template for mandate:', mandateId);
+
     } catch (error) {
-      console.warn('Error syncing to template:', error);
+      console.warn('🔍 [syncToTemplate] Error syncing to template:', error);
     }
   }
 }

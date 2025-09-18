@@ -131,18 +131,54 @@ export class WorkPackageService {
    * Ensures proper serialization and prevents data corruption
    */
   static prepareForStorage(data: TemplateData): any {
-    return {
+    console.log('🔍 [WorkPackageService.prepareForStorage] Processing data for storage:', {
+      workPackagesCount: data.workPackages.length,
+      questionsAnalysis: data.workPackages.map(wp => ({
+        id: wp.id,
+        title: wp.title,
+        questionsCount: wp.questions?.length || 0,
+        questionTypes: wp.questions?.reduce((acc, q) => {
+          acc[q.type] = (acc[q.type] || 0) + 1;
+          return acc;
+        }, {} as Record<string, number>),
+        multipleChoiceDetails: wp.questions?.filter(q => q.type === 'multiple_choice').map(q => ({
+          id: q.id,
+          text: q.text,
+          hasOptions: !!q.options,
+          optionsCount: q.options?.length || 0
+        }))
+      }))
+    });
+
+    const prepared = {
       buckets: data.buckets.map(bucket => ({ ...bucket })),
       workPackages: data.workPackages.map(wp => ({
         ...wp,
-        // Ensure arrays are properly cloned
+        // Ensure arrays are properly cloned with deep copying for questions
         in_scope: [...wp.in_scope],
         out_of_scope: [...wp.out_of_scope],
-        questions: [...wp.questions],
+        questions: wp.questions.map(q => ({
+          ...q,
+          // Preserve options array for multiple choice questions
+          options: q.options ? [...q.options] : undefined
+        })),
         // Ensure pricing details are properly serialized
         pricing_details: { ...wp.pricing_details }
       }))
     };
+
+    console.log('🔍 [WorkPackageService.prepareForStorage] Prepared data:', {
+      workPackagesCount: prepared.workPackages.length,
+      finalQuestionsAnalysis: prepared.workPackages.map(wp => ({
+        id: wp.id,
+        title: wp.title,
+        questionsCount: wp.questions?.length || 0,
+        multipleChoiceCount: wp.questions?.filter(q => q.type === 'multiple_choice').length || 0,
+        questionsWithOptions: wp.questions?.filter(q => q.type === 'multiple_choice' && q.options?.length > 0).length || 0
+      }))
+    });
+
+    return prepared;
   }
 
   /**
