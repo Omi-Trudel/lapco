@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, DollarSign, FileText, CheckCircle, GripVertical } from 'lucide-react';
+import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, FileText, CheckCircle, GripVertical } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
@@ -428,18 +428,16 @@ const TemplateManager: React.FC = () => {
     type: string;
     index: number;
   }) => {
-    const phases = Array.isArray(template.phases) ? template.phases : [];
-    const phaseCount = phases.length;
-    const workPackageCount = phases.reduce((total, phase) => 
-      total + (phase.work_packages?.length || 0), 0) || 0;
-    const pricingModels = phases.reduce((models, phase) => {
-      phase.work_packages?.forEach((wp: any) => {
-        if (wp.fee_model && !models.includes(wp.fee_model)) {
-          models.push(wp.fee_model);
-        }
-      });
-      return models;
-    }, [] as string[]) || [];
+    // Handle both old array format and new object format with buckets
+    const phases = template.phases;
+    const phaseCount = Array.isArray(phases) 
+      ? phases.length 
+      : (phases?.buckets?.length || 0);
+    
+    // Count work packages across all phases/buckets
+    const workPackageCount = Array.isArray(phases)
+      ? phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0)
+      : (phases?.workPackages?.length || 0);
 
     const isDraggable = type === 'company';
 
@@ -481,8 +479,8 @@ const TemplateManager: React.FC = () => {
             </CardHeader>
             <CardContent className="pt-0 space-y-4">
               {/* Stats similar to M&A template */}
-              <div className="grid grid-cols-3 gap-2">
-                <div className="flex items-center gap-1">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center gap-2">
                   <div className="p-1 rounded bg-primary/10">
                     <Building2 className="h-3 w-3 text-primary" />
                   </div>
@@ -492,23 +490,13 @@ const TemplateManager: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <div className="p-1 rounded bg-accent/10">
                     <FileText className="h-3 w-3 text-accent" />
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Pakete</p>
                     <p className="text-sm font-semibold text-legal-gray">{workPackageCount}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-1">
-                  <div className="p-1 rounded bg-warning/10">
-                    <DollarSign className="h-3 w-3 text-warning" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Modelle</p>
-                    <p className="text-sm font-semibold text-legal-gray">{pricingModels.length}</p>
                   </div>
                 </div>
               </div>
