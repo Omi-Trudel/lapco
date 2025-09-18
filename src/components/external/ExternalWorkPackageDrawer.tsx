@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +15,74 @@ import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
+
+// Auto-resizing textarea component for scope items
+const AutoResizeTextarea = ({ value, onChange, placeholder, disabled, index, onMoveUp, onMoveDown, onDelete, canMoveUp, canMoveDown, readOnly }: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  index: number;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  onDelete?: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  readOnly?: boolean;
+}) => {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
+    }
+  }, [value]);
+
+  return (
+    <div className="flex items-start gap-2 group">
+      <Textarea
+        ref={textareaRef}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        disabled={disabled || readOnly}
+        className="resize-none overflow-hidden flex-1 min-h-[40px]"
+        rows={1}
+      />
+      {!readOnly && !disabled && (
+        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onMoveUp}
+            disabled={!canMoveUp}
+            className="h-8 w-8 p-0"
+          >
+            <ChevronUp className="h-3 w-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onMoveDown}
+            disabled={!canMoveDown}
+            className="h-8 w-8 p-0"
+          >
+            <ChevronDown className="h-3 w-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onDelete}
+            className="h-8 w-8 p-0 text-destructive"
+          >
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 // Universal drawer mode types
 type DrawerMode = 'external' | 'internal' | 'template' | 'ma-template' | 'view-only';
@@ -790,83 +858,27 @@ export function ExternalWorkPackageDrawer({
 
               <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                 {editedWorkPackage.in_scope && editedWorkPackage.in_scope.length > 0 ? (
-                  <ul className="space-y-2">
+                  <div className="space-y-2">
                     {editedWorkPackage.in_scope.map((item: string, idx: number) => (
-                      <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <span className="mt-1">•</span>
-                        {editingItemId === `in_scope-${idx}` ? (
-                          <div className="flex-1 flex gap-2">
-                            <Textarea
-                              value={editingValue}
-                              onChange={(e) => setEditingValue(e.target.value)}
-                              className="min-h-[32px] resize-none"
-                              rows={1}
-                            />
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => saveScopeItem('in_scope', idx)}
-                                className="h-8 w-8 p-0 text-green-600"
-                              >
-                                <Check className="h-3 w-3" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={cancelEdit}
-                                className="h-8 w-8 p-0 text-red-600"
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <span className="flex-1">{item}</span>
-                            {mode !== 'external' && !isReadOnly && (
-                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => moveItemUp('in_scope', idx)}
-                                  disabled={idx === 0}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <ChevronUp className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => moveItemDown('in_scope', idx)}
-                                  disabled={idx === editedWorkPackage.in_scope.length - 1}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <ChevronDown className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => editScopeItem('in_scope', idx, item)}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <Edit2 className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeScopeItem('in_scope', idx)}
-                                  className="h-6 w-6 p-0 text-destructive"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </li>
+                      <AutoResizeTextarea
+                        key={idx}
+                        value={item}
+                        onChange={(value) => {
+                          const newInScope = [...editedWorkPackage.in_scope];
+                          newInScope[idx] = value;
+                          updateWorkPackage({ in_scope: newInScope });
+                        }}
+                        placeholder="In-scope item..."
+                        index={idx}
+                        onMoveUp={() => moveItemUp('in_scope', idx)}
+                        onMoveDown={() => moveItemDown('in_scope', idx)}
+                        onDelete={() => removeScopeItem('in_scope', idx)}
+                        canMoveUp={idx > 0}
+                        canMoveDown={idx < editedWorkPackage.in_scope.length - 1}
+                        readOnly={mode === 'external' || isReadOnly}
+                      />
                     ))}
-                  </ul>
+                  </div>
                 ) : (
                   <span className="text-sm text-muted-foreground">-</span>
                 )}
@@ -905,83 +917,27 @@ export function ExternalWorkPackageDrawer({
 
               <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
                 {editedWorkPackage.out_of_scope && editedWorkPackage.out_of_scope.length > 0 ? (
-                  <ul className="space-y-2">
+                  <div className="space-y-2">
                     {editedWorkPackage.out_of_scope.map((item: string, idx: number) => (
-                      <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground group">
-                        <span className="mt-1">•</span>
-                        {editingItemId === `out_of_scope-${idx}` ? (
-                          <div className="flex-1 flex gap-2">
-                            <Textarea
-                              value={editingValue}
-                              onChange={(e) => setEditingValue(e.target.value)}
-                              className="min-h-[32px] resize-none"
-                              rows={1}
-                            />
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => saveScopeItem('out_of_scope', idx)}
-                                className="h-8 w-8 p-0 text-green-600"
-                              >
-                                <Check className="h-3 w-3" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={cancelEdit}
-                                className="h-8 w-8 p-0 text-red-600"
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <span className="flex-1">{item}</span>
-                            {mode !== 'external' && !isReadOnly && (
-                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => moveItemUp('out_of_scope', idx)}
-                                  disabled={idx === 0}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <ChevronUp className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => moveItemDown('out_of_scope', idx)}
-                                  disabled={idx === editedWorkPackage.out_of_scope.length - 1}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <ChevronDown className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => editScopeItem('out_of_scope', idx, item)}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <Edit2 className="h-3 w-3" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => removeScopeItem('out_of_scope', idx)}
-                                  className="h-6 w-6 p-0 text-destructive"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </li>
+                      <AutoResizeTextarea
+                        key={idx}
+                        value={item}
+                        onChange={(value) => {
+                          const newOutScope = [...editedWorkPackage.out_of_scope];
+                          newOutScope[idx] = value;
+                          updateWorkPackage({ out_of_scope: newOutScope });
+                        }}
+                        placeholder="Out-of-scope item..."
+                        index={idx}
+                        onMoveUp={() => moveItemUp('out_of_scope', idx)}
+                        onMoveDown={() => moveItemDown('out_of_scope', idx)}
+                        onDelete={() => removeScopeItem('out_of_scope', idx)}
+                        canMoveUp={idx > 0}
+                        canMoveDown={idx < editedWorkPackage.out_of_scope.length - 1}
+                        readOnly={mode === 'external' || isReadOnly}
+                      />
                     ))}
-                  </ul>
+                  </div>
                 ) : (
                   <span className="text-sm text-muted-foreground">-</span>
                 )}
