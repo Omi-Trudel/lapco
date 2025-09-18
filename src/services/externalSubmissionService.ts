@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { SafeDatabaseOperations } from "./unified/SafeDatabaseOperations";
+import { AtomicOperationService } from "./unified/AtomicOperationService";
 
 export interface ExternalSubmission {
   id: string;
@@ -25,40 +27,46 @@ export class ExternalSubmissionService {
     console.log('🔧 [CREATE_SUBMISSIONS] Starting with params:', { rfpId, anbieterId, externalUserId });
     
     try {
-      // Get RFP invitation with detailed logging
-      const { data: invitation, error: invError } = await supabase
-        .from('rfp_invitations')
-        .select('id, status, access_token')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
+      // Get RFP invitation with detailed logging using SafeDatabaseOperations
+      const invitationResult = await SafeDatabaseOperations.safeSelect(async () => 
+        supabase
+          .from('rfp_invitations')
+          .select('id, status, access_token')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+      );
 
-      console.log('🔧 [CREATE_SUBMISSIONS] RFP invitation query result:', { invitation, invError });
+      console.log('🔧 [CREATE_SUBMISSIONS] RFP invitation query result:', { invitationResult });
 
-      if (invError || !invitation) {
-        console.error('🔧 [CREATE_SUBMISSIONS] RFP invitation not found:', invError);
-        return { success: false, error: `RFP invitation not found: ${invError?.message || 'Unknown error'}` };
+      if (!invitationResult.success || !invitationResult.data || invitationResult.data.length === 0) {
+        console.error('🔧 [CREATE_SUBMISSIONS] RFP invitation not found:', invitationResult.error);
+        return { success: false, error: `RFP invitation not found: ${invitationResult.error || 'Unknown error'}` };
       }
 
-      // Get anbieter board data with validation
-      const { data: board, error: boardError } = await supabase
-        .from('anbieter_rfp_boards')
-        .select('board_data, id, status')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
+      const invitation = invitationResult.data[0];
+
+      // Get anbieter board data with validation using SafeDatabaseOperations
+      const boardResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('anbieter_rfp_boards')
+          .select('board_data, id, status')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+      );
 
       console.log('🔧 [CREATE_SUBMISSIONS] Board query result:', { 
-        boardExists: !!board, 
-        boardError,
-        boardDataExists: !!board?.board_data,
-        boardStatus: board?.status 
+        boardExists: boardResult.success, 
+        boardError: boardResult.error,
+        boardDataExists: !!boardResult.data?.[0]?.board_data,
+        boardStatus: boardResult.data?.[0]?.status 
       });
 
-      if (boardError || !board) {
-        console.error('🔧 [CREATE_SUBMISSIONS] Anbieter board not found:', boardError);
-        return { success: false, error: `Anbieter board not found: ${boardError?.message || 'Unknown error'}` };
+      if (!boardResult.success || !boardResult.data || boardResult.data.length === 0) {
+        console.error('🔧 [CREATE_SUBMISSIONS] Anbieter board not found:', boardResult.error);
+        return { success: false, error: `Anbieter board not found: ${boardResult.error || 'Unknown error'}` };
       }
+
+      const board = boardResult.data[0];
 
       // Parse and validate board data
       let boardData;
@@ -82,16 +90,18 @@ export class ExternalSubmissionService {
         return { success: true, submissionsCreated: 0 };
       }
 
-      // Check for existing submissions to avoid duplicates
-      const { data: existingSubmissions, error: existingError } = await supabase
-        .from('external_work_package_submissions')
-        .select('work_package_id')
-        .eq('external_user_id', externalUserId)
-        .eq('rfp_invitation_id', invitation.id);
+      // Check for existing submissions to avoid duplicates using SafeDatabaseOperations
+      const existingResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .select('work_package_id')
+          .eq('external_user_id', externalUserId)
+          .eq('rfp_invitation_id', invitation.id)
+      );
 
-      const existingWpIds = new Set(existingSubmissions?.map(s => s.work_package_id) || []);
+      const existingWpIds = new Set(existingResult.data?.map((s: any) => s.work_package_id) || []);
       console.log('🔧 [CREATE_SUBMISSIONS] Existing submissions:', { 
-        existingCount: existingSubmissions?.length || 0,
+        existingCount: existingResult.data?.length || 0,
         existingWpIds: Array.from(existingWpIds)
       });
 
@@ -117,27 +127,27 @@ export class ExternalSubmissionService {
         return { success: true, submissionsCreated: 0 };
       }
 
-      // Insert new submissions with conflict resolution
-      const { data: insertedData, error: insertError } = await supabase
-        .from('external_work_package_submissions')
-        .upsert(submissionsToCreate, { 
-          onConflict: 'work_package_id,external_user_id',
-          ignoreDuplicates: true 
-        })
-        .select('id, work_package_id');
+      // Insert new submissions with conflict resolution using AtomicOperationService
+      const insertResult = await AtomicOperationService.atomicUpsert(
+        'external_work_package_submissions',
+        submissionsToCreate,
+        { 
+          conflictColumns: ['work_package_id', 'external_user_id'],
+          updateColumns: ['pricing_data', 'question_answers', 'status', 'updated_at']
+        }
+      );
 
       console.log('🔧 [CREATE_SUBMISSIONS] Insert result:', { 
-        insertedData,
-        insertError,
-        insertedCount: insertedData?.length || 0
+        insertResult,
+        insertedCount: insertResult.data?.length || 0
       });
 
-      if (insertError) {
-        console.error('🔧 [CREATE_SUBMISSIONS] Failed to create submissions:', insertError);
-        return { success: false, error: `Database insert failed: ${insertError.message}` };
+      if (!insertResult.success) {
+        console.error('🔧 [CREATE_SUBMISSIONS] Failed to create submissions:', insertResult.error);
+        return { success: false, error: `Database insert failed: ${insertResult.error}` };
       }
 
-      const submissionsCreated = insertedData?.length || 0;
+      const submissionsCreated = insertResult.data?.length || 0;
       console.log(`🔧 [CREATE_SUBMISSIONS] Successfully created ${submissionsCreated} submissions for RFP ${rfpId}`);
       return { success: true, submissionsCreated };
     } catch (error) {
@@ -155,32 +165,37 @@ export class ExternalSubmissionService {
     externalUserId: string
   ): Promise<{ submissions: Record<string, ExternalSubmission>; error?: string }> {
     try {
-      // Get RFP invitation
-      const { data: invitation, error: invError } = await supabase
-        .from('rfp_invitations')
-        .select('id')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
+      // Get RFP invitation using SafeDatabaseOperations
+      const invitationResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('rfp_invitations')
+          .select('id')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+      );
 
-      if (invError || !invitation) {
+      if (!invitationResult.success || !invitationResult.data || invitationResult.data.length === 0) {
         return { submissions: {}, error: 'RFP invitation not found' };
       }
 
-      // Load submissions
-      const { data: submissionsData, error: submissionsError } = await supabase
-        .from('external_work_package_submissions')
-        .select('*')
-        .eq('external_user_id', externalUserId)
-        .eq('rfp_invitation_id', invitation.id);
+      const invitation = invitationResult.data[0];
 
-      if (submissionsError) {
-        return { submissions: {}, error: submissionsError.message };
+      // Load submissions using SafeDatabaseOperations
+      const submissionsResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .select('*')
+          .eq('external_user_id', externalUserId)
+          .eq('rfp_invitation_id', invitation.id)
+      );
+
+      if (!submissionsResult.success) {
+        return { submissions: {}, error: submissionsResult.error || 'Failed to load submissions' };
       }
 
       // Convert to map
       const submissions: Record<string, ExternalSubmission> = {};
-      submissionsData?.forEach(sub => {
+      submissionsResult.data?.forEach((sub: any) => {
         submissions[sub.work_package_id] = {
           ...sub,
           submitted_at: sub.submitted_at || ''
@@ -218,35 +233,38 @@ export class ExternalSubmissionService {
         return { success: false, error: 'Cannot save temporary submission - real submission must be created first' };
       }
 
-      // Validate the submission exists first
-      const { data: existingSubmission, error: checkError } = await supabase
-        .from('external_work_package_submissions')
-        .select('id, work_package_id, status')
-        .eq('id', submissionId)
-        .single();
+      // Validate the submission exists first using SafeDatabaseOperations
+      const existingResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .select('id, work_package_id, status')
+          .eq('id', submissionId)
+      );
 
-      if (checkError || !existingSubmission) {
-        console.error('🔧 [SAVE_SUBMISSION] Submission not found:', { submissionId, checkError });
-        return { success: false, error: `Submission not found: ${checkError?.message || 'Unknown error'}` };
+      if (!existingResult.success || !existingResult.data || existingResult.data.length === 0) {
+        console.error('🔧 [SAVE_SUBMISSION] Submission not found:', { submissionId, error: existingResult.error });
+        return { success: false, error: `Submission not found: ${existingResult.error || 'Unknown error'}` };
       }
 
-      console.log('🔧 [SAVE_SUBMISSION] Found existing submission:', existingSubmission);
+      console.log('🔧 [SAVE_SUBMISSION] Found existing submission:', existingResult.data[0]);
 
-      // Perform the update
-      const { data: updatedData, error: updateError } = await supabase
-        .from('external_work_package_submissions')
-        .update({
-          ...updates,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', submissionId)
-        .select('id, work_package_id, pricing_data, question_answers, status');
+      // Perform the update using SafeDatabaseOperations
+      const updateResult = await SafeDatabaseOperations.safeUpdate(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .update({
+            ...updates,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', submissionId)
+          .select('id, work_package_id, pricing_data, question_answers, status')
+      );
 
-      console.log('🔧 [SAVE_SUBMISSION] Update result:', { updatedData, updateError });
+      console.log('🔧 [SAVE_SUBMISSION] Update result:', updateResult);
 
-      if (updateError) {
-        console.error('🔧 [SAVE_SUBMISSION] Update failed:', updateError);
-        return { success: false, error: `Update failed: ${updateError.message}` };
+      if (!updateResult.success) {
+        console.error('🔧 [SAVE_SUBMISSION] Update failed:', updateResult.error);
+        return { success: false, error: `Update failed: ${updateResult.error}` };
       }
 
       console.log('🔧 [SAVE_SUBMISSION] Successfully saved submission:', submissionId);
@@ -269,54 +287,59 @@ export class ExternalSubmissionService {
     console.log('🔧 [ENSURE_SUBMISSION] Ensuring submission exists for:', { workPackageId, rfpId, anbieterId, externalUserId });
 
     try {
-      // Get RFP invitation
-      const { data: invitation, error: invError } = await supabase
-        .from('rfp_invitations')
-        .select('id')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
+      // Get RFP invitation using SafeDatabaseOperations
+      const invitationResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('rfp_invitations')
+          .select('id')
+          .eq('rfp_id', rfpId)
+          .eq('anbieter_id', anbieterId)
+      );
 
-      if (invError || !invitation) {
+      if (!invitationResult.success || !invitationResult.data || invitationResult.data.length === 0) {
         return { success: false, error: 'RFP invitation not found' };
       }
 
-      // Check if submission already exists
-      const { data: existingSubmission, error: checkError } = await supabase
-        .from('external_work_package_submissions')
-        .select('id')
-        .eq('work_package_id', workPackageId)
-        .eq('external_user_id', externalUserId)
-        .eq('rfp_invitation_id', invitation.id)
-        .single();
+      const invitation = invitationResult.data[0];
 
-      if (existingSubmission) {
-        console.log('🔧 [ENSURE_SUBMISSION] Submission already exists:', existingSubmission.id);
-        return { success: true, submissionId: existingSubmission.id };
+      // Check if submission already exists using SafeDatabaseOperations
+      const existingResult = await SafeDatabaseOperations.safeSelect(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .select('id')
+          .eq('work_package_id', workPackageId)
+          .eq('external_user_id', externalUserId)
+          .eq('rfp_invitation_id', invitation.id)
+      );
+
+      if (existingResult.success && existingResult.data && existingResult.data.length > 0) {
+        console.log('🔧 [ENSURE_SUBMISSION] Submission already exists:', existingResult.data[0].id);
+        return { success: true, submissionId: existingResult.data[0].id };
       }
 
-      // Create new submission with conflict resolution
-      const { data: newSubmission, error: insertError } = await supabase
-        .from('external_work_package_submissions')
-        .upsert({
+      // Create new submission with conflict resolution using AtomicOperationService
+      const createResult = await AtomicOperationService.atomicUpsert(
+        'external_work_package_submissions',
+        {
           work_package_id: workPackageId,
           external_user_id: externalUserId,
           rfp_invitation_id: invitation.id,
           pricing_data: {},
           question_answers: {},
           status: 'draft'
-        }, { 
-          onConflict: 'work_package_id,external_user_id',
-          ignoreDuplicates: false 
-        })
-        .select('id')
-        .single();
+        },
+        { 
+          conflictColumns: ['work_package_id', 'external_user_id'],
+          updateColumns: ['pricing_data', 'question_answers', 'status', 'updated_at']
+        }
+      );
 
-      if (insertError || !newSubmission) {
-        console.error('🔧 [ENSURE_SUBMISSION] Failed to create submission:', insertError);
-        return { success: false, error: insertError?.message || 'Failed to create submission' };
+      if (!createResult.success || !createResult.data || createResult.data.length === 0) {
+        console.error('🔧 [ENSURE_SUBMISSION] Failed to create submission:', createResult.error);
+        return { success: false, error: createResult.error || 'Failed to create submission' };
       }
 
+      const newSubmission = createResult.data[0];
       console.log('🔧 [ENSURE_SUBMISSION] Created new submission:', newSubmission.id);
       return { success: true, submissionId: newSubmission.id };
     } catch (error) {
@@ -332,17 +355,19 @@ export class ExternalSubmissionService {
     submissionId: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      const { error } = await supabase
-        .from('external_work_package_submissions')
-        .update({
-          status: 'submitted',
-          submitted_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', submissionId);
+      const updateResult = await SafeDatabaseOperations.safeUpdate(async () =>
+        supabase
+          .from('external_work_package_submissions')
+          .update({
+            status: 'submitted',
+            submitted_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', submissionId)
+      );
 
-      if (error) {
-        return { success: false, error: error.message };
+      if (!updateResult.success) {
+        return { success: false, error: updateResult.error || 'Update failed' };
       }
 
       return { success: true };
