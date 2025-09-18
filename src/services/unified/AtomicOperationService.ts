@@ -60,7 +60,7 @@ export class AtomicOperationService {
   }
 
   /**
-   * Execute atomic UPSERT with advanced conflict resolution
+   * Execute atomic UPSERT with direct stack-safe implementation
    */
   private static async executeAtomicUpsert<T>(
     table: string,
@@ -81,38 +81,52 @@ export class AtomicOperationService {
       const batch = batches[i];
       console.log(`🔒 [ATOMIC] Processing batch ${i + 1}/${batches.length} (${batch.length} items) for table ${table}`);
 
-      const batchResult = await SafeDatabaseOperations.executeWithRetry(async () => {
-        try {
-          // Direct UPSERT with proper error handling
-          const { data, error } = await supabase
-            .from(table as any)
-            .upsert(batch, { 
-              onConflict: config.conflictColumns?.join(','),
-              ignoreDuplicates: false
-            })
-            .select();
-
-          return { data, error };
-        } catch (operationError) {
-          console.warn('🔒 [ATOMIC] Direct operation failed:', operationError);
-          return { 
-            data: null, 
-            error: operationError instanceof Error ? operationError : new Error('Unknown error')
-          };
+      // Try direct UPSERT first (bypasses complex retry logic)
+      try {
+        const batchResult = await this.executeDirectUpsert<T>(table, batch, config);
+        
+        if (batchResult.success && batchResult.data) {
+          results.push(...batchResult.data);
+        } else if (!batchResult.success) {
+          // If direct upsert fails, try with SafeDatabaseOperations as fallback
+          console.warn(`🔒 [ATOMIC] Direct upsert failed for batch ${i + 1}, trying safe operation...`);
+          
+          const fallbackResult = await SafeDatabaseOperations.safeUpsert(
+            async () => {
+              const { data, error } = await supabase
+                .from(table as any)
+                .upsert(batch, { 
+                  onConflict: config.conflictColumns?.join(','),
+                  ignoreDuplicates: false
+                })
+                .select();
+              return { data, error };
+            },
+            {
+              conflictResolution: 'update'
+            }
+          );
+          
+          if (!fallbackResult.success) {
+            console.error(`🔒 [ATOMIC] Batch ${i + 1} failed completely:`, fallbackResult.error);
+            return {
+              success: false,
+              error: fallbackResult.error,
+              retryCount: fallbackResult.retryCount || 0
+            };
+          }
+          
+          if (fallbackResult.data) {
+            results.push(...(fallbackResult.data as T[]));
+          }
         }
-      });
-
-      if (!batchResult.success) {
-        console.error(`🔒 [ATOMIC] Batch ${i + 1} failed:`, batchResult.error);
+      } catch (error) {
+        console.error(`🔒 [ATOMIC] Critical error in batch ${i + 1}:`, error);
         return {
           success: false,
-          error: batchResult.error,
-          retryCount: batchResult.retryCount
-        } as SafeOperationResult<T[]>;
-      }
-
-      if (batchResult.data) {
-        results.push(...(batchResult.data as T[]));
+          error: error instanceof Error ? error.message : 'Critical batch operation error',
+          retryCount: 0
+        };
       }
 
       // Small delay between batches to prevent overwhelming the system
@@ -127,6 +141,45 @@ export class AtomicOperationService {
       data: results,
       retryCount: 0
     };
+  }
+
+  /**
+   * Direct UPSERT without retry logic - stack-safe implementation
+   */
+  private static async executeDirectUpsert<T>(
+    table: string,
+    batch: any[],
+    config: AtomicUpsertConfig
+  ): Promise<SafeOperationResult<T[]>> {
+    try {
+      const { data, error } = await supabase
+        .from(table as any)
+        .upsert(batch, { 
+          onConflict: config.conflictColumns?.join(','),
+          ignoreDuplicates: false
+        })
+        .select();
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message || 'Direct upsert failed',
+          retryCount: 0
+        };
+      }
+
+      return {
+        success: true,
+        data: (data as T[]) || [],
+        retryCount: 0
+      };
+    } catch (operationError) {
+      return {
+        success: false,
+        error: operationError instanceof Error ? operationError.message : 'Direct upsert exception',
+        retryCount: 0
+      };
+    }
   }
 
   /**
