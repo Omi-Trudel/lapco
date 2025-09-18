@@ -544,7 +544,7 @@ const TemplateManager: React.FC = () => {
                       }}
                     >
                       <Copy className="h-4 w-4 mr-1" />
-                      Kopieren
+                      Copy
                     </Button>
                     
                     <AlertDialog>
