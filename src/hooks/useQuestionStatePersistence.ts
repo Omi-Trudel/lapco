@@ -67,7 +67,14 @@ export function useQuestionStatePersistence(
       typeDistribution: validated.reduce((acc, q) => {
         acc[q.type] = (acc[q.type] || 0) + 1;
         return acc;
-      }, {} as Record<string, number>)
+      }, {} as Record<string, number>),
+      detailedQuestions: validated.map(q => ({
+        id: q.id,
+        type: q.type,
+        text: q.text.substring(0, 50) + '...',
+        hasOptions: !!q.options,
+        optionsCount: q.options?.length
+      }))
     });
 
     setQuestions(validated);

@@ -444,7 +444,14 @@ export class EnhancedMandateWorkPackageService {
           typeDistribution: validatedQuestions.reduce((acc, q) => {
             acc[q.type] = (acc[q.type] || 0) + 1;
             return acc;
-          }, {} as Record<string, number>)
+          }, {} as Record<string, number>),
+          detailedQuestions: validatedQuestions.map(q => ({
+            id: q.id,
+            type: q.type,
+            text: q.text,
+            hasOptions: !!q.options,
+            options: q.options
+          }))
         });
         return validatedQuestions as any; // Store validated questions as JSONB
       })(),
@@ -506,14 +513,21 @@ export class EnhancedMandateWorkPackageService {
         const rawQuestions = Array.isArray(row.questions) ? row.questions : [];
         const validatedQuestions = QuestionTypeValidator.fixQuestions(rawQuestions);
         
-        console.log('🔍 [EnhancedMandateWorkPackageService] Loading questions:', {
+        console.log('🔍 [EnhancedMandateWorkPackageService] Loading questions from DB:', {
           workPackageId: row.work_package_id,
           rawQuestionsCount: rawQuestions.length,
           validatedQuestionsCount: validatedQuestions.length,
           typeDistribution: validatedQuestions.reduce((acc, q) => {
             acc[q.type] = (acc[q.type] || 0) + 1;
             return acc;
-          }, {} as Record<string, number>)
+          }, {} as Record<string, number>),
+          detailedQuestions: validatedQuestions.map(q => ({
+            id: q.id,
+            type: q.type,
+            text: q.text,
+            hasOptions: !!q.options,
+            options: q.options
+          }))
         });
         
         return validatedQuestions;

@@ -61,56 +61,68 @@ export class QuestionTypeValidator {
       options: question?.options
     });
 
-    // Ensure basic structure
-    const fixed: Question = {
-      id: question.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      text: question.text || '',
-      type: 'text', // Default to text, will be inferred or corrected below
-      required: question.required || false
-    };
-
-    // Smart type inference and preservation
-    let inferredType = question.type;
+    // CRITICAL FIX: First preserve the existing type if it's valid, don't default to 'text'
+    let preservedType = question.type;
     
-    // If no type specified, try to infer from content
-    if (!inferredType || !['text', 'checkbox', 'multiple_choice'].includes(inferredType)) {
-      // Infer from options existence
+    // Validate and preserve existing type if it's valid
+    if (preservedType && ['text', 'checkbox', 'multiple_choice'].includes(preservedType)) {
+      console.log('🔍 [QuestionTypeValidator.fixQuestion] Preserving existing valid type:', preservedType);
+    } else {
+      // Only infer type if no valid type exists
+      console.log('🔍 [QuestionTypeValidator.fixQuestion] No valid type found, inferring...');
+      
+      // Infer from options existence FIRST (most reliable indicator)
       if (Array.isArray(question.options) && question.options.length > 0) {
-        inferredType = 'multiple_choice';
+        preservedType = 'multiple_choice';
+        console.log('🔍 [QuestionTypeValidator.fixQuestion] Inferred multiple_choice from options');
       }
       // Infer from question text patterns
       else if (question.text) {
         const text = question.text.toLowerCase();
         if (text.includes('ja/nein') || text.includes('checkbox') || text.includes('confirm')) {
-          inferredType = 'checkbox';
+          preservedType = 'checkbox';
+          console.log('🔍 [QuestionTypeValidator.fixQuestion] Inferred checkbox from text patterns');
         } else if (text.includes('auswahl') || text.includes('wählen') || text.includes('option')) {
-          inferredType = 'multiple_choice';
+          preservedType = 'multiple_choice';
+          console.log('🔍 [QuestionTypeValidator.fixQuestion] Inferred multiple_choice from text patterns');
         } else {
-          inferredType = 'text';
+          preservedType = 'text';
+          console.log('🔍 [QuestionTypeValidator.fixQuestion] Defaulted to text type');
         }
       } else {
-        inferredType = 'text';
+        preservedType = 'text';
+        console.log('🔍 [QuestionTypeValidator.fixQuestion] Defaulted to text type (no text content)');
       }
     }
 
-    fixed.type = inferredType as 'text' | 'checkbox' | 'multiple_choice';
+    // Ensure basic structure with preserved/inferred type
+    const fixed: Question = {
+      id: question.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      text: question.text || '',
+      type: preservedType as 'text' | 'checkbox' | 'multiple_choice',
+      required: question.required || false
+    };
 
-    // Ensure multiple choice has options - preserve existing or add defaults
+    // CRITICAL FIX: Ensure multiple choice has options - preserve existing or add defaults
     if (fixed.type === 'multiple_choice') {
       if (!Array.isArray(question.options) || question.options.length === 0) {
-        console.warn('🔍 [QuestionTypeValidator] Adding default options for multiple choice question');
+        console.warn('🔍 [QuestionTypeValidator] Multiple choice question missing options, adding defaults');
         fixed.options = ['Option 1', 'Option 2'];
       } else {
-        // Filter and clean options, preserve non-empty ones
+        // PRESERVE existing options, filter and clean them
         fixed.options = question.options
           .filter((opt: any) => typeof opt === 'string' && opt.trim())
           .map((opt: string) => opt.trim());
         
+        console.log('🔍 [QuestionTypeValidator] Preserved existing options:', fixed.options);
+        
         // Ensure at least two options
         if (fixed.options.length === 0) {
           fixed.options = ['Option 1', 'Option 2'];
+          console.warn('🔍 [QuestionTypeValidator] All options were empty, adding defaults');
         } else if (fixed.options.length === 1) {
           fixed.options.push('Option 2');
+          console.warn('🔍 [QuestionTypeValidator] Only one option found, adding second default');
         }
       }
     }
@@ -118,6 +130,7 @@ export class QuestionTypeValidator {
     // Remove options property for non-multiple-choice questions to prevent confusion
     if (fixed.type !== 'multiple_choice' && 'options' in fixed) {
       delete (fixed as any).options;
+      console.log('🔍 [QuestionTypeValidator] Removed options from non-multiple-choice question');
     }
 
     console.log('🔍 [QuestionTypeValidator.fixQuestion] Fixed result:', {
@@ -126,7 +139,8 @@ export class QuestionTypeValidator {
       hasOptions: !!fixed.options,
       optionsCount: fixed.options?.length,
       originalType: question.type,
-      inferredType
+      preservedType: preservedType,
+      options: fixed.options
     });
 
     return fixed;
