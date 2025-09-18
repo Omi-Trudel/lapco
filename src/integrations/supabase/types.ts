@@ -1777,6 +1777,10 @@ export type Database = {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string
       }
+      delete_mandate_cascade: {
+        Args: { _mandate_id: string }
+        Returns: Json
+      }
       generate_access_token: {
         Args: Record<PropertyKey, never>
         Returns: string

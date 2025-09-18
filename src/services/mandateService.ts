@@ -1,4 +1,5 @@
 import { SupabaseService } from './supabaseService';
+import { supabase } from '@/integrations/supabase/client';
 import type { User } from "@supabase/supabase-js";
 import type { Mandate, CreateMandateData } from '@/types';
 
@@ -146,14 +147,29 @@ export class MandateService {
   }
 
   /**
-   * Delete a mandate
+   * Delete a mandate and all related data (cascading deletion)
    */
   static async deleteMandate(mandateId: string): Promise<void> {
-    const { error } = await SupabaseService.delete('mandates', mandateId);
+    // Use the cascading deletion function to remove all related data
+    const { data, error } = await supabase.rpc('delete_mandate_cascade', {
+      _mandate_id: mandateId
+    });
     
     if (error) {
-      throw error;
+      console.error('Database error during cascade deletion:', error);
+      throw new Error(`Fehler beim Löschen des Mandats: ${error.message}`);
     }
+
+    // Parse the returned JSON data
+    const result = data as any;
+    if (!result?.success) {
+      const errorMsg = result?.error || 'Unbekannter Fehler beim Löschen';
+      console.error('Cascade deletion failed:', errorMsg);
+      throw new Error(`Mandat konnte nicht vollständig gelöscht werden: ${errorMsg}`);
+    }
+
+    // Log successful deletion statistics
+    console.log('Mandate cascade deletion completed:', data);
   }
 
   /**
