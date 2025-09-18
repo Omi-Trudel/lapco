@@ -25,7 +25,7 @@ import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock, AlertCircle, RefreshCw } from "lucide-react";
+import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock, AlertCircle, RefreshCw, Archive, ArchiveRestore } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MandateSkeletonLoader } from "@/components/shared/MandateSkeletonLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -883,24 +883,32 @@ export default function Mandates() {
                           >
                             <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                           </Button>
-                          <Button 
-                            size="sm"
-                            variant="outline" 
-                            className="h-7 px-2 text-xs"
-                            onClick={() => handleEditClick(m)}
-                          >
-                            <Edit className="h-3 w-3 mr-1" /> Bearbeiten
-                          </Button>
-                          {canDeleteMandate(m) && (
-                            <Button 
-                              size="sm"
-                              variant="destructive" 
-                              className="h-7 px-2 text-xs"
-                              onClick={() => handleDeleteClick(m.id)}
-                            >
-                              <Trash2 className="h-3 w-3 mr-1" /> Löschen
-                            </Button>
-                          )}
+                           <Button 
+                             size="sm"
+                             variant="outline" 
+                             className="h-7 px-2 text-xs"
+                             onClick={() => handleEditClick(m)}
+                           >
+                             <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                           </Button>
+                           <Button 
+                             size="sm"
+                             variant="outline" 
+                             className="h-7 px-2 text-xs"
+                             onClick={() => updateStatus(m.id, "archived")}
+                           >
+                             <Archive className="h-3 w-3 mr-1" /> Archivieren
+                           </Button>
+                           {canDeleteMandate(m) && (
+                             <Button 
+                               size="sm"
+                               variant="destructive" 
+                               className="h-7 px-2 text-xs"
+                               onClick={() => handleDeleteClick(m.id)}
+                             >
+                               <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                             </Button>
+                           )}
                         </div>
                       </CardContent>
                     </Card>
@@ -968,24 +976,32 @@ export default function Mandates() {
                            >
                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
                            </Button>
-                            <Button 
-                              size="sm"
-                              variant="professional" 
-                              className="h-7 px-2 text-xs"
-                              onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
-                            >
-                              RFP erstellen
-                            </Button>
-                           {canDeleteMandate(m) && (
                              <Button 
                                size="sm"
-                               variant="destructive" 
+                               variant="professional" 
                                className="h-7 px-2 text-xs"
-                               onClick={() => handleDeleteClick(m.id)}
+                               onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}
                              >
-                               <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                               RFP erstellen
                              </Button>
-                           )}
+                            <Button 
+                              size="sm"
+                              variant="outline" 
+                              className="h-7 px-2 text-xs"
+                              onClick={() => updateStatus(m.id, "archived")}
+                            >
+                              <Archive className="h-3 w-3 mr-1" /> Archivieren
+                            </Button>
+                            {canDeleteMandate(m) && (
+                              <Button 
+                                size="sm"
+                                variant="destructive" 
+                                className="h-7 px-2 text-xs"
+                                onClick={() => handleDeleteClick(m.id)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              </Button>
+                            )}
                          </div>
                     </CardContent>
                   </Card>
@@ -1052,24 +1068,32 @@ export default function Mandates() {
                            >
                              <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                            </Button>
+                             <Button 
+                               size="sm"
+                               variant="outline" 
+                               className="h-7 px-2 text-xs"
+                               onClick={() => handleEditClick(m)}
+                             >
+                               <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                             </Button>
                             <Button 
                               size="sm"
                               variant="outline" 
                               className="h-7 px-2 text-xs"
-                              onClick={() => handleEditClick(m)}
+                              onClick={() => updateStatus(m.id, "archived")}
                             >
-                              <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                              <Archive className="h-3 w-3 mr-1" /> Archivieren
                             </Button>
-                           {canDeleteMandate(m) && (
-                             <Button 
-                               size="sm"
-                               variant="destructive" 
-                               className="h-7 px-2 text-xs"
-                               onClick={() => handleDeleteClick(m.id)}
-                             >
-                               <Trash2 className="h-3 w-3 mr-1" /> Löschen
-                             </Button>
-                           )}
+                            {canDeleteMandate(m) && (
+                              <Button 
+                                size="sm"
+                                variant="destructive" 
+                                className="h-7 px-2 text-xs"
+                                onClick={() => handleDeleteClick(m.id)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                              </Button>
+                            )}
                          </div>
                     </CardContent>
                   </Card>
