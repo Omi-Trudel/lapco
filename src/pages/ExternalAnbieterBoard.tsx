@@ -50,6 +50,7 @@ export default function ExternalAnbieterBoard() {
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
+  const [isCreatingSubmissions, setIsCreatingSubmissions] = useState(false);
   
   const token = searchParams.get('token');
 
@@ -153,13 +154,15 @@ export default function ExternalAnbieterBoard() {
         if (loadError) {
           console.error('🔧 [LOAD_BOARD] Error loading submissions:', loadError);
           
-          // Try to create submissions for all work packages
-          console.log('🔧 [LOAD_BOARD] Attempting to create submissions for all work packages...');
-          const { success, error: createError, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
-            rfpId!,
-            anbieterId!,
-            externalUser.id
-          );
+          // Try to create submissions for all work packages (only once)
+          if (!isCreatingSubmissions) {
+            setIsCreatingSubmissions(true);
+            console.log('🔧 [LOAD_BOARD] Attempting to create submissions for all work packages...');
+            const { success, error: createError, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
+              rfpId!,
+              anbieterId!,
+              externalUser.id
+            );
 
           if (success) {
             console.log(`🔧 [LOAD_BOARD] Successfully created ${submissionsCreated} submissions`);
@@ -194,14 +197,17 @@ export default function ExternalAnbieterBoard() {
               variant: "destructive",
             });
           }
+          setIsCreatingSubmissions(false);
+          }
         } else {
           console.log('🔧 [LOAD_BOARD] Successfully loaded existing submissions:', Object.keys(existingSubmissions));
           setSubmissions(existingSubmissions);
           
           // Check if we have submissions for all work packages
           const missingSubmissions = workPackages.filter((wp: any) => !existingSubmissions[wp.id]);
-          if (missingSubmissions.length > 0) {
+          if (missingSubmissions.length > 0 && !isCreatingSubmissions) {
             console.log('🔧 [LOAD_BOARD] Some submissions missing, creating them:', missingSubmissions.map((wp: any) => wp.id));
+            setIsCreatingSubmissions(true);
             
             // Create missing submissions
             const { success, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
@@ -220,6 +226,7 @@ export default function ExternalAnbieterBoard() {
               setSubmissions(completeSubmissions);
               console.log('🔧 [LOAD_BOARD] Added missing submissions, total now:', Object.keys(completeSubmissions).length);
             }
+            setIsCreatingSubmissions(false);
           }
         }
       }

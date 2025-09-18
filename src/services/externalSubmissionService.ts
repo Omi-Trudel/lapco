@@ -117,10 +117,13 @@ export class ExternalSubmissionService {
         return { success: true, submissionsCreated: 0 };
       }
 
-      // Insert new submissions
+      // Insert new submissions with conflict resolution
       const { data: insertedData, error: insertError } = await supabase
         .from('external_work_package_submissions')
-        .insert(submissionsToCreate)
+        .upsert(submissionsToCreate, { 
+          onConflict: 'work_package_id,external_user_id',
+          ignoreDuplicates: true 
+        })
         .select('id, work_package_id');
 
       console.log('🔧 [CREATE_SUBMISSIONS] Insert result:', { 
@@ -292,16 +295,19 @@ export class ExternalSubmissionService {
         return { success: true, submissionId: existingSubmission.id };
       }
 
-      // Create new submission
+      // Create new submission with conflict resolution
       const { data: newSubmission, error: insertError } = await supabase
         .from('external_work_package_submissions')
-        .insert({
+        .upsert({
           work_package_id: workPackageId,
           external_user_id: externalUserId,
           rfp_invitation_id: invitation.id,
           pricing_data: {},
           question_answers: {},
           status: 'draft'
+        }, { 
+          onConflict: 'work_package_id,external_user_id',
+          ignoreDuplicates: false 
         })
         .select('id')
         .single();
