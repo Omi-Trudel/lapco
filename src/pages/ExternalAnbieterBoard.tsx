@@ -15,6 +15,7 @@ import { ExternalWorkPackageCard } from '@/components/external/ExternalWorkPacka
 import { ExternalService } from '@/services/externalService';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
+import { WorkPackageSubmissionService } from '@/services/workPackageSubmissionService';
 
 interface AnbieterBoard {
   id: string;
@@ -135,8 +136,19 @@ export default function ExternalAnbieterBoard() {
 
         setTemplateData({ buckets, workPackages });
 
-        // Load existing submissions for this anbieter
+        // ENHANCED: Ensure all submissions exist before loading
         if (externalUser) {
+          // First, ensure all submissions exist for all work packages
+          const ensureResult = await WorkPackageSubmissionService.ensureSubmissionsExist(
+            rfpId!, 
+            anbieterId!, 
+            externalUser.id
+          );
+          
+          if (ensureResult.error) {
+            console.warn('Failed to ensure submissions exist:', ensureResult.error);
+          }
+
           const workPackageIds = workPackages.map(wp => wp.id);
           // Also try to match by original template ID in case of legacy data
           const originalTemplateIds = workPackages
@@ -144,13 +156,14 @@ export default function ExternalAnbieterBoard() {
             .filter(Boolean);
           const allPossibleIds = [...workPackageIds, ...originalTemplateIds];
           
-          console.log('🔍 [SUBMISSIONS LOADING] ID Mapping Debug:', {
+          console.log('🔍 [ENHANCED_SUBMISSIONS_LOADING] ID Mapping Debug:', {
             workPackageCount: workPackages.length,
             workPackageIds,
             originalTemplateIds,
             allPossibleIds,
             externalUserId: externalUser.id,
-            invitationId: invitationData.id
+            invitationId: invitationData.id,
+            ensureSubmissionsResult: ensureResult.error ? 'failed' : 'success'
           });
           
             if (allPossibleIds.length > 0) {
@@ -438,7 +451,7 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(false);
   };
 
-  // Handle external submission saves - SIMPLIFIED
+  // Handle external submission saves - ENHANCED with auto-creation
   const handleExternalSubmissionSave = async (workPackageId: string, submissionData: any, isFinal = false, forceStatus?: string) => {
     if (!externalUser || !anbieterBoard) return;
     
@@ -454,16 +467,24 @@ export default function ExternalAnbieterBoard() {
 
       if (invError) throw invError;
 
-      // SIMPLE: Save pricing data exactly as received - no transformations
+      // ENHANCED: Ensure submission exists before saving data
       const dataToSave = {
         work_package_id: workPackageId,
         external_user_id: externalUser.id,
         rfp_invitation_id: invitationData.id,
-        pricing_data: submissionData.pricing_data, // Direct save, no modifications
+        pricing_data: submissionData.pricing_data || {}, // Ensure object exists
         question_answers: submissionData.question_answers || {},
         status: forceStatus || (isFinal ? 'final' : 'draft'),
         ...(isFinal && { submitted_at: new Date().toISOString() })
       };
+
+      console.log('🔍 [ENHANCED_SAVE] About to save:', {
+        workPackageId,
+        dataToSave,
+        pricingDataKeys: Object.keys(dataToSave.pricing_data),
+        hasExternalUser: !!externalUser,
+        invitationId: invitationData.id
+      });
 
       const { data: savedData, error } = await supabase
         .from('external_work_package_submissions')

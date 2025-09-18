@@ -239,31 +239,38 @@ export class ExcelStyleProposalService {
                 return matches;
               });
 
-              // Use external submission data if available, otherwise fall back to board data
-              const hasExternalData = externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft');
-              const hasBoardData = boardWp;
+      // CRITICAL FIX: Prioritize external submissions but always fall back to board data
+      const hasExternalData = externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted');
+      const hasBoardData = boardWp && (boardWp.pricing_type || boardWp.fee_model || boardWp.pricing_details);
 
-              console.log('[ExcelStyleProposalService] Work package data check:', {
-                anbieter: anbieter.name,
-                workPackage: wp.title,
-                hasExternalData,
-                hasBoardData,
-                externalSubmissionStatus: externalSubmission?.status,
-                boardWpExists: !!boardWp
-              });
+      console.log('[ExcelStyleProposalService] Work package data check:', {
+        anbieter: anbieter.name,
+        workPackage: wp.title,
+        hasExternalData,
+        hasBoardData,
+        externalSubmissionStatus: externalSubmission?.status,
+        boardWpExists: !!boardWp,
+        boardPricingType: boardWp?.pricing_type,
+        boardFeeModel: boardWp?.fee_model
+      });
 
-              if (hasExternalData || hasBoardData) {
-                // For work package level, show simple status instead of detailed pricing
-                return {
-                  pricing_summary: 'Eingereicht',
-                  status: 'submitted' as const
-                };
-              }
+      // ENHANCED: Always show data if either source has it
+      if (hasExternalData) {
+        return {
+          pricing_summary: 'External Submission',
+          status: externalSubmission.status === 'final' ? 'submitted' as const : 'draft' as const
+        };
+      } else if (hasBoardData) {
+        return {
+          pricing_summary: 'Board Data Available',
+          status: 'draft' as const
+        };
+      }
 
-              return {
-                pricing_summary: 'n/a',
-                status: 'submitted' as const
-              };
+      return {
+        pricing_summary: 'Keine Daten',
+        status: 'not_provided' as const
+      };
             })
           };
           rows.push(workPackageRow);
@@ -474,22 +481,29 @@ export class ExcelStyleProposalService {
                   sub.work_package_id === wp.id
                 );
 
-                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
+                // ENHANCED: Check external submissions with expanded status and fallback
+                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
-                  console.log('[ExcelStyleProposalService] Fixed price check:', {
+                  console.log('[ExcelStyleProposalService] Enhanced fixed price check:', {
                     anbieter: anbieter.name,
                     workPackage: wp.title,
                     pricingData,
-                    fixed_price: pricingData.fixed_price
+                    fixed_price: pricingData.fixed_price,
+                    total_amount: pricingData.total_amount,
+                    allKeys: Object.keys(pricingData)
                   });
                   
-                  // Look for fixed_price field (not total_amount)
-                  if (pricingData.fixed_price) {
+                  // Enhanced field detection for fixed prices
+                  const fixedPrice = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
+                  if (fixedPrice && parseFloat(fixedPrice) > 0) {
                     return {
-                      amount: Number(pricingData.fixed_price)
+                      amount: Number(fixedPrice)
                     };
                   }
-                } else if (boardWp && boardWp.fee_model === 'Festpreis') {
+                } 
+                
+                // ROBUST FALLBACK: Always check board data
+                if (boardWp && (boardWp.fee_model === 'Festpreis' || boardWp.pricing_type === 'festpreis')) {
                   const pricingDetails = boardWp.pricing_details || {};
                   return {
                     amount: pricingDetails.total_amount ? Number(pricingDetails.total_amount) : null
@@ -540,13 +554,25 @@ export class ExcelStyleProposalService {
                     sub.work_package_id === wp.id
                   );
 
-                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft')) {
+                  // ENHANCED: Check external submissions with multiple field formats
+                  if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                     const pricingData = (externalSubmission.pricing_data as any) || {};
-                    // Look for rate directly in pricing_data with the correct field names
-                    const rateFieldName = `rate_${levelConfig.field}`;
-                    const rate = pricingData[rateFieldName];
                     
-                    if (rate && rate > 0) {
+                    // Enhanced rate field detection - check multiple formats
+                    const rateFieldName = `rate_${levelConfig.field}`;
+                    const directFieldName = levelConfig.field;
+                    const rate = pricingData[rateFieldName] || pricingData[directFieldName];
+                    
+                    console.log('[ExcelStyleProposalService] Enhanced hourly rate check:', {
+                      anbieter: anbieter.name,
+                      level: levelConfig.field,
+                      rateFieldName,
+                      directFieldName,
+                      rate,
+                      pricingDataKeys: Object.keys(pricingData)
+                    });
+                    
+                    if (rate && parseFloat(rate) > 0) {
                       return {
                         amount: Number(rate),
                         rate: `${rate} €/h`,
@@ -558,7 +584,10 @@ export class ExcelStyleProposalService {
                         status: externalSubmission.status as any
                       };
                     }
-                  } else if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand')) {
+                  } 
+                  
+                  // ROBUST FALLBACK: Always check board data for hourly rates
+                  if (boardWp && (boardWp.fee_model === 'Aufwand' || boardWp.pricing === 'Aufwand' || boardWp.pricing_type === 'aufwand')) {
                     const pricingDetails = boardWp.pricing_details || {};
                     const hourlyRates = pricingDetails.hourly_rates || {};
                     const rate = hourlyRates[levelConfig.field]; // Use exact field name
