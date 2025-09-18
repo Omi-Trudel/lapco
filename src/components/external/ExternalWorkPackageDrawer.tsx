@@ -416,8 +416,25 @@ export function ExternalWorkPackageDrawer({
     });
 
     try {
-      if (mode === 'external' && onSave) {
-        onSave(editedWorkPackage.id, isFinal);
+      if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
+        // Collect all current data and save it
+        const currentPricingData = submission?.pricing_data || {};
+        
+        // Save both pricing data and current local answers
+        onPricingChange(editedWorkPackage.id, { 
+          pricing_data: currentPricingData,
+          question_answers: localAnswers 
+        });
+        
+        // Then call the save handler if available
+        if (onSave) {
+          onSave(editedWorkPackage.id, isFinal);
+        }
+        
+        toast({
+          title: isFinal ? "Final gespeichert" : "Als Entwurf gespeichert",
+          description: "Ihre Daten wurden erfolgreich gespeichert",
+        });
       } else if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
       } else if (onSubmit) {
