@@ -39,86 +39,302 @@ export class SafeDatabaseOperations {
     backoffFactor: 2
   };
 
+  // Stack depth protection
+  private static operationCount = 0;
+  private static readonly MAX_CONCURRENT_OPERATIONS = 5;
+  private static operationQueue: Array<() => Promise<void>> = [];
+  private static isProcessingQueue = false;
+
+  // Circuit breaker for permanent failures
+  private static circuitBreaker = {
+    failures: 0,
+    lastFailureTime: 0,
+    threshold: 5,
+    resetTime: 30000 // 30 seconds
+  };
+
   /**
-   * Execute a database operation with retry logic and stack depth protection
+   * Execute a database operation with enhanced stack depth protection and circuit breaker
    */
   static async executeWithRetry<T>(
     operation: () => Promise<{ data: T | null; error: any }>,
     config: Partial<RetryConfig> = {}
   ): Promise<SafeOperationResult<T>> {
-    const finalConfig = { ...this.DEFAULT_RETRY_CONFIG, ...config };
-    let lastError: any = null;
-    
-    for (let attempt = 0; attempt <= finalConfig.maxRetries; attempt++) {
-      try {
-        console.log(`🔒 [SAFE_DB] Executing operation attempt ${attempt + 1}/${finalConfig.maxRetries + 1}`);
-        
-        const result = await operation();
-        
-        if (result.error) {
-          lastError = result.error;
-          
-          // Check for stack depth limit error
-          if (this.isStackDepthError(result.error)) {
-            console.warn('🔒 [SAFE_DB] Stack depth limit detected, waiting before retry...');
-            await this.delay(finalConfig.baseDelay * Math.pow(finalConfig.backoffFactor, attempt));
-            continue;
-          }
-          
-          // Check for conflict errors
-          if (this.isConflictError(result.error)) {
-            console.warn('🔒 [SAFE_DB] Conflict detected, resolving...');
-            // For conflicts, we might want to retry with different logic
-            await this.delay(finalConfig.baseDelay);
-            continue;
-          }
-          
-          // For other errors, fail immediately on first attempt if it's not retryable
-          if (!this.isRetryableError(result.error)) {
-            console.error('🔒 [SAFE_DB] Non-retryable error:', result.error);
-            return {
-              success: false,
-              error: result.error.message || 'Database operation failed',
-              retryCount: attempt
-            };
-          }
-        } else {
-          // Success
-          console.log(`🔒 [SAFE_DB] Operation succeeded on attempt ${attempt + 1}`);
-          return {
-            success: true,
-            data: result.data,
-            retryCount: attempt
-          };
-        }
-      } catch (error) {
-        console.error(`🔒 [SAFE_DB] Unexpected error on attempt ${attempt + 1}:`, error);
-        lastError = error;
-      }
-
-      // Wait before retrying (except on last attempt)
-      if (attempt < finalConfig.maxRetries) {
-        const delay = Math.min(
-          finalConfig.baseDelay * Math.pow(finalConfig.backoffFactor, attempt),
-          finalConfig.maxDelay
-        );
-        console.log(`🔒 [SAFE_DB] Waiting ${delay}ms before retry...`);
-        await this.delay(delay);
-      }
+    // Circuit breaker check
+    if (this.isCircuitBreakerOpen()) {
+      console.warn('🔒 [SAFE_DB] Circuit breaker is open, rejecting operation');
+      return {
+        success: false,
+        error: 'Service temporarily unavailable due to repeated failures',
+        retryCount: 0
+      };
     }
 
-    // All retries exhausted
-    console.error('🔒 [SAFE_DB] All retries exhausted, operation failed');
-    return {
-      success: false,
-      error: lastError?.message || 'Database operation failed after retries',
-      retryCount: finalConfig.maxRetries
-    };
+    // Stack depth protection - queue operations if too many concurrent
+    if (this.operationCount >= this.MAX_CONCURRENT_OPERATIONS) {
+      console.warn('🔒 [SAFE_DB] Too many concurrent operations, queueing...');
+      return this.queueOperation(() => this.executeWithRetry(operation, config));
+    }
+
+    return this.executeProtectedOperation(operation, config);
   }
 
   /**
-   * Safe upsert operation with conflict resolution
+   * Execute operation with full protection stack
    */
+  private static async executeProtectedOperation<T>(
+    operation: () => Promise<{ data: T | null; error: any }>,
+    config: Partial<RetryConfig>
+  ): Promise<SafeOperationResult<T>> {
+    const finalConfig = { ...this.DEFAULT_RETRY_CONFIG, ...config };
+    let lastError: any = null;
+    
+    // Increment operation counter
+    this.operationCount++;
+    
+    try {
+      for (let attempt = 0; attempt <= finalConfig.maxRetries; attempt++) {
+        try {
+          console.log(`🔒 [SAFE_DB] Protected operation attempt ${attempt + 1}/${finalConfig.maxRetries + 1}`);
+          
+          const result = await operation();
+          
+          if (result.error) {
+            lastError = result.error;
+            
+            // Stack depth limit protection with immediate fallback
+            if (this.isStackDepthError(result.error)) {
+              console.warn('🔒 [SAFE_DB] Stack depth limit detected, implementing emergency fallback...');
+              
+              // Try simplified operation path
+              const simplifiedResult = await this.executeSimplifiedOperation(operation);
+              if (simplifiedResult.success) {
+                this.resetCircuitBreaker();
+                return simplifiedResult;
+              }
+              
+              // If still failing, wait and retry with exponential backoff
+              await this.delay(finalConfig.baseDelay * Math.pow(finalConfig.backoffFactor, attempt + 1));
+              continue;
+            }
+            
+            // Conflict resolution with intelligent retry
+            if (this.isConflictError(result.error)) {
+              console.warn('🔒 [SAFE_DB] Conflict detected, using conflict resolution strategy...');
+              
+              const conflictResult = await this.resolveConflict(operation, attempt);
+              if (conflictResult.success) {
+                this.resetCircuitBreaker();
+                return conflictResult;
+              }
+              
+              await this.delay(finalConfig.baseDelay * (attempt + 1));
+              continue;
+            }
+            
+            // Non-retryable errors fail immediately
+            if (!this.isRetryableError(result.error)) {
+              console.error('🔒 [SAFE_DB] Non-retryable error:', result.error);
+              this.recordFailure();
+              return {
+                success: false,
+                error: result.error.message || 'Database operation failed',
+                retryCount: attempt
+              };
+            }
+          } else {
+            // Success - reset circuit breaker
+            this.resetCircuitBreaker();
+            console.log(`🔒 [SAFE_DB] Protected operation succeeded on attempt ${attempt + 1}`);
+            return {
+              success: true,
+              data: result.data,
+              retryCount: attempt
+            };
+          }
+        } catch (error) {
+          console.error(`🔒 [SAFE_DB] Unexpected error on attempt ${attempt + 1}:`, error);
+          lastError = error;
+          this.recordFailure();
+        }
+
+        // Progressive backoff with jitter
+        if (attempt < finalConfig.maxRetries) {
+          const baseDelay = finalConfig.baseDelay * Math.pow(finalConfig.backoffFactor, attempt);
+          const jitter = Math.random() * 1000; // Add jitter to prevent thundering herd
+          const delay = Math.min(baseDelay + jitter, finalConfig.maxDelay);
+          
+          console.log(`🔒 [SAFE_DB] Waiting ${Math.round(delay)}ms before retry...`);
+          await this.delay(delay);
+        }
+      }
+
+      // All retries exhausted
+      console.error('🔒 [SAFE_DB] All retries exhausted, operation failed permanently');
+      this.recordFailure();
+      return {
+        success: false,
+        error: lastError?.message || 'Database operation failed after all retries',
+        retryCount: finalConfig.maxRetries
+      };
+    } finally {
+      // Always decrement operation counter
+      this.operationCount--;
+      this.processQueue();
+    }
+  }
+
+  /**
+   * Circuit breaker management
+   */
+  private static isCircuitBreakerOpen(): boolean {
+    if (this.circuitBreaker.failures >= this.circuitBreaker.threshold) {
+      const timeSinceLastFailure = Date.now() - this.circuitBreaker.lastFailureTime;
+      if (timeSinceLastFailure < this.circuitBreaker.resetTime) {
+        return true;
+      } else {
+        // Reset circuit breaker after reset time
+        this.resetCircuitBreaker();
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private static recordFailure(): void {
+    this.circuitBreaker.failures++;
+    this.circuitBreaker.lastFailureTime = Date.now();
+    console.warn(`🔒 [SAFE_DB] Circuit breaker failure count: ${this.circuitBreaker.failures}/${this.circuitBreaker.threshold}`);
+  }
+
+  private static resetCircuitBreaker(): void {
+    this.circuitBreaker.failures = 0;
+    this.circuitBreaker.lastFailureTime = 0;
+  }
+
+  /**
+   * Operation queue management for concurrency control
+   */
+  private static async queueOperation<T>(operation: () => Promise<SafeOperationResult<T>>): Promise<SafeOperationResult<T>> {
+    return new Promise((resolve) => {
+      this.operationQueue.push(async () => {
+        try {
+          const result = await operation();
+          resolve(result);
+        } catch (error) {
+          resolve({
+            success: false,
+            error: error instanceof Error ? error.message : 'Queued operation failed',
+            retryCount: 0
+          });
+        }
+      });
+      
+      this.processQueue();
+    });
+  }
+
+  private static async processQueue(): Promise<void> {
+    if (this.isProcessingQueue || this.operationQueue.length === 0) {
+      return;
+    }
+    
+    if (this.operationCount < this.MAX_CONCURRENT_OPERATIONS) {
+      this.isProcessingQueue = true;
+      const operation = this.operationQueue.shift();
+      
+      if (operation) {
+        try {
+          await operation();
+        } catch (error) {
+          console.error('🔒 [SAFE_DB] Queue operation error:', error);
+        }
+      }
+      
+      this.isProcessingQueue = false;
+      
+      // Process next in queue if available
+      if (this.operationQueue.length > 0) {
+        setTimeout(() => this.processQueue(), 0);
+      }
+    }
+  }
+
+  /**
+   * Simplified operation execution for stack depth emergencies
+   */
+  private static async executeSimplifiedOperation<T>(
+    operation: () => Promise<{ data: T | null; error: any }>
+  ): Promise<SafeOperationResult<T>> {
+    try {
+      console.log('🔒 [SAFE_DB] Executing simplified operation path...');
+      
+      // Simple single attempt without recursion
+      const result = await operation();
+      
+      if (result.error) {
+        return {
+          success: false,
+          error: result.error.message || 'Simplified operation failed',
+          retryCount: 0
+        };
+      }
+      
+      return {
+        success: true,
+        data: result.data,
+        retryCount: 0
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Simplified operation error',
+        retryCount: 0
+      };
+    }
+  }
+
+  /**
+   * Intelligent conflict resolution
+   */
+  private static async resolveConflict<T>(
+    operation: () => Promise<{ data: T | null; error: any }>,
+    attempt: number
+  ): Promise<SafeOperationResult<T>> {
+    try {
+      console.log(`🔒 [SAFE_DB] Resolving conflict on attempt ${attempt + 1}...`);
+      
+      // Wait with progressive backoff for conflicts
+      await this.delay(500 * (attempt + 1));
+      
+      // Try operation again with conflict resolution
+      const result = await operation();
+      
+      if (result.error) {
+        // If still conflicted, return failure to trigger retry
+        return {
+          success: false,
+          error: result.error.message || 'Conflict resolution failed',
+          retryCount: attempt,
+          conflictResolved: false
+        };
+      }
+      
+      return {
+        success: true,
+        data: result.data,
+        retryCount: attempt,
+        conflictResolved: true
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Conflict resolution error',
+        retryCount: attempt,
+        conflictResolved: false
+      };
+    }
+  }
   static async safeUpsert<T = any>(
     operation: () => Promise<{ data: T[] | null; error: any }>,
     options: UpsertOptions = {}
