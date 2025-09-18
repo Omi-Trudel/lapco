@@ -302,23 +302,8 @@ export class ExternalSubmissionService {
 
       const invitation = invitationResult.data[0];
 
-      // Check if submission already exists using SafeDatabaseOperations
-      const existingResult = await SafeDatabaseOperations.safeSelect(async () =>
-        supabase
-          .from('external_work_package_submissions')
-          .select('id')
-          .eq('work_package_id', workPackageId)
-          .eq('external_user_id', externalUserId)
-          .eq('rfp_invitation_id', invitation.id)
-      );
-
-      if (existingResult.success && existingResult.data && existingResult.data.length > 0) {
-        console.log('🔧 [ENSURE_SUBMISSION] Submission already exists:', existingResult.data[0].id);
-        return { success: true, submissionId: existingResult.data[0].id };
-      }
-
-      // Create new submission with conflict resolution using AtomicOperationService
-      const createResult = await AtomicOperationService.atomicUpsert(
+      // Always use upsert to avoid race conditions - don't check first, just upsert
+      const upsertResult = await AtomicOperationService.atomicUpsert(
         'external_work_package_submissions',
         {
           work_package_id: workPackageId,
@@ -326,22 +311,24 @@ export class ExternalSubmissionService {
           rfp_invitation_id: invitation.id,
           pricing_data: {},
           question_answers: {},
-          status: 'draft'
+          status: 'draft',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
         },
         { 
           conflictColumns: ['work_package_id', 'external_user_id'],
-          updateColumns: ['pricing_data', 'question_answers', 'status', 'updated_at']
+          updateColumns: ['updated_at'] // Only update timestamp on conflict, preserve existing data
         }
       );
 
-      if (!createResult.success || !createResult.data || createResult.data.length === 0) {
-        console.error('🔧 [ENSURE_SUBMISSION] Failed to create submission:', createResult.error);
-        return { success: false, error: createResult.error || 'Failed to create submission' };
+      if (!upsertResult.success || !upsertResult.data || upsertResult.data.length === 0) {
+        console.error('🔧 [ENSURE_SUBMISSION] Failed to upsert submission:', upsertResult.error);
+        return { success: false, error: upsertResult.error || 'Failed to upsert submission' };
       }
 
-      const newSubmission = createResult.data[0];
-      console.log('🔧 [ENSURE_SUBMISSION] Created new submission:', newSubmission.id);
-      return { success: true, submissionId: newSubmission.id };
+      const submission = upsertResult.data[0];
+      console.log('🔧 [ENSURE_SUBMISSION] Successfully ensured submission:', submission.id);
+      return { success: true, submissionId: submission.id };
     } catch (error) {
       console.error('🔧 [ENSURE_SUBMISSION] Unexpected error:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };

@@ -152,15 +152,26 @@ export class AtomicOperationService {
     config: AtomicUpsertConfig
   ): Promise<SafeOperationResult<T[]>> {
     try {
+      // Use proper upsert configuration to handle conflicts
+      const upsertConfig: any = {
+        onConflict: config.conflictColumns?.join(',') || 'id',
+        ignoreDuplicates: false
+      };
+
+      console.log('🔒 [DIRECT_UPSERT] Executing with config:', {
+        table,
+        batchSize: batch.length,
+        conflictColumns: config.conflictColumns,
+        upsertConfig
+      });
+
       const { data, error } = await supabase
         .from(table as any)
-        .upsert(batch, { 
-          onConflict: config.conflictColumns?.join(','),
-          ignoreDuplicates: false
-        })
+        .upsert(batch, upsertConfig)
         .select();
 
       if (error) {
+        console.warn('🔒 [DIRECT_UPSERT] Supabase error:', error);
         return {
           success: false,
           error: error.message || 'Direct upsert failed',
@@ -168,12 +179,14 @@ export class AtomicOperationService {
         };
       }
 
+      console.log('🔒 [DIRECT_UPSERT] Success:', { dataCount: data?.length });
       return {
         success: true,
         data: (data as T[]) || [],
         retryCount: 0
       };
     } catch (operationError) {
+      console.error('🔒 [DIRECT_UPSERT] Exception:', operationError);
       return {
         success: false,
         error: operationError instanceof Error ? operationError.message : 'Direct upsert exception',
