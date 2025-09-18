@@ -280,14 +280,21 @@ export class ExcelStyleProposalService {
             rows.push(questionsRow);
 
             // Individual questions (Level 3)
-            wp.questions.forEach((question: string, qIndex: number) => {
+            wp.questions.forEach((question: any, qIndex: number) => {
               const questionId = `${questionsId}_${qIndex}`;
+              // Handle both string and Question object formats
+              const questionText = typeof question === 'object' && question?.text 
+                ? question.text 
+                : typeof question === 'string' 
+                  ? question 
+                  : `Question ${qIndex + 1}`;
+              
               const questionRow: TableRow = {
                 id: questionId,
                 type: 'question_item',
                 level: 3,
                 parent_id: questionsId,
-                title: question,
+                title: questionText,
                 expandable: false,
                 anbieter_data: anbieterColumns.map(anbieter => {
                   const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
@@ -345,17 +352,18 @@ export class ExcelStyleProposalService {
                     // Handle question answers - look for exact question match or index-based
                     const questionAnswers = boardWp.question_answers || boardWp.questions || {};
                     
-                    if (Array.isArray(questionAnswers)) {
-                      const answer = questionAnswers.find((q: any) => q.question === question);
-                      return {
-                        text: answer?.answer || 'Keine Antwort'
-                      };
-                    } else if (typeof questionAnswers === 'object') {
-                      // Try direct lookup by question text or index
-                      const answer = questionAnswers[question] || questionAnswers[`question_${qIndex}`];
-                      return {
-                        text: answer || 'Keine Antwort'
-                      };
+                     if (Array.isArray(questionAnswers)) {
+                       // Use questionText for lookup instead of question object
+                       const answer = questionAnswers.find((q: any) => q.question === questionText || q.question === question);
+                       return {
+                         text: answer?.answer || 'Keine Antwort'
+                       };
+                     } else if (typeof questionAnswers === 'object') {
+                       // Try direct lookup by question text or index
+                       const answer = questionAnswers[questionText] || questionAnswers[question] || questionAnswers[`question_${qIndex}`];
+                       return {
+                         text: answer || 'Keine Antwort'
+                       };
                     }
                   }
 
