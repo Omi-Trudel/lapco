@@ -760,36 +760,31 @@ export function ExternalWorkPackageDrawer({
 
             {/* In Scope section */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-sm font-medium text-legal-gray">In Scope</Label>
-                {mode !== 'external' && !isReadOnly && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => addScopeItem('in_scope')}
-                    disabled={!newScopeItem.in_scope.trim()}
-                    className="h-6 px-2"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
+              <Label className="text-sm font-medium text-legal-gray">In Scope</Label>
               
               {mode !== 'external' && !isReadOnly && (
-                <div className="mb-3">
-                  <Textarea
+                <div className="flex items-center gap-2 mt-2 mb-3">
+                  <Input
                     placeholder="Add new in-scope item..."
                     value={newScopeItem.in_scope}
                     onChange={(e) => setNewScopeItem(prev => ({ ...prev, in_scope: e.target.value }))}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
+                      if (e.key === 'Enter') {
                         e.preventDefault();
                         addScopeItem('in_scope');
                       }
                     }}
-                    rows={2}
-                    className="resize-none"
+                    className="flex-1"
                   />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addScopeItem('in_scope')}
+                    disabled={!newScopeItem.in_scope.trim()}
+                    className="px-3 h-10"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
                 </div>
               )}
 
@@ -880,36 +875,31 @@ export function ExternalWorkPackageDrawer({
 
             {/* Out of Scope section */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-sm font-medium text-legal-gray">Out of Scope</Label>
-                {mode !== 'external' && !isReadOnly && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => addScopeItem('out_of_scope')}
-                    disabled={!newScopeItem.out_of_scope.trim()}
-                    className="h-6 px-2"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
+              <Label className="text-sm font-medium text-legal-gray">Out of Scope</Label>
               
               {mode !== 'external' && !isReadOnly && (
-                <div className="mb-3">
-                  <Textarea
+                <div className="flex items-center gap-2 mt-2 mb-3">
+                  <Input
                     placeholder="Add new out-of-scope item..."
                     value={newScopeItem.out_of_scope}
                     onChange={(e) => setNewScopeItem(prev => ({ ...prev, out_of_scope: e.target.value }))}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
+                      if (e.key === 'Enter') {
                         e.preventDefault();
                         addScopeItem('out_of_scope');
                       }
                     }}
-                    rows={2}
-                    className="resize-none"
+                    className="flex-1"
                   />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addScopeItem('out_of_scope')}
+                    disabled={!newScopeItem.out_of_scope.trim()}
+                    className="px-3 h-10"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
                 </div>
               )}
 
