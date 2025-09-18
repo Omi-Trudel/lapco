@@ -197,8 +197,44 @@ export default function ExternalAnbieterBoard() {
   };
 
   const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any }) => {
-    const submission = submissions[workPackageId];
-    if (!submission) return;
+    console.log('🔧 [SUBMISSION_SAVE] Called with:', { workPackageId, data, hasSubmission: !!submissions[workPackageId] });
+    
+    let submission = submissions[workPackageId];
+    
+    // If no submission exists, create one first
+    if (!submission && externalUser) {
+      console.log('🔧 [SUBMISSION_SAVE] No submission exists, creating one...');
+      const { success: createSuccess, error: createError } = await ExternalSubmissionService.createSubmissionsForRFP(
+        rfpId!,
+        anbieterId!,
+        externalUser.id
+      );
+      
+      if (createSuccess) {
+        // Reload submissions
+        const { submissions: newSubmissions } = await ExternalSubmissionService.loadSubmissions(
+          rfpId!,
+          anbieterId!,
+          externalUser.id
+        );
+        setSubmissions(newSubmissions);
+        submission = newSubmissions[workPackageId];
+        console.log('🔧 [SUBMISSION_SAVE] Created and loaded submission:', { submission });
+      } else {
+        console.error('🔧 [SUBMISSION_SAVE] Failed to create submission:', createError);
+        toast({
+          title: "Fehler",
+          description: "Konnte Eingabe nicht vorbereiten: " + createError,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    
+    if (!submission) {
+      console.error('🔧 [SUBMISSION_SAVE] Still no submission after creation attempt');
+      return;
+    }
 
     const { success, error } = await ExternalSubmissionService.saveSubmission(submission.id, {
       pricing_data: data.pricing_data,
@@ -208,21 +244,26 @@ export default function ExternalAnbieterBoard() {
 
     if (success) {
       // Update local state
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: {
-          ...prev[workPackageId],
-          pricing_data: data.pricing_data,
-          question_answers: data.question_answers,
-          status: 'draft'
-        }
-      }));
+      setSubmissions(prev => {
+        const updated = {
+          ...prev,
+          [workPackageId]: {
+            ...prev[workPackageId],
+            pricing_data: data.pricing_data,
+            question_answers: data.question_answers,
+            status: 'draft' as const
+          }
+        };
+        console.log('🔧 [SUBMISSION_SAVE] Updated local state:', { workPackageId, updated: updated[workPackageId] });
+        return updated;
+      });
       
       toast({
         title: "Gespeichert",
         description: "Ihre Eingaben wurden gespeichert.",
       });
     } else {
+      console.error('🔧 [SUBMISSION_SAVE] Save failed:', error);
       toast({
         title: "Fehler beim Speichern",
         description: error || "Unbekannter Fehler",
@@ -371,31 +412,43 @@ export default function ExternalAnbieterBoard() {
       </div>
 
       {/* External Drawer */}
-      <ExternalWorkPackageDrawer
-        workPackage={selectedWorkPackage}
-        open={isExternalDrawerOpen}
-        onClose={() => {
-          setIsExternalDrawerOpen(false);
-          setSelectedWorkPackage(null);
-        }}
-        onSave={(workPackageId, isFinal) => {
-          if (selectedWorkPackage) {
+      {selectedWorkPackage && (
+        <ExternalWorkPackageDrawer
+          workPackage={selectedWorkPackage}
+          open={isExternalDrawerOpen}
+          onClose={() => {
+            setIsExternalDrawerOpen(false);
+            setSelectedWorkPackage(null);
+          }}
+          onSave={(workPackageId, isFinal) => {
             if (isFinal) {
               handleSubmissionSubmit(selectedWorkPackage.id);
+            } else {
+              console.log('🔧 [DRAWER_SAVE] Save called but not final - using onPricingChange instead');
             }
-          }
-        }}
-        onPricingChange={(workPackageId, data) => {
-          if (selectedWorkPackage) {
+          }}
+          onPricingChange={(workPackageId, data) => {
+            console.log('🔧 [DRAWER_PRICING] Pricing change called:', { workPackageId, data, selectedId: selectedWorkPackage.id });
             handleSubmissionSave(selectedWorkPackage.id, { 
               pricing_data: data, 
               question_answers: {} 
             });
-          }
-        }}
-        mode="external"
-        submission={selectedWorkPackage ? submissions[selectedWorkPackage.id] : undefined}
-      />
+          }}
+          mode="external"
+          submission={submissions[selectedWorkPackage.id] || {
+            id: `temp-${selectedWorkPackage.id}`,
+            work_package_id: selectedWorkPackage.id,
+            external_user_id: externalUser?.id || '',
+            rfp_invitation_id: '',
+            pricing_data: {},
+            question_answers: {},
+            status: 'draft' as const,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            submitted_at: ''
+          }}
+         />
+       )}
     </div>
   );
 }
