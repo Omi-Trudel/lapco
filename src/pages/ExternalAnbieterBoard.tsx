@@ -136,46 +136,91 @@ export default function ExternalAnbieterBoard() {
 
         setTemplateData({ buckets, workPackages });
 
-        // Load existing submissions
+        // Load existing submissions with enhanced error handling
         const { submissions: existingSubmissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(
           rfpId!,
           anbieterId!,
           externalUser.id
         );
 
+        console.log('🔧 [LOAD_BOARD] Submissions load result:', { 
+          existingSubmissions, 
+          loadError,
+          submissionCount: Object.keys(existingSubmissions).length,
+          workPackageCount: workPackages.length
+        });
+
         if (loadError) {
-          console.error('Error loading submissions:', loadError);
-          // If no submissions exist, create them
-          if (loadError.includes('not found') || Object.keys(existingSubmissions).length === 0) {
-            console.log('No submissions found, creating them...');
-            const { success, error: createError } = await ExternalSubmissionService.createSubmissionsForRFP(
+          console.error('🔧 [LOAD_BOARD] Error loading submissions:', loadError);
+          
+          // Try to create submissions for all work packages
+          console.log('🔧 [LOAD_BOARD] Attempting to create submissions for all work packages...');
+          const { success, error: createError, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
+            rfpId!,
+            anbieterId!,
+            externalUser.id
+          );
+
+          if (success) {
+            console.log(`🔧 [LOAD_BOARD] Successfully created ${submissionsCreated} submissions`);
+            
+            // Reload submissions after creation
+            const { submissions: newSubmissions, error: reloadError } = await ExternalSubmissionService.loadSubmissions(
               rfpId!,
               anbieterId!,
               externalUser.id
             );
-
-            if (success) {
-              // Reload submissions after creation
-              const { submissions: newSubmissions } = await ExternalSubmissionService.loadSubmissions(
+            
+            if (!reloadError) {
+              setSubmissions(newSubmissions);
+              console.log('🔧 [LOAD_BOARD] Successfully loaded newly created submissions:', Object.keys(newSubmissions));
+              
+              if (submissionsCreated && submissionsCreated > 0) {
+                toast({
+                  title: "Bereit zum Bearbeiten",
+                  description: `${submissionsCreated} Arbeitspaket-Eingaben wurden vorbereitet.`,
+                });
+              }
+            } else {
+              console.error('🔧 [LOAD_BOARD] Failed to reload submissions after creation:', reloadError);
+              setSubmissions({});
+            }
+          } else {
+            console.error('🔧 [LOAD_BOARD] Failed to create submissions:', createError);
+            setSubmissions({});
+            toast({
+              title: "Fehler",
+              description: createError || "Fehler beim Vorbereiten der Eingaben",
+              variant: "destructive",
+            });
+          }
+        } else {
+          console.log('🔧 [LOAD_BOARD] Successfully loaded existing submissions:', Object.keys(existingSubmissions));
+          setSubmissions(existingSubmissions);
+          
+          // Check if we have submissions for all work packages
+          const missingSubmissions = workPackages.filter((wp: any) => !existingSubmissions[wp.id]);
+          if (missingSubmissions.length > 0) {
+            console.log('🔧 [LOAD_BOARD] Some submissions missing, creating them:', missingSubmissions.map((wp: any) => wp.id));
+            
+            // Create missing submissions
+            const { success, submissionsCreated } = await ExternalSubmissionService.createSubmissionsForRFP(
+              rfpId!,
+              anbieterId!,
+              externalUser.id
+            );
+            
+            if (success && submissionsCreated && submissionsCreated > 0) {
+              // Reload to get complete submission set
+              const { submissions: completeSubmissions } = await ExternalSubmissionService.loadSubmissions(
                 rfpId!,
                 anbieterId!,
                 externalUser.id
               );
-              setSubmissions(newSubmissions);
-              toast({
-                title: "Bereit zum Bearbeiten",
-                description: "Ihre Arbeitspaket-Eingaben wurden vorbereitet.",
-              });
-            } else {
-              toast({
-                title: "Fehler",
-                description: createError || "Fehler beim Vorbereiten der Eingaben",
-                variant: "destructive",
-              });
+              setSubmissions(completeSubmissions);
+              console.log('🔧 [LOAD_BOARD] Added missing submissions, total now:', Object.keys(completeSubmissions).length);
             }
           }
-        } else {
-          setSubmissions(existingSubmissions);
         }
       }
     } catch (error) {
@@ -197,45 +242,77 @@ export default function ExternalAnbieterBoard() {
   };
 
   const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any }) => {
-    console.log('🔧 [SUBMISSION_SAVE] Called with:', { workPackageId, data, hasSubmission: !!submissions[workPackageId] });
+    console.log('🔧 [SUBMISSION_SAVE] Called with:', { 
+      workPackageId, 
+      data, 
+      hasSubmission: !!submissions[workPackageId],
+      submissionId: submissions[workPackageId]?.id,
+      externalUserId: externalUser?.id
+    });
+    
+    if (!externalUser) {
+      console.error('🔧 [SUBMISSION_SAVE] No external user found');
+      toast({
+        title: "Fehler",
+        description: "Benutzer nicht authentifiziert",
+        variant: "destructive",
+      });
+      return;
+    }
     
     let submission = submissions[workPackageId];
     
-    // If no submission exists, create one first
-    if (!submission && externalUser) {
-      console.log('🔧 [SUBMISSION_SAVE] No submission exists, creating one...');
-      const { success: createSuccess, error: createError } = await ExternalSubmissionService.createSubmissionsForRFP(
+    // If no submission exists or it's temporary, ensure a real one exists
+    if (!submission || submission.id.startsWith('temp-')) {
+      console.log('🔧 [SUBMISSION_SAVE] No real submission exists, ensuring one...');
+      
+      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
+        workPackageId,
         rfpId!,
         anbieterId!,
         externalUser.id
       );
       
-      if (createSuccess) {
-        // Reload submissions
-        const { submissions: newSubmissions } = await ExternalSubmissionService.loadSubmissions(
+      if (ensureSuccess && submissionId) {
+        // Reload all submissions to get the updated state
+        const { submissions: refreshedSubmissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(
           rfpId!,
           anbieterId!,
           externalUser.id
         );
-        setSubmissions(newSubmissions);
-        submission = newSubmissions[workPackageId];
-        console.log('🔧 [SUBMISSION_SAVE] Created and loaded submission:', { submission });
+        
+        if (!loadError) {
+          setSubmissions(refreshedSubmissions);
+          submission = refreshedSubmissions[workPackageId];
+          console.log('🔧 [SUBMISSION_SAVE] Ensured and loaded submission:', { 
+            submissionId, 
+            submission: submission,
+            allSubmissionIds: Object.keys(refreshedSubmissions)
+          });
+        }
       } else {
-        console.error('🔧 [SUBMISSION_SAVE] Failed to create submission:', createError);
+        console.error('🔧 [SUBMISSION_SAVE] Failed to ensure submission exists:', ensureError);
         toast({
           title: "Fehler",
-          description: "Konnte Eingabe nicht vorbereiten: " + createError,
+          description: "Konnte Eingabe nicht vorbereiten: " + ensureError,
           variant: "destructive",
         });
         return;
       }
     }
     
-    if (!submission) {
-      console.error('🔧 [SUBMISSION_SAVE] Still no submission after creation attempt');
+    if (!submission || submission.id.startsWith('temp-')) {
+      console.error('🔧 [SUBMISSION_SAVE] Still no real submission after ensure attempt');
+      toast({
+        title: "Fehler",
+        description: "Konnte keine gültige Eingabe erstellen",
+        variant: "destructive",
+      });
       return;
     }
 
+    // Now save the data
+    console.log('🔧 [SUBMISSION_SAVE] Attempting to save with real submission ID:', submission.id);
     const { success, error } = await ExternalSubmissionService.saveSubmission(submission.id, {
       pricing_data: data.pricing_data,
       question_answers: data.question_answers,
@@ -251,7 +328,8 @@ export default function ExternalAnbieterBoard() {
             ...prev[workPackageId],
             pricing_data: data.pricing_data,
             question_answers: data.question_answers,
-            status: 'draft' as const
+            status: 'draft' as const,
+            updated_at: new Date().toISOString()
           }
         };
         console.log('🔧 [SUBMISSION_SAVE] Updated local state:', { workPackageId, updated: updated[workPackageId] });
@@ -260,7 +338,7 @@ export default function ExternalAnbieterBoard() {
       
       toast({
         title: "Gespeichert",
-        description: "Ihre Eingaben wurden gespeichert.",
+        description: "Ihre Eingaben wurden erfolgreich gespeichert.",
       });
     } else {
       console.error('🔧 [SUBMISSION_SAVE] Save failed:', error);

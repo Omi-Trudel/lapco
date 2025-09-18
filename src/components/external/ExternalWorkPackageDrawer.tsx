@@ -221,13 +221,14 @@ export function ExternalWorkPackageDrawer({
 
   // Using shared currency utilities from @/utils/currencyUtils
 
-  // FIXED: Single save path with consistent field naming
+  // FIXED: Single save path with consistent field naming and complete data structure
   const handleCurrencyChange = (field: string, value: string) => {
     console.log('🔍 [CURRENCY CHANGE] Called with:', { field, value });
     console.log('🔍 [CURRENCY CHANGE] Prerequisites check:', {
       hasOnPricingChange: !!onPricingChange,
       editedWorkPackageId: editedWorkPackage?.id,
-      mode
+      mode,
+      currentPricingData: pricingData
     });
     
     const numericValue = parseGermanCurrency(value);
@@ -240,17 +241,28 @@ export function ExternalWorkPackageDrawer({
       
       const saveField = isHourlyRate ? `rate_${field}` : field;
       
-      console.log('🔍 [CURRENCY CHANGE] About to save:', {
+      // Build complete pricing data object with the updated field
+      const updatedPricingData = {
+        ...pricingData,
+        [saveField]: numericValue?.toString() || ''
+      };
+      
+      console.log('🔍 [CURRENCY CHANGE] About to save complete pricing data:', {
         originalField: field,
         saveField: saveField,
-        value: numericValue,
+        value: numericValue?.toString() || '',
         isHourlyRate,
-        workPackageId: editedWorkPackage.id
+        workPackageId: editedWorkPackage.id,
+        completePricingData: updatedPricingData
       });
       
-      onPricingChange(editedWorkPackage.id, { [saveField]: numericValue?.toString() || '' });
+      // Pass complete data structure expected by ExternalAnbieterBoard
+      onPricingChange(editedWorkPackage.id, { 
+        pricing_data: updatedPricingData,
+        question_answers: submission?.question_answers || {}
+      });
       
-      console.log('💾 [UNIFIED_SAVE] Single save path with consistent naming - COMPLETED');
+      console.log('💾 [CURRENCY_SAVE] Complete data structure saved successfully');
     } else {
       console.log('🔍 [CURRENCY CHANGE] Skipping save - missing prerequisites');
     }
