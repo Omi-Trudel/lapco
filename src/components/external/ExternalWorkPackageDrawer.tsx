@@ -412,19 +412,25 @@ export function ExternalWorkPackageDrawer({
     
     console.log('🔍 [QUESTION_CHANGE] Updated local answers:', { questionKey, value, mode });
     
-    // Simple debounced save for external mode only
+    // Enhanced debouncing for external mode to prevent rapid-fire saves and race conditions
     if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
       // Clear any existing timeout
       clearTimeout(questionSaveTimeout.current);
       
-      // Set new timeout for debounced save
+      // Increased debounce delay to prevent race conditions
       questionSaveTimeout.current = setTimeout(() => {
-        console.log('🔍 [QUESTION_CHANGE] Debounced save triggered');
-        onPricingChange(editedWorkPackage.id, { 
-          pricing_data: submission?.pricing_data || {},
-          question_answers: updatedLocalAnswers 
-        });
-      }, 300); // 300ms debounce
+        console.log('🔍 [QUESTION_CHANGE] Debounced save triggered with anti-race protection');
+        
+        // Only save if the local state hasn't changed in the meantime (anti-race condition check)
+        if (localAnswers[questionKey] === value || updatedLocalAnswers[questionKey] === value) {
+          onPricingChange(editedWorkPackage.id, { 
+            pricing_data: submission?.pricing_data || {},
+            question_answers: updatedLocalAnswers 
+          });
+        } else {
+          console.log('🔍 [QUESTION_CHANGE] Save cancelled due to state change during debounce');
+        }
+      }, 800); // Increased to 800ms to prevent race conditions
     }
   };
   

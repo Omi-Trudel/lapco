@@ -238,6 +238,9 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(true);
   };
 
+  // Debounced save operation to prevent rapid-fire calls
+  const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
+
   const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
     if (!externalUser) {
       toast({
@@ -247,82 +250,109 @@ export default function ExternalAnbieterBoard() {
       });
       return;
     }
-    
-    try {
-      console.log('💾 [SIMPLE_SAVE] Starting simple save for:', { workPackageId, status: data.status });
 
-      // STEP 1: Simple ensure submission exists
-      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
-        workPackageId, 
-        rfpId!, 
-        anbieterId!, 
-        externalUser.id
-      );
+    // Clear existing timeout to debounce rapid saves
+    if (saveTimeout) {
+      clearTimeout(saveTimeout);
+    }
 
-      if (!ensureSuccess || !submissionId) {
-        console.error('💾 [SIMPLE_SAVE] Failed to ensure submission:', ensureError);
+    // Debounce saves by 300ms to prevent race conditions
+    const timeout = setTimeout(async () => {
+      try {
+        console.log('💾 [DEBOUNCED_SAVE] Starting debounced save for:', { workPackageId, status: data.status });
+
+        // STEP 1: Ensure submission exists using UPSERT (handles race conditions)
+        const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
+          workPackageId, 
+          rfpId!, 
+          anbieterId!, 
+          externalUser.id
+        );
+
+        if (!ensureSuccess || !submissionId) {
+          console.error('💾 [DEBOUNCED_SAVE] Failed to ensure submission:', ensureError);
+          toast({
+            title: "Fehler",
+            description: ensureError || "Submission konnte nicht erstellt werden",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // STEP 2: Direct update with simple retry
+        const finalStatus = data.status || 'draft';
+        let updateError: any = null;
+        
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          const { error } = await supabase
+            .from('external_work_package_submissions')
+            .update({
+              pricing_data: data.pricing_data || {},
+              question_answers: data.question_answers || {},
+              status: finalStatus,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', submissionId);
+
+          if (!error) {
+            updateError = null;
+            break;
+          }
+          
+          updateError = error;
+          console.warn(`💾 [DEBOUNCED_SAVE] Update attempt ${attempt} failed:`, error.message);
+          
+          // Short delay before retry
+          if (attempt < 2) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+        }
+
+        if (updateError) {
+          console.error('💾 [DEBOUNCED_SAVE] Update failed after retries:', updateError);
+          toast({
+            title: "Fehler beim Speichern",
+            description: updateError.message,
+            variant: "destructive",
+          });
+          return;
+        }
+
+        // STEP 3: Update local state
+        setSubmissions(prev => ({
+          ...prev,
+          [workPackageId]: {
+            id: submissionId,
+            work_package_id: workPackageId,
+            pricing_data: data.pricing_data,
+            question_answers: data.question_answers,
+            status: finalStatus as 'draft' | 'submitted' | 'final',
+            submitted_at: prev[workPackageId]?.submitted_at || '',
+            created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            external_user_id: externalUser.id,
+            rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
+          }
+        }));
+        
+        console.log('💾 [DEBOUNCED_SAVE] Save successful:', { workPackageId, submissionId, status: finalStatus });
+        
+        toast({
+          title: "Gespeichert",
+          description: `Status: ${finalStatus} - Daten erfolgreich gespeichert.`,
+        });
+
+      } catch (error) {
+        console.error('💾 [DEBOUNCED_SAVE] Unexpected error:', error);
         toast({
           title: "Fehler",
-          description: ensureError || "Submission konnte nicht erstellt werden",
+          description: "Ein unerwarteter Fehler ist aufgetreten",
           variant: "destructive",
         });
-        return;
       }
+    }, 300);
 
-      // STEP 2: Direct simple update
-      const finalStatus = data.status || 'draft';
-      const { error: updateError } = await supabase
-        .from('external_work_package_submissions')
-        .update({
-          pricing_data: data.pricing_data || {},
-          question_answers: data.question_answers || {},
-          status: finalStatus,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', submissionId);
-
-      if (updateError) {
-        console.error('💾 [SIMPLE_SAVE] Update failed:', updateError);
-        toast({
-          title: "Fehler beim Speichern",
-          description: updateError.message,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // STEP 3: Update local state
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: {
-          id: submissionId,
-          work_package_id: workPackageId,
-          pricing_data: data.pricing_data,
-          question_answers: data.question_answers,
-          status: finalStatus as 'draft' | 'submitted' | 'final',
-          submitted_at: prev[workPackageId]?.submitted_at || '',
-          created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          external_user_id: externalUser.id,
-          rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
-        }
-      }));
-      
-      console.log('💾 [SIMPLE_SAVE] Save successful:', { workPackageId, submissionId, status: finalStatus });
-      
-      toast({
-        title: "Gespeichert",
-        description: `Status: ${finalStatus} - Daten erfolgreich gespeichert.`,
-      });
-
-    } catch (error) {
-      console.error('💾 [SIMPLE_SAVE] Unexpected error:', error);
-      toast({
-        title: "Fehler",
-        description: "Ein unerwarteter Fehler ist aufgetreten",
-        variant: "destructive",
-      });
-    }
+    setSaveTimeout(timeout);
   };
 
   const handleSubmissionSubmit = async (workPackageId: string) => {
