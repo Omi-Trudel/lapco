@@ -210,12 +210,18 @@ export function ExternalWorkPackageDrawer({
     resetWorkPackage(workPackage);
   }, [workPackage, resetWorkPackage]);
 
-  // Initialize local answers when submission changes
+  // Initialize local answers when submission changes (but don't reset after saves)
   useEffect(() => {
-    if (submission?.question_answers) {
+    if (submission?.question_answers && workPackage?.id !== editedWorkPackage?.id) {
+      // Only reset when switching to a different work package
+      console.log('🔍 [LOCAL_ANSWERS] Initializing for new work package:', workPackage?.id);
       setLocalAnswers(submission.question_answers);
+    } else if (!submission?.question_answers && Object.keys(localAnswers).length === 0) {
+      // Initialize empty state only if we have no local data
+      console.log('🔍 [LOCAL_ANSWERS] Initializing empty state');
+      setLocalAnswers({});
     }
-  }, [submission?.question_answers]);
+  }, [submission?.question_answers, workPackage?.id]);
 
 
   if (!editedWorkPackage) return null;
@@ -461,8 +467,11 @@ export function ExternalWorkPackageDrawer({
           onSave(editedWorkPackage.id, isFinal, status);
         }
         
-        // DO NOT RESET localAnswers - this is critical for data persistence
-        console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI');
+        // CRITICAL: Keep localAnswers intact to prevent UI data loss
+        console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI:', {
+          localAnswersCount: Object.keys(localAnswers).length,
+          pricingDataKeys: Object.keys(currentPricingData).length
+        });
         
         toast({
           title: isFinal ? "Als Final markiert" : "Als Entwurf gespeichert",

@@ -248,45 +248,81 @@ export default function ExternalAnbieterBoard() {
       return;
     }
     
-    const submission = submissions[workPackageId];
-    if (!submission) return;
+    try {
+      // STEP 1: Ensure submission exists first
+      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
+        workPackageId, 
+        rfpId!, 
+        anbieterId!, 
+        externalUser.id
+      );
 
-    // Use the provided status or default to 'draft'
-    const finalStatus = data.status || 'draft';
+      if (!ensureSuccess || !submissionId) {
+        toast({
+          title: "Fehler beim Erstellen",
+          description: ensureError || "Submission konnte nicht erstellt werden",
+          variant: "destructive",
+        });
+        return;
+      }
 
-    const { success, error } = await ExternalSubmissionService.saveSubmission(submission.id, {
-      pricing_data: data.pricing_data,
-      question_answers: data.question_answers,
-      status: finalStatus as 'draft' | 'submitted'
-    });
+      console.log('💾 [SUBMISSION_SAVE] Submission exists:', { submissionId, workPackageId });
 
-    if (success) {
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: {
-          ...prev[workPackageId],
-          pricing_data: data.pricing_data,
-          question_answers: data.question_answers,
-          status: finalStatus as 'draft' | 'submitted' | 'final',
-          updated_at: new Date().toISOString()
-        }
-      }));
-      
-      console.log('💾 [SUBMISSION_SAVE] Updated submission state:', {
-        workPackageId,
-        newStatus: finalStatus,
-        hasData: !!data.pricing_data,
-        hasAnswers: !!data.question_answers
+      // Use the provided status or default to 'draft'
+      const finalStatus = data.status || 'draft';
+
+      // STEP 2: Save with confirmed submission ID
+      const { success, error } = await ExternalSubmissionService.saveSubmission(submissionId, {
+        pricing_data: data.pricing_data,
+        question_answers: data.question_answers,
+        status: finalStatus as 'draft' | 'submitted'
       });
-      
-      toast({
-        title: "Gespeichert",
-        description: `Status: ${finalStatus} - Ihre Eingaben wurden erfolgreich gespeichert.`,
-      });
-    } else {
+
+      if (success) {
+        // STEP 3: Update local state to reflect saved data
+        setSubmissions(prev => ({
+          ...prev,
+          [workPackageId]: {
+            id: submissionId,
+            work_package_id: workPackageId,
+            pricing_data: data.pricing_data,
+            question_answers: data.question_answers,
+            status: finalStatus as 'draft' | 'submitted' | 'final',
+            submitted_at: '',
+            created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            progress_percentage: 0,
+            last_activity_at: new Date().toISOString(),
+            external_user_id: externalUser.id,
+            rfp_invitation_id: ''
+          }
+        }));
+        
+        console.log('💾 [SUBMISSION_SAVE] Save successful:', {
+          workPackageId,
+          submissionId,
+          newStatus: finalStatus,
+          hasData: !!data.pricing_data,
+          hasAnswers: !!data.question_answers
+        });
+        
+        toast({
+          title: "Gespeichert",
+          description: `Status: ${finalStatus} - Ihre Eingaben wurden erfolgreich gespeichert.`,
+        });
+      } else {
+        console.error('💾 [SUBMISSION_SAVE] Save failed:', error);
+        toast({
+          title: "Fehler beim Speichern",
+          description: error || "Unbekannter Fehler",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('💾 [SUBMISSION_SAVE] Unexpected error:', error);
       toast({
         title: "Fehler beim Speichern",
-        description: error || "Unbekannter Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten",
         variant: "destructive",
       });
     }
