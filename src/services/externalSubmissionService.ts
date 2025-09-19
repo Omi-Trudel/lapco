@@ -172,7 +172,7 @@ export class ExternalSubmissionService {
   }
 
   /**
-   * Create a single submission if it doesn't exist
+   * Create a single submission if it doesn't exist - Simple SELECT/INSERT pattern
    */
   static async ensureSubmissionExists(
     workPackageId: string,
@@ -194,28 +194,56 @@ export class ExternalSubmissionService {
 
       const invitation = invitations[0];
 
-      // Use upsert to avoid race conditions
-      const { data, error } = await supabase
+      // Simple SELECT first to check if exists
+      const { data: existing, error: selectError } = await supabase
         .from('external_work_package_submissions')
-        .upsert({
+        .select('id')
+        .eq('work_package_id', workPackageId)
+        .eq('external_user_id', externalUserId)
+        .eq('rfp_invitation_id', invitation.id)
+        .maybeSingle();
+
+      if (selectError) {
+        return { success: false, error: selectError.message };
+      }
+
+      // If exists, return the existing one
+      if (existing) {
+        return { success: true, submissionId: existing.id };
+      }
+
+      // If not exists, do simple INSERT
+      const { data: inserted, error: insertError } = await supabase
+        .from('external_work_package_submissions')
+        .insert({
           work_package_id: workPackageId,
           external_user_id: externalUserId,
           rfp_invitation_id: invitation.id,
           pricing_data: {},
           question_answers: {},
           status: 'draft'
-        }, {
-          onConflict: 'work_package_id,external_user_id',
-          ignoreDuplicates: false
         })
-        .select()
+        .select('id')
         .single();
 
-      if (error) {
-        return { success: false, error: error.message };
+      if (insertError) {
+        // If insert fails due to conflict, try to get the existing one
+        const { data: conflictResolve } = await supabase
+          .from('external_work_package_submissions')
+          .select('id')
+          .eq('work_package_id', workPackageId)
+          .eq('external_user_id', externalUserId)
+          .eq('rfp_invitation_id', invitation.id)
+          .maybeSingle();
+        
+        if (conflictResolve) {
+          return { success: true, submissionId: conflictResolve.id };
+        }
+        
+        return { success: false, error: insertError.message };
       }
 
-      return { success: true, submissionId: data.id };
+      return { success: true, submissionId: inserted.id };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }

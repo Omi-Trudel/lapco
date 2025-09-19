@@ -212,15 +212,24 @@ export function ExternalWorkPackageDrawer({
 
   // Initialize local answers when submission changes (but don't reset after saves)
   useEffect(() => {
-    if (submission?.question_answers && workPackage?.id !== editedWorkPackage?.id) {
-      // Only reset when switching to a different work package
-      console.log('🔍 [LOCAL_ANSWERS] Initializing for new work package:', workPackage?.id);
+    if (!workPackage) return;
+    
+    // Only reset when switching to a different work package or when we have fresh submission data
+    const isDifferentWorkPackage = workPackage.id !== editedWorkPackage?.id;
+    const hasNewSubmissionData = submission?.question_answers && Object.keys(submission.question_answers).length > 0;
+    const hasEmptyLocalAnswers = Object.keys(localAnswers).length === 0;
+    
+    if (isDifferentWorkPackage && hasNewSubmissionData) {
+      console.log('🔍 [LOCAL_ANSWERS] Switching work package, loading submission data:', workPackage.id);
       setLocalAnswers(submission.question_answers);
-    } else if (!submission?.question_answers && Object.keys(localAnswers).length === 0) {
-      // Initialize empty state only if we have no local data
-      console.log('🔍 [LOCAL_ANSWERS] Initializing empty state');
+    } else if (hasEmptyLocalAnswers && hasNewSubmissionData) {
+      console.log('🔍 [LOCAL_ANSWERS] Initializing empty local state with submission data');
+      setLocalAnswers(submission.question_answers);
+    } else if (hasEmptyLocalAnswers && !hasNewSubmissionData) {
+      console.log('🔍 [LOCAL_ANSWERS] Initializing truly empty state');
       setLocalAnswers({});
     }
+    // Don't reset if we already have local data - preserve user input
   }, [submission?.question_answers, workPackage?.id]);
 
 
@@ -392,6 +401,7 @@ export function ExternalWorkPackageDrawer({
     return formatGermanCurrency(numericValue);
   };
 
+  // Debounced question change handler to prevent rapid-fire saves
   const handleQuestionChange = (questionKey: string, value: any) => {
     // Immediately update local state for instant UI feedback
     const updatedLocalAnswers = {
@@ -400,14 +410,26 @@ export function ExternalWorkPackageDrawer({
     };
     setLocalAnswers(updatedLocalAnswers);
     
-    // Save to database in background
+    console.log('🔍 [QUESTION_CHANGE] Updated local answers:', { questionKey, value, mode });
+    
+    // Simple debounced save for external mode only
     if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-      onPricingChange(editedWorkPackage.id, { 
-        pricing_data: editedWorkPackage.pricing_details || {},
-        question_answers: updatedLocalAnswers 
-      });
+      // Clear any existing timeout
+      clearTimeout(questionSaveTimeout.current);
+      
+      // Set new timeout for debounced save
+      questionSaveTimeout.current = setTimeout(() => {
+        console.log('🔍 [QUESTION_CHANGE] Debounced save triggered');
+        onPricingChange(editedWorkPackage.id, { 
+          pricing_data: submission?.pricing_data || {},
+          question_answers: updatedLocalAnswers 
+        });
+      }, 300); // 300ms debounce
     }
   };
+  
+  // Add timeout ref for debouncing
+  const questionSaveTimeout = useRef<NodeJS.Timeout | null>(null);
 
   // FIXED: Enhanced save handler with proper status management and data persistence
   const handleSave = (isFinal: boolean = false) => {
