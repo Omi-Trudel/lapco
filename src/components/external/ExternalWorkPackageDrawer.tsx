@@ -16,6 +16,8 @@ import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS, getPricingTypeEnglish } from '@/constants/pricingTypes';
+import { PricingDataBridge } from '@/services/PricingDataBridge';
+import { StatusMapper } from '@/services/StatusMapper';
 
 // Auto-resizing textarea component for scope items
 const AutoResizeTextarea = ({ value, onChange, placeholder, disabled, index, onMoveUp, onMoveDown, onDelete, canMoveUp, canMoveDown, readOnly }: {
@@ -485,8 +487,13 @@ export function ExternalWorkPackageDrawer({
         const status = isFinal ? 'final' : 'draft';
         
         // First save the data via onPricingChange
+        const normalizedPricingData = PricingDataBridge.normalizePricingData(currentPricingData);
+        
+        // Log for debugging
+        PricingDataBridge.logPricingFormats(normalizedPricingData, 'ExternalWorkPackageDrawer Save');
+        
         onPricingChange(editedWorkPackage.id, { 
-          pricing_data: currentPricingData,
+          pricing_data: normalizedPricingData,
           question_answers: localAnswers,
           status: status
         });

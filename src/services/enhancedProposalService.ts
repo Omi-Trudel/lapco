@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
 import { ErrorHandler } from '@/utils/errorHandler';
 import type { WorkPackageDetail, AnbieterSubmission, EnhancedRFPComparison } from '@/types/proposal';
+import { PricingDataBridge } from './PricingDataBridge';
 
 export class EnhancedProposalService {
   /**
@@ -154,30 +155,25 @@ export class EnhancedProposalService {
           console.log('Processing external submission for work package:', extSub.work_package_id, 'with pricing data:', pricingData);
           
           let fixedFee: number | undefined;
-          let hourlyRates: { [role: string]: number } = {};
 
           // Extract fixed price (field is 'fixed_price', not 'total_amount')
           if (pricingData.fixed_price !== undefined && pricingData.fixed_price !== null) {
             fixedFee = Number(pricingData.fixed_price);
           }
 
-          // Extract hourly rates - check both rate_* fields (new format) and direct fields (current format) for backward compatibility
-          Object.keys(pricingData).forEach(key => {
-            if (key.startsWith('rate_') && pricingData[key] !== undefined && pricingData[key] !== null) {
-              // New format: rate_equity_partner, rate_partner, etc.
-              const roleName = key.replace('rate_', '');
-              hourlyRates[roleName] = Number(pricingData[key]);
-            } else if (['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
-                       'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(key) 
-                      && pricingData[key] !== undefined && pricingData[key] !== null) {
-              // Current format: equity_partner, partner, etc. (fallback for backward compatibility)
-              hourlyRates[key] = Number(pricingData[key]);
-            }
-          });
+          // Extract hourly rates from external submission pricing data using PricingDataBridge
+          let extHourlyRates: { [role: string]: number } = {};
+          
+          if (pricingData) {
+            extHourlyRates = PricingDataBridge.getHourlyRatesForDisplay(pricingData);
+            
+            // Log pricing format for debugging
+            PricingDataBridge.logPricingFormats(pricingData, `ExternalSubmission ${invitation.anbieter.name} WP ${extSub.work_package_id}`);
+          }
 
           submissionData[extSub.work_package_id] = {
             fixed_fee: fixedFee,
-            hourly_rates: hourlyRates,
+            hourly_rates: extHourlyRates,
             question_answers: questionAnswers,
             assumptions: pricingData.assumptions || pricingData.annahme,
             cap_amount: pricingData.cap_amount ? Number(pricingData.cap_amount) : undefined,
@@ -187,7 +183,7 @@ export class EnhancedProposalService {
 
           console.log('Mapped external submission for work package:', extSub.work_package_id, {
             fixed_fee: fixedFee,
-            hourly_rates: hourlyRates,
+            hourly_rates: extHourlyRates,
             question_count: Object.keys(questionAnswers).length,
             status: extSub.status
           });
@@ -211,7 +207,7 @@ export class EnhancedProposalService {
             });
           }
 
-          // Extract pricing information
+          // Extract pricing information using PricingDataBridge for consistency
           const pricingDetails = boardWp.pricing_details || {};
           let fixedFee: number | undefined;
           let hourlyRates: { [role: string]: number } = {};
@@ -220,8 +216,12 @@ export class EnhancedProposalService {
             fixedFee = Number(pricingDetails.total_amount);
           }
 
-          if (boardWp.fee_model === 'Aufwand' && pricingDetails.hourly_rates) {
-            hourlyRates = pricingDetails.hourly_rates;
+          if (boardWp.fee_model === 'Aufwand') {
+            // Use PricingDataBridge to get hourly rates from either format
+            hourlyRates = PricingDataBridge.getHourlyRatesForDisplay(pricingDetails);
+            
+            // Log pricing format for debugging
+            PricingDataBridge.logPricingFormats(pricingDetails, `AnbieterBoard ${invitation.anbieter.name} WP ${boardWp.id}`);
           }
           
           submissionData[boardWp.id] = {
