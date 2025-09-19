@@ -17,6 +17,7 @@ import {
   User 
 } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
+import { getPricingTypeLabel, getPricingTypeColor } from '@/constants/pricingTypes';
 
 type CardVariant = 'template' | 'external' | 'mandate' | 'ma-template' | 'standard';
 type CardSize = 'compact' | 'standard' | 'detailed';
@@ -57,19 +58,7 @@ interface UnifiedWorkPackageCardProps {
 }
 
 const getFeeModelColor = (feeModel: string) => {
-  switch (feeModel) {
-    case 'Aufwand':
-    case 'aufwand':
-      return 'bg-primary/10 text-primary border-primary/20';
-    case 'Festpreis':
-    case 'festpreis':
-      return 'bg-accent/10 text-accent border-accent/20';
-    case 'Cap':
-    case 'cap':
-      return 'bg-warning/10 text-warning border-warning/20';
-    default:
-      return 'bg-muted/50 text-muted-foreground border-muted';
-  }
+  return getPricingTypeColor(feeModel);
 };
 
 const getStatusBadge = (status: string) => {

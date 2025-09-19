@@ -15,6 +15,7 @@ import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
+import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS, getPricingTypeEnglish } from '@/constants/pricingTypes';
 
 // Auto-resizing textarea component for scope items
 const AutoResizeTextarea = ({ value, onChange, placeholder, disabled, index, onMoveUp, onMoveDown, onDelete, canMoveUp, canMoveDown, readOnly }: {
@@ -820,8 +821,7 @@ export function ExternalWorkPackageDrawer({
             )}
             
             <Badge variant="secondary" className="w-fit">
-              {editedWorkPackage.pricing_type === 'aufwand' ? 'Hourly Rates' : 
-               editedWorkPackage.pricing_type === 'festpreis' ? 'Fixed Price' : 'Capped Amount'}
+              {getPricingTypeEnglish(editedWorkPackage.pricing_type)}
             </Badge>
             
             {hasChanges && (
@@ -1105,9 +1105,9 @@ export function ExternalWorkPackageDrawer({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="aufwand">Aufwand</SelectItem>
-                  <SelectItem value="festpreis">Festpreis</SelectItem>
-                  <SelectItem value="cap">Cap</SelectItem>
+                  <SelectItem value={PRICING_TYPE_VALUES.AUFWAND}>{PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.AUFWAND]}</SelectItem>
+                  <SelectItem value={PRICING_TYPE_VALUES.FESTPREIS}>{PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.FESTPREIS]}</SelectItem>
+                  <SelectItem value={PRICING_TYPE_VALUES.CAP}>{PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.CAP]}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Clock, Edit3, Circle } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
+import { getPricingTypeEnglish } from '@/constants/pricingTypes';
 
 interface ExternalSubmission {
   id: string;
@@ -52,15 +53,9 @@ export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Pro
   };
 
   const getPricingTypeBadge = () => {
-    const typeMap = {
-      'Aufwand': 'Hourly Rates',
-      'Festpreis': 'Fixed Price',
-      'Cap': 'Capped Amount'
-    };
-    
     return (
       <Badge variant="secondary" className="text-xs">
-        {typeMap[workPackage.fee_model || workPackage.pricing || 'Aufwand'] || workPackage.fee_model || workPackage.pricing || 'Aufwand'}
+        {getPricingTypeEnglish(workPackage.fee_model || workPackage.pricing || workPackage.pricing_type)}
       </Badge>
     );
   };

@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Circle, FileText, DollarSign, List } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
+import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
 
 interface WorkItem {
   id: string;
@@ -45,9 +46,9 @@ interface WorkItemDrawerProps {
 }
 
 const feeModelOptions = [
-  { value: "Aufwand", label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
-  { value: "Festpreis", label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
-  { value: "Cap", label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.AUFWAND], label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.FESTPREIS], label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.CAP], label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
 ];
 
 const seniorityLevels = [
