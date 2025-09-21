@@ -251,102 +251,83 @@ export default function ExternalAnbieterBoard() {
       return;
     }
 
-    // Clear existing timeout to debounce rapid saves
-    if (saveTimeout) {
-      clearTimeout(saveTimeout);
-    }
+    try {
+      console.log('💾 [MANUAL_SAVE] Starting manual save for:', { workPackageId, status: data.status });
 
-    // Debounce saves by 300ms to prevent race conditions
-    const timeout = setTimeout(async () => {
-      try {
-        console.log('💾 [DEBOUNCED_SAVE] Starting debounced save for:', { workPackageId, status: data.status });
+      // STEP 1: Ensure submission exists using UPSERT (handles race conditions)
+      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
+        workPackageId, 
+        rfpId!, 
+        anbieterId!, 
+        externalUser.id
+      );
 
-        // STEP 1: Ensure submission exists using UPSERT (handles race conditions)
-        const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
-          workPackageId, 
-          rfpId!, 
-          anbieterId!, 
-          externalUser.id
-        );
-
-        if (!ensureSuccess || !submissionId) {
-          console.error('💾 [DEBOUNCED_SAVE] Failed to ensure submission:', ensureError);
-          toast({
-            title: "Fehler",
-            description: ensureError || "Submission konnte nicht erstellt werden",
-            variant: "destructive",
-          });
-          return;
-        }
-
-        // STEP 2: Use enhanced save with auto-status detection
-        const workPackage = templateData?.workPackages?.find(wp => wp.id === workPackageId);
-        const workPackageData = workPackage ? { pricing_type: workPackage.pricing_type } : undefined;
-        
-        const { success: saveSuccess, error: saveError } = await ExternalSubmissionService.saveSubmission(
-          submissionId,
-          {
-            pricing_data: data.pricing_data || {},
-            question_answers: data.question_answers || {},
-            ...(data.status && { status: data.status as 'draft' | 'submitted' | 'final' }) // Cast status to correct type
-          },
-          workPackageData
-        );
-
-        if (!saveSuccess) {
-          console.error('💾 [DEBOUNCED_SAVE] Save failed:', saveError);
-          toast({
-            title: "Fehler beim Speichern",
-            description: saveError || "Unbekannter Fehler",
-            variant: "destructive",
-          });
-          return;
-        }
-
-        // Determine the actual status (auto-detected if not explicitly provided)
-        const actualStatus = data.status || (
-          ExternalSubmissionService.isSubmissionComplete(
-            data.pricing_data || {},
-            data.question_answers || {},
-            workPackage?.pricing_type
-          ) ? 'final' : 'draft'
-        );
-
-        // STEP 3: Update local state with auto-detected status
-        setSubmissions(prev => ({
-          ...prev,
-          [workPackageId]: {
-            id: submissionId,
-            work_package_id: workPackageId,
-            pricing_data: data.pricing_data,
-            question_answers: data.question_answers,
-            status: actualStatus as 'draft' | 'submitted' | 'final',
-            submitted_at: prev[workPackageId]?.submitted_at || '',
-            created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            external_user_id: externalUser.id,
-            rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
-          }
-        }));
-        
-        console.log('💾 [DEBOUNCED_SAVE] Save successful:', { workPackageId, submissionId, status: actualStatus });
-        
-        toast({
-          title: "Gespeichert",
-          description: `Status: ${actualStatus} - Daten erfolgreich gespeichert.`,
-        });
-
-      } catch (error) {
-        console.error('💾 [DEBOUNCED_SAVE] Unexpected error:', error);
+      if (!ensureSuccess || !submissionId) {
+        console.error('💾 [MANUAL_SAVE] Failed to ensure submission:', ensureError);
         toast({
           title: "Fehler",
-          description: "Ein unerwarteter Fehler ist aufgetreten",
+          description: ensureError || "Submission konnte nicht erstellt werden",
           variant: "destructive",
         });
+        return;
       }
-    }, 300);
 
-    setSaveTimeout(timeout);
+      // STEP 2: Use explicit status control (NO auto-detection)
+      const workPackage = templateData?.workPackages?.find(wp => wp.id === workPackageId);
+      const workPackageData = workPackage ? { pricing_type: workPackage.pricing_type } : undefined;
+      
+      const { success: saveSuccess, error: saveError } = await ExternalSubmissionService.saveSubmission(
+        submissionId,
+        {
+          pricing_data: data.pricing_data || {},
+          question_answers: data.question_answers || {},
+          status: data.status as 'draft' | 'submitted' | 'final' // Explicit status only
+        },
+        workPackageData
+      );
+
+      if (!saveSuccess) {
+        console.error('💾 [MANUAL_SAVE] Save failed:', saveError);
+        toast({
+          title: "Fehler beim Speichern",
+          description: saveError || "Unbekannter Fehler",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // STEP 3: Update local state with explicit status
+      setSubmissions(prev => ({
+        ...prev,
+        [workPackageId]: {
+          id: submissionId,
+          work_package_id: workPackageId,
+          pricing_data: data.pricing_data,
+          question_answers: data.question_answers,
+          status: data.status as 'draft' | 'submitted' | 'final',
+          submitted_at: prev[workPackageId]?.submitted_at || '',
+          created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          external_user_id: externalUser.id,
+          rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
+        }
+      }));
+      
+      console.log('💾 [MANUAL_SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
+      
+      toast({
+        title: "Gespeichert",
+        description: `Status: ${data.status} - Daten erfolgreich gespeichert.`,
+      });
+
+    } catch (error) {
+      console.error('💾 [MANUAL_SAVE] Unexpected error:', error);
+      toast({
+        title: "Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleSubmissionSubmit = async (workPackageId: string) => {

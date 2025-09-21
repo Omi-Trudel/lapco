@@ -337,36 +337,14 @@ export function ExternalWorkPackageDrawer({
   };
 
   const handleCurrencyInputChange = (field: string, value: string) => {
-    console.log('🔍 [CURRENCY INPUT] Called with:', { field, value, mode });
-    
-    // Special debug for equity_partner
-    if (field === 'equity_partner') {
-      console.log('🔍 [EQUITY_PARTNER_DEBUG] Special tracking:', {
-        value,
-        mode,
-        hasOnPricingChange: !!onPricingChange,
-        editedWorkPackageId: editedWorkPackage?.id
-      });
-    }
+    console.log('🔍 [CURRENCY INPUT] Called with (NO AUTO-SAVE):', { field, value, mode });
     
     // Only allow numbers, commas, and periods during editing
     const cleanValue = value.replace(/[^\d,.-]/g, '');
     setFocusedValue(cleanValue);
     
-    console.log('🔍 [CURRENCY INPUT] Debug state:', {
-      mode,
-      hasOnPricingChange: !!onPricingChange,
-      editedWorkPackageId: editedWorkPackage?.id,
-      cleanValue
-    });
-    
-    // CRITICAL FIX: Actually save the data as the user types
-    if (mode === 'external') {
-      console.log('🔍 [CURRENCY INPUT] Calling handleCurrencyChange...');
-      handleCurrencyChange(field, cleanValue);
-    } else {
-      console.log('🔍 [CURRENCY INPUT] Mode is not external, skipping save');
-    }
+    // NO AUTO-SAVE - only update local state for UI feedback
+    console.log('🔍 [CURRENCY INPUT] Updated local state only (NO SAVE)');
   };
 
   // FIXED: Get display value with consistent field reading (prioritize rate_ prefix format)
@@ -410,44 +388,35 @@ export function ExternalWorkPackageDrawer({
     return formatGermanCurrency(numericValue);
   };
 
-  // Debounced question change handler to prevent rapid-fire saves
+  // Fixed question change handler - only updates local state, no auto-save
   const handleQuestionChange = (questionKey: string, value: any) => {
-    // Immediately update local state for instant UI feedback
+    // ONLY update local state for instant UI feedback - NO auto-save
     const updatedLocalAnswers = {
       ...localAnswers,
       [questionKey]: value
     };
     setLocalAnswers(updatedLocalAnswers);
     
-    console.log('🔍 [QUESTION_CHANGE] Updated local answers:', { questionKey, value, mode });
-    
-    // Enhanced debouncing for external mode to prevent rapid-fire saves and race conditions
-    if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-      // Clear any existing timeout
-      clearTimeout(questionSaveTimeout.current);
-      
-      // Increased debounce delay to prevent race conditions
-      questionSaveTimeout.current = setTimeout(() => {
-        console.log('🔍 [QUESTION_CHANGE] Debounced save triggered with anti-race protection');
-        
-        // Only save if the local state hasn't changed in the meantime (anti-race condition check)
-        if (localAnswers[questionKey] === value || updatedLocalAnswers[questionKey] === value) {
-          onPricingChange(editedWorkPackage.id, { 
-            pricing_data: submission?.pricing_data || {},
-            question_answers: updatedLocalAnswers 
-          });
-        } else {
-          console.log('🔍 [QUESTION_CHANGE] Save cancelled due to state change during debounce');
-        }
-      }, 800); // Increased to 800ms to prevent race conditions
-    }
+    console.log('🔍 [QUESTION_CHANGE] Updated local answers (NO AUTO-SAVE):', { questionKey, value, mode });
   };
   
   // Add timeout ref for debouncing
   const questionSaveTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // Simplified save handler with auto-status detection
-  const handleSave = () => {
+  // Save as Draft handler
+  const handleSaveAsDraft = () => {
+    console.log('💾 [SAVE_AS_DRAFT] Explicit save as draft triggered');
+    handleSave('draft');
+  };
+
+  // Mark as Final handler  
+  const handleMarkAsFinal = () => {
+    console.log('💾 [MARK_AS_FINAL] Explicit mark as final triggered');
+    handleSave('final');
+  };
+
+  // Manual save handler with explicit status
+  const handleSave = (explicitStatus?: 'draft' | 'final') => {
     console.log('💾 [DRAWER_SAVE] Save triggered:', {
       mode,
       workPackageId: editedWorkPackage.id,
@@ -488,16 +457,16 @@ export function ExternalWorkPackageDrawer({
           }
         });
         
-        // First save the data via onPricingChange (let service auto-detect status)
+        // Save data with explicit status control - NO auto-detection
         const normalizedPricingData = PricingDataBridge.normalizePricingData(currentPricingData);
         
         // Log for debugging
-        PricingDataBridge.logPricingFormats(normalizedPricingData, 'ExternalWorkPackageDrawer Save');
+        PricingDataBridge.logPricingFormats(normalizedPricingData, 'ExternalWorkPackageDrawer Manual Save');
         
         onPricingChange(editedWorkPackage.id, { 
           pricing_data: normalizedPricingData,
-          question_answers: localAnswers
-          // No explicit status - let service auto-detect based on completeness
+          question_answers: localAnswers,
+          status: explicitStatus // Explicit status control - no auto-detection
         });
         
         // CRITICAL: Keep localAnswers intact to prevent UI data loss
@@ -508,7 +477,7 @@ export function ExternalWorkPackageDrawer({
         
         toast({
           title: "Gespeichert",
-          description: "Ihre Daten wurden automatisch gespeichert",
+          description: explicitStatus === 'final' ? "Als final markiert" : "Als Entwurf gespeichert",
         });
       } else if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
@@ -1147,7 +1116,47 @@ export function ExternalWorkPackageDrawer({
             Close
           </Button>
           
-          {!isReadOnly && (
+          {!isReadOnly && mode === 'external' && (
+            <>
+              <Button
+                variant="outline"
+                onClick={handleSaveAsDraft}
+                disabled={saving}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Clock className="w-4 h-4 mr-2" />
+                    Save as Draft
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                onClick={handleMarkAsFinal}
+                disabled={saving || isFinal}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Mark as Final
+                  </>
+                )}
+              </Button>
+            </>
+          )}
+          
+          {!isReadOnly && mode !== 'external' && (
             <Button
               onClick={() => handleSave()}
               disabled={saving}

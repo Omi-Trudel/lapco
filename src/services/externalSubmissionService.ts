@@ -177,7 +177,7 @@ export class ExternalSubmissionService {
   }
 
   /**
-   * Save a single submission with auto-status detection
+   * Save a single submission with explicit status control (NO auto-detection)
    */
   static async saveSubmission(
     submissionId: string,
@@ -185,14 +185,10 @@ export class ExternalSubmissionService {
     workPackageData?: { pricing_type?: string }
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      // Auto-detect completion status if not explicitly provided
+      // REMOVED auto-detection: Use explicit status only
+      // If no status provided, keep current status (default to draft for new submissions)
       if (!updates.status) {
-        const isComplete = this.isSubmissionComplete(
-          updates.pricing_data || {},
-          updates.question_answers || {},
-          workPackageData?.pricing_type
-        );
-        updates.status = isComplete ? 'final' : 'draft';
+        updates.status = 'draft';
       }
 
       const { error } = await supabase
