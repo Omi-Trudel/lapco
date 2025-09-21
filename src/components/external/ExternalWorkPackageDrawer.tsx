@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { Euro, CheckCircle, Clock, HelpCircle, Plus, Trash2, Edit2, Check, X, ChevronUp, ChevronDown, Activity, User, Calendar } from "lucide-react";
+import { Euro, CheckCircle, Clock, HelpCircle, Plus, Trash2, Edit2, Check, X, ChevronUp, ChevronDown, Activity, User, Calendar, Loader2 } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { useEnhancedWorkPackageState } from '@/hooks/useEnhancedWorkPackageState';
@@ -446,11 +446,10 @@ export function ExternalWorkPackageDrawer({
   // Add timeout ref for debouncing
   const questionSaveTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // FIXED: Enhanced save handler with proper status management and data persistence
-  const handleSave = (isFinal: boolean = false) => {
+  // Simplified save handler with auto-status detection
+  const handleSave = () => {
     console.log('💾 [DRAWER_SAVE] Save triggered:', {
       mode,
-      isFinal,
       workPackageId: editedWorkPackage.id,
       hasOnSave: !!onSave,
       hasOnUniversalSave: !!onUniversalSave,
@@ -489,10 +488,7 @@ export function ExternalWorkPackageDrawer({
           }
         });
         
-        // Save with the correct status
-        const status = isFinal ? 'final' : 'draft';
-        
-        // First save the data via onPricingChange
+        // First save the data via onPricingChange (let service auto-detect status)
         const normalizedPricingData = PricingDataBridge.normalizePricingData(currentPricingData);
         
         // Log for debugging
@@ -500,14 +496,9 @@ export function ExternalWorkPackageDrawer({
         
         onPricingChange(editedWorkPackage.id, { 
           pricing_data: normalizedPricingData,
-          question_answers: localAnswers,
-          status: status
+          question_answers: localAnswers
+          // No explicit status - let service auto-detect based on completeness
         });
-        
-        // Then call the save handler with the correct status
-        if (onSave) {
-          onSave(editedWorkPackage.id, isFinal, status);
-        }
         
         // CRITICAL: Keep localAnswers intact to prevent UI data loss
         console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI:', {
@@ -516,8 +507,8 @@ export function ExternalWorkPackageDrawer({
         });
         
         toast({
-          title: isFinal ? "Als Final markiert" : "Als Entwurf gespeichert",
-          description: `Status: ${status} - Ihre Daten bleiben erhalten`,
+          title: "Gespeichert",
+          description: "Ihre Daten wurden automatisch gespeichert",
         });
       } else if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
@@ -1156,40 +1147,20 @@ export function ExternalWorkPackageDrawer({
             Close
           </Button>
           
-          {isFinal && (
+          {!isReadOnly && (
             <Button
-              variant="outline"
-              onClick={() => onSave(workPackage.id, false)}
+              onClick={() => handleSave()}
               disabled={saving}
             >
-              Reopen for Editing
+              {saving ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                'Save Changes'
+              )}
             </Button>
-          )}
-          
-          {!isReadOnly && !(mode === 'external' && isFinal) && (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => handleSave(false)}
-                disabled={saving}
-                className={currentStatus === 'draft' ? 'bg-yellow-50 border-yellow-300' : ''}
-              >
-                Save as Draft
-                {currentStatus === 'draft' && (
-                  <Badge variant="secondary" className="ml-2 text-xs">Current</Badge>
-                )}
-              </Button>
-              <Button
-                onClick={() => handleSave(true)}
-                disabled={saving}
-                className={currentStatus === 'final' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}
-              >
-                Mark as Final
-                {currentStatus === 'final' && (
-                  <Badge variant="outline" className="ml-2 text-xs">Current</Badge>
-                )}
-              </Button>
-            </>
           )}
         </SheetFooter>
       </SheetContent>

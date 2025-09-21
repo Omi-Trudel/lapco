@@ -57,27 +57,18 @@ export class ExternalService {
   }
 
   /**
-   * Submit proposal for an RFP invitation - validates all work packages are final
+   * Submit proposal for an RFP invitation - validates all work packages are complete
    */
   static async submitProposal(invitationId: string): Promise<ApiResponse<void>> {
     try {
-      // First, check if all work package submissions are in 'final' status
+      // Get all work package submissions and their data
       const { data: submissions, error: submissionsError } = await supabase
         .from('external_work_package_submissions')
-        .select('status, work_package_id')
+        .select('status, work_package_id, pricing_data, question_answers')
         .eq('rfp_invitation_id', invitationId);
 
       if (submissionsError) {
         return { data: null, error: ErrorHandler.handleSupabaseError(submissionsError) };
-      }
-
-      // Validate that all submissions are marked as 'final'
-      const nonFinalSubmissions = submissions?.filter(sub => sub.status !== 'final') || [];
-      if (nonFinalSubmissions.length > 0) {
-        return { 
-          data: null, 
-          error: new Error('All work packages must be marked as "Final" before submission. Please review and mark all work packages as final.') 
-        };
       }
 
       // If no submissions exist, can't submit
@@ -85,6 +76,15 @@ export class ExternalService {
         return { 
           data: null, 
           error: new Error('No work package submissions found. Please complete at least one work package before submitting.') 
+        };
+      }
+
+      // Check for incomplete submissions (those that are still draft)
+      const incompleteSubmissions = submissions.filter(sub => sub.status === 'draft');
+      if (incompleteSubmissions.length > 0) {
+        return { 
+          data: null, 
+          error: new Error(`${incompleteSubmissions.length} work package(s) are incomplete. Please complete all pricing and question fields before submitting your proposal.`) 
         };
       }
 

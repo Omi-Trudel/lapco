@@ -279,46 +279,40 @@ export default function ExternalAnbieterBoard() {
           return;
         }
 
-        // STEP 2: Direct update with simple retry
-        const finalStatus = data.status || 'draft';
-        let updateError: any = null;
+        // STEP 2: Use enhanced save with auto-status detection
+        const workPackage = templateData?.workPackages?.find(wp => wp.id === workPackageId);
+        const workPackageData = workPackage ? { pricing_type: workPackage.pricing_type } : undefined;
         
-        for (let attempt = 1; attempt <= 2; attempt++) {
-          const { error } = await supabase
-            .from('external_work_package_submissions')
-            .update({
-              pricing_data: data.pricing_data || {},
-              question_answers: data.question_answers || {},
-              status: finalStatus,
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', submissionId);
+        const { success: saveSuccess, error: saveError } = await ExternalSubmissionService.saveSubmission(
+          submissionId,
+          {
+            pricing_data: data.pricing_data || {},
+            question_answers: data.question_answers || {},
+            ...(data.status && { status: data.status as 'draft' | 'submitted' | 'final' }) // Cast status to correct type
+          },
+          workPackageData
+        );
 
-          if (!error) {
-            updateError = null;
-            break;
-          }
-          
-          updateError = error;
-          console.warn(`💾 [DEBOUNCED_SAVE] Update attempt ${attempt} failed:`, error.message);
-          
-          // Short delay before retry
-          if (attempt < 2) {
-            await new Promise(resolve => setTimeout(resolve, 100));
-          }
-        }
-
-        if (updateError) {
-          console.error('💾 [DEBOUNCED_SAVE] Update failed after retries:', updateError);
+        if (!saveSuccess) {
+          console.error('💾 [DEBOUNCED_SAVE] Save failed:', saveError);
           toast({
             title: "Fehler beim Speichern",
-            description: updateError.message,
+            description: saveError || "Unbekannter Fehler",
             variant: "destructive",
           });
           return;
         }
 
-        // STEP 3: Update local state
+        // Determine the actual status (auto-detected if not explicitly provided)
+        const actualStatus = data.status || (
+          ExternalSubmissionService.isSubmissionComplete(
+            data.pricing_data || {},
+            data.question_answers || {},
+            workPackage?.pricing_type
+          ) ? 'final' : 'draft'
+        );
+
+        // STEP 3: Update local state with auto-detected status
         setSubmissions(prev => ({
           ...prev,
           [workPackageId]: {
@@ -326,7 +320,7 @@ export default function ExternalAnbieterBoard() {
             work_package_id: workPackageId,
             pricing_data: data.pricing_data,
             question_answers: data.question_answers,
-            status: finalStatus as 'draft' | 'submitted' | 'final',
+            status: actualStatus as 'draft' | 'submitted' | 'final',
             submitted_at: prev[workPackageId]?.submitted_at || '',
             created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -335,11 +329,11 @@ export default function ExternalAnbieterBoard() {
           }
         }));
         
-        console.log('💾 [DEBOUNCED_SAVE] Save successful:', { workPackageId, submissionId, status: finalStatus });
+        console.log('💾 [DEBOUNCED_SAVE] Save successful:', { workPackageId, submissionId, status: actualStatus });
         
         toast({
           title: "Gespeichert",
-          description: `Status: ${finalStatus} - Daten erfolgreich gespeichert.`,
+          description: `Status: ${actualStatus} - Daten erfolgreich gespeichert.`,
         });
 
       } catch (error) {

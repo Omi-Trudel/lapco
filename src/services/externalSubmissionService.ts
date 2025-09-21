@@ -148,13 +148,53 @@ export class ExternalSubmissionService {
   }
 
   /**
-   * Save a single submission with enhanced validation
+   * Check if submission data is complete for auto-final status
+   */
+  static isSubmissionComplete(
+    pricingData: Record<string, any>,
+    questionAnswers: Record<string, any>,
+    pricingType?: string
+  ): boolean {
+    // Check if questions are answered
+    const hasAnsweredQuestions = questionAnswers && Object.keys(questionAnswers).length > 0;
+    
+    // Check pricing completeness based on pricing type
+    let hasPricingData = false;
+    if (pricingType === 'festpreis') {
+      hasPricingData = !!(pricingData?.fixed_price || pricingData?.total_amount);
+    } else if (pricingType === 'stundenhonorar') {
+      // Check if at least one hourly rate is provided
+      const hourlyRates = Object.keys(pricingData || {}).filter(key => key.startsWith('rate_'));
+      hasPricingData = hourlyRates.length > 0 && hourlyRates.some(key => pricingData[key]);
+    } else if (pricingType === 'erfolgsbasis') {
+      hasPricingData = !!(pricingData?.success_fee_percentage || pricingData?.success_fee_amount);
+    } else {
+      // For other pricing types, check if any pricing data exists
+      hasPricingData = pricingData && Object.keys(pricingData).length > 0;
+    }
+    
+    return hasAnsweredQuestions && hasPricingData;
+  }
+
+  /**
+   * Save a single submission with auto-status detection
    */
   static async saveSubmission(
     submissionId: string,
-    updates: Partial<Pick<ExternalSubmission, 'pricing_data' | 'question_answers' | 'status'>>
+    updates: Partial<Pick<ExternalSubmission, 'pricing_data' | 'question_answers' | 'status'>>,
+    workPackageData?: { pricing_type?: string }
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      // Auto-detect completion status if not explicitly provided
+      if (!updates.status) {
+        const isComplete = this.isSubmissionComplete(
+          updates.pricing_data || {},
+          updates.question_answers || {},
+          workPackageData?.pricing_type
+        );
+        updates.status = isComplete ? 'final' : 'draft';
+      }
+
       const { error } = await supabase
         .from('external_work_package_submissions')
         .update({
