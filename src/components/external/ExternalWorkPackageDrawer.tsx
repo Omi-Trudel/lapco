@@ -111,7 +111,7 @@ interface ExternalWorkPackageDrawerProps {
   // External mode props (backward compatibility)
   submission?: ExternalSubmission | null;
   onPricingChange?: (workPackageId: string, data: Record<string, any>) => void;
-  onSave?: (workPackageId: string, isFinal: boolean, status?: string) => void;
+  onSave?: (workPackageId: string, isFinal: boolean, status?: string, directData?: Record<string, any>) => void;
   saving?: boolean;
   
   // Universal mode props
@@ -470,11 +470,18 @@ export function ExternalWorkPackageDrawer({
         // Log for debugging
         PricingDataBridge.logPricingFormats(normalizedPricingData, 'ExternalWorkPackageDrawer Manual Save');
         
-        onPricingChange(editedWorkPackage.id, { 
+        // GUARANTEED FIX: Pass data directly to onSave instead of using onPricingChange -> state read cycle
+        const completeData = {
           pricing_data: normalizedPricingData,
           question_answers: localAnswers,
-          status: explicitStatus // Explicit status control - no auto-detection
-        });
+          status: explicitStatus
+        };
+        
+        // Call onSave directly with the complete data to eliminate race condition
+        onSave?.(editedWorkPackage.id, explicitStatus === 'final', explicitStatus, completeData);
+        
+        // Update local state for UI consistency (but not for database saving)
+        onPricingChange(editedWorkPackage.id, completeData);
         
         // CRITICAL: Keep localAnswers intact to prevent UI data loss
         console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI:', {

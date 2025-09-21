@@ -510,18 +510,24 @@ export default function ExternalAnbieterBoard() {
             setIsExternalDrawerOpen(false);
             setSelectedWorkPackage(null);
           }}
-          onSave={(workPackageId, isFinal, status) => {
-            console.log('🔧 [DRAWER_SAVE] onSave called:', { workPackageId, isFinal, status });
+          onSave={(workPackageId, isFinal, status, directData) => {
+            console.log('🔧 [DRAWER_SAVE] onSave called with direct data:', { 
+              workPackageId, 
+              isFinal, 
+              status,
+              hasPricingData: !!directData?.pricing_data,
+              hasQuestionAnswers: !!directData?.question_answers,
+              questionAnswersCount: Object.keys(directData?.question_answers || {}).length
+            });
             
             if (isFinal) {
               // For final submissions, use the handleSubmissionSubmit which marks as submitted
               handleSubmissionSubmit(selectedWorkPackage.id);
             } else {
-              // For draft saves, explicitly save the current data to database
-              const currentSubmission = submissions[selectedWorkPackage.id];
+              // GUARANTEED FIX: Use direct data from drawer, NOT state
               handleSubmissionSave(selectedWorkPackage.id, {
-                pricing_data: currentSubmission?.pricing_data || {},
-                question_answers: currentSubmission?.question_answers || {},
+                pricing_data: directData?.pricing_data || {},
+                question_answers: directData?.question_answers || {},
                 status: 'draft'
               });
             }
