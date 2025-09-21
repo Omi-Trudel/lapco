@@ -348,13 +348,14 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       // Create Anbieter-specific boards for each selected provider
       const boardPromises = selectedProviders.map(async (anbieterId) => {
-        // Get the invitation access token to use as single source of truth
-        const { data: invitation } = await supabase
-          .from('rfp_invitations')
-          .select('access_token')
-          .eq('rfp_id', rfpId)
-          .eq('anbieter_id', anbieterId)
-          .single();
+        // Generate access token directly using database function
+        const { data: tokenData, error: tokenError } = await supabase
+          .rpc('generate_access_token');
+
+        if (tokenError) {
+          console.error(`Error generating access token for Anbieter ${anbieterId}:`, tokenError);
+          throw tokenError;
+        }
 
         const { error } = await supabase
           .from('anbieter_rfp_boards')
@@ -362,7 +363,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             rfp_id: rfpId,
             anbieter_id: anbieterId,
             board_data: boardData,
-            access_token: invitation?.access_token || null, // Use invitation token
+            access_token: tokenData, // Use generated token directly
             status: 'pending'
           });
 
