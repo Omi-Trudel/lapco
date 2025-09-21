@@ -14,7 +14,7 @@ import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPac
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
-import { WorkPackageErrorBoundary } from '@/components/shared/WorkPackageErrorBoundary';
+
 
 interface RFPInfo {
   id: string;
@@ -314,6 +314,9 @@ export default function ExternalAnbieterBoard() {
         }
       }));
       
+      // RESTORE: Additional setSubmissions call for UI consistency
+      setSubmissions(prev => prev);
+      
       console.log('💾 [MANUAL_SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
       
       toast({
@@ -504,15 +507,7 @@ export default function ExternalAnbieterBoard() {
 
       {/* External Drawer */}
       {selectedWorkPackage && (
-        <WorkPackageErrorBoundary
-          fallbackMessage="There was an error with the work package drawer. This may be due to a data loading issue."
-          onReset={() => {
-            console.log('🔄 [ERROR_BOUNDARY] Resetting work package drawer state');
-            setSelectedWorkPackage(null);
-            setIsExternalDrawerOpen(false);
-          }}
-        >
-          <ExternalWorkPackageDrawer
+        <ExternalWorkPackageDrawer
           workPackage={selectedWorkPackage}
           open={isExternalDrawerOpen}
           onClose={() => {
@@ -578,8 +573,7 @@ export default function ExternalAnbieterBoard() {
             updated_at: new Date().toISOString(),
             submitted_at: ''
            }}
-          />
-        </WorkPackageErrorBoundary>
+        />
       )}
     </div>
   );
