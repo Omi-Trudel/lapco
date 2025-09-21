@@ -110,7 +110,6 @@ interface ExternalWorkPackageDrawerProps {
   
   // External mode props (backward compatibility)
   submission?: ExternalSubmission | null;
-  onPricingChange?: (workPackageId: string, data: Record<string, any>) => void;
   onSave?: (workPackageId: string, isFinal: boolean, status?: string, directData?: Record<string, any>) => void;
   saving?: boolean;
   
@@ -147,7 +146,6 @@ export function ExternalWorkPackageDrawer({
   workPackage, 
   mode = 'external',
   submission, 
-  onPricingChange, 
   onSave, 
   saving = false,
   onUniversalSave,
@@ -174,8 +172,6 @@ export function ExternalWorkPackageDrawer({
     workPackageId: workPackage?.id,
     questionsCount: workPackage?.questions?.length || 0,
     questions: workPackage?.questions,
-    hasOnPricingChange: !!onPricingChange,
-    onPricingChangeType: typeof onPricingChange,
     hasOnSave: !!onSave,
     hasOnUniversalSave: !!onUniversalSave,
     hasOnSubmit: !!onSubmit,
@@ -206,6 +202,9 @@ export function ExternalWorkPackageDrawer({
   
   // Local state for immediate question answer updates
   const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
+  
+  // Local state for pricing data (NO AUTO-SAVE)
+  const [localPricingData, setLocalPricingData] = useState<Record<string, any>>({});
   
   // Use ref to track work package ID changes and prevent circular dependencies
   const workPackageIdRef = useRef<string | null>(null);
@@ -248,6 +247,26 @@ export function ExternalWorkPackageDrawer({
     // Don't reset if we already have local data - preserve user input
   }, [submission?.question_answers, workPackage?.id]);
 
+  // Initialize local pricing data when submission changes
+  useEffect(() => {
+    if (!workPackage || !submission) return;
+    
+    const isDifferentWorkPackage = workPackageIdRef.current !== workPackage.id;
+    const hasNewPricingData = submission?.pricing_data && Object.keys(submission.pricing_data).length > 0;
+    const hasEmptyLocalPricing = Object.keys(localPricingData).length === 0;
+    
+    if (isDifferentWorkPackage && hasNewPricingData) {
+      console.log('🔍 [LOCAL_PRICING] Switching work package, loading pricing data:', workPackage.id);
+      setLocalPricingData(submission.pricing_data);
+    } else if (hasEmptyLocalPricing && hasNewPricingData) {
+      console.log('🔍 [LOCAL_PRICING] Initializing empty local pricing with submission data');
+      setLocalPricingData(submission.pricing_data);
+    } else if (hasEmptyLocalPricing && !hasNewPricingData) {
+      console.log('🔍 [LOCAL_PRICING] Initializing truly empty pricing state');
+      setLocalPricingData({});
+    }
+  }, [submission?.pricing_data, workPackage?.id]);
+
 
   if (!editedWorkPackage) return null;
 
@@ -257,56 +276,41 @@ export function ExternalWorkPackageDrawer({
   const isDraft = currentStatus === 'draft';
   const isFinal = currentStatus === 'final';
   const isReadOnly = mode === 'view-only' || !canEdit || (mode === 'external' && isFinal);
-  const pricingData = submission?.pricing_data || {};
+  
+  // Use local pricing data for UI, fall back to submission data
+  const pricingData = Object.keys(localPricingData).length > 0 ? localPricingData : (submission?.pricing_data || {});
 
 
   // Using shared currency utilities from @/utils/currencyUtils
 
-  // FIXED: Single save path with consistent field naming and complete data structure
+  // LOCAL ONLY: Update pricing data in local state (NO AUTO-SAVE)
   const handleCurrencyChange = (field: string, value: string) => {
-    console.log('🔍 [CURRENCY CHANGE] Called with:', { field, value });
-    console.log('🔍 [CURRENCY CHANGE] Prerequisites check:', {
-      hasOnPricingChange: !!onPricingChange,
-      editedWorkPackageId: editedWorkPackage?.id,
-      mode,
-      currentPricingData: pricingData
-    });
+    console.log('🔍 [CURRENCY CHANGE] LOCAL ONLY - Called with:', { field, value });
     
     const numericValue = parseGermanCurrency(value);
-    console.log('🔍 [CURRENCY CHANGE] Parsed value:', { original: value, numeric: numericValue });
+    console.log('🔍 [CURRENCY CHANGE] Parsed value (LOCAL):', { original: value, numeric: numericValue });
     
-    if (onPricingChange && editedWorkPackage?.id) {
-      // ALWAYS save with rate_ prefix for hourly rates
-      const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
-                           'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
-      
-      const saveField = isHourlyRate ? `rate_${field}` : field;
-      
-      // Build complete pricing data object with the updated field
-      const updatedPricingData = {
-        ...pricingData,
-        [saveField]: numericValue?.toString() || ''
-      };
-      
-      console.log('🔍 [CURRENCY CHANGE] About to save complete pricing data:', {
-        originalField: field,
-        saveField: saveField,
-        value: numericValue?.toString() || '',
-        isHourlyRate,
-        workPackageId: editedWorkPackage.id,
-        completePricingData: updatedPricingData
-      });
-      
-      // Pass complete data structure expected by ExternalAnbieterBoard
-      onPricingChange(editedWorkPackage.id, { 
-        pricing_data: updatedPricingData,
-        question_answers: submission?.question_answers || {}
-      });
-      
-      console.log('💾 [CURRENCY_SAVE] Complete data structure saved successfully');
-    } else {
-      console.log('🔍 [CURRENCY CHANGE] Skipping save - missing prerequisites');
-    }
+    // Determine correct field name for storage
+    const isHourlyRate = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate', 
+                         'associate_8', 'associate_7', 'associate_6', 'associate_5', 'associate_4', 'associate_3', 'associate_2', 'associate_1'].includes(field);
+    
+    const saveField = isHourlyRate ? `rate_${field}` : field;
+    
+    // ONLY update local pricing data - NO SAVE TO DATABASE
+    const updatedPricingData = {
+      ...localPricingData,
+      [saveField]: numericValue?.toString() || ''
+    };
+    
+    setLocalPricingData(updatedPricingData);
+    
+    console.log('🔍 [CURRENCY CHANGE] Updated LOCAL pricing data only (NO AUTO-SAVE):', {
+      originalField: field,
+      saveField: saveField,
+      value: numericValue?.toString() || '',
+      isHourlyRate,
+      localPricingData: updatedPricingData
+    });
   };
 
   const handleCurrencyFocus = (field: string) => {
@@ -430,66 +434,30 @@ export function ExternalWorkPackageDrawer({
       hasOnSave: !!onSave,
       hasOnUniversalSave: !!onUniversalSave,
       hasOnSubmit: !!onSubmit,
-      currentPricingData: submission?.pricing_data,
-      currentAnswers: Object.keys(localAnswers).length,
+      localPricingData: Object.keys(localPricingData).length,
+      localAnswers: Object.keys(localAnswers).length,
+      explicitStatus,
       timestamp: new Date().toISOString()
     });
 
     try {
-      if (mode === 'external' && onPricingChange && editedWorkPackage?.id) {
-        // Collect all current pricing data from the form fields
-        const currentPricingData = { ...submission?.pricing_data };
-        
-        // Get all current form values for pricing
-        const pricingFields = ['fixed_price', 'cap_amount', 'total_amount'];
-        const seniorityLevels = ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate', 'junior_associate'];
-        
-        pricingFields.forEach(field => {
-          const value = getCurrencyDisplayValue(field);
-          if (value) {
-            const numericValue = parseGermanCurrency(value);
-            if (numericValue !== null) {
-              currentPricingData[field] = numericValue.toString();
-            }
-          }
-        });
-        
-        seniorityLevels.forEach(level => {
-          const value = getCurrencyDisplayValue(level);
-          if (value) {
-            const numericValue = parseGermanCurrency(value);
-            if (numericValue !== null) {
-              currentPricingData[`rate_${level}`] = numericValue.toString();
-            }
-          }
-        });
-        
-        // Save data with explicit status control - NO auto-detection
-        const normalizedPricingData = PricingDataBridge.normalizePricingData(currentPricingData);
-        
-        // Log for debugging
-        PricingDataBridge.logPricingFormats(normalizedPricingData, 'ExternalWorkPackageDrawer Manual Save');
-        
-        // GUARANTEED FIX: Pass data directly to onSave instead of using onPricingChange -> state read cycle
+      if (mode === 'external' && onSave && editedWorkPackage?.id) {
+        // Collect ALL current form data - both pricing and questions
         const completeData = {
-          pricing_data: normalizedPricingData,
-          question_answers: localAnswers,
-          status: explicitStatus
+          pricing_data: { ...localPricingData },
+          question_answers: { ...localAnswers }
         };
         
-        // GUARANTEED FIX: Call onSave directly with complete data - NO double calls
-        onSave?.(editedWorkPackage.id, explicitStatus === 'final', explicitStatus, completeData);
+        console.log('💾 [DRAWER_SAVE] Collecting complete form data:', completeData);
         
-        // CRITICAL: Keep localAnswers intact to prevent UI data loss
-        console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI:', {
-          localAnswersCount: Object.keys(localAnswers).length,
-          pricingDataKeys: Object.keys(currentPricingData).length
-        });
+        // Save with explicit status
+        const isFinal = explicitStatus === 'final';
+        const status = explicitStatus || 'draft';
         
-        toast({
-          title: "Gespeichert",
-          description: explicitStatus === 'final' ? "Als final markiert" : "Als Entwurf gespeichert",
-        });
+        onSave(editedWorkPackage.id, isFinal, status, completeData);
+        
+        console.log('💾 [DRAWER_SAVE] Called onSave with complete data');
+        
       } else if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
       } else if (onSubmit) {
@@ -695,7 +663,13 @@ export function ExternalWorkPackageDrawer({
                     placeholder="Hours"
                     className="w-20"
                   value={pricingData[`hours_${level.key}`] || ''}
-                  onChange={(e) => onPricingChange && editedWorkPackage?.id && onPricingChange(editedWorkPackage.id, { [`hours_${level.key}`]: e.target.value })}
+                  onChange={(e) => {
+                    // Update local pricing data only
+                    setLocalPricingData(prev => ({
+                      ...prev,
+                      [`hours_${level.key}`]: e.target.value
+                    }));
+                  }}
                   disabled={isReadOnly || (mode === 'external' && isFinal)}
                   />
                   <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
@@ -1109,7 +1083,13 @@ export function ExternalWorkPackageDrawer({
             <RichTextEditor
               placeholder="Add any comments or clarifications..."
               value={pricingData.comments || ''}
-              onChange={(value) => onPricingChange && editedWorkPackage?.id && onPricingChange(editedWorkPackage.id, { 'comments': value })}
+              onChange={(value) => {
+                // Update local pricing data only
+                setLocalPricingData(prev => ({
+                  ...prev,
+                  comments: value
+                }));
+              }}
               disabled={isReadOnly || (mode === 'external' && isFinal)}
               rows={4}
             />

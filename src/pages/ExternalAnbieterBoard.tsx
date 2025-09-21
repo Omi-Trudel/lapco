@@ -536,30 +536,6 @@ export default function ExternalAnbieterBoard() {
               });
             }
           }}
-          onPricingChange={(workPackageId, data) => {
-            console.log('🔧 [DRAWER_PRICING] Pricing change called - UPDATING LOCAL STATE ONLY:', { 
-              workPackageId, 
-              selectedId: selectedWorkPackage.id,
-              hasStatus: !!data.status,
-              status: data.status,
-              hasPricingData: !!data.pricing_data,
-              hasQuestionAnswers: !!data.question_answers,
-              dataKeys: Object.keys(data)
-            });
-            
-            // CRITICAL FIX: Only update local state, DO NOT save to database
-            // This eliminates the recursive loop: handleSave() -> onPricingChange() -> handleSubmissionSave()
-            setSubmissions(prevSubmissions => ({
-              ...prevSubmissions,
-              [selectedWorkPackage.id]: {
-                ...prevSubmissions[selectedWorkPackage.id],
-                pricing_data: data.pricing_data || {},
-                question_answers: data.question_answers || {},
-                status: data.status || 'draft',
-                updated_at: new Date().toISOString()
-              }
-            }));
-          }}
           mode="external"
           submission={submissions[selectedWorkPackage.id] || {
             id: `temp-${selectedWorkPackage.id}`,
