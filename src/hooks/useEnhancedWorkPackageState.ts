@@ -20,14 +20,8 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
   const [hasChanges, setHasChanges] = useState(false);
   const [originalWorkPackage, setOriginalWorkPackage] = useState<StandardWorkPackage | null>(null);
 
-  // Initialize state when workPackage changes
-  useEffect(() => {
-    if (initialWorkPackage) {
-      setWorkPackage(initialWorkPackage);
-      setOriginalWorkPackage(initialWorkPackage);
-      setHasChanges(false);
-    }
-  }, [initialWorkPackage]);
+  // Note: Initialization is handled by constructor state (line 18)
+  // Removed redundant useEffect that caused infinite re-render loop
 
   const updateWorkPackage = useCallback((updates: Partial<StandardWorkPackage>) => {
     setWorkPackage(current => {
