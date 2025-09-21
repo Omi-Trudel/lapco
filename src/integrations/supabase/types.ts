@@ -1577,6 +1577,77 @@ export type Database = {
           },
         ]
       }
+      unified_templates: {
+        Row: {
+          anbieter_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          matter_id: string | null
+          matter_type: string | null
+          name: string
+          organization_id: string
+          owner_id: string | null
+          parent_template_id: string | null
+          phases: Json
+          source_template_id: string | null
+          source_template_type: string | null
+          status: string
+          template_type: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          anbieter_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          matter_id?: string | null
+          matter_type?: string | null
+          name: string
+          organization_id: string
+          owner_id?: string | null
+          parent_template_id?: string | null
+          phases?: Json
+          source_template_id?: string | null
+          source_template_type?: string | null
+          status?: string
+          template_type: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          anbieter_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          matter_id?: string | null
+          matter_type?: string | null
+          name?: string
+          organization_id?: string
+          owner_id?: string | null
+          parent_template_id?: string | null
+          phases?: Json
+          source_template_id?: string | null
+          source_template_type?: string | null
+          status?: string
+          template_type?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unified_templates_parent_template_id_fkey"
+            columns: ["parent_template_id"]
+            isOneToOne: false
+            referencedRelation: "unified_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_delegations: {
         Row: {
           created_at: string

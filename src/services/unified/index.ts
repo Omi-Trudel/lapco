@@ -7,6 +7,7 @@ export { UnifiedWorkPackageService } from './UnifiedWorkPackageService';
 export { SafeDatabaseOperations } from './SafeDatabaseOperations';
 export { ConsolidatedDataService } from './ConsolidatedDataService';
 export { ConsolidatedTemplateService } from './ConsolidatedTemplateService';
+export { UnifiedTemplateService } from './UnifiedTemplateService';
 
 // Alias for backward compatibility
 export { UnifiedWorkPackageService as ConsolidatedWorkPackageService } from './UnifiedWorkPackageService';
@@ -29,6 +30,11 @@ export type {
   TemplateType,
   TemplateMetadata 
 } from './ConsolidatedTemplateService';
+export type {
+  TemplateType as UnifiedTemplateType,
+  UnifiedTemplate,
+  CreateTemplateParams
+} from './UnifiedTemplateService';
 
 // Convenience exports for backward compatibility
 export { WorkPackageService } from '../workPackageService';
