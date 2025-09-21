@@ -477,11 +477,8 @@ export function ExternalWorkPackageDrawer({
           status: explicitStatus
         };
         
-        // Call onSave directly with the complete data to eliminate race condition
+        // GUARANTEED FIX: Call onSave directly with complete data - NO double calls
         onSave?.(editedWorkPackage.id, explicitStatus === 'final', explicitStatus, completeData);
-        
-        // Update local state for UI consistency (but not for database saving)
-        onPricingChange(editedWorkPackage.id, completeData);
         
         // CRITICAL: Keep localAnswers intact to prevent UI data loss
         console.log('💾 [DRAWER_SAVE] Data preserved in local state for persistent UI:', {

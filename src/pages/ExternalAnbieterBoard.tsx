@@ -530,6 +530,17 @@ export default function ExternalAnbieterBoard() {
                 question_answers: directData?.question_answers || {},
                 status: 'draft'
               });
+              
+              // Update local state after successful database save
+              setSubmissions(prev => ({
+                ...prev,
+                [selectedWorkPackage.id]: {
+                  ...prev[selectedWorkPackage.id],
+                  pricing_data: directData?.pricing_data || {},
+                  question_answers: directData?.question_answers || {},
+                  status: 'draft'
+                }
+              }));
             }
           }}
           onPricingChange={(workPackageId, data) => {
