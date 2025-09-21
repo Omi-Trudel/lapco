@@ -206,21 +206,27 @@ export function ExternalWorkPackageDrawer({
   
   // Local state for immediate question answer updates
   const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
+  
+  // Use ref to track work package ID changes and prevent circular dependencies
+  const workPackageIdRef = useRef<string | null>(null);
 
-  // Initialize when workPackage changes  
+  // Initialize when workPackage changes - removed resetWorkPackage from deps to break circular dependency
   useEffect(() => {
     if (!workPackage) return;
     resetWorkPackage(workPackage);
-  }, [workPackage, resetWorkPackage]);
+  }, [workPackage]);
 
   // Initialize local answers when submission changes (but don't reset after saves)
   useEffect(() => {
-    if (!workPackage) return;
+    if (!workPackage || !submission) return;
     
     // Only reset when switching to a different work package or when we have fresh submission data
-    const isDifferentWorkPackage = workPackage.id !== editedWorkPackage?.id;
+    const isDifferentWorkPackage = workPackageIdRef.current !== workPackage.id;
     const hasNewSubmissionData = submission?.question_answers && Object.keys(submission.question_answers).length > 0;
     const hasEmptyLocalAnswers = Object.keys(localAnswers).length === 0;
+    
+    // Update ref to current work package ID
+    workPackageIdRef.current = workPackage.id;
     
     if (isDifferentWorkPackage && hasNewSubmissionData) {
       console.log('🔍 [LOCAL_ANSWERS] Switching work package, loading submission data:', workPackage.id);
