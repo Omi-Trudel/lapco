@@ -209,12 +209,19 @@ export function ExternalWorkPackageDrawer({
   
   // Use ref to track work package ID changes and prevent circular dependencies
   const workPackageIdRef = useRef<string | null>(null);
+  const initializedRef = useRef<string | null>(null);
 
-  // Initialize when workPackage changes - removed resetWorkPackage from deps to break circular dependency
+  // Initialize when workPackage changes - FIXED: Only initialize when ID actually changes
   useEffect(() => {
     if (!workPackage) return;
-    resetWorkPackage(workPackage);
-  }, [workPackage]);
+    
+    // Only initialize if this is a genuinely new work package
+    if (initializedRef.current !== workPackage.id) {
+      console.log('🔧 [WP_INIT] Initializing work package:', workPackage.id);
+      initializedRef.current = workPackage.id;
+      resetWorkPackage(workPackage);
+    }
+  }, [workPackage?.id, resetWorkPackage]);
 
   // Initialize local answers when submission changes (but don't reset after saves)
   useEffect(() => {
