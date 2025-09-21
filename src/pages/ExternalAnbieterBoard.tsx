@@ -517,12 +517,17 @@ export default function ExternalAnbieterBoard() {
               // For final submissions, use the handleSubmissionSubmit which marks as submitted
               handleSubmissionSubmit(selectedWorkPackage.id);
             } else {
-              // For draft saves, the data is already saved via onPricingChange
-              console.log('🔧 [DRAWER_SAVE] Draft save - data already persisted via onPricingChange');
+              // For draft saves, explicitly save the current data to database
+              const currentSubmission = submissions[selectedWorkPackage.id];
+              handleSubmissionSave(selectedWorkPackage.id, {
+                pricing_data: currentSubmission?.pricing_data || {},
+                question_answers: currentSubmission?.question_answers || {},
+                status: 'draft'
+              });
             }
           }}
           onPricingChange={(workPackageId, data) => {
-            console.log('🔧 [DRAWER_PRICING] Pricing change called:', { 
+            console.log('🔧 [DRAWER_PRICING] Pricing change called - UPDATING LOCAL STATE ONLY:', { 
               workPackageId, 
               selectedId: selectedWorkPackage.id,
               hasStatus: !!data.status,
@@ -532,24 +537,18 @@ export default function ExternalAnbieterBoard() {
               dataKeys: Object.keys(data)
             });
             
-            const currentSubmission = submissions[selectedWorkPackage.id];
-            
-            // Extract all data including the status from the drawer
-            const { pricing_data, question_answers, status } = data;
-            
-            console.log('🔧 [DATA_VALIDATION] Processing complete drawer data:', {
-              hasPricingData: !!pricing_data,
-              hasQuestionAnswers: !!question_answers,
-              hasStatus: !!status,
-              finalStatus: status || 'draft',
-              currentAnswers: Object.keys(currentSubmission?.question_answers || {})
-            });
-            
-            handleSubmissionSave(selectedWorkPackage.id, { 
-              pricing_data: pricing_data || {},
-              question_answers: question_answers || {},
-              status: status || 'draft'
-            });
+            // CRITICAL FIX: Only update local state, DO NOT save to database
+            // This eliminates the recursive loop: handleSave() -> onPricingChange() -> handleSubmissionSave()
+            setSubmissions(prevSubmissions => ({
+              ...prevSubmissions,
+              [selectedWorkPackage.id]: {
+                ...prevSubmissions[selectedWorkPackage.id],
+                pricing_data: data.pricing_data || {},
+                question_answers: data.question_answers || {},
+                status: data.status || 'draft',
+                updated_at: new Date().toISOString()
+              }
+            }));
           }}
           mode="external"
           submission={submissions[selectedWorkPackage.id] || {
