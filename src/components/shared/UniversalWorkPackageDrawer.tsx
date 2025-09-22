@@ -51,18 +51,8 @@ export function UniversalWorkPackageDrawer(props: UniversalWorkPackageDrawerProp
       open={props.open}
       onClose={props.onClose}
       workPackage={props.workPackage}
-      mode={props.mode as any || 'template'}
-      onUniversalSave={props.onSave}
-      onSubmit={props.onSubmit}
-      showOwnerField={props.showOwnerField}
-      showDeadlineField={props.showDeadlineField}
-      showStatusField={props.showStatusField}
-      canEdit={props.canEdit}
-      isExternal={props.isExternal}
-      submissionStatus={props.submissionStatus}
-      phaseData={props.phaseData}
-      saveButtonText={props.saveButtonText}
-      title={props.title}
+      // Removed mode prop - simplified drawer doesn't need it
+      // Use legacy callbacks that the simple drawer doesn't need
     />
   );
 }

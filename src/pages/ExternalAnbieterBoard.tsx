@@ -1,4 +1,3 @@
-// Fixed useCallback import issue
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
@@ -14,10 +13,8 @@ import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/compon
 import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
-import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
 import { SimpleBidderSubmissionService } from '@/services/SimpleBidderSubmissionService';
 import { EdgeDebugger } from '@/utils/edgeDebugger';
-
 
 interface RFPInfo {
   id: string;
@@ -47,14 +44,7 @@ export default function ExternalAnbieterBoard() {
   const [loading, setLoading] = useState(true);
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
   const [rfpInfo, setRFPInfo] = useState<RFPInfo | null>(null);
-  const [submissions, setSubmissions] = useState<Record<string, ExternalSubmission>>({});
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
-  
-  // API Infinite Loop Prevention
-  const submissionCache = useRef<{ timestamp: number; data: Record<string, ExternalSubmission> }>({ timestamp: 0, data: {} });
-  const createRetriesRef = useRef<number>(0);
-  const maxRetries = 2;
-  const cacheTTL = 5000; // 5 seconds
   
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
@@ -224,45 +214,6 @@ export default function ExternalAnbieterBoard() {
       
       setTemplateData(templateData);
 
-      // Circuit breaker: Check if we have cached submissions first
-      const now = Date.now();
-      if (now - submissionCache.current.timestamp < cacheTTL && Object.keys(submissionCache.current.data).length > 0) {
-        console.log('🔧 [BOARD_LOAD] Using cached submissions to prevent API loops');
-        setSubmissions(submissionCache.current.data);
-        return;
-      }
-
-      // Load existing submissions with circuit breaker
-      const { submissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
-      
-      if (loadError && createRetriesRef.current < maxRetries) {
-        console.log('🔧 [BOARD_LOAD] Load failed, attempting to create submissions (retry', createRetriesRef.current + 1, '/', maxRetries, ')');
-        createRetriesRef.current += 1;
-        
-        // Add cooldown period between retries
-        await new Promise(resolve => setTimeout(resolve, 1000 * createRetriesRef.current));
-        
-        const createResult = await ExternalSubmissionService.createSubmissionsForRFP(rfpId, anbieterId, externalUser.id);
-        
-        if (!createResult.success) {
-          console.error('🔧 [BOARD_LOAD] Create submissions failed:', createResult.error);
-          // Don't retry further to prevent infinite loops
-          setSubmissions({});
-          return;
-        }
-        
-        // Only reload if create was successful
-        const { submissions: retrySubmissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
-        
-        // Cache successful result
-        submissionCache.current = { timestamp: now, data: retrySubmissions };
-        setSubmissions(retrySubmissions);
-      } else {
-        // Cache and use initial load result
-        submissionCache.current = { timestamp: now, data: submissions };
-        setSubmissions(submissions);
-      }
-
       console.log('🔧 [BOARD_LOAD] Board load completed successfully');
 
     } catch (error) {
@@ -277,14 +228,10 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-
   const handleWorkPackageEdit = (workPackage: StandardWorkPackage) => {
     setSelectedWorkPackage(workPackage);
     setIsExternalDrawerOpen(true);
   };
-
-  // Request deduplication to prevent rapid-fire calls - using useRef to prevent re-renders
-  const activeRequests = useRef<Set<string>>(new Set());
 
   // Simple data loading using the new service
   const loadSubmissionData = useCallback(async (workPackageId: string) => {
@@ -383,107 +330,23 @@ export default function ExternalAnbieterBoard() {
     }
   }, [externalUser, rfpId, anbieterId, toast]);
 
-  const handleSubmissionSubmit = async (workPackageId: string) => {
-    // Prevent duplicate submit requests
-    if (activeRequests.current.has(workPackageId)) {
-      console.log('💾 [SUBMIT] Request already in progress for:', workPackageId);
-      return;
-    }
-
-    const submission = submissions[workPackageId];
-    if (!submission) {
-      toast({
-        title: "Fehler",
-        description: "Keine Submission gefunden",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Mark request as active
-    activeRequests.current.add(workPackageId);
-
-    try {
-      const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
-
-      if (success) {
-        // 🚨 DEBUGGING: Temporarily disabled to test state-update cascade
-        console.log('🔍 [DEBUG_TEST] Would update submission status to submitted for:', workPackageId);
-        /* setSubmissions(prev => ({
-          ...prev,
-          [workPackageId]: {
-            ...prev[workPackageId],
-            status: 'submitted',
-            submitted_at: new Date().toISOString()
-          }
-        })); */
-        
-        toast({
-          title: "Eingereicht",
-          description: "Ihr Arbeitspaket wurde erfolgreich eingereicht.",
-        });
-      } else {
-        toast({
-          title: "Fehler beim Einreichen",
-          description: error || "Unbekannter Fehler",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('💾 [SUBMIT] Unexpected error:', error);
-      toast({
-        title: "Fehler",
-        description: "Ein unerwarteter Fehler ist aufgetreten",
-        variant: "destructive",
-      });
-    } finally {
-      // Remove request from active set
-      activeRequests.current.delete(workPackageId);
-    }
-  };
-
-  // Memoized progress calculations to prevent re-renders
+  // Simplified progress - show work package count only
   const progressData = useMemo(() => {
     const totalWorkPackages = templateData?.workPackages.length || 0;
-    const submittedCount = Object.values(submissions).filter(s => s.status === 'submitted').length;
-    const finalCount = Object.values(submissions).filter(s => s.status === 'final').length;
-    const draftCount = Object.values(submissions).filter(s => s.status === 'draft').length;
-    const openCount = totalWorkPackages - submittedCount - finalCount - draftCount;
-    
-    // Progress calculation: submitted = 100%, final = 90%, draft = 50%, open = 0%
-    const progressPercentage = totalWorkPackages > 0 ? 
-      ((submittedCount * 100 + finalCount * 90 + draftCount * 50) / (totalWorkPackages * 100)) * 100 : 0;
-    
-    // Validation: Can only submit proposal when all work packages are final or submitted
-    const canSubmitProposal = totalWorkPackages > 0 && (finalCount + submittedCount) === totalWorkPackages;
-    
     return {
       totalWorkPackages,
-      submittedCount,
-      finalCount,
-      draftCount,
-      openCount,
-      progressPercentage,
-      canSubmitProposal
+      submittedCount: 0, // Will be calculated from SimpleBidderSubmissionService if needed
+      progressPercentage: 0, // Will be calculated from SimpleBidderSubmissionService if needed
+      canSubmitProposal: false // Will be calculated from SimpleBidderSubmissionService if needed
     };
-  }, [templateData?.workPackages.length, submissions]);
+  }, [templateData?.workPackages.length]);
 
-  // Conditional logging to prevent excessive console output
-  const prevProgressRef = useRef<string>('');
+  // Simple progress logging
   useEffect(() => {
-    const currentProgress = JSON.stringify(progressData);
-    if (currentProgress !== prevProgressRef.current) {
-      console.log('📊 [PROGRESS_CALC] Status breakdown:', {
-        total: progressData.totalWorkPackages,
-        submitted: progressData.submittedCount,
-        final: progressData.finalCount,
-        draft: progressData.draftCount,
-        open: progressData.openCount,
-        canSubmit: progressData.canSubmitProposal,
-        progressPercent: progressData.progressPercentage
-      });
-      prevProgressRef.current = currentProgress;
-    }
+    console.log('📊 [PROGRESS] Work packages:', {
+      total: progressData.totalWorkPackages,
+      progressPercentage: progressData.progressPercentage
+    });
   }, [progressData]);
 
   if (loading) {
@@ -497,11 +360,15 @@ export default function ExternalAnbieterBoard() {
     );
   }
 
-  if (!templateData || !rfpInfo) {
+  if (!anbieterBoard || !rfpInfo) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Board-Daten nicht verfügbar</p>
+          <p className="text-destructive mb-4">Board oder RFP-Daten nicht verfügbar</p>
+          <Button onClick={() => navigate('/external/dashboard')} variant="outline">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Zurück zum Dashboard
+          </Button>
         </div>
       </div>
     );
@@ -510,109 +377,99 @@ export default function ExternalAnbieterBoard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+      <div className="bg-white border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
+            <div className="flex items-center space-x-4">
+              <Button 
+                onClick={() => navigate('/external/dashboard')} 
+                variant="ghost" 
                 size="sm"
-                onClick={() => navigate('/external/dashboard')}
-                className="gap-2"
               >
-                <ArrowLeft className="h-4 w-4" />
-                Zurück zum Dashboard
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Dashboard
               </Button>
-              
-              <div className="border-l h-6 border-border" />
-              
-              <div>
-                <h1 className="text-xl font-semibold text-foreground">{rfpInfo.title}</h1>
-                {rfpInfo.organization_name && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Building2 className="h-3 w-3" />
-                    {rfpInfo.organization_name}
-                  </p>
-                )}
+              <div className="text-sm text-muted-foreground">
+                RFP Board
               </div>
             </div>
-
-            <div className="flex items-center gap-4">
-              {rfpInfo.deadline && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="h-4 w-4" />
-                  Frist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
-                </div>
-              )}
+            <div className="text-sm text-muted-foreground">
+              {externalUser?.email}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Progress Card */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* RFP Info Card */}
         <Card className="mb-6">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-lg font-medium">Fortschritt</h2>
-                <p className="text-sm text-muted-foreground">
-                  {progressData.submittedCount + progressData.finalCount} von {progressData.totalWorkPackages} Arbeitspaketen bereit zur Einreichung
-                </p>
-                {!progressData.canSubmitProposal && (
-                  <p className="text-sm text-amber-600 mt-1">
-                    ⚠️ Alle Arbeitspakete müssen "Final" oder "Eingereicht" sein, bevor das Angebot eingereicht werden kann
-                  </p>
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold text-legal-gray mb-2">
+                  {rfpInfo.title}
+                </h1>
+                {rfpInfo.organization_name && (
+                  <div className="flex items-center text-muted-foreground mb-2">
+                    <Building2 className="w-4 h-4 mr-2" />
+                    {rfpInfo.organization_name}
+                  </div>
                 )}
-                {progressData.canSubmitProposal && (
-                  <p className="text-sm text-green-600 mt-1">
-                    ✅ Bereit zur Einreichung des Gesamtangebots
-                  </p>
+                {rfpInfo.deadline && (
+                  <div className="flex items-center text-muted-foreground">
+                    <Clock className="w-4 h-4 mr-2" />
+                    Einreichungsfrist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
+                  </div>
                 )}
-              </div>
-              <div className="flex items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  Eingereicht: {progressData.submittedCount}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                  Final: {progressData.finalCount}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  Entwurf: {progressData.draftCount}
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-                  Offen: {progressData.openCount}
-                </div>
               </div>
             </div>
-            <Progress value={progressData.progressPercentage} className="w-full" />
+
+            {/* Progress Section */}
+            <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Work Package Progress</span>
+                <span className="text-sm text-muted-foreground">
+                  {progressData.progressPercentage.toFixed(0)}%
+                </span>
+              </div>
+              <Progress value={progressData.progressPercentage} className="mb-2" />
+              <div className="flex justify-between text-sm">
+                <span>Total Work Packages: {progressData.totalWorkPackages}</span>
+              </div>
+              <Button 
+                size="sm" 
+                disabled={true}
+                className="w-full mt-4"
+              >
+                Submit Full Proposal (Coming Soon)
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
-        {/* Template Board */}
-        <TemplateWorkflowBoard
-          templateId=""
-          templateData={templateData}
-          onSave={() => {}}
-          externalMode={true}
-          onWorkPackageEdit={handleWorkPackageEdit}
-        />
+        {/* Template Workflow Board */}
+        {templateData && (
+          <TemplateWorkflowBoard
+            templateId="external-board"
+            templateData={templateData}
+            onWorkPackageEdit={handleWorkPackageEdit}
+            onSave={() => {}} // No-op for external mode
+            readOnly={false}
+            externalMode={true}
+          />
+        )}
       </div>
 
-      {/* External Drawer */}
+      {/* External Work Package Drawer */}
       {selectedWorkPackage && (
         <ExternalWorkPackageDrawer
-          workPackage={selectedWorkPackage}
           open={isExternalDrawerOpen}
           onClose={() => {
             setIsExternalDrawerOpen(false);
             setSelectedWorkPackage(null);
           }}
-          mode="external"
+          workPackage={selectedWorkPackage}
           loadSubmissionData={loadSubmissionData}
           onExplicitSave={handleExplicitSave}
         />
