@@ -351,7 +351,9 @@ export default function ExternalAnbieterBoard() {
       }
 
       // STEP 3: Update local state with explicit status
-      setSubmissions(prev => ({
+      // 🚨 DEBUGGING: Temporarily disabled to test state-update cascade
+      console.log('🔍 [DEBUG_TEST] Would update submissions state for:', workPackageId);
+      /* setSubmissions(prev => ({
         ...prev,
         [workPackageId]: {
           id: submissionId,
@@ -365,7 +367,7 @@ export default function ExternalAnbieterBoard() {
           external_user_id: externalUser.id,
           rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
         }
-      }));
+      })); */
       
       console.log('💾 [SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
       
@@ -415,15 +417,16 @@ export default function ExternalAnbieterBoard() {
       const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
 
       if (success) {
-        // Update local state
-        setSubmissions(prev => ({
+        // 🚨 DEBUGGING: Temporarily disabled to test state-update cascade
+        console.log('🔍 [DEBUG_TEST] Would update submission status to submitted for:', workPackageId);
+        /* setSubmissions(prev => ({
           ...prev,
           [workPackageId]: {
             ...prev[workPackageId],
             status: 'submitted',
             submitted_at: new Date().toISOString()
           }
-        }));
+        })); */
         
         toast({
           title: "Eingereicht",
@@ -646,16 +649,12 @@ export default function ExternalAnbieterBoard() {
             }
           }}
           mode="external"
-          submission={submissions[selectedWorkPackage.id] || {
-            id: `temp-${selectedWorkPackage.id}`,
-            work_package_id: selectedWorkPackage.id,
-            external_user_id: externalUser?.id || '',
-            rfp_invitation_id: '',
+          submission={{
+            id: 'debug-static-id',
+            work_package_id: selectedWorkPackage?.id || 'debug-static-wp',
             pricing_data: {},
             question_answers: {},
-            status: 'draft' as const,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            status: 'draft',
             submitted_at: ''
            }}
         />
