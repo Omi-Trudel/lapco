@@ -314,8 +314,6 @@ export default function ExternalAnbieterBoard() {
         }
       }));
       
-      // RESTORE: Additional setSubmissions call for UI consistency
-      setSubmissions(prev => prev);
       
       console.log('💾 [MANUAL_SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
       
