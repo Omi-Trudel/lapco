@@ -15,6 +15,7 @@ import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPac
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
+import { SimpleBidderSubmissionService } from '@/services/SimpleBidderSubmissionService';
 import { EdgeDebugger } from '@/utils/edgeDebugger';
 
 
@@ -285,45 +286,49 @@ export default function ExternalAnbieterBoard() {
   // Request deduplication to prevent rapid-fire calls - using useRef to prevent re-renders
   const activeRequests = useRef<Set<string>>(new Set());
 
-  // Load-Only-on-Open: Load submission data when work package is first opened
+  // Simple data loading using the new service
   const loadSubmissionData = useCallback(async (workPackageId: string) => {
-    console.log('📂 [LOAD] Loading submission data for work package:', workPackageId);
+    console.log('📂 [SIMPLE_LOAD] Loading submission data for work package:', workPackageId);
     
     try {
       if (!externalUser || !rfpId || !anbieterId) {
         return { pricing_data: {}, question_answers: {}, status: 'draft' };
       }
 
-      // Load existing submissions for this RFP
-      const { submissions: loadedSubmissions } = await ExternalSubmissionService.loadSubmissions(
-        rfpId,
-        anbieterId,
-        externalUser.id
+      // Get RFP invitation ID
+      const { data: invitation } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .single();
+
+      if (!invitation) {
+        return { pricing_data: {}, question_answers: {}, status: 'draft' };
+      }
+
+      const result = await SimpleBidderSubmissionService.loadSubmission(
+        workPackageId,
+        externalUser.id,
+        invitation.id
       );
       
-      const submission = loadedSubmissions[workPackageId];
-      return submission ? {
-        pricing_data: submission.pricing_data || {},
-        question_answers: submission.question_answers || {},
-        status: submission.status || 'draft'
-      } : { pricing_data: {}, question_answers: {}, status: 'draft' };
+      return {
+        pricing_data: result.field_data,
+        question_answers: result.field_data,
+        status: result.status
+      };
       
     } catch (error) {
-      console.error('❌ [LOAD] Failed to load submission data:', error);
+      console.error('❌ [SIMPLE_LOAD] Failed to load submission data:', error);
       return { pricing_data: {}, question_answers: {}, status: 'draft' };
     }
   }, [externalUser, rfpId, anbieterId]);
 
-  // Button-Only-Save: Save only when explicit save buttons are pressed  
+  // Simple save using the new service
   const handleExplicitSave = useCallback(async (workPackageId: string, data: any, status: 'draft' | 'submitted') => {
-    console.log('💾 [EXPLICIT_SAVE] Starting explicit save for work package:', workPackageId, { status });
+    console.log('💾 [SIMPLE_SAVE] Starting simple save for work package:', workPackageId, { status });
     
-    // Prevent duplicate requests
-    if (activeRequests.current.has(workPackageId)) {
-      console.log('💾 [EXPLICIT_SAVE] Request already in progress for:', workPackageId);
-      return { success: false, error: 'Request in progress' };
-    }
-
     if (!externalUser || !rfpId || !anbieterId) {
       toast({
         title: "Fehler", 
@@ -333,81 +338,48 @@ export default function ExternalAnbieterBoard() {
       return { success: false, error: 'Missing auth or RFP data' };
     }
 
-    // Mark request as active
-    activeRequests.current.add(workPackageId);
-
     try {
-      // Ensure submission exists
-      const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
+      // Get RFP invitation ID
+      const { data: invitation } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId)
+        .single();
+
+      if (!invitation) {
+        throw new Error('RFP invitation not found');
+      }
+
+      // Combine all field data
+      const allFieldData = {
+        ...data.pricing_data,
+        ...data.question_answers
+      };
+
+      // Convert status
+      const saveStatus = status === 'submitted' ? 'final' : 'draft';
+
+      // Save using simple service
+      const result = await SimpleBidderSubmissionService.saveSubmission(
         workPackageId,
-        rfpId,
-        anbieterId,
-        externalUser.id
-      );
-      
-      if (!ensureSuccess || !submissionId) {
-        throw new Error(ensureError || 'Failed to create submission');
-      }
-
-      // Save the data with explicit status
-      const { success, error } = await ExternalSubmissionService.saveSubmission(
-        submissionId,
-        {
-          pricing_data: data.pricing_data || {},
-          question_answers: data.question_answers || {},
-          status: status
-        }
+        externalUser.id,
+        invitation.id,
+        allFieldData,
+        saveStatus
       );
 
-      if (!success) {
-        throw new Error(error || 'Failed to save submission');
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to save submission');
       }
 
-      // If status is 'submitted', also call submitSubmission
-      if (status === 'submitted') {
-        const { success: submitSuccess, error: submitError } = await ExternalSubmissionService.submitSubmission(submissionId);
-        if (!submitSuccess) {
-          throw new Error(submitError || 'Failed to submit');
-        }
-      }
-
-      // Update local state ONLY after successful save (no event loops)
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: {
-          id: submissionId,
-          work_package_id: workPackageId,
-          pricing_data: data.pricing_data || {},
-          question_answers: data.question_answers || {},
-          status: status,
-          created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          submitted_at: status === 'submitted' ? new Date().toISOString() : (prev[workPackageId]?.submitted_at || ''),
-          external_user_id: externalUser.id,
-          rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
-        }
-      }));
+      console.log('💾 [SIMPLE_SAVE] Save successful:', { workPackageId, status: saveStatus });
       
-      console.log('💾 [EXPLICIT_SAVE] Save successful:', { workPackageId, submissionId, status });
-      
-      toast({
-        title: "Erfolgreich gespeichert",
-        description: `Arbeitspaket wurde als ${status === 'submitted' ? 'Final' : 'Entwurf'} gespeichert`,
-      });
-
       return { success: true };
 
     } catch (error) {
-      console.error('❌ [EXPLICIT_SAVE] Save failed:', error);
-      toast({
-        title: "Speichern fehlgeschlagen",
-        description: "Bitte versuchen Sie es erneut",
-        variant: "destructive",
-      });
+      console.error('❌ [SIMPLE_SAVE] Save failed:', error);
       return { success: false, error: error.message };
-    } finally {
-      // Remove request from active set
-      activeRequests.current.delete(workPackageId);
     }
   }, [externalUser, rfpId, anbieterId, toast]);
 

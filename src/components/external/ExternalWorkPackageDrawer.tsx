@@ -547,8 +547,12 @@ export function ExternalWorkPackageDrawer({
     setIsSaving(true);
     
     try {
-      const scannedData = scanEditableFields();
-      const result = await onExplicitSave(editedWorkPackage.id, scannedData, 'draft');
+      // Use local state data directly
+      const fieldData = {
+        pricing_data: localPricingData,
+        question_answers: localAnswers
+      };
+      const result = await onExplicitSave(editedWorkPackage.id, fieldData, 'draft');
       
       if (result.success) {
         toast({
@@ -575,8 +579,12 @@ export function ExternalWorkPackageDrawer({
     setIsSaving(true);
     
     try {
-      const scannedData = scanEditableFields();
-      const result = await onExplicitSave(editedWorkPackage.id, scannedData, 'submitted');
+      // Use local state data directly
+      const fieldData = {
+        pricing_data: localPricingData,
+        question_answers: localAnswers
+      };
+      const result = await onExplicitSave(editedWorkPackage.id, fieldData, 'submitted');
       
       if (result.success) {
         toast({
