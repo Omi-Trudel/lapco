@@ -1964,6 +1964,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      manual_refresh_board_total: {
+        Args: { _anbieter_id: string; _rfp_id: string }
+        Returns: Json
+      }
       parse_de_number: {
         Args: { txt: string }
         Returns: number

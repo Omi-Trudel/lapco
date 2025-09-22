@@ -166,6 +166,10 @@ export class SimpleBidderSubmissionService {
 
       console.log('=== SimpleBidderSubmissionService.saveSubmission SUCCESS (OPTIMIZED) ===');
       console.log('Function result:', data);
+      
+      // Phase 2: Manual board total refresh after successful submission save
+      await this.manualRefreshBoardTotal(rfpInvitationId);
+      
       return { success: true };
       
     } catch (error) {
@@ -237,6 +241,10 @@ export class SimpleBidderSubmissionService {
       }
 
       console.log('=== STACK DEPTH ERROR FALLBACK SUCCESS ===');
+      
+      // Manual board total refresh after successful fallback save
+      await this.manualRefreshBoardTotal(rfpInvitationId);
+      
       return { success: true };
     } catch (fallbackError) {
       console.error('=== STACK DEPTH ERROR FALLBACK FAILED ===');
@@ -287,5 +295,48 @@ export class SimpleBidderSubmissionService {
     });
 
     return fieldData;
+  }
+
+  /**
+   * Manual board total refresh - called after successful submission save
+   */
+  private static async manualRefreshBoardTotal(rfpInvitationId: string): Promise<void> {
+    try {
+      console.log('=== Manual Board Total Refresh START ===');
+      console.log('RFP Invitation ID:', rfpInvitationId);
+
+      // Get RFP and Anbieter IDs from the invitation
+      const { data: invitation, error: invitationError } = await supabase
+        .from('rfp_invitations')
+        .select('rfp_id, anbieter_id')
+        .eq('id', rfpInvitationId)
+        .single();
+
+      if (invitationError || !invitation) {
+        console.error('Failed to get RFP invitation details:', invitationError);
+        return; // Don't fail the submission if board refresh fails
+      }
+
+      console.log('Found invitation details:', invitation);
+
+      // Call the manual refresh function
+      const { data: refreshResult, error: refreshError } = await supabase.rpc('manual_refresh_board_total', {
+        _rfp_id: invitation.rfp_id,
+        _anbieter_id: invitation.anbieter_id
+      });
+
+      if (refreshError) {
+        console.error('Manual board total refresh failed:', refreshError);
+        return; // Don't fail the submission if board refresh fails
+      }
+
+      console.log('=== Manual Board Total Refresh SUCCESS ===');
+      console.log('Refresh result:', refreshResult);
+
+    } catch (error) {
+      console.error('=== Manual Board Total Refresh ERROR ===');
+      console.error('Error during manual board total refresh:', error);
+      // Don't throw - we don't want board refresh failures to break submission saves
+    }
   }
 }
