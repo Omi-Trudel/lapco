@@ -35,7 +35,7 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
       setHasChanges(hasActualChanges);
       return updated;
     });
-  }, []);
+  }, [setWorkPackage, setHasChanges]);
 
   const updateScope = useCallback((type: 'in_scope' | 'out_of_scope', items: string[]) => {
     setWorkPackage(current => {
@@ -45,7 +45,7 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
       setHasChanges(hasActualChanges);
       return updated;
     });
-  }, []);
+  }, [setWorkPackage, setHasChanges]);
 
   const updateQuestions = useCallback((questions: Question[]) => {
     setWorkPackage(current => {
@@ -55,7 +55,7 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
       setHasChanges(hasActualChanges);
       return updated;
     });
-  }, []);
+  }, [setWorkPackage, setHasChanges]);
 
   const updatePricing = useCallback((pricing: Partial<StandardWorkPackage['pricing_details']>) => {
     setWorkPackage(current => {
@@ -71,7 +71,7 @@ export function useEnhancedWorkPackageState(initialWorkPackage?: StandardWorkPac
       setHasChanges(hasActualChanges);
       return updated;
     });
-  }, []);
+  }, [setWorkPackage, setHasChanges]);
 
   const resetWorkPackage = useCallback((newWorkPackage?: StandardWorkPackage | null) => {
     setWorkPackage(newWorkPackage || null);

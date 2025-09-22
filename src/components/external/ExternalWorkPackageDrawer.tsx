@@ -210,62 +210,43 @@ export function ExternalWorkPackageDrawer({
   const workPackageIdRef = useRef<string | null>(null);
   const initializedRef = useRef<string | null>(null);
 
-  // Initialize when workPackage changes - FIXED: Only initialize when ID actually changes
+  // Consolidated initialization effect to prevent cascading updates
   useEffect(() => {
     if (!workPackage) return;
     
     // Only initialize if this is a genuinely new work package
-    if (initializedRef.current !== workPackage.id) {
+    const isDifferentWorkPackage = initializedRef.current !== workPackage.id;
+    
+    if (isDifferentWorkPackage) {
       console.log('🔧 [WP_INIT] Initializing work package:', workPackage.id);
       initializedRef.current = workPackage.id;
+      workPackageIdRef.current = workPackage.id;
       resetWorkPackage(workPackage);
+      
+      // Initialize local state based on submission data
+      if (submission) {
+        const hasNewSubmissionData = submission?.question_answers && Object.keys(submission.question_answers).length > 0;
+        const hasNewPricingData = submission?.pricing_data && Object.keys(submission.pricing_data).length > 0;
+        
+        if (hasNewSubmissionData) {
+          console.log('🔍 [LOCAL_ANSWERS] Initializing with submission data:', workPackage.id);
+          setLocalAnswers(submission.question_answers);
+        } else {
+          setLocalAnswers({});
+        }
+        
+        if (hasNewPricingData) {
+          console.log('🔍 [LOCAL_PRICING] Initializing with pricing data:', workPackage.id);
+          setLocalPricingData(submission.pricing_data);
+        } else {
+          setLocalPricingData({});
+        }
+      } else {
+        setLocalAnswers({});
+        setLocalPricingData({});
+      }
     }
-  }, [workPackage?.id, resetWorkPackage]);
-
-  // Initialize local answers when submission changes (but don't reset after saves)
-  useEffect(() => {
-    if (!workPackage || !submission) return;
-    
-    // Only reset when switching to a different work package or when we have fresh submission data
-    const isDifferentWorkPackage = workPackageIdRef.current !== workPackage.id;
-    const hasNewSubmissionData = submission?.question_answers && Object.keys(submission.question_answers).length > 0;
-    const hasEmptyLocalAnswers = Object.keys(localAnswers).length === 0;
-    
-    // Update ref to current work package ID
-    workPackageIdRef.current = workPackage.id;
-    
-    if (isDifferentWorkPackage && hasNewSubmissionData) {
-      console.log('🔍 [LOCAL_ANSWERS] Switching work package, loading submission data:', workPackage.id);
-      setLocalAnswers(submission.question_answers);
-    } else if (hasEmptyLocalAnswers && hasNewSubmissionData) {
-      console.log('🔍 [LOCAL_ANSWERS] Initializing empty local state with submission data');
-      setLocalAnswers(submission.question_answers);
-    } else if (hasEmptyLocalAnswers && !hasNewSubmissionData) {
-      console.log('🔍 [LOCAL_ANSWERS] Initializing truly empty state');
-      setLocalAnswers({});
-    }
-    // Don't reset if we already have local data - preserve user input
-  }, [submission?.question_answers, workPackage?.id]);
-
-  // Initialize local pricing data when submission changes
-  useEffect(() => {
-    if (!workPackage || !submission) return;
-    
-    const isDifferentWorkPackage = workPackageIdRef.current !== workPackage.id;
-    const hasNewPricingData = submission?.pricing_data && Object.keys(submission.pricing_data).length > 0;
-    const hasEmptyLocalPricing = Object.keys(localPricingData).length === 0;
-    
-    if (isDifferentWorkPackage && hasNewPricingData) {
-      console.log('🔍 [LOCAL_PRICING] Switching work package, loading pricing data:', workPackage.id);
-      setLocalPricingData(submission.pricing_data);
-    } else if (hasEmptyLocalPricing && hasNewPricingData) {
-      console.log('🔍 [LOCAL_PRICING] Initializing empty local pricing with submission data');
-      setLocalPricingData(submission.pricing_data);
-    } else if (hasEmptyLocalPricing && !hasNewPricingData) {
-      console.log('🔍 [LOCAL_PRICING] Initializing truly empty pricing state');
-      setLocalPricingData({});
-    }
-  }, [submission?.pricing_data, workPackage?.id]);
+  }, [workPackage?.id, submission, resetWorkPackage]);
 
 
   if (!editedWorkPackage) return null;
