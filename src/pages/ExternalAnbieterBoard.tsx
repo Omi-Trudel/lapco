@@ -298,11 +298,8 @@ export default function ExternalAnbieterBoard() {
         throw new Error('RFP invitation not found');
       }
 
-      // Combine all field data
-      const allFieldData = {
-        ...data.pricing_data,
-        ...data.question_answers
-      };
+      // Use the flat fieldData directly - no need to spread nested objects
+      const allFieldData = data;
 
       // Convert status
       const saveStatus = status === 'submitted' ? 'final' : 'draft';

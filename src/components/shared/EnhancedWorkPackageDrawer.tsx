@@ -236,25 +236,8 @@ export function EnhancedWorkPackageDrawer({
       }
     });
 
-    // Separate pricing data from question answers
-    const scannedData: any = {
-      pricing_data: {},
-      question_answers: {},
-      comments: fieldData.comments || ''
-    };
-
-    // Distribute fields to appropriate buckets
-    Object.entries(fieldData).forEach(([key, value]) => {
-      if (key === 'comments') {
-        scannedData.comments = value;
-      } else if (key.includes('rate_') || ['fixed_price', 'cap_amount', 'total_amount'].includes(key)) {
-        scannedData.pricing_data[key] = value;
-      } else {
-        scannedData.question_answers[key] = value;
-      }
-    });
-
-    return scannedData;
+    // Return flat fieldData directly - no nested structure
+    return fieldData;
   };
 
   const handleFeeModelChange = (value: string) => {
