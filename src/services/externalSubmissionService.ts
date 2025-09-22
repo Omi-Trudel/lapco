@@ -176,11 +176,31 @@ export class ExternalSubmissionService {
     workPackageData?: { pricing_type?: string }
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      console.log('💾 [SAVE_SUBMISSION] Saving with updates:', {
+        submissionId,
+        updatesKeys: Object.keys(updates),
+        pricingDataKeys: updates.pricing_data ? Object.keys(updates.pricing_data) : [],
+        questionAnswersKeys: updates.question_answers ? Object.keys(updates.question_answers) : [],
+        questionAnswersStructure: JSON.stringify(updates.question_answers, null, 2),
+        status: updates.status
+      });
+
       // REMOVED auto-detection: Use explicit status only
       // If no status provided, keep current status (default to draft for new submissions)
       if (!updates.status) {
         updates.status = 'draft';
       }
+
+      // Ensure question_answers is flat (no double nesting)
+      if (updates.question_answers) {
+        // Check if there's double nesting and flatten it
+        if (updates.question_answers.question_answers) {
+          console.warn('⚠️ [SAVE_SUBMISSION] Detected double-nested question_answers, flattening...');
+          updates.question_answers = updates.question_answers.question_answers;
+        }
+      }
+
+      console.log('💾 [SAVE_SUBMISSION] Final data being sent to Supabase:', JSON.stringify(updates, null, 2));
 
       const { error } = await supabase
         .from('external_work_package_submissions')
@@ -191,11 +211,14 @@ export class ExternalSubmissionService {
         .eq('id', submissionId);
 
       if (error) {
+        console.error('❌ [SAVE_SUBMISSION] Supabase error:', error);
         return { success: false, error: error.message };
       }
 
+      console.log('✅ [SAVE_SUBMISSION] Successfully saved');
       return { success: true };
     } catch (error) {
+      console.error('❌ [SAVE_SUBMISSION] Unexpected error:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
   }
