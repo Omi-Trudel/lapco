@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +13,8 @@ import { Euro, CheckCircle, Clock, HelpCircle, Loader2 } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
+import { EditableScopeSection } from '@/components/ui/editable-scope-section';
+import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS, getPricingTypeEnglish } from '@/constants/pricingTypes';
 
 // Simplified drawer interface - only what's needed for SimpleBidderSubmissionService
@@ -21,12 +22,14 @@ interface ExternalWorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;
   workPackage: StandardWorkPackage | null;
+  mode?: 'buyer' | 'bidder';
   
   // Simple data loading and saving
   loadSubmissionData?: (workPackageId: string) => Promise<{
     pricing_data: Record<string, any>;
     question_answers: Record<string, any>;
     status: string;
+    comments?: string;
   }>;
   onExplicitSave?: (workPackageId: string, data: any, status: 'draft' | 'submitted') => Promise<{ success: boolean; error?: string }>;
 }
@@ -34,9 +37,10 @@ interface ExternalWorkPackageDrawerProps {
 export function ExternalWorkPackageDrawer({ 
   open, 
   onClose, 
-  workPackage,
+  workPackage, 
   loadSubmissionData,
-  onExplicitSave
+  onExplicitSave,
+  mode = 'bidder'
 }: ExternalWorkPackageDrawerProps) {
   const { toast } = useToast();
   
@@ -47,6 +51,13 @@ export function ExternalWorkPackageDrawer({
   const [isSaving, setIsSaving] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [focusedValue, setFocusedValue] = useState<string>('');
+  
+  // Editable fields state for buyer mode
+  const [description, setDescription] = useState(workPackage?.description || '');
+  const [assumptions, setAssumptions] = useState(workPackage?.assumptions || '');
+  const [inScope, setInScope] = useState<string[]>(workPackage?.in_scope || []);
+  const [outOfScope, setOutOfScope] = useState<string[]>(workPackage?.out_of_scope || []);
+  const [comments, setComments] = useState('');
   
   // Load data when drawer opens
   useEffect(() => {
@@ -63,6 +74,7 @@ export function ExternalWorkPackageDrawer({
         console.log('📥 [SIMPLE_LOAD] Loaded:', data);
         setLocalPricingData(data.pricing_data || {});
         setLocalAnswers(data.question_answers || {});
+        setComments(data.comments || '');
         setIsDataLoaded(true);
       })
       .catch((error) => {
@@ -76,6 +88,12 @@ export function ExternalWorkPackageDrawer({
     if (!workPackage) return;
     setLocalAnswers({});
     setLocalPricingData({});
+    setComments('');
+    // Reset editable fields when work package changes
+    setDescription(workPackage.description || '');
+    setAssumptions(workPackage.assumptions || '');
+    setInScope(workPackage.in_scope || []);
+    setOutOfScope(workPackage.out_of_scope || []);
   }, [workPackage?.id]);
 
   if (!workPackage) return null;
@@ -153,7 +171,8 @@ export function ExternalWorkPackageDrawer({
   const scanAllFields = () => {
     const scannedData: any = {
       pricing_data: {},
-      question_answers: {}
+      question_answers: {},
+      comments
     };
 
     // Scan pricing fields
@@ -191,6 +210,14 @@ export function ExternalWorkPackageDrawer({
     // Include existing data
     Object.assign(scannedData.pricing_data, localPricingData);
     Object.assign(scannedData.question_answers, localAnswers);
+
+    // Include buyer-editable fields if in buyer mode
+    if (mode === 'buyer') {
+      scannedData.description = description;
+      scannedData.assumptions = assumptions;
+      scannedData.in_scope = inScope;
+      scannedData.out_of_scope = outOfScope;
+    }
 
     return scannedData;
   };
@@ -341,48 +368,66 @@ export function ExternalWorkPackageDrawer({
 
           {isDataLoaded && (
             <>
-              {/* Work Package Info */}
+              {/* Beschreibung */}
               <div>
-                <Label className="text-sm font-medium text-legal-gray">Beschreibung</Label>
-                <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
-                  <p className="text-sm text-muted-foreground">
-                    {workPackage.description || '-'}
-                  </p>
-                </div>
+                <h4 className="font-semibold text-legal-gray mb-2">Beschreibung</h4>
+                {mode === 'buyer' ? (
+                  <AutoExpandingTextarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Beschreibung des Arbeitspakets..."
+                    minRows={2}
+                    maxRows={8}
+                  />
+                ) : (
+                  <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
+                    <p className="text-sm text-muted-foreground">
+                      {workPackage.description || 'Keine Beschreibung verfügbar'}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Annahmen */}
+              <div>
+                <h4 className="font-semibold text-legal-gray mb-2">Annahmen</h4>
+                {mode === 'buyer' ? (
+                  <AutoExpandingTextarea
+                    value={assumptions}
+                    onChange={(e) => setAssumptions(e.target.value)}
+                    placeholder="Annahmen für dieses Arbeitspaket..."
+                    minRows={2}
+                    maxRows={8}
+                  />
+                ) : (
+                  <div className="mt-1 p-3 bg-muted/30 rounded-md border min-h-[60px]">
+                    <p className="text-sm text-muted-foreground">
+                      {workPackage.assumptions || 'Keine Annahmen definiert'}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* In Scope / Out of Scope */}
-              {(workPackage.in_scope?.length > 0 || workPackage.out_of_scope?.length > 0) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {workPackage.in_scope?.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-legal-gray mb-2">In Scope</h4>
-                      <ul className="space-y-1">
-                        {workPackage.in_scope.filter(item => item?.trim()).map((item, index) => (
-                          <li key={index} className="flex items-start gap-2 text-sm">
-                            <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                            <span className="text-muted-foreground">{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {workPackage.out_of_scope?.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-legal-gray mb-2">Out of Scope</h4>
-                      <ul className="space-y-1">
-                        {workPackage.out_of_scope.filter(item => item?.trim()).map((item, index) => (
-                          <li key={index} className="flex items-start gap-2 text-sm">
-                            <div className="h-4 w-4 mt-0.5 flex-shrink-0 rounded-full border-2 border-muted" />
-                            <span className="text-muted-foreground">{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <EditableScopeSection
+                  title="In Scope"
+                  items={mode === 'buyer' ? inScope : (workPackage.in_scope || [])}
+                  onItemsChange={setInScope}
+                  placeholder="Neuen In-Scope Punkt hinzufügen..."
+                  readOnly={mode === 'bidder'}
+                  icon={<CheckCircle className="h-4 w-4 text-success" />}
+                />
+                
+                <EditableScopeSection
+                  title="Out of Scope"
+                  items={mode === 'buyer' ? outOfScope : (workPackage.out_of_scope || [])}
+                  onItemsChange={setOutOfScope}
+                  placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
+                  readOnly={mode === 'bidder'}
+                  icon={<div className="h-4 w-4 rounded-full border-2 border-muted" />}
+                />
+              </div>
 
               {/* Questions */}
               {workPackage.questions && workPackage.questions.length > 0 && (
@@ -423,6 +468,18 @@ export function ExternalWorkPackageDrawer({
               <div>
                 <h3 className="text-lg font-medium text-legal-gray mb-4">Your Pricing Proposal</h3>
                 {renderPricingFields()}
+              </div>
+
+              {/* Kommentare */}
+              <div>
+                <h4 className="font-semibold text-legal-gray mb-2">Kommentare</h4>
+                <AutoExpandingTextarea
+                  value={comments}
+                  onChange={(e) => setComments(e.target.value)}
+                  placeholder="Zusätzliche Kommentare oder Anmerkungen..."
+                  minRows={3}
+                  maxRows={10}
+                />
               </div>
             </>
           )}
