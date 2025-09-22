@@ -218,46 +218,12 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const scanAllFields = () => {
-    const fieldData: Record<string, any> = {};
-    
-    // Direct DOM scanning - no React state references
-    const inputs = document.querySelectorAll('input[data-field-name], textarea[data-field-name]');
-    
-    inputs.forEach(element => {
-      const input = element as HTMLInputElement | HTMLTextAreaElement;
-      const fieldName = input.dataset.fieldName;
-      const fieldType = input.dataset.fieldType;
-      
-      if (!fieldName || input.readOnly || input.disabled) return;
-
-      let value: any;
-      
-      if (input.type === 'checkbox') {
-        value = (input as HTMLInputElement).checked;
-      } else if (input.type === 'radio') {
-        if ((input as HTMLInputElement).checked) {
-          value = input.value;
-        } else {
-          return; // Skip unchecked radio buttons
-        }
-      } else {
-        value = input.value;
-      }
-
-      // Process currency fields
-      if (fieldType === 'currency' && value && value.toString().trim()) {
-        const cleanValue = value.toString().replace(/[^\d,.-]/g, '').replace(',', '.');
-        const numericValue = parseFloat(cleanValue);
-        if (!isNaN(numericValue) && numericValue > 0) {
-          fieldData[fieldName] = numericValue;
-        }
-      } else if (value && value.toString().trim()) {
-        fieldData[fieldName] = value;
-      }
-    });
-
-    // Return flat fieldData directly - no nested structure
-    return fieldData;
+    // Simple: combine React state directly (no DOM scanning)
+    return {
+      ...localPricingData,
+      ...localAnswers,
+      comments: comments || ''
+    };
   };
 
   const handleFeeModelChange = (value: string) => {
