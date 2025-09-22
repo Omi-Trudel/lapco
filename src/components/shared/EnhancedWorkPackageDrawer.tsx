@@ -523,7 +523,7 @@ export function EnhancedWorkPackageDrawer({
                   </CardContent>
                 </Card>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <Card className="shadow-card border-success/20">
                     <CardHeader>
                       <CardTitle className="text-base text-legal-gray flex items-center gap-2">
