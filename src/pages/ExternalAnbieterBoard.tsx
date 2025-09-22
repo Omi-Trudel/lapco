@@ -1,3 +1,4 @@
+// Fixed useCallback import issue
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
