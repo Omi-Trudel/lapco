@@ -198,56 +198,61 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const scanAllFields = () => {
-    const scannedData: any = {
-      pricing_data: {},
-      question_answers: {},
-      comments
-    };
+    const fieldData: Record<string, any> = {};
+    
+    // Direct DOM scanning - no React state references
+    const inputs = document.querySelectorAll('input[data-field-name], textarea[data-field-name]');
+    
+    inputs.forEach(element => {
+      const input = element as HTMLInputElement | HTMLTextAreaElement;
+      const fieldName = input.dataset.fieldName;
+      const fieldType = input.dataset.fieldType;
+      
+      if (!fieldName || input.readOnly || input.disabled) return;
 
-    // Scan pricing fields based on type
-    if (editedWorkPackage.pricing_type === 'aufwand') {
-      seniorityLevels.forEach(level => {
-        const input = document.querySelector(`input[data-testid="rate-${level.key}"]`) as HTMLInputElement;
-        if (input && input.value.trim()) {
-          const cleanValue = input.value.replace(/[^\d,]/g, '').replace(',', '.');
-          const numericValue = parseFloat(cleanValue) || 0;
-          if (numericValue > 0) {
-            scannedData.pricing_data[`rate_${level.key}`] = numericValue;
-          }
+      let value: any;
+      
+      if (input.type === 'checkbox') {
+        value = (input as HTMLInputElement).checked;
+      } else if (input.type === 'radio') {
+        if ((input as HTMLInputElement).checked) {
+          value = input.value;
+        } else {
+          return; // Skip unchecked radio buttons
         }
-      });
-    } else if (editedWorkPackage.pricing_type === 'festpreis') {
-      const fixedPriceInput = document.querySelector(`input[data-testid="fixed-price"]`) as HTMLInputElement;
-      if (fixedPriceInput && fixedPriceInput.value.trim()) {
-        const cleanValue = fixedPriceInput.value.replace(/[^\d,]/g, '').replace(',', '.');
-        const numericValue = parseFloat(cleanValue) || 0;
-        if (numericValue > 0) {
-          scannedData.pricing_data.fixed_price = numericValue;
-        }
+      } else {
+        value = input.value;
       }
-    } else if (editedWorkPackage.pricing_type === 'cap') {
-      const capInput = document.querySelector(`input[data-testid="cap-amount"]`) as HTMLInputElement;
-      if (capInput && capInput.value.trim()) {
-        const cleanValue = capInput.value.replace(/[^\d,]/g, '').replace(',', '.');
-        const numericValue = parseFloat(cleanValue) || 0;
-        if (numericValue > 0) {
-          scannedData.pricing_data.cap_amount = numericValue;
-        }
-      }
-    }
 
-    // Scan question answers
-    editedWorkPackage.questions?.forEach(question => {
-      const key = question.id || question.text;
-      const localValue = localAnswers[key];
-      if (localValue !== undefined && localValue !== '') {
-        scannedData.question_answers[key] = localValue;
+      // Process currency fields
+      if (fieldType === 'currency' && value && value.toString().trim()) {
+        const cleanValue = value.toString().replace(/[^\d,.-]/g, '').replace(',', '.');
+        const numericValue = parseFloat(cleanValue);
+        if (!isNaN(numericValue) && numericValue > 0) {
+          fieldData[fieldName] = numericValue;
+        }
+      } else if (value && value.toString().trim()) {
+        fieldData[fieldName] = value;
       }
     });
 
-    // Include existing data
-    Object.assign(scannedData.pricing_data, localPricingData);
-    Object.assign(scannedData.question_answers, localAnswers);
+    // Separate pricing data from question answers
+    const scannedData: any = {
+      pricing_data: {},
+      question_answers: {},
+      comments: fieldData.comments || ''
+    };
+
+    // Distribute fields to appropriate buckets
+    Object.entries(fieldData).forEach(([key, value]) => {
+      if (key === 'comments') {
+        scannedData.comments = value;
+      } else if (key.includes('rate_') || ['fixed_price', 'cap_amount', 'total_amount'].includes(key)) {
+        scannedData.pricing_data[key] = value;
+      } else {
+        scannedData.question_answers[key] = value;
+      }
+    });
 
     return scannedData;
   };
@@ -628,6 +633,8 @@ export function EnhancedWorkPackageDrawer({
                             <Input
                               type="text"
                               data-testid={`rate-${level.key}`}
+                              data-field-name={`rate_${level.key}`}
+                              data-field-type="currency"
                               value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
                               onChange={(e) => {
                                 if (isExternal) {
@@ -667,6 +674,8 @@ export function EnhancedWorkPackageDrawer({
                         <Input
                           type="text"
                           data-testid="fixed-price"
+                          data-field-name="fixed_price"
+                          data-field-type="currency"
                           value={isExternal ? getCurrencyDisplayValue('fixed_price') : fixedFeeDisplay}
                           onChange={(e) => {
                             if (isExternal) {
@@ -717,6 +726,8 @@ export function EnhancedWorkPackageDrawer({
                               type="text"
                               placeholder="0,00"
                               className="w-28"
+                              data-field-name={`rate_${level.key}`}
+                              data-field-type="currency"
                               value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
                               onChange={(e) => {
                                 if (isExternal) {
@@ -747,6 +758,8 @@ export function EnhancedWorkPackageDrawer({
                           <Input
                             type="text"
                             data-testid="cap-amount"
+                            data-field-name="cap_amount"
+                            data-field-type="currency"
                             value={isExternal ? getCurrencyDisplayValue('cap_amount') : capAmountDisplay}
                             onChange={(e) => {
                               if (isExternal) {
@@ -791,6 +804,8 @@ export function EnhancedWorkPackageDrawer({
                         minRows={3}
                         maxRows={8}
                         disabled={isReadOnly}
+                        data-field-name="comments"
+                        data-field-type="text"
                       />
                     </CardContent>
                   </Card>

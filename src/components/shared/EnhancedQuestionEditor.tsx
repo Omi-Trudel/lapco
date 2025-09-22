@@ -305,6 +305,8 @@ export function EnhancedQuestionEditor({
           disabled={disabled || mode === 'view'}
           rows={3}
           data-testid={`question-${question.id}`}
+          data-field-name={question.id}
+          data-field-type="text"
         />
       )}
       
@@ -316,6 +318,8 @@ export function EnhancedQuestionEditor({
             onCheckedChange={(checked) => handleAnswerChange(question.id, checked)}
             disabled={disabled || mode === 'view'}
             data-testid={`question-${question.id}`}
+            data-field-name={question.id}
+            data-field-type="checkbox"
           />
           <Label htmlFor={question.id} className="text-sm">Ja</Label>
         </div>
@@ -327,6 +331,8 @@ export function EnhancedQuestionEditor({
           onValueChange={(value) => handleAnswerChange(question.id, value)}
           disabled={disabled || mode === 'view'}
           data-testid={`question-${question.id}`}
+          data-field-name={question.id}
+          data-field-type="radio"
         >
           {(question.options || []).map((option, optionIndex) => (
             <div key={optionIndex} className="flex items-center space-x-2">
