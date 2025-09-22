@@ -48,10 +48,9 @@ export function EditableScopeSection({
         {items.length > 0 ? (
           <ul className="space-y-1">
             {items.filter(item => item?.trim()).map((item, index) => (
-              <li key={index} className="flex items-start gap-2 text-sm">
-                <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                <span className="text-muted-foreground">{item}</span>
-              </li>
+               <li key={index} className="flex items-start gap-2 text-sm">
+                 <span className="text-muted-foreground">{item}</span>
+               </li>
             ))}
           </ul>
         ) : (
