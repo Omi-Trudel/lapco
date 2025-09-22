@@ -396,13 +396,8 @@ export function EnhancedWorkPackageDrawer({
   const isExternal = mode === 'external';
   const isReadOnly = mode === 'view-only' || !canEdit;
   
-  // Debug logging for the input issue
-  console.log('🐛 [DRAWER_DEBUG] Mode and canEdit values:', { 
-    mode, 
-    canEdit, 
-    isReadOnly, 
-    workPackageId: workPackage?.id 
-  });
+  // For external bidders, pricing fields should always be editable
+  const isPricingEditable = isExternal || !isReadOnly;
 
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -675,7 +670,7 @@ export function EnhancedWorkPackageDrawer({
                               }}
                               className="w-24 text-right"
                               placeholder="0,00"
-                              disabled={isReadOnly}
+                              disabled={!isPricingEditable}
                             />
                             <span className="text-sm text-muted-foreground">/h</span>
                           </div>
@@ -716,7 +711,7 @@ export function EnhancedWorkPackageDrawer({
                           }}
                           className="text-right"
                           placeholder="0,00"
-                          disabled={isReadOnly}
+                          disabled={!isPricingEditable}
                         />
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">
@@ -741,7 +736,7 @@ export function EnhancedWorkPackageDrawer({
                               placeholder="Stunden"
                               className="w-20"
                               min="0"
-                              disabled={isReadOnly}
+                              disabled={!isPricingEditable}
                             />
                             <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
                             <Input
@@ -766,7 +761,7 @@ export function EnhancedWorkPackageDrawer({
                                   handleRateBlur(level.key);
                                 }
                               }}
-                              disabled={isReadOnly}
+                              disabled={!isPricingEditable}
                             />
                             <span className="text-sm text-muted-foreground">/h</span>
                           </div>
@@ -800,7 +795,7 @@ export function EnhancedWorkPackageDrawer({
                             }}
                             className="w-32 text-right font-medium"
                             placeholder="0,00"
-                            disabled={isReadOnly}
+                            disabled={!isPricingEditable}
                           />
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
