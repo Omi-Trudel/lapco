@@ -72,25 +72,36 @@ export class SimpleBidderSubmissionService {
     status: 'draft' | 'final'
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      // Separate pricing data from question answers
-      const pricingFields = [
-        'fixed_price', 'total_amount', 'cap_amount', 'hours_estimate',
-        'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
-        'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
-        'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
-        'rate_associate_2', 'rate_associate_1'
-      ];
+      // Handle already nested data or flat data
+      let pricing_data: Record<string, any> = {};
+      let question_answers: Record<string, any> = {};
 
-      const pricing_data: Record<string, any> = {};
-      const question_answers: Record<string, any> = {};
+      // Check if fieldData already contains nested structures
+      if (fieldData.pricing_data && typeof fieldData.pricing_data === 'object') {
+        pricing_data = fieldData.pricing_data;
+      }
+      if (fieldData.question_answers && typeof fieldData.question_answers === 'object') {
+        question_answers = fieldData.question_answers;
+      }
 
-      Object.entries(fieldData).forEach(([key, value]) => {
-        if (pricingFields.includes(key)) {
-          pricing_data[key] = value;
-        } else {
-          question_answers[key] = value;
-        }
-      });
+      // If no nested structures found, separate flat data
+      if (Object.keys(pricing_data).length === 0 && Object.keys(question_answers).length === 0) {
+        const pricingFields = [
+          'fixed_price', 'total_amount', 'cap_amount', 'hours_estimate',
+          'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
+          'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
+          'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
+          'rate_associate_2', 'rate_associate_1'
+        ];
+
+        Object.entries(fieldData).forEach(([key, value]) => {
+          if (pricingFields.includes(key)) {
+            pricing_data[key] = value;
+          } else if (key !== 'pricing_data' && key !== 'question_answers') {
+            question_answers[key] = value;
+          }
+        });
+      }
 
       // Convert status for database
       const dbStatus = status === 'final' ? 'submitted' : 'draft';
