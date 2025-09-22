@@ -420,7 +420,7 @@ export function EnhancedWorkPackageDrawer({
                   Scope
                 </TabsTrigger>
                 <TabsTrigger value="pricing" className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4" />
+                  <Euro className="h-4 w-4" />
                   Vergütung
                 </TabsTrigger>
               </TabsList>
