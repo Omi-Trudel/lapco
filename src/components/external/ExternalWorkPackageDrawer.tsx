@@ -213,12 +213,36 @@ export function ExternalWorkPackageDrawer({
   // Load-Only-on-Open: Local state management without automatic saves
   const [localPricingData, setLocalPricingData] = useState<Record<string, any>>({});
   const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [isDataLoaded, setIsDataLoaded] = useState(true); // Initialize as true to enable buttons
   const [isSaving, setIsSaving] = useState(false);
   
   // Use ref to track work package ID changes and prevent circular dependencies
   const workPackageIdRef = useRef<string | null>(null);
   const initializedRef = useRef<string | null>(null);
+
+  // Load-Only-on-Open: Load submission data when drawer opens
+  useEffect(() => {
+    if (!open || !workPackage?.id || !loadSubmissionData) {
+      setIsDataLoaded(true); // If no loadSubmissionData, enable buttons immediately
+      return;
+    }
+
+    console.log('📥 [LOAD_DATA] Loading submission data for:', workPackage.id);
+    setIsDataLoaded(false);
+
+    loadSubmissionData(workPackage.id)
+      .then((data) => {
+        console.log('📥 [LOAD_DATA] Successfully loaded:', data);
+        setLocalPricingData(data.pricing_data || {});
+        setLocalAnswers(data.question_answers || {});
+        setIsDataLoaded(true);
+      })
+      .catch((error) => {
+        console.error('❌ [LOAD_DATA] Failed to load:', error);
+        // Still enable buttons on error to allow user interaction
+        setIsDataLoaded(true);
+      });
+  }, [open, workPackage?.id, loadSubmissionData]);
 
   // Consolidated initialization effect to prevent cascading updates
   useEffect(() => {
