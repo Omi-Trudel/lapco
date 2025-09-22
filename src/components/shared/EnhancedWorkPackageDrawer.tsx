@@ -1,0 +1,821 @@
+import { useState, useEffect } from "react";
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle,
+  SheetFooter 
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle, Circle, FileText, DollarSign, List, Euro, Loader2, Clock, User } from "lucide-react";
+import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
+import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
+import { StandardWorkPackage, Question } from '@/types/workpackage';
+import { useToast } from "@/hooks/use-toast";
+import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
+import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
+import { EditableScopeSection } from '@/components/ui/editable-scope-section';
+
+interface EnhancedWorkPackageDrawerProps {
+  workPackage: StandardWorkPackage | null;
+  open: boolean;
+  onClose: () => void;
+  onSave?: (workPackage: StandardWorkPackage) => void;
+  
+  // External submission integration
+  loadSubmissionData?: (workPackageId: string) => Promise<{
+    pricing_data: Record<string, any>;
+    question_answers: Record<string, any>;
+    status: string;
+    comments?: string;
+  }>;
+  onExplicitSave?: (workPackageId: string, data: any, status: 'draft' | 'submitted') => Promise<{ success: boolean; error?: string }>;
+  
+  // Mode and context
+  mode?: 'template' | 'external' | 'mandate' | 'view-only' | 'buyer' | 'bidder';
+  submissionStatus?: 'draft' | 'final';
+  canEdit?: boolean;
+  
+  // UI customization
+  saveButtonText?: string;
+  title?: string;
+}
+
+const feeModelOptions = [
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.AUFWAND], label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.FESTPREIS], label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
+  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.CAP], label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
+];
+
+const seniorityLevels = [
+  { key: "equity_partner", label: "Equity Partner", defaultRate: 1000 },
+  { key: "partner", label: "Partner", defaultRate: 750 },
+  { key: "counsel", label: "Counsel", defaultRate: 600 },
+  { key: "senior_associate", label: "Senior Associate", defaultRate: 450 },
+  { key: "associate", label: "Associate", defaultRate: 350 },
+  { key: "junior_associate", label: "Junior Associate", defaultRate: 250 }
+];
+
+const statusOptions = [
+  { value: "open", label: "Offen", color: "bg-blue-100 text-blue-800" },
+  { value: "in_progress", label: "In Bearbeitung", color: "bg-yellow-100 text-yellow-800" },
+  { value: "done", label: "Abgeschlossen", color: "bg-green-100 text-green-800" }
+];
+
+export function EnhancedWorkPackageDrawer({ 
+  workPackage,
+  open, 
+  onClose, 
+  onSave,
+  loadSubmissionData,
+  onExplicitSave,
+  mode = 'template',
+  submissionStatus = 'draft',
+  canEdit = true,
+  saveButtonText = "Speichern",
+  title
+}: EnhancedWorkPackageDrawerProps) {
+  const { toast } = useToast();
+  
+  // Core work package state
+  const [editedWorkPackage, setEditedWorkPackage] = useState<StandardWorkPackage | null>(null);
+  
+  // External submission state
+  const [localPricingData, setLocalPricingData] = useState<Record<string, any>>({});
+  const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
+  const [comments, setComments] = useState('');
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Currency display state
+  const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>({});
+  const [fixedFeeDisplay, setFixedFeeDisplay] = useState('');
+  const [capAmountDisplay, setCapAmountDisplay] = useState('');
+  
+  // Focus state for currency inputs
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [focusedValue, setFocusedValue] = useState<string>('');
+
+  // Initialize work package data
+  useEffect(() => {
+    if (workPackage) {
+      setEditedWorkPackage({ ...workPackage });
+      
+      // Initialize currency displays
+      const initialRatesDisplay: { [key: string]: string } = {};
+      seniorityLevels.forEach(level => {
+        const rate = workPackage.pricing_details?.hourly_rates?.[level.key] || level.defaultRate;
+        initialRatesDisplay[level.key] = formatGermanCurrency(rate);
+      });
+      setRatesDisplay(initialRatesDisplay);
+      
+      setFixedFeeDisplay(formatGermanCurrency(workPackage.pricing_details?.total_amount || 50000));
+      setCapAmountDisplay(formatGermanCurrency(workPackage.pricing_details?.cap_amount || 100000));
+    }
+  }, [workPackage]);
+
+  // Load external submission data
+  useEffect(() => {
+    if (!open || !workPackage?.id || !loadSubmissionData || mode !== 'external') {
+      setIsDataLoaded(true);
+      return;
+    }
+
+    console.log('📥 [ENHANCED_LOAD] Loading data for:', workPackage.id);
+    setIsDataLoaded(false);
+
+    loadSubmissionData(workPackage.id)
+      .then((data) => {
+        console.log('📥 [ENHANCED_LOAD] Loaded:', data);
+        setLocalPricingData(data.pricing_data || {});
+        setLocalAnswers(data.question_answers || {});
+        setComments(data.comments || '');
+        setIsDataLoaded(true);
+      })
+      .catch((error) => {
+        console.error('❌ [ENHANCED_LOAD] Failed:', error);
+        setIsDataLoaded(true);
+      });
+  }, [open, workPackage?.id, loadSubmissionData, mode]);
+
+  if (!workPackage || !editedWorkPackage) return null;
+
+  const handleSave = () => {
+    if (mode === 'external' && onExplicitSave) {
+      handleExternalSave('draft');
+    } else if (onSave) {
+      onSave(editedWorkPackage);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (mode === 'external' && onExplicitSave) {
+      handleExternalSave('submitted');
+    }
+  };
+
+  const handleExternalSave = async (status: 'draft' | 'submitted') => {
+    if (!onExplicitSave) return;
+    
+    setIsSaving(true);
+    try {
+      const allData = scanAllFields();
+      const result = await onExplicitSave(workPackage.id, allData, status);
+      
+      if (result.success) {
+        toast({
+          title: status === 'draft' ? "Als Entwurf gespeichert" : "Als Final markiert",
+          description: status === 'draft' ? "Ihre Änderungen wurden gespeichert." : "Ihr Arbeitspaket wurde als final markiert.",
+        });
+        if (status === 'submitted') {
+          onClose();
+        }
+      } else {
+        throw new Error(result.error || 'Save failed');
+      }
+    } catch (error) {
+      console.error('❌ [ENHANCED_SAVE] Failed:', error);
+      toast({
+        title: "Speichern fehlgeschlagen",
+        description: "Fehler beim Speichern",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const scanAllFields = () => {
+    const scannedData: any = {
+      pricing_data: {},
+      question_answers: {},
+      comments
+    };
+
+    // Scan pricing fields based on type
+    if (editedWorkPackage.pricing_type === 'aufwand') {
+      seniorityLevels.forEach(level => {
+        const input = document.querySelector(`input[data-testid="rate-${level.key}"]`) as HTMLInputElement;
+        if (input && input.value.trim()) {
+          const cleanValue = input.value.replace(/[^\d,]/g, '').replace(',', '.');
+          const numericValue = parseFloat(cleanValue) || 0;
+          if (numericValue > 0) {
+            scannedData.pricing_data[`rate_${level.key}`] = numericValue;
+          }
+        }
+      });
+    } else if (editedWorkPackage.pricing_type === 'festpreis') {
+      const fixedPriceInput = document.querySelector(`input[data-testid="fixed-price"]`) as HTMLInputElement;
+      if (fixedPriceInput && fixedPriceInput.value.trim()) {
+        const cleanValue = fixedPriceInput.value.replace(/[^\d,]/g, '').replace(',', '.');
+        const numericValue = parseFloat(cleanValue) || 0;
+        if (numericValue > 0) {
+          scannedData.pricing_data.fixed_price = numericValue;
+        }
+      }
+    } else if (editedWorkPackage.pricing_type === 'cap') {
+      const capInput = document.querySelector(`input[data-testid="cap-amount"]`) as HTMLInputElement;
+      if (capInput && capInput.value.trim()) {
+        const cleanValue = capInput.value.replace(/[^\d,]/g, '').replace(',', '.');
+        const numericValue = parseFloat(cleanValue) || 0;
+        if (numericValue > 0) {
+          scannedData.pricing_data.cap_amount = numericValue;
+        }
+      }
+    }
+
+    // Scan question answers
+    editedWorkPackage.questions?.forEach(question => {
+      const key = question.id || question.text;
+      const localValue = localAnswers[key];
+      if (localValue !== undefined && localValue !== '') {
+        scannedData.question_answers[key] = localValue;
+      }
+    });
+
+    // Include existing data
+    Object.assign(scannedData.pricing_data, localPricingData);
+    Object.assign(scannedData.question_answers, localAnswers);
+
+    return scannedData;
+  };
+
+  const handleFeeModelChange = (value: string) => {
+    setEditedWorkPackage(prev => prev ? { ...prev, pricing_type: value as any } : null);
+  };
+
+  const updateRate = (level: string, value: string) => {
+    setRatesDisplay(prev => ({ ...prev, [level]: value }));
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null && editedWorkPackage) {
+      setEditedWorkPackage(prev => prev ? {
+        ...prev,
+        pricing_details: {
+          ...prev.pricing_details,
+          hourly_rates: {
+            ...prev.pricing_details?.hourly_rates,
+            [level]: numValue
+          }
+        }
+      } : null);
+    }
+  };
+
+  const handleRateBlur = (level: string) => {
+    const numValue = parseGermanCurrency(ratesDisplay[level]);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setRatesDisplay(prev => ({ ...prev, [level]: formatted }));
+    }
+  };
+
+  const handleFixedFeeChange = (value: string) => {
+    setFixedFeeDisplay(value);
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null && editedWorkPackage) {
+      setEditedWorkPackage(prev => prev ? {
+        ...prev,
+        pricing_details: {
+          ...prev.pricing_details,
+          total_amount: numValue
+        }
+      } : null);
+    }
+  };
+
+  const handleFixedFeeBlur = () => {
+    const numValue = parseGermanCurrency(fixedFeeDisplay);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setFixedFeeDisplay(formatted);
+    }
+  };
+
+  const handleCapAmountChange = (value: string) => {
+    setCapAmountDisplay(value);
+    const numValue = parseGermanCurrency(value);
+    if (numValue !== null && editedWorkPackage) {
+      setEditedWorkPackage(prev => prev ? {
+        ...prev,
+        pricing_details: {
+          ...prev.pricing_details,
+          cap_amount: numValue
+        }
+      } : null);
+    }
+  };
+
+  const handleCapAmountBlur = () => {
+    const numValue = parseGermanCurrency(capAmountDisplay);
+    if (numValue !== null) {
+      const formatted = formatGermanCurrency(numValue);
+      setCapAmountDisplay(formatted);
+    }
+  };
+
+  const handleQuestionChange = (questionKey: string, value: any) => {
+    setLocalAnswers(prev => ({
+      ...prev,
+      [questionKey]: value
+    }));
+  };
+
+  // Currency handling for external mode
+  const getCurrencyDisplayValue = (field: string): string => {
+    if (focusedField === field) {
+      return focusedValue;
+    }
+    
+    const isHourlyRate = seniorityLevels.some(level => level.key === field);
+    let value;
+    if (isHourlyRate) {
+      value = localPricingData[`rate_${field}`] || localPricingData[field];
+    } else {
+      value = localPricingData[field];
+    }
+    
+    if (!value || value === '') return '';
+    const numericValue = typeof value === 'number' ? value : parseFloat(value) || 0;
+    return formatGermanCurrency(numericValue);
+  };
+
+  const handleCurrencyFocus = (field: string) => {
+    setFocusedField(field);
+    const isHourlyRate = seniorityLevels.some(level => level.key === field);
+    const currentValue = isHourlyRate ? localPricingData[`rate_${field}`] : localPricingData[field];
+    setFocusedValue(currentValue ? currentValue.toString() : '');
+  };
+
+  const handleCurrencyBlur = () => {
+    setFocusedField(null);
+    setFocusedValue('');
+  };
+
+  const handleCurrencyChange = (field: string, value: string) => {
+    const numericValue = parseGermanCurrency(value);
+    const isHourlyRate = seniorityLevels.some(level => level.key === field);
+    const saveField = isHourlyRate ? `rate_${field}` : field;
+    
+    setLocalPricingData(prev => ({
+      ...prev,
+      [saveField]: numericValue?.toString() || ''
+    }));
+  };
+
+  const displayTitle = title || editedWorkPackage.title;
+  const isExternal = mode === 'external';
+  const isReadOnly = mode === 'view-only' || !canEdit;
+
+  return (
+    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <SheetContent className="w-[700px] sm:max-w-[700px] overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle className="text-legal-gray">{displayTitle}</SheetTitle>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-xs">
+              {editedWorkPackage.phase_id}
+            </Badge>
+            <Badge 
+              variant="outline" 
+              className={`text-xs ${
+                editedWorkPackage.pricing_type === 'aufwand' ? 'bg-primary/10 text-primary' :
+                editedWorkPackage.pricing_type === 'festpreis' ? 'bg-accent/10 text-accent' :
+                'bg-warning/10 text-warning'
+              }`}
+            >
+              {PRICING_TYPE_LABELS[editedWorkPackage.pricing_type]}
+            </Badge>
+            {submissionStatus && (
+              <Badge variant={submissionStatus === 'final' ? 'default' : 'secondary'} className="text-xs">
+                {submissionStatus === 'final' ? 'Final' : 'Entwurf'}
+              </Badge>
+            )}
+          </div>
+        </SheetHeader>
+
+        <div className="py-6">
+          {!isDataLoaded && isExternal && (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin" />
+              <span className="ml-2">Daten werden geladen...</span>
+            </div>
+          )}
+
+          {(isDataLoaded || !isExternal) && (
+            <Tabs defaultValue="description" className="space-y-6">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="description" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Beschreibung
+                </TabsTrigger>
+                <TabsTrigger value="scope" className="flex items-center gap-2">
+                  <List className="h-4 w-4" />
+                  Scope
+                </TabsTrigger>
+                <TabsTrigger value="pricing" className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  Vergütung
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="description" className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Titel</Label>
+                  <Input
+                    id="title"
+                    value={editedWorkPackage.title}
+                    onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, title: e.target.value } : null)}
+                    disabled={isReadOnly}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Beschreibung</Label>
+                  <Textarea
+                    id="description"
+                    value={editedWorkPackage.description || ''}
+                    onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, description: e.target.value } : null)}
+                    rows={4}
+                    disabled={isReadOnly}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="owner">Verantwortlicher</Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="owner"
+                        value={editedWorkPackage.owner_id || ''}
+                        onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, owner_id: e.target.value } : null)}
+                        className="pl-10"
+                        disabled={isReadOnly}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="deadline">Fälligkeitsdatum</Label>
+                    <div className="relative">
+                      <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="deadline"
+                        type="date"
+                        value={editedWorkPackage.deadline ? new Date(editedWorkPackage.deadline).toISOString().split('T')[0] : ''}
+                        onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, deadline: e.target.value ? new Date(e.target.value).toISOString() : null } : null)}
+                        className="pl-10"
+                        disabled={isReadOnly}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select 
+                    value={editedWorkPackage.status} 
+                    onValueChange={(value) => setEditedWorkPackage(prev => prev ? { ...prev, status: value as "open" | "in_progress" | "done" } : null)}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statusOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className={`text-xs ${option.color}`}>
+                              {option.label}
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="scope" className="space-y-4">
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">Annahmen</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {isReadOnly ? (
+                      <p className="text-sm text-muted-foreground">{editedWorkPackage.assumptions || 'Keine Annahmen definiert'}</p>
+                    ) : (
+                      <AutoExpandingTextarea
+                        value={editedWorkPackage.assumptions || ''}
+                        onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, assumptions: e.target.value } : null)}
+                        placeholder="Annahmen für dieses Arbeitspaket..."
+                        minRows={2}
+                        maxRows={6}
+                      />
+                    )}
+                  </CardContent>
+                </Card>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card className="shadow-card border-success/20">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        In Scope
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <EditableScopeSection
+                        title=""
+                        items={editedWorkPackage.in_scope || []}
+                        onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, in_scope: items } : null)}
+                        placeholder="Neuen In-Scope Punkt hinzufügen..."
+                        readOnly={isReadOnly}
+                        icon={<CheckCircle className="h-4 w-4 text-success" />}
+                      />
+                    </CardContent>
+                  </Card>
+
+                  <Card className="shadow-card border-muted/20">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray flex items-center gap-2">
+                        <Circle className="h-4 w-4 text-muted-foreground" />
+                        Out of Scope
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <EditableScopeSection
+                        title=""
+                        items={editedWorkPackage.out_of_scope || []}
+                        onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, out_of_scope: items } : null)}
+                        placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
+                        readOnly={isReadOnly}
+                        icon={<Circle className="h-4 w-4 text-muted-foreground" />}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="pricing" className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Vergütungsmodell</Label>
+                  <Select 
+                    value={PRICING_TYPE_LABELS[editedWorkPackage.pricing_type]} 
+                    onValueChange={handleFeeModelChange}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {feeModelOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className={`text-xs ${option.color}`}>
+                              {option.value}
+                            </Badge>
+                            <span>{option.label}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {editedWorkPackage.pricing_type === "aufwand" && (
+                  <Card className="shadow-card">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray">Stundensätze (EUR/h)</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 gap-4">
+                        {seniorityLevels.map((level) => (
+                          <div key={level.key} className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">{level.label}:</Label>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-muted-foreground">€</span>
+                              <Input
+                                type="text"
+                                data-testid={`rate-${level.key}`}
+                                value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
+                                onChange={(e) => {
+                                  if (isExternal) {
+                                    handleCurrencyChange(level.key, e.target.value);
+                                  } else {
+                                    updateRate(level.key, e.target.value);
+                                  }
+                                }}
+                                onFocus={() => isExternal && handleCurrencyFocus(level.key)}
+                                onBlur={() => {
+                                  if (isExternal) {
+                                    handleCurrencyBlur();
+                                  } else {
+                                    handleRateBlur(level.key);
+                                  }
+                                }}
+                                className="w-24 text-right"
+                                placeholder="0,00"
+                                disabled={isReadOnly}
+                              />
+                              <span className="text-sm text-muted-foreground">/h</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {editedWorkPackage.pricing_type === "festpreis" && (
+                  <Card className="shadow-card">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray">Pauschalbetrag</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">€</span>
+                        <Input
+                          type="text"
+                          data-testid="fixed-price"
+                          value={isExternal ? getCurrencyDisplayValue('fixed_price') : fixedFeeDisplay}
+                          onChange={(e) => {
+                            if (isExternal) {
+                              handleCurrencyChange('fixed_price', e.target.value);
+                            } else {
+                              handleFixedFeeChange(e.target.value);
+                            }
+                          }}
+                          onFocus={() => isExternal && handleCurrencyFocus('fixed_price')}
+                          onBlur={() => {
+                            if (isExternal) {
+                              handleCurrencyBlur();
+                            } else {
+                              handleFixedFeeBlur();
+                            }
+                          }}
+                          className="text-right"
+                          placeholder="0,00"
+                          disabled={isReadOnly}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Fester Betrag für das gesamte Arbeitspaket, unabhängig vom tatsächlichen Zeitaufwand.
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {editedWorkPackage.pricing_type === "cap" && (
+                  <Card className="shadow-card">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray">Cap-Budget mit Stundensätzen</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-3">
+                        {seniorityLevels.map((level) => (
+                          <div key={level.key} className="flex items-center gap-2 text-sm">
+                            <span className="w-32 text-left font-medium">{level.label}:</span>
+                            <Input
+                              type="number"
+                              placeholder="Stunden"
+                              className="w-20"
+                              min="0"
+                              disabled={isReadOnly}
+                            />
+                            <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
+                            <Input
+                              type="text"
+                              placeholder="0,00"
+                              className="w-28"
+                              value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
+                              onChange={(e) => {
+                                if (isExternal) {
+                                  handleCurrencyChange(level.key, e.target.value);
+                                } else {
+                                  updateRate(level.key, e.target.value);
+                                }
+                              }}
+                              onFocus={() => isExternal && handleCurrencyFocus(level.key)}
+                              onBlur={() => {
+                                if (isExternal) {
+                                  handleCurrencyBlur();
+                                } else {
+                                  handleRateBlur(level.key);
+                                }
+                              }}
+                              disabled={isReadOnly}
+                            />
+                            <span className="text-sm text-muted-foreground">/h</span>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <div className="border-t pt-4">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-legal-gray">Gesamt Cap-Betrag:</span>
+                          <span className="text-sm text-muted-foreground">€</span>
+                          <Input
+                            type="text"
+                            data-testid="cap-amount"
+                            value={isExternal ? getCurrencyDisplayValue('cap_amount') : capAmountDisplay}
+                            onChange={(e) => {
+                              if (isExternal) {
+                                handleCurrencyChange('cap_amount', e.target.value);
+                              } else {
+                                handleCapAmountChange(e.target.value);
+                              }
+                            }}
+                            onFocus={() => isExternal && handleCurrencyFocus('cap_amount')}
+                            onBlur={() => {
+                              if (isExternal) {
+                                handleCurrencyBlur();
+                              } else {
+                                handleCapAmountBlur();
+                              }
+                            }}
+                            className="w-32 text-right font-medium"
+                            placeholder="0,00"
+                            disabled={isReadOnly}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Questions for external mode */}
+                {isExternal && editedWorkPackage.questions && editedWorkPackage.questions.length > 0 && (
+                  <Card className="shadow-card">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray">Fragen</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <EnhancedQuestionEditor
+                        questions={editedWorkPackage.questions}
+                        onQuestionsChange={() => {}} // Read-only for structure
+                        mode="answer"
+                        answers={localAnswers}
+                        onAnswerChange={handleQuestionChange}
+                        disabled={isReadOnly}
+                      />
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Comments for external mode */}
+                {isExternal && (
+                  <Card className="shadow-card">
+                    <CardHeader>
+                      <CardTitle className="text-base text-legal-gray">Kommentare</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <AutoExpandingTextarea
+                        value={comments}
+                        onChange={(e) => setComments(e.target.value)}
+                        placeholder="Zusätzliche Kommentare oder Anmerkungen..."
+                        minRows={3}
+                        maxRows={8}
+                        disabled={isReadOnly}
+                      />
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
+
+        <SheetFooter>
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>
+            Abbrechen
+          </Button>
+          {!isReadOnly && (
+            <>
+              {isExternal && submissionStatus !== 'final' && (
+                <Button variant="outline" onClick={handleSave} disabled={isSaving}>
+                  {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Als Entwurf speichern
+                </Button>
+              )}
+              <Button variant="professional" onClick={isExternal ? handleSubmit : handleSave} disabled={isSaving}>
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                {isExternal ? 'Als Final markieren' : saveButtonText}
+              </Button>
+            </>
+          )}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}

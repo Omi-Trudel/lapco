@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
+import { EnhancedWorkPackageDrawer } from '@/components/shared/EnhancedWorkPackageDrawer';
 import { StandardWorkPackage } from '@/types/workpackage';
 
 type UniversalDrawerMode = 'template' | 'external' | 'mandate' | 'ma-template' | 'view-only';
@@ -43,16 +43,32 @@ interface UniversalWorkPackageDrawerProps {
 
 /**
  * Universal adapter that maps all existing UnifiedWorkPackageDrawer props 
- * to the enhanced ExternalWorkPackageDrawer
+ * to the enhanced work package drawer with full backward compatibility
  */
 export function UniversalWorkPackageDrawer(props: UniversalWorkPackageDrawerProps) {
+  // Map legacy mode to enhanced mode
+  const mapMode = (mode?: UniversalDrawerMode) => {
+    switch (mode) {
+      case 'ma-template':
+        return 'template';
+      case 'external':
+        return props.isExternal ? 'external' : 'template';
+      default:
+        return mode || 'template';
+    }
+  };
+
   return (
-    <ExternalWorkPackageDrawer
+    <EnhancedWorkPackageDrawer
+      workPackage={props.workPackage}
       open={props.open}
       onClose={props.onClose}
-      workPackage={props.workPackage}
-      // Removed mode prop - simplified drawer doesn't need it
-      // Use legacy callbacks that the simple drawer doesn't need
+      onSave={props.onSave}
+      mode={mapMode(props.mode)}
+      canEdit={props.canEdit !== false}
+      saveButtonText={props.saveButtonText}
+      title={props.title}
+      submissionStatus={props.submissionStatus}
     />
   );
 }
