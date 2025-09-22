@@ -201,7 +201,7 @@ export class ExternalSubmissionService {
   }
 
   /**
-   * Create a single submission if it doesn't exist - UPSERT with ON CONFLICT
+   * Create a single submission if it doesn't exist - UPSERT with proper duplicate handling
    */
   static async ensureSubmissionExists(
     workPackageId: string,
@@ -210,6 +210,8 @@ export class ExternalSubmissionService {
     externalUserId: string
   ): Promise<{ success: boolean; submissionId?: string; error?: string }> {
     try {
+      console.log('🔄 [ENSURE_SUBMISSION] Starting for work package:', workPackageId);
+      
       // Get RFP invitation
       const { data: invitations, error: invitationError } = await supabase
         .from('rfp_invitations')
@@ -218,12 +220,13 @@ export class ExternalSubmissionService {
         .eq('anbieter_id', anbieterId);
 
       if (invitationError || !invitations || invitations.length === 0) {
+        console.error('❌ [ENSURE_SUBMISSION] RFP invitation not found');
         return { success: false, error: 'RFP invitation not found' };
       }
 
       const invitation = invitations[0];
 
-      // Use UPSERT with ON CONFLICT DO NOTHING to handle race conditions gracefully
+      // First try UPSERT - if record exists, this returns null due to ignoreDuplicates
       const { data: upserted, error: upsertError } = await supabase
         .from('external_work_package_submissions')
         .upsert({
@@ -237,15 +240,38 @@ export class ExternalSubmissionService {
           onConflict: 'work_package_id,external_user_id,rfp_invitation_id',
           ignoreDuplicates: true
         })
-        .select('id')
-        .single();
+        .select('id');
 
       if (upsertError) {
+        console.error('❌ [ENSURE_SUBMISSION] UPSERT error:', upsertError.message);
         return { success: false, error: upsertError.message };
       }
 
-      return { success: true, submissionId: upserted.id };
+      // If UPSERT returned data, we created a new record
+      if (upserted && upserted.length > 0) {
+        console.log('✅ [ENSURE_SUBMISSION] Created new submission:', upserted[0].id);
+        return { success: true, submissionId: upserted[0].id };
+      }
+
+      // If UPSERT returned null, record already exists - query for it
+      console.log('🔍 [ENSURE_SUBMISSION] Record exists, querying for existing submission');
+      const { data: existing, error: selectError } = await supabase
+        .from('external_work_package_submissions')
+        .select('id')
+        .eq('work_package_id', workPackageId)
+        .eq('external_user_id', externalUserId)
+        .eq('rfp_invitation_id', invitation.id)
+        .single();
+
+      if (selectError) {
+        console.error('❌ [ENSURE_SUBMISSION] Query error:', selectError.message);
+        return { success: false, error: selectError.message };
+      }
+
+      console.log('✅ [ENSURE_SUBMISSION] Found existing submission:', existing.id);
+      return { success: true, submissionId: existing.id };
     } catch (error) {
+      console.error('❌ [ENSURE_SUBMISSION] Unexpected error:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
   }

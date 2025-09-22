@@ -213,14 +213,14 @@ export function ExternalWorkPackageDrawer({
   // Load-Only-on-Open: Local state management without automatic saves
   const [localPricingData, setLocalPricingData] = useState<Record<string, any>>({});
   const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
-  const [isDataLoaded, setIsDataLoaded] = useState(true); // Initialize as true to enable buttons
+  const [isDataLoaded, setIsDataLoaded] = useState(true); // Initialize as true to enable buttons immediately
   const [isSaving, setIsSaving] = useState(false);
   
   // Use ref to track work package ID changes and prevent circular dependencies
   const workPackageIdRef = useRef<string | null>(null);
   const initializedRef = useRef<string | null>(null);
 
-  // Load-Only-on-Open: Load submission data when drawer opens
+  // Load-Only-on-Open: Load submission data when drawer opens with timeout protection
   useEffect(() => {
     if (!open || !workPackage?.id || !loadSubmissionData) {
       setIsDataLoaded(true); // If no loadSubmissionData, enable buttons immediately
@@ -230,18 +230,31 @@ export function ExternalWorkPackageDrawer({
     console.log('📥 [LOAD_DATA] Loading submission data for:', workPackage.id);
     setIsDataLoaded(false);
 
+    // Add timeout protection to prevent hanging promises
+    const timeoutId = setTimeout(() => {
+      console.warn('⚠️ [LOAD_DATA] Timeout reached, enabling buttons anyway');
+      setIsDataLoaded(true);
+    }, 5000); // 5 second timeout
+
     loadSubmissionData(workPackage.id)
       .then((data) => {
+        clearTimeout(timeoutId);
         console.log('📥 [LOAD_DATA] Successfully loaded:', data);
         setLocalPricingData(data.pricing_data || {});
         setLocalAnswers(data.question_answers || {});
         setIsDataLoaded(true);
       })
       .catch((error) => {
+        clearTimeout(timeoutId);
         console.error('❌ [LOAD_DATA] Failed to load:', error);
         // Still enable buttons on error to allow user interaction
         setIsDataLoaded(true);
       });
+
+    // Cleanup timeout on unmount or dependency change
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, [open, workPackage?.id, loadSubmissionData]);
 
   // Consolidated initialization effect to prevent cascading updates
