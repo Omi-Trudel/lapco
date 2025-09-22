@@ -351,26 +351,6 @@ export function ExternalWorkPackageDrawer({
                 </div>
               </div>
 
-              {/* Pricing Model */}
-              <div>
-                <Label className="text-sm font-medium text-legal-gray">
-                  Pricing Model (View Only)
-                </Label>
-                <div className="mt-1">
-                  <Input 
-                    value={PRICING_TYPE_LABELS[workPackage.pricing_type]}
-                    disabled
-                    className="bg-muted/30"
-                  />
-                </div>
-              </div>
-
-              {/* Pricing Fields */}
-              <div>
-                <h3 className="text-lg font-medium text-legal-gray mb-4">Your Pricing Proposal</h3>
-                {renderPricingFields()}
-              </div>
-
               {/* Questions */}
               {workPackage.questions && workPackage.questions.length > 0 && (
                 <div className="border-t pt-6">
@@ -391,6 +371,26 @@ export function ExternalWorkPackageDrawer({
                   />
                 </div>
               )}
+
+              {/* Pricing Model */}
+              <div className="border-t pt-6">
+                <Label className="text-sm font-medium text-legal-gray">
+                  Pricing Model (View Only)
+                </Label>
+                <div className="mt-1">
+                  <Input 
+                    value={PRICING_TYPE_LABELS[workPackage.pricing_type]}
+                    disabled
+                    className="bg-muted/30"
+                  />
+                </div>
+              </div>
+
+              {/* Pricing Fields */}
+              <div>
+                <h3 className="text-lg font-medium text-legal-gray mb-4">Your Pricing Proposal</h3>
+                {renderPricingFields()}
+              </div>
             </>
           )}
         </div>
