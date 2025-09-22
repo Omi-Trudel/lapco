@@ -103,8 +103,8 @@ export class SimpleBidderSubmissionService {
         });
       }
 
-      // Convert status for database
-      const dbStatus = status === 'final' ? 'submitted' : 'draft';
+      // Keep status as-is - database accepts 'final' directly
+      const dbStatus = status;
 
       const { error } = await supabase
         .from('external_work_package_submissions')
