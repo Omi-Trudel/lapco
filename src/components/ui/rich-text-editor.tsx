@@ -10,10 +10,11 @@ interface RichTextEditorProps {
   disabled?: boolean;
   className?: string;
   rows?: number;
+  "data-testid"?: string;
 }
 
 const RichTextEditor = forwardRef<ReactQuill, RichTextEditorProps>(
-  ({ value, onChange, placeholder, disabled = false, className, rows = 4 }, ref) => {
+  ({ value, onChange, placeholder, disabled = false, className, rows = 4, "data-testid": dataTestId }, ref) => {
     const quillRef = useRef<ReactQuill>(null);
 
     const modules = useMemo(() => ({
@@ -88,7 +89,7 @@ const RichTextEditor = forwardRef<ReactQuill, RichTextEditorProps>(
     }, [editorHeight]);
 
     return (
-      <div className={cn("rich-text-editor", className)}>
+      <div className={cn("rich-text-editor", className)} data-testid={dataTestId}>
         <ReactQuill
           ref={ref || quillRef}
           theme="snow"

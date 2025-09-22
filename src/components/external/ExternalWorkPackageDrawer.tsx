@@ -431,20 +431,105 @@ export function ExternalWorkPackageDrawer({
 
   // Remove duplicate - using new handleSaveAsDraft below
 
-  // Button-Only-Save: Only save when explicit buttons are pressed
+  // Direct field scanning for all editable fields
+  const scanEditableFields = () => {
+    const scannedData: any = {
+      pricing_data: {},
+      question_answers: {}
+    };
+
+    // Scan pricing fields based on pricing type
+    if (editedWorkPackage?.pricing_type === 'aufwand') {
+      // Scan hourly rate inputs
+      seniorityLevels.forEach(level => {
+        const input = document.querySelector(`input[data-testid="rate-${level.key}"]`) as HTMLInputElement;
+        if (input && input.value.trim()) {
+          // Parse German currency format and store in rate_ prefix format
+          const cleanValue = input.value.replace(/[^\d,]/g, '').replace(',', '.');
+          const numericValue = parseFloat(cleanValue) || 0;
+          if (numericValue > 0) {
+            scannedData.pricing_data[`rate_${level.key}`] = numericValue;
+          }
+        }
+      });
+    } else if (editedWorkPackage?.pricing_type === 'festpreis') {
+      // Scan fixed price input
+      const fixedPriceInput = document.querySelector(`input[data-testid="fixed-price"]`) as HTMLInputElement;
+      if (fixedPriceInput && fixedPriceInput.value.trim()) {
+        const cleanValue = fixedPriceInput.value.replace(/[^\d,]/g, '').replace(',', '.');
+        const numericValue = parseFloat(cleanValue) || 0;
+        if (numericValue > 0) {
+          scannedData.pricing_data.fixed_price = numericValue;
+        }
+      }
+    } else if (editedWorkPackage?.pricing_type === 'cap') {
+      // Scan cap pricing - both hours and rates
+      seniorityLevels.forEach(level => {
+        // Scan hours
+        const hoursInput = document.querySelector(`input[data-testid="hours-${level.key}"]`) as HTMLInputElement;
+        if (hoursInput && hoursInput.value.trim()) {
+          const hoursValue = parseFloat(hoursInput.value) || 0;
+          if (hoursValue > 0) {
+            scannedData.pricing_data[`hours_${level.key}`] = hoursValue;
+          }
+        }
+        
+        // Scan hourly rates
+        const rateInput = document.querySelector(`input[data-testid="rate-${level.key}"]`) as HTMLInputElement;
+        if (rateInput && rateInput.value.trim()) {
+          const cleanValue = rateInput.value.replace(/[^\d,]/g, '').replace(',', '.');
+          const numericValue = parseFloat(cleanValue) || 0;
+          if (numericValue > 0) {
+            scannedData.pricing_data[`rate_${level.key}`] = numericValue;
+          }
+        }
+      });
+
+      // Scan cap amount
+      const capInput = document.querySelector(`input[data-testid="cap-amount"]`) as HTMLInputElement;
+      if (capInput && capInput.value.trim()) {
+        const cleanValue = capInput.value.replace(/[^\d,]/g, '').replace(',', '.');
+        const numericValue = parseFloat(cleanValue) || 0;
+        if (numericValue > 0) {
+          scannedData.pricing_data.cap_amount = numericValue;
+        }
+      }
+    }
+
+    // Scan comments field (RichTextEditor with Quill)
+    const commentsEditor = document.querySelector('[data-testid="comments-editor"] .ql-editor') as HTMLElement;
+    if (commentsEditor) {
+      // For RichTextEditor with Quill, get innerHTML from .ql-editor
+      const commentsValue = commentsEditor.innerHTML || '';
+      if (commentsValue.trim() && commentsValue !== '<p><br></p>') {
+        scannedData.pricing_data.comments = commentsValue;
+      }
+    }
+
+    // Scan question answers
+    const questionInputs = document.querySelectorAll('[data-testid^="question-"]');
+    questionInputs.forEach(input => {
+      const htmlInput = input as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      const questionId = input.getAttribute('data-testid')?.replace('question-', '');
+      if (questionId && htmlInput.value.trim()) {
+        scannedData.question_answers[questionId] = htmlInput.value;
+      }
+    });
+
+    console.log('🔍 [FIELD_SCAN] Scanned editable fields:', scannedData);
+    return scannedData;
+  };
+
+  // Button-Only-Save: Direct field scanning approach
   const handleSaveAsDraft = async () => {
     if (!onExplicitSave || !editedWorkPackage?.id) return;
     
-    console.log('💾 [SAVE_AS_DRAFT] Explicit save as draft triggered');
+    console.log('💾 [SAVE_AS_DRAFT] Scanning fields and saving as draft');
     setIsSaving(true);
     
     try {
-      const completeData = {
-        pricing_data: { ...localPricingData },
-        question_answers: { ...localAnswers }
-      };
-      
-      const result = await onExplicitSave(editedWorkPackage.id, completeData, 'draft');
+      const scannedData = scanEditableFields();
+      const result = await onExplicitSave(editedWorkPackage.id, scannedData, 'draft');
       
       if (result.success) {
         toast({
@@ -467,16 +552,12 @@ export function ExternalWorkPackageDrawer({
   const handleMarkAsFinal = async () => {
     if (!onExplicitSave || !editedWorkPackage?.id) return;
     
-    console.log('💾 [MARK_AS_FINAL] Explicit mark as final triggered');
+    console.log('💾 [MARK_AS_FINAL] Scanning fields and marking as final');
     setIsSaving(true);
     
     try {
-      const completeData = {
-        pricing_data: { ...localPricingData },
-        question_answers: { ...localAnswers }
-      };
-      
-      const result = await onExplicitSave(editedWorkPackage.id, completeData, 'submitted');
+      const scannedData = scanEditableFields();
+      const result = await onExplicitSave(editedWorkPackage.id, scannedData, 'submitted');
       
       if (result.success) {
         toast({
@@ -633,50 +714,11 @@ export function ExternalWorkPackageDrawer({
                     type="text"
                     placeholder="0,00"
                     value={getCurrencyDisplayValue(level.key)}
-                    onChange={(e) => {
-                      // Special debug for equity_partner onChange
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_ONCHANGE] onChange event fired:', {
-                          field: level.key,
-                          value: e.target.value,
-                          eventType: e.type,
-                          targetValue: e.target.value,
-                          aboutToCallHandler: true
-                        });
-                      }
-                      handleCurrencyInputChange(level.key, e.target.value);
-                    }}
-                    onFocus={() => {
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_FOCUS] onFocus event fired:', { field: level.key });
-                      }
-                      handleCurrencyFocus(level.key);
-                    }}
-                    onBlur={() => {
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_BLUR] onBlur event fired:', { field: level.key });
-                      }
-                      handleCurrencyBlur(level.key);
-                    }}
+                    onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                    onFocus={() => handleCurrencyFocus(level.key)}
+                    onBlur={() => handleCurrencyBlur(level.key)}
                     disabled={isReadOnly || (mode === 'external' && isFinal)}
-                    // Add these debug attributes for equity_partner
-                    {...(level.key === 'equity_partner' ? {
-                      'data-testid': 'equity-partner-input',
-                      onInput: (e) => {
-                        console.log('🔍 [EQUITY_PARTNER_ONINPUT] onInput event fired:', {
-                          field: level.key,
-                          value: (e.target as HTMLInputElement).value,
-                          eventType: e.type
-                        });
-                      },
-                      onKeyDown: (e) => {
-                        console.log('🔍 [EQUITY_PARTNER_KEYDOWN] onKeyDown event fired:', {
-                          field: level.key,
-                          key: e.key,
-                          value: (e.target as HTMLInputElement).value
-                        });
-                      }
-                    } : {})}
+                    data-testid={`rate-${level.key}`}
                   />
                   <Euro className="w-4 h-4" />
                 </div>
@@ -694,10 +736,11 @@ export function ExternalWorkPackageDrawer({
                   type="text"
                   placeholder="0,00"
                   value={getCurrencyDisplayValue('fixed_price')}
-            onChange={(e) => handleCurrencyInputChange('fixed_price', e.target.value)}
-            onFocus={() => handleCurrencyFocus('fixed_price')}
-            onBlur={() => handleCurrencyBlur('fixed_price')}
-            disabled={isReadOnly || (mode === 'external' && isFinal)}
+                  onChange={(e) => handleCurrencyInputChange('fixed_price', e.target.value)}
+                  onFocus={() => handleCurrencyFocus('fixed_price')}
+                  onBlur={() => handleCurrencyBlur('fixed_price')}
+                  disabled={isReadOnly || (mode === 'external' && isFinal)}
+                  data-testid="fixed-price"
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -716,49 +759,29 @@ export function ExternalWorkPackageDrawer({
                     type="number"
                     placeholder="Hours"
                     className="w-20"
-                  value={pricingData[`hours_${level.key}`] || ''}
-                  onChange={(e) => {
-                    // Update local pricing data only
-                    setLocalPricingData(prev => ({
-                      ...prev,
-                      [`hours_${level.key}`]: e.target.value
-                    }));
-                  }}
-                  disabled={isReadOnly || (mode === 'external' && isFinal)}
-                  />
-                  <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
-                  <Input
-                    type="text"
-                    placeholder="0,00"
-                    className="w-28"
-                    value={getCurrencyDisplayValue(level.key)}
+                    value={pricingData[`hours_${level.key}`] || ''}
                     onChange={(e) => {
-                      // Special debug for equity_partner in cap pricing
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_CAP_ONCHANGE] onChange event fired in cap pricing:', {
-                          field: level.key,
-                          value: e.target.value,
-                          eventType: e.type,
-                          targetValue: e.target.value,
-                          aboutToCallHandler: true
-                        });
-                      }
-                      handleCurrencyInputChange(level.key, e.target.value);
-                    }}
-                    onFocus={() => {
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_CAP_FOCUS] onFocus event fired in cap pricing:', { field: level.key });
-                      }
-                      handleCurrencyFocus(level.key);
-                    }}
-                    onBlur={() => {
-                      if (level.key === 'equity_partner') {
-                        console.log('🔍 [EQUITY_PARTNER_CAP_BLUR] onBlur event fired in cap pricing:', { field: level.key });
-                      }
-                      handleCurrencyBlur(level.key);
+                      // Update local pricing data only
+                      setLocalPricingData(prev => ({
+                        ...prev,
+                        [`hours_${level.key}`]: e.target.value
+                      }));
                     }}
                     disabled={isReadOnly || (mode === 'external' && isFinal)}
+                    data-testid={`hours-${level.key}`}
                   />
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
+                   <Input
+                     type="text"
+                     placeholder="0,00"
+                     className="w-28"
+                     value={getCurrencyDisplayValue(level.key)}
+                     onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                     onFocus={() => handleCurrencyFocus(level.key)}
+                     onBlur={() => handleCurrencyBlur(level.key)}
+                     disabled={isReadOnly || (mode === 'external' && isFinal)}
+                     data-testid={`rate-${level.key}`}
+                   />
                   <Euro className="w-4 h-4" />
                 </div>
               ))}
@@ -770,10 +793,11 @@ export function ExternalWorkPackageDrawer({
                   type="text"
                   placeholder="0,00"
                   value={getCurrencyDisplayValue('cap_amount')}
-              onChange={(e) => handleCurrencyInputChange('cap_amount', e.target.value)}
-              onFocus={() => handleCurrencyFocus('cap_amount')}
-              onBlur={() => handleCurrencyBlur('cap_amount')}
-              disabled={isReadOnly || (mode === 'external' && isFinal)}
+                  onChange={(e) => handleCurrencyInputChange('cap_amount', e.target.value)}
+                  onFocus={() => handleCurrencyFocus('cap_amount')}
+                  onBlur={() => handleCurrencyBlur('cap_amount')}
+                  disabled={isReadOnly || (mode === 'external' && isFinal)}
+                  data-testid="cap-amount"
                 />
                 <Euro className="w-4 h-4" />
               </div>
@@ -1146,6 +1170,7 @@ export function ExternalWorkPackageDrawer({
               }}
               disabled={isReadOnly || (mode === 'external' && isFinal)}
               rows={4}
+              data-testid="comments-editor"
             />
           </div>
 

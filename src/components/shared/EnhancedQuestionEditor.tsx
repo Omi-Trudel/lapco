@@ -304,6 +304,7 @@ export function EnhancedQuestionEditor({
           onChange={(e) => handleAnswerChange(question.id, e.target.value)}
           disabled={disabled || mode === 'view'}
           rows={3}
+          data-testid={`question-${question.id}`}
         />
       )}
       
@@ -314,6 +315,7 @@ export function EnhancedQuestionEditor({
             checked={answers[question.id] === true || answers[question.id] === "true"}
             onCheckedChange={(checked) => handleAnswerChange(question.id, checked)}
             disabled={disabled || mode === 'view'}
+            data-testid={`question-${question.id}`}
           />
           <Label htmlFor={question.id} className="text-sm">Ja</Label>
         </div>
@@ -324,6 +326,7 @@ export function EnhancedQuestionEditor({
           value={answers[question.id] || ''}
           onValueChange={(value) => handleAnswerChange(question.id, value)}
           disabled={disabled || mode === 'view'}
+          data-testid={`question-${question.id}`}
         >
           {(question.options || []).map((option, optionIndex) => (
             <div key={optionIndex} className="flex items-center space-x-2">
