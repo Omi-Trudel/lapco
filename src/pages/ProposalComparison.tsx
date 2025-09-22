@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ProposalColumn } from '@/components/proposals/ProposalColumn';
 
 import { ExcelStyleComparisonTable } from '@/components/proposals/ExcelStyleComparisonTable';
@@ -246,6 +246,7 @@ export default function ProposalComparison() {
         
         <ScrollArea className="flex-1 w-full">
           <div className="p-6 space-y-6 min-w-max">
+            <ScrollBar orientation="horizontal" />
             {/* RFP Selector */}
             <RFPSelector selectedRFPId={rfpId} onRFPSelect={handleRFPSelect} />
             
@@ -461,6 +462,7 @@ export default function ProposalComparison() {
               </>
             )}
           </div>
+          <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </div>
 
