@@ -526,8 +526,7 @@ export function EnhancedWorkPackageDrawer({
                 <div className="space-y-4">
                   <Card className="shadow-card border-success/20">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-success" />
+                      <CardTitle className="text-base text-legal-gray">
                         In Scope
                       </CardTitle>
                     </CardHeader>
@@ -545,8 +544,7 @@ export function EnhancedWorkPackageDrawer({
 
                   <Card className="shadow-card border-muted/20">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray flex items-center gap-2">
-                        <Circle className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base text-legal-gray">
                         Out of Scope
                       </CardTitle>
                     </CardHeader>
