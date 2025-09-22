@@ -519,27 +519,21 @@ export function ExternalWorkPackageDrawer({
       }
     }
 
-    // Scan question answers
-    const questionInputs = document.querySelectorAll('[data-testid^="question-"]');
-    questionInputs.forEach(input => {
-      const htmlInput = input as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-      const questionId = input.getAttribute('data-testid')?.replace('question-', '');
-      
-      if (questionId) {
-        // Handle different input types correctly
-        if (htmlInput.type === 'checkbox') {
-          // For checkboxes: save boolean state (checked or unchecked)
-          scannedData.question_answers[questionId] = (htmlInput as HTMLInputElement).checked;
-          console.log(`🔍 [FIELD_SCAN] Checkbox ${questionId}: ${(htmlInput as HTMLInputElement).checked}`);
-        } else if (htmlInput.value.trim()) {
-          // For text/textarea/select: save string value only if not empty
-          scannedData.question_answers[questionId] = htmlInput.value;
-          console.log(`🔍 [FIELD_SCAN] Text input ${questionId}: "${htmlInput.value}"`);
+    // Scan question answers - Use current localAnswers state for reliability
+    if (editedWorkPackage.questions && editedWorkPackage.questions.length > 0) {
+      editedWorkPackage.questions.forEach((question: Question) => {
+        // Get answer from current local answers state (where user input is stored)
+        const currentAnswer = localAnswers[question.id];
+        
+        if (currentAnswer !== undefined && currentAnswer !== null && currentAnswer !== '') {
+          // Save the current answer value
+          scannedData.question_answers[question.id] = currentAnswer;
+          console.log(`🔍 [FIELD_SCAN] Question ${question.id} (${question.type}): ${JSON.stringify(currentAnswer)}`);
         } else {
-          console.log(`🔍 [FIELD_SCAN] Empty input ${questionId} (type: ${htmlInput.type})`);
+          console.log(`🔍 [FIELD_SCAN] Empty question ${question.id} (${question.type})`);
         }
-      }
-    });
+      });
+    }
 
     console.log('🔍 [FIELD_SCAN] Scanned editable fields:', scannedData);
     return scannedData;

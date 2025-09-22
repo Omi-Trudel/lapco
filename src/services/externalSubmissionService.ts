@@ -224,7 +224,7 @@ export class ExternalSubmissionService {
   }
 
   /**
-   * Create a single submission if it doesn't exist - UPSERT with proper duplicate handling
+   * Create a single submission if it doesn't exist - Simple and robust approach
    */
   static async ensureSubmissionExists(
     workPackageId: string,
@@ -249,50 +249,49 @@ export class ExternalSubmissionService {
 
       const invitation = invitations[0];
 
-      // First try UPSERT - if record exists, this returns null due to ignoreDuplicates
-      const { data: upserted, error: upsertError } = await supabase
-        .from('external_work_package_submissions')
-        .upsert({
-          work_package_id: workPackageId,
-          external_user_id: externalUserId,
-          rfp_invitation_id: invitation.id,
-          pricing_data: {},
-          question_answers: {},
-          status: 'draft'
-        }, {
-          onConflict: 'work_package_id,external_user_id,rfp_invitation_id',
-          ignoreDuplicates: true
-        })
-        .select('id');
-
-      if (upsertError) {
-        console.error('❌ [ENSURE_SUBMISSION] UPSERT error:', upsertError.message);
-        return { success: false, error: upsertError.message };
-      }
-
-      // If UPSERT returned data, we created a new record
-      if (upserted && upserted.length > 0) {
-        console.log('✅ [ENSURE_SUBMISSION] Created new submission:', upserted[0].id);
-        return { success: true, submissionId: upserted[0].id };
-      }
-
-      // If UPSERT returned null, record already exists - query for it
-      console.log('🔍 [ENSURE_SUBMISSION] Record exists, querying for existing submission');
+      // First, check if submission already exists
+      console.log('🔍 [ENSURE_SUBMISSION] Checking for existing submission');
       const { data: existing, error: selectError } = await supabase
         .from('external_work_package_submissions')
         .select('id')
         .eq('work_package_id', workPackageId)
         .eq('external_user_id', externalUserId)
         .eq('rfp_invitation_id', invitation.id)
-        .single();
+        .maybeSingle();
 
       if (selectError) {
         console.error('❌ [ENSURE_SUBMISSION] Query error:', selectError.message);
         return { success: false, error: selectError.message };
       }
 
-      console.log('✅ [ENSURE_SUBMISSION] Found existing submission:', existing.id);
-      return { success: true, submissionId: existing.id };
+      // If exists, return the existing ID
+      if (existing) {
+        console.log('✅ [ENSURE_SUBMISSION] Found existing submission:', existing.id);
+        return { success: true, submissionId: existing.id };
+      }
+
+      // If doesn't exist, create new one
+      console.log('➕ [ENSURE_SUBMISSION] Creating new submission');
+      const { data: created, error: insertError } = await supabase
+        .from('external_work_package_submissions')
+        .insert({
+          work_package_id: workPackageId,
+          external_user_id: externalUserId,
+          rfp_invitation_id: invitation.id,
+          pricing_data: {},
+          question_answers: {},
+          status: 'draft'
+        })
+        .select('id')
+        .single();
+
+      if (insertError) {
+        console.error('❌ [ENSURE_SUBMISSION] Insert error:', insertError.message);
+        return { success: false, error: insertError.message };
+      }
+
+      console.log('✅ [ENSURE_SUBMISSION] Created new submission:', created.id);
+      return { success: true, submissionId: created.id };
     } catch (error) {
       console.error('❌ [ENSURE_SUBMISSION] Unexpected error:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
