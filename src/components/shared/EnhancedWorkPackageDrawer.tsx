@@ -395,6 +395,14 @@ export function EnhancedWorkPackageDrawer({
   const displayTitle = title || editedWorkPackage.title;
   const isExternal = mode === 'external';
   const isReadOnly = mode === 'view-only' || !canEdit;
+  
+  // Debug logging for the input issue
+  console.log('🐛 [DRAWER_DEBUG] Mode and canEdit values:', { 
+    mode, 
+    canEdit, 
+    isReadOnly, 
+    workPackageId: workPackage?.id 
+  });
 
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
