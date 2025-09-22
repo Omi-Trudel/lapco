@@ -54,22 +54,13 @@ export class ExternalSubmissionService {
         return { success: true, submissionsCreated: 0 };
       }
 
-      // Check for existing submissions
-      const { data: existing } = await supabase
-        .from('external_work_package_submissions')
-        .select('work_package_id')
-        .eq('external_user_id', externalUserId)
-        .eq('rfp_invitation_id', invitation.id);
-
-      const existingWpIds = new Set(existing?.map(s => s.work_package_id) || []);
-
-      // Create missing submissions using UPSERT to handle race conditions
+      // Atomic UPSERT operation - create all submissions at once to prevent race conditions
       const submissionsToCreate = workPackages.map((wp: any) => ({
         work_package_id: wp.id,
         external_user_id: externalUserId,
         rfp_invitation_id: invitation.id,
         pricing_data: {},
-        question_answers: null, // Initialize as null instead of {} to avoid state conflicts
+        question_answers: {},
         status: 'draft' as const,
       }));
 
@@ -77,12 +68,12 @@ export class ExternalSubmissionService {
         return { success: true, submissionsCreated: 0 };
       }
 
-      // Use UPSERT with the correct onConflict specification
+      // Use UPSERT with ignoreDuplicates to prevent conflicts without throwing errors
       const { data, error } = await supabase
         .from('external_work_package_submissions')
         .upsert(submissionsToCreate, {
           onConflict: 'work_package_id,external_user_id,rfp_invitation_id',
-          ignoreDuplicates: false
+          ignoreDuplicates: true // This prevents duplicate conflicts gracefully
         })
         .select();
 

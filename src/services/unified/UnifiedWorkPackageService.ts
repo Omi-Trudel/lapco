@@ -285,12 +285,13 @@ export class UnifiedWorkPackageService {
       );
       
       if (result.error) {
-        // Try to create submissions if loading failed
-        console.log('🔗 [UNIFIED] Load failed, attempting to create submissions...');
+        // Limit retries to prevent infinite loops
+        console.log('🔗 [UNIFIED] Load failed, attempting to create submissions (single retry)...');
         const createResult = await this.ensureExternalSubmissions(rfpId, anbieterId, externalUserId);
         
         if (createResult.success) {
-          // Retry loading after creation
+          // Single retry with cooldown
+          await new Promise(resolve => setTimeout(resolve, 500));
           const retryResult = await ExternalSubmissionService.loadSubmissions(
             rfpId,
             anbieterId,

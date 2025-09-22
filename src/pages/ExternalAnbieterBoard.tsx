@@ -47,6 +47,12 @@ export default function ExternalAnbieterBoard() {
   const [submissions, setSubmissions] = useState<Record<string, ExternalSubmission>>({});
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
   
+  // API Infinite Loop Prevention
+  const submissionCache = useRef<{ timestamp: number; data: Record<string, ExternalSubmission> }>({ timestamp: 0, data: {} });
+  const createRetriesRef = useRef<number>(0);
+  const maxRetries = 2;
+  const cacheTTL = 5000; // 5 seconds
+  
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
@@ -209,20 +215,44 @@ export default function ExternalAnbieterBoard() {
       
       setTemplateData(templateData);
 
-      // Load existing submissions
-      const { submissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
+      // Circuit breaker: Check if we have cached submissions first
+      const now = Date.now();
+      if (now - submissionCache.current.timestamp < cacheTTL && Object.keys(submissionCache.current.data).length > 0) {
+        console.log('🔧 [BOARD_LOAD] Using cached submissions to prevent API loops');
+        setSubmissions(submissionCache.current.data);
+        return;
+      }
+
+      // Load existing submissions with circuit breaker
+      const { submissions, error: loadError } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
       
-      // Create missing submissions
-      await ExternalSubmissionService.createSubmissionsForRFP(rfpId, anbieterId, externalUser.id);
-      
-      // Reload submissions to get complete data
-      const { submissions: finalSubmissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
-      
-      // Only update if submissions actually changed
-      setSubmissions(prev => {
-        const hasChanged = JSON.stringify(prev) !== JSON.stringify(finalSubmissions);
-        return hasChanged ? finalSubmissions : prev;
-      });
+      if (loadError && createRetriesRef.current < maxRetries) {
+        console.log('🔧 [BOARD_LOAD] Load failed, attempting to create submissions (retry', createRetriesRef.current + 1, '/', maxRetries, ')');
+        createRetriesRef.current += 1;
+        
+        // Add cooldown period between retries
+        await new Promise(resolve => setTimeout(resolve, 1000 * createRetriesRef.current));
+        
+        const createResult = await ExternalSubmissionService.createSubmissionsForRFP(rfpId, anbieterId, externalUser.id);
+        
+        if (!createResult.success) {
+          console.error('🔧 [BOARD_LOAD] Create submissions failed:', createResult.error);
+          // Don't retry further to prevent infinite loops
+          setSubmissions({});
+          return;
+        }
+        
+        // Only reload if create was successful
+        const { submissions: retrySubmissions } = await ExternalSubmissionService.loadSubmissions(rfpId, anbieterId, externalUser.id);
+        
+        // Cache successful result
+        submissionCache.current = { timestamp: now, data: retrySubmissions };
+        setSubmissions(retrySubmissions);
+      } else {
+        // Cache and use initial load result
+        submissionCache.current = { timestamp: now, data: submissions };
+        setSubmissions(submissions);
+      }
 
       console.log('🔧 [BOARD_LOAD] Board load completed successfully');
 

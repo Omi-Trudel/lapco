@@ -18,29 +18,80 @@ export class EnhancedProposalService {
         return { data: null, error: "Invalid or missing RFP ID" };
       }
 
-      // Get RFP with mandate data to find the associated template
-      const { data: rfpDataArray, error: rfpError } = await SupabaseService.query<any>("rfps", {
-        select: `
-          id,
-          mandate_id,
-          mandates!inner (
+      // Parallelize independent queries to reduce cascade effects
+      const [rfpResult, invitationsResult, boardsResult, submissionsResult] = await Promise.all([
+        // Query 1: RFP with mandate data
+        SupabaseService.query<any>("rfps", {
+          select: `
             id,
-            title,
-            matter_type,
-            template_id
-          )
-        `,
-        filters: { id: rfpId }
-      });
+            mandate_id,
+            mandates!inner (
+              id,
+              title,
+              matter_type,
+              template_id
+            )
+          `,
+          filters: { id: rfpId }
+        }),
+        
+        // Query 2: RFP invitations
+        SupabaseService.query<any>("rfp_invitations", {
+          select: `
+            id,
+            anbieter_id,
+            status,
+            anbieter!inner (
+              id,
+              name,
+              logo_url
+            )
+          `,
+          filters: { rfp_id: rfpId }
+        }),
+        
+        // Query 3: Anbieter boards
+        SupabaseService.query<any>("anbieter_rfp_boards", {
+          select: "*, total_festpreis_amount",
+          filters: { rfp_id: rfpId }
+        }),
+        
+        // Query 4: External submissions
+        supabase
+          .from("external_work_package_submissions")
+          .select(`
+            *,
+            external_users!inner (
+              id,
+              user_id
+            ),
+            rfp_invitations!inner (
+              id,
+              anbieter_id,
+              rfp_id
+            )
+          `)
+          .eq("rfp_invitations.rfp_id", rfpId)
+      ]);
 
-      if (rfpError || !rfpDataArray?.[0]) throw rfpError || new Error('RFP not found');
-      const rfpData = rfpDataArray[0];
+      // Check for errors from parallel queries
+      if (rfpResult.error || !rfpResult.data?.[0]) throw rfpResult.error || new Error('RFP not found');
+      if (invitationsResult.error) throw invitationsResult.error;
+      if (boardsResult.error) throw boardsResult.error;
+      if (submissionsResult.error) throw submissionsResult.error;
 
-      if (rfpError) throw rfpError;
+      const rfpData = rfpResult.data[0];
+      const invitations = invitationsResult.data || [];
+      const anbieterBoards = boardsResult.data || [];
+      const externalSubmissions = submissionsResult.data || [];
 
-      // Get matter template using the template_id from the mandate
-      const templateId = rfpData.mandates.template_id;
+      if (invitations.length === 0) {
+        return { data: null, error: "No anbieter selected for this RFP" };
+      }
+
+      // Get matter template using the template_id from the mandate (separate query to avoid cascades)
       let matterTemplate = null;
+      const templateId = rfpData.mandates.template_id;
       
       if (templateId) {
         const { data: templateArray, error: templateError } = await SupabaseService.query<{ phases: any }>("matter_templates", {
@@ -52,54 +103,6 @@ export class EnhancedProposalService {
           matterTemplate = templateArray[0];
         }
       }
-
-      // Get invited anbieter for this RFP
-      const { data: invitations, error: invitationsError } = await SupabaseService.query<any>("rfp_invitations", {
-        select: `
-          id,
-          anbieter_id,
-          status,
-          anbieter!inner (
-            id,
-            name,
-            logo_url
-          )
-        `,
-        filters: { rfp_id: rfpId }
-      });
-
-      if (invitationsError) throw invitationsError;
-
-      if (!invitations || invitations.length === 0) {
-        return { data: null, error: "No anbieter selected for this RFP" };
-      }
-
-      // Get anbieter board data (their filled responses)
-      const { data: anbieterBoards, error: boardsError } = await SupabaseService.query<any>("anbieter_rfp_boards", {
-        select: "*, total_festpreis_amount",
-        filters: { rfp_id: rfpId }
-      });
-
-      if (boardsError) throw boardsError;
-
-      // Also get external work package submissions which contain the actual pricing data
-      const { data: externalSubmissions, error: submissionsError } = await supabase
-        .from("external_work_package_submissions")
-        .select(`
-          *,
-          external_users!inner (
-            id,
-            user_id
-          ),
-          rfp_invitations!inner (
-            id,
-            anbieter_id,
-            rfp_id
-          )
-        `)
-        .eq("rfp_invitations.rfp_id", rfpId);
-
-      if (submissionsError) throw submissionsError;
 
       // Parse template structure (phases and work packages)
       const templatePhases = matterTemplate?.phases as any || { buckets: [], workPackages: [] };
