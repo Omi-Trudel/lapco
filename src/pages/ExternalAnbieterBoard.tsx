@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -362,29 +362,44 @@ export default function ExternalAnbieterBoard() {
     }
   };
 
-  // Calculate progress with final status support
-  const totalWorkPackages = templateData?.workPackages.length || 0;
-  const submittedCount = Object.values(submissions).filter(s => s.status === 'submitted').length;
-  const finalCount = Object.values(submissions).filter(s => s.status === 'final').length;
-  const draftCount = Object.values(submissions).filter(s => s.status === 'draft').length;
-  const openCount = totalWorkPackages - submittedCount - finalCount - draftCount;
-  
-  // Progress calculation: submitted = 100%, final = 90%, draft = 50%, open = 0%
-  const progressPercentage = totalWorkPackages > 0 ? 
-    ((submittedCount * 100 + finalCount * 90 + draftCount * 50) / (totalWorkPackages * 100)) * 100 : 0;
-  
-  // Validation: Can only submit proposal when all work packages are final or submitted
-  const canSubmitProposal = totalWorkPackages > 0 && (finalCount + submittedCount) === totalWorkPackages;
-  
-  console.log('📊 [PROGRESS_CALC] Status breakdown:', {
-    total: totalWorkPackages,
-    submitted: submittedCount,
-    final: finalCount,
-    draft: draftCount,
-    open: openCount,
-    canSubmit: canSubmitProposal,
-    progressPercent: progressPercentage
-  });
+  // Calculate progress with final status support (memoized to prevent re-renders)
+  const progressData = useMemo(() => {
+    const totalWorkPackages = templateData?.workPackages.length || 0;
+    const submittedCount = Object.values(submissions).filter(s => s.status === 'submitted').length;
+    const finalCount = Object.values(submissions).filter(s => s.status === 'final').length;
+    const draftCount = Object.values(submissions).filter(s => s.status === 'draft').length;
+    const openCount = totalWorkPackages - submittedCount - finalCount - draftCount;
+    
+    // Progress calculation: submitted = 100%, final = 90%, draft = 50%, open = 0%
+    const progressPercentage = totalWorkPackages > 0 ? 
+      ((submittedCount * 100 + finalCount * 90 + draftCount * 50) / (totalWorkPackages * 100)) * 100 : 0;
+    
+    // Validation: Can only submit proposal when all work packages are final or submitted
+    const canSubmitProposal = totalWorkPackages > 0 && (finalCount + submittedCount) === totalWorkPackages;
+    
+    return {
+      totalWorkPackages,
+      submittedCount,
+      finalCount,
+      draftCount,
+      openCount,
+      progressPercentage,
+      canSubmitProposal
+    };
+  }, [templateData?.workPackages.length, submissions]);
+
+  // Log only when progress data actually changes
+  useEffect(() => {
+    console.log('📊 [PROGRESS_CALC] Status breakdown:', {
+      total: progressData.totalWorkPackages,
+      submitted: progressData.submittedCount,
+      final: progressData.finalCount,
+      draft: progressData.draftCount,
+      open: progressData.openCount,
+      canSubmit: progressData.canSubmitProposal,
+      progressPercent: progressData.progressPercentage
+    });
+  }, [progressData]);
 
   if (loading) {
     return (
@@ -457,14 +472,14 @@ export default function ExternalAnbieterBoard() {
               <div>
                 <h2 className="text-lg font-medium">Fortschritt</h2>
                 <p className="text-sm text-muted-foreground">
-                  {submittedCount + finalCount} von {totalWorkPackages} Arbeitspaketen bereit zur Einreichung
+                  {progressData.submittedCount + progressData.finalCount} von {progressData.totalWorkPackages} Arbeitspaketen bereit zur Einreichung
                 </p>
-                {!canSubmitProposal && (
+                {!progressData.canSubmitProposal && (
                   <p className="text-sm text-amber-600 mt-1">
                     ⚠️ Alle Arbeitspakete müssen "Final" oder "Eingereicht" sein, bevor das Angebot eingereicht werden kann
                   </p>
                 )}
-                {canSubmitProposal && (
+                {progressData.canSubmitProposal && (
                   <p className="text-sm text-green-600 mt-1">
                     ✅ Bereit zur Einreichung des Gesamtangebots
                   </p>
@@ -473,23 +488,23 @@ export default function ExternalAnbieterBoard() {
               <div className="flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  Eingereicht: {submittedCount}
+                  Eingereicht: {progressData.submittedCount}
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                  Final: {finalCount}
+                  Final: {progressData.finalCount}
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  Entwurf: {draftCount}
+                  Entwurf: {progressData.draftCount}
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-                  Offen: {openCount}
+                  Offen: {progressData.openCount}
                 </div>
               </div>
             </div>
-            <Progress value={progressPercentage} className="w-full" />
+            <Progress value={progressData.progressPercentage} className="w-full" />
           </CardContent>
         </Card>
 
