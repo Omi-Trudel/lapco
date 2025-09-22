@@ -31,8 +31,7 @@ interface EnhancedWorkPackageDrawerProps {
   
   // External submission integration
   loadSubmissionData?: (workPackageId: string) => Promise<{
-    pricing_data: Record<string, any>;
-    question_answers: Record<string, any>;
+    field_data: Record<string, any>;
     status: string;
     comments?: string;
   }>;
@@ -139,8 +138,29 @@ export function EnhancedWorkPackageDrawer({
     loadSubmissionData(workPackage.id)
       .then((data) => {
         console.log('📥 [ENHANCED_LOAD] Loaded:', data);
-        setLocalPricingData(data.pricing_data || {});
-        setLocalAnswers(data.question_answers || {});
+        
+        // Separate flat field_data into pricing and question categories
+        const pricingFields = [
+          'fixed_price', 'total_amount', 'cap_amount', 'hours_estimate',
+          'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
+          'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
+          'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
+          'rate_associate_2', 'rate_associate_1'
+        ];
+        
+        const pricing_data: Record<string, any> = {};
+        const question_answers: Record<string, any> = {};
+        
+        Object.entries(data.field_data || {}).forEach(([key, value]) => {
+          if (pricingFields.includes(key)) {
+            pricing_data[key] = value;
+          } else {
+            question_answers[key] = value;
+          }
+        });
+        
+        setLocalPricingData(pricing_data);
+        setLocalAnswers(question_answers);
         setComments(data.comments || '');
         setIsDataLoaded(true);
       })

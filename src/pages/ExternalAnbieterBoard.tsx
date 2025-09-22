@@ -239,7 +239,7 @@ export default function ExternalAnbieterBoard() {
     
     try {
       if (!externalUser || !rfpId || !anbieterId) {
-        return { pricing_data: {}, question_answers: {}, status: 'draft' };
+        return { field_data: {}, status: 'draft' };
       }
 
       // Get RFP invitation ID
@@ -251,7 +251,7 @@ export default function ExternalAnbieterBoard() {
         .single();
 
       if (!invitation) {
-        return { pricing_data: {}, question_answers: {}, status: 'draft' };
+        return { field_data: {}, status: 'draft' };
       }
 
       const result = await SimpleBidderSubmissionService.loadSubmission(
@@ -260,15 +260,15 @@ export default function ExternalAnbieterBoard() {
         invitation.id
       );
       
+      // Return flat data directly - no artificial separation needed for external mode
       return {
-        pricing_data: { ...result.field_data },  // Separate copy
-        question_answers: { ...result.field_data },  // Separate copy
+        field_data: result.field_data,
         status: result.status
       };
       
     } catch (error) {
       console.error('❌ [SIMPLE_LOAD] Failed to load submission data:', error);
-      return { pricing_data: {}, question_answers: {}, status: 'draft' };
+      return { field_data: {}, status: 'draft' };
     }
   }, [externalUser, rfpId, anbieterId]);
 
