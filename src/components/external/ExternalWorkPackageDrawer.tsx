@@ -409,7 +409,7 @@ export function ExternalWorkPackageDrawer({
               </div>
 
               {/* In Scope / Out of Scope */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <EditableScopeSection
                   title="In Scope"
                   items={mode === 'buyer' ? inScope : (workPackage.in_scope || [])}

@@ -63,23 +63,13 @@ export function EditableScopeSection({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between">
-        <h4 className="font-semibold text-legal-gray flex items-center gap-2">
-          {icon}
-          {title}
-        </h4>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleAddItem}
-          className="h-8 w-8 p-0"
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
+      <h4 className="font-semibold text-legal-gray flex items-center gap-2">
+        {icon}
+        {title}
+      </h4>
       
-      <div className="space-y-2">
+      <div className="flex gap-2">
+        <div className="flex-1 space-y-2">
         {items.map((item, index) => (
           <div key={index} className="flex gap-2">
             <AutoExpandingTextarea
@@ -102,15 +92,26 @@ export function EditableScopeSection({
           </div>
         ))}
         
-        {items.length === 0 && (
-          <AutoExpandingTextarea
-            value=""
-            onChange={(e) => onItemsChange([e.target.value])}
-            placeholder={placeholder}
-            minRows={1}
-            maxRows={5}
-          />
-        )}
+          {items.length === 0 && (
+            <AutoExpandingTextarea
+              value=""
+              onChange={(e) => onItemsChange([e.target.value])}
+              placeholder={placeholder}
+              minRows={1}
+              maxRows={5}
+            />
+          )}
+        </div>
+        
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleAddItem}
+          className="h-8 w-8 p-0 mt-0"
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );
