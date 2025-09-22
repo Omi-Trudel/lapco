@@ -14,6 +14,7 @@ import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPac
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 import { ExternalSubmissionService, type ExternalSubmission } from '@/services/externalSubmissionService';
+import { EdgeDebugger } from '@/utils/edgeDebugger';
 
 
 interface RFPInfo {
@@ -58,6 +59,12 @@ export default function ExternalAnbieterBoard() {
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
   
   const token = searchParams.get('token');
+
+  // Initialize Edge Performance Observer
+  useEffect(() => {
+    EdgeDebugger.setupPerformanceObserver();
+    return () => EdgeDebugger.reset();
+  }, []);
 
   useEffect(() => {
     if (rfpId && anbieterId && token && externalUser) {
@@ -277,15 +284,23 @@ export default function ExternalAnbieterBoard() {
   // Debounced save operation to prevent rapid-fire calls
   const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
 
-  const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
-    if (!externalUser) {
-      toast({
-        title: "Fehler",
-        description: "Benutzer nicht authentifiziert",
-        variant: "destructive",
+  const handleSubmissionSave = EdgeDebugger.createCircuitBreaker(
+    async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
+      const callId = EdgeDebugger.logFunctionEntry('handleSubmissionSave', { 
+        workPackageId, 
+        dataKeys: Object.keys(data || {}),
+        hasExternalUser: !!externalUser,
+        submissionsCount: Object.keys(submissions).length 
       });
-      return;
-    }
+      if (!externalUser) {
+        EdgeDebugger.logFunctionExit(callId, { error: 'User not authenticated' });
+        toast({
+          title: "Fehler",
+          description: "Benutzer nicht authentifiziert",
+          variant: "destructive",
+        });
+        return;
+      }
 
     try {
       console.log('💾 [MANUAL_SAVE] Starting manual save for:', { workPackageId, status: data.status });
@@ -357,19 +372,35 @@ export default function ExternalAnbieterBoard() {
         description: `Status: ${data.status} - Daten erfolgreich gespeichert.`,
       });
 
+      EdgeDebugger.logFunctionExit(callId, { success: true, submissionId, status: data.status });
+
     } catch (error) {
       console.error('💾 [MANUAL_SAVE] Unexpected error:', error);
+      EdgeDebugger.logFunctionExit(callId, { error: (error as Error).message });
       toast({
         title: "Fehler",
         description: "Ein unerwarteter Fehler ist aufgetreten",
         variant: "destructive",
       });
     }
-  };
+  },
+  'handleSubmissionSave',
+  3, // Max 3 calls within reset time
+  10000 // 10 second reset time
+  );
 
-  const handleSubmissionSubmit = async (workPackageId: string) => {
-    const submission = submissions[workPackageId];
-    if (!submission) return;
+  const handleSubmissionSubmit = EdgeDebugger.createCircuitBreaker(
+    async (workPackageId: string) => {
+      const callId = EdgeDebugger.logFunctionEntry('handleSubmissionSubmit', { 
+        workPackageId,
+        hasSubmission: !!submissions[workPackageId],
+        submissionsCount: Object.keys(submissions).length 
+      });
+      const submission = submissions[workPackageId];
+      if (!submission) {
+        EdgeDebugger.logFunctionExit(callId, { error: 'No submission found' });
+        return;
+      }
 
     const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
 
@@ -388,14 +419,20 @@ export default function ExternalAnbieterBoard() {
         title: "Eingereicht",
         description: "Ihr Arbeitspaket wurde erfolgreich eingereicht.",
       });
+      EdgeDebugger.logFunctionExit(callId, { success: true, submissionId: submission.id });
     } else {
       toast({
         title: "Fehler beim Einreichen",
         description: error || "Unbekannter Fehler",
         variant: "destructive",
       });
+      EdgeDebugger.logFunctionExit(callId, { error });
     }
-  };
+  },
+  'handleSubmissionSubmit',
+  3, // Max 3 calls within reset time
+  10000 // 10 second reset time
+  );
 
   // Memoized progress calculations to prevent re-renders
   const progressData = useMemo(() => {
