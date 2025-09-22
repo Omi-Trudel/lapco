@@ -261,8 +261,8 @@ export default function ExternalAnbieterBoard() {
       );
       
       return {
-        pricing_data: result.field_data,
-        question_answers: result.field_data,
+        pricing_data: { ...result.field_data },  // Separate copy
+        question_answers: { ...result.field_data },  // Separate copy
         status: result.status
       };
       
