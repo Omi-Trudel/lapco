@@ -10,8 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { Euro, CheckCircle, Clock, HelpCircle, Loader2, Circle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Euro, CheckCircle, Clock, HelpCircle, Loader2 } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
@@ -356,45 +355,31 @@ export function ExternalWorkPackageDrawer({
               {(workPackage.in_scope?.length > 0 || workPackage.out_of_scope?.length > 0) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {workPackage.in_scope?.length > 0 && (
-                    <Card className="shadow-sm border-success/20">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-legal-gray flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-success" />
-                          In Scope
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <ul className="space-y-2">
-                          {workPackage.in_scope.filter(item => item?.trim()).map((item, index) => (
-                            <li key={index} className="flex items-start gap-2 text-sm">
-                              <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                              <span className="text-muted-foreground">{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </CardContent>
-                    </Card>
+                    <div>
+                      <h4 className="font-semibold text-legal-gray mb-2">In Scope</h4>
+                      <ul className="space-y-1">
+                        {workPackage.in_scope.filter(item => item?.trim()).map((item, index) => (
+                          <li key={index} className="flex items-start gap-2 text-sm">
+                            <CheckCircle className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
+                            <span className="text-muted-foreground">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
 
                   {workPackage.out_of_scope?.length > 0 && (
-                    <Card className="shadow-sm border-muted/20">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-legal-gray flex items-center gap-2">
-                          <Circle className="h-4 w-4 text-muted-foreground" />
-                          Out of Scope
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <ul className="space-y-2">
-                          {workPackage.out_of_scope.filter(item => item?.trim()).map((item, index) => (
-                            <li key={index} className="flex items-start gap-2 text-sm">
-                              <Circle className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                              <span className="text-muted-foreground">{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </CardContent>
-                    </Card>
+                    <div>
+                      <h4 className="font-semibold text-legal-gray mb-2">Out of Scope</h4>
+                      <ul className="space-y-1">
+                        {workPackage.out_of_scope.filter(item => item?.trim()).map((item, index) => (
+                          <li key={index} className="flex items-start gap-2 text-sm">
+                            <div className="h-4 w-4 mt-0.5 flex-shrink-0 rounded-full border-2 border-muted" />
+                            <span className="text-muted-foreground">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
               )}
