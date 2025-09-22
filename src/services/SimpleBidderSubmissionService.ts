@@ -18,6 +18,36 @@ interface SimpleBidderSubmission {
 
 export class SimpleBidderSubmissionService {
   /**
+   * Remove circular references from an object
+   */
+  private static removeCircularReferences(obj: any, seen = new WeakSet()): any {
+    if (obj === null || typeof obj !== 'object') {
+      return obj;
+    }
+
+    if (seen.has(obj)) {
+      return null; // Remove circular reference
+    }
+
+    seen.add(obj);
+
+    if (Array.isArray(obj)) {
+      return obj.map(item => this.removeCircularReferences(item, seen));
+    }
+
+    const cleaned: Record<string, any> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      // Skip values that look like circular reference markers
+      if (typeof value === 'string' && value.includes('[Circular Reference')) {
+        continue;
+      }
+      cleaned[key] = this.removeCircularReferences(value, seen);
+    }
+
+    return cleaned;
+  }
+
+  /**
    * Load existing submission data for a work package
    */
   static async loadSubmission(workPackageId: string, externalUserId: string, rfpInvitationId: string): Promise<{
@@ -42,13 +72,17 @@ export class SimpleBidderSubmissionService {
         return { field_data: {}, status: 'draft' };
       }
 
+      // Clean circular references from loaded data
+      const cleanPricingData = this.removeCircularReferences(data.pricing_data);
+      const cleanQuestionAnswers = this.removeCircularReferences(data.question_answers);
+
       // Combine pricing_data and question_answers into field_data
       const field_data: Record<string, any> = {};
-      if (data.pricing_data && typeof data.pricing_data === 'object') {
-        Object.assign(field_data, data.pricing_data);
+      if (cleanPricingData && typeof cleanPricingData === 'object') {
+        Object.assign(field_data, cleanPricingData);
       }
-      if (data.question_answers && typeof data.question_answers === 'object') {
-        Object.assign(field_data, data.question_answers);
+      if (cleanQuestionAnswers && typeof cleanQuestionAnswers === 'object') {
+        Object.assign(field_data, cleanQuestionAnswers);
       }
 
       const status = data.status === 'submitted' || data.status === 'final' ? 'final' : 'draft';
@@ -71,6 +105,9 @@ export class SimpleBidderSubmissionService {
     status: 'draft' | 'final'
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      // Clean circular references from input data first
+      const cleanFieldData = this.removeCircularReferences(fieldData);
+
       // Separate pricing data from question answers
       const pricingFields = [
         'fixed_price', 'total_amount', 'cap_amount', 'hours_estimate',
@@ -83,7 +120,7 @@ export class SimpleBidderSubmissionService {
       const pricing_data: Record<string, any> = {};
       const question_answers: Record<string, any> = {};
 
-      Object.entries(fieldData).forEach(([key, value]) => {
+      Object.entries(cleanFieldData).forEach(([key, value]) => {
         if (pricingFields.includes(key)) {
           pricing_data[key] = value;
         } else {
