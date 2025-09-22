@@ -537,7 +537,6 @@ export function EnhancedWorkPackageDrawer({
                         onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, in_scope: items } : null)}
                         placeholder="Neuen In-Scope Punkt hinzufügen..."
                         readOnly={isReadOnly}
-                        icon={<CheckCircle className="h-4 w-4 text-success" />}
                       />
                     </CardContent>
                   </Card>
@@ -555,7 +554,6 @@ export function EnhancedWorkPackageDrawer({
                         onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, out_of_scope: items } : null)}
                         placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
                         readOnly={isReadOnly}
-                        icon={<Circle className="h-4 w-4 text-muted-foreground" />}
                       />
                     </CardContent>
                   </Card>
