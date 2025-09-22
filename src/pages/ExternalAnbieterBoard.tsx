@@ -281,29 +281,32 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(true);
   };
 
-  // Debounced save operation to prevent rapid-fire calls
-  const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
+  // Request deduplication to prevent rapid-fire calls
+  const [activeRequests, setActiveRequests] = useState<Set<string>>(new Set());
 
-  const handleSubmissionSave = EdgeDebugger.createCircuitBreaker(
-    async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
-      const callId = EdgeDebugger.logFunctionEntry('handleSubmissionSave', { 
-        workPackageId, 
-        dataKeys: Object.keys(data || {}),
-        hasExternalUser: !!externalUser,
-        submissionsCount: Object.keys(submissions).length 
+  const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
+    const requestKey = `${workPackageId}-${Date.now()}`;
+    
+    // Prevent duplicate requests
+    if (activeRequests.has(workPackageId)) {
+      console.log('💾 [SAVE] Request already in progress for:', workPackageId);
+      return;
+    }
+
+    if (!externalUser) {
+      toast({
+        title: "Fehler",
+        description: "Benutzer nicht authentifiziert",
+        variant: "destructive",
       });
-      if (!externalUser) {
-        EdgeDebugger.logFunctionExit(callId, { error: 'User not authenticated' });
-        toast({
-          title: "Fehler",
-          description: "Benutzer nicht authentifiziert",
-          variant: "destructive",
-        });
-        return;
-      }
+      return;
+    }
+
+    // Mark request as active
+    setActiveRequests(prev => new Set([...prev, workPackageId]));
 
     try {
-      console.log('💾 [MANUAL_SAVE] Starting manual save for:', { workPackageId, status: data.status });
+      console.log('💾 [SAVE] Starting save for:', { workPackageId, status: data.status });
 
       // STEP 1: Ensure submission exists using UPSERT (handles race conditions)
       const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
@@ -314,7 +317,7 @@ export default function ExternalAnbieterBoard() {
       );
 
       if (!ensureSuccess || !submissionId) {
-        console.error('💾 [MANUAL_SAVE] Failed to ensure submission:', ensureError);
+        console.error('💾 [SAVE] Failed to ensure submission:', ensureError);
         toast({
           title: "Fehler",
           description: ensureError || "Submission konnte nicht erstellt werden",
@@ -338,7 +341,7 @@ export default function ExternalAnbieterBoard() {
       );
 
       if (!saveSuccess) {
-        console.error('💾 [MANUAL_SAVE] Save failed:', saveError);
+        console.error('💾 [SAVE] Save failed:', saveError);
         toast({
           title: "Fehler beim Speichern",
           description: saveError || "Unbekannter Fehler",
@@ -364,75 +367,91 @@ export default function ExternalAnbieterBoard() {
         }
       }));
       
-      
-      console.log('💾 [MANUAL_SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
+      console.log('💾 [SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
       
       toast({
         title: "Gespeichert",
         description: `Status: ${data.status} - Daten erfolgreich gespeichert.`,
       });
 
-      EdgeDebugger.logFunctionExit(callId, { success: true, submissionId, status: data.status });
-
     } catch (error) {
-      console.error('💾 [MANUAL_SAVE] Unexpected error:', error);
-      EdgeDebugger.logFunctionExit(callId, { error: (error as Error).message });
+      console.error('💾 [SAVE] Unexpected error:', error);
       toast({
         title: "Fehler",
         description: "Ein unerwarteter Fehler ist aufgetreten",
         variant: "destructive",
       });
+    } finally {
+      // Remove request from active set
+      setActiveRequests(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(workPackageId);
+        return newSet;
+      });
     }
-  },
-  'handleSubmissionSave',
-  3, // Max 3 calls within reset time
-  10000 // 10 second reset time
-  );
+  };
 
-  const handleSubmissionSubmit = EdgeDebugger.createCircuitBreaker(
-    async (workPackageId: string) => {
-      const callId = EdgeDebugger.logFunctionEntry('handleSubmissionSubmit', { 
-        workPackageId,
-        hasSubmission: !!submissions[workPackageId],
-        submissionsCount: Object.keys(submissions).length 
-      });
-      const submission = submissions[workPackageId];
-      if (!submission) {
-        EdgeDebugger.logFunctionExit(callId, { error: 'No submission found' });
-        return;
-      }
+  const handleSubmissionSubmit = async (workPackageId: string) => {
+    // Prevent duplicate submit requests
+    if (activeRequests.has(workPackageId)) {
+      console.log('💾 [SUBMIT] Request already in progress for:', workPackageId);
+      return;
+    }
 
-    const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
-
-    if (success) {
-      // Update local state
-      setSubmissions(prev => ({
-        ...prev,
-        [workPackageId]: {
-          ...prev[workPackageId],
-          status: 'submitted',
-          submitted_at: new Date().toISOString()
-        }
-      }));
-      
+    const submission = submissions[workPackageId];
+    if (!submission) {
       toast({
-        title: "Eingereicht",
-        description: "Ihr Arbeitspaket wurde erfolgreich eingereicht.",
-      });
-      EdgeDebugger.logFunctionExit(callId, { success: true, submissionId: submission.id });
-    } else {
-      toast({
-        title: "Fehler beim Einreichen",
-        description: error || "Unbekannter Fehler",
+        title: "Fehler",
+        description: "Keine Submission gefunden",
         variant: "destructive",
       });
-      EdgeDebugger.logFunctionExit(callId, { error });
+      return;
     }
-  },
-  'handleSubmissionSubmit',
-  3, // Max 3 calls within reset time
-  10000 // 10 second reset time
-  );
+
+    // Mark request as active
+    setActiveRequests(prev => new Set([...prev, workPackageId]));
+
+    try {
+      const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
+
+      if (success) {
+        // Update local state
+        setSubmissions(prev => ({
+          ...prev,
+          [workPackageId]: {
+            ...prev[workPackageId],
+            status: 'submitted',
+            submitted_at: new Date().toISOString()
+          }
+        }));
+        
+        toast({
+          title: "Eingereicht",
+          description: "Ihr Arbeitspaket wurde erfolgreich eingereicht.",
+        });
+      } else {
+        toast({
+          title: "Fehler beim Einreichen",
+          description: error || "Unbekannter Fehler",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('💾 [SUBMIT] Unexpected error:', error);
+      toast({
+        title: "Fehler",
+        description: "Ein unerwarteter Fehler ist aufgetreten",
+        variant: "destructive",
+      });
+    } finally {
+      // Remove request from active set
+      setActiveRequests(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(workPackageId);
+        return newSet;
+      });
+    }
+  };
 
   // Memoized progress calculations to prevent re-renders
   const progressData = useMemo(() => {
