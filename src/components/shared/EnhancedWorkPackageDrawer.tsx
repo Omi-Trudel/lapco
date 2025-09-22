@@ -622,8 +622,8 @@ export function EnhancedWorkPackageDrawer({
                     <CardContent>
                       <div className="grid grid-cols-1 gap-4">
                         {seniorityLevels.map((level) => (
-                          <div key={level.key} className="flex items-center justify-between">
-                            <Label className="text-sm font-medium">{level.label}:</Label>
+                          <div key={level.key} className="flex items-center gap-4">
+                            <Label className="text-sm font-medium min-w-[120px]">{level.label}:</Label>
                             <div className="flex items-center gap-2">
                               <span className="text-sm text-muted-foreground">€</span>
                               <Input
