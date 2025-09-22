@@ -622,35 +622,33 @@ export function EnhancedWorkPackageDrawer({
                     <CardContent>
                       <div className="grid grid-cols-1 gap-4">
                         {seniorityLevels.map((level) => (
-                          <div key={level.key} className="flex items-center gap-4">
-                            <Label className="text-sm font-medium min-w-[120px]">{level.label}:</Label>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm text-muted-foreground">€</span>
-                              <Input
-                                type="text"
-                                data-testid={`rate-${level.key}`}
-                                value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
-                                onChange={(e) => {
-                                  if (isExternal) {
-                                    handleCurrencyChange(level.key, e.target.value);
-                                  } else {
-                                    updateRate(level.key, e.target.value);
-                                  }
-                                }}
-                                onFocus={() => isExternal && handleCurrencyFocus(level.key)}
-                                onBlur={() => {
-                                  if (isExternal) {
-                                    handleCurrencyBlur();
-                                  } else {
-                                    handleRateBlur(level.key);
-                                  }
-                                }}
-                                className="w-24 text-right"
-                                placeholder="0,00"
-                                disabled={isReadOnly}
-                              />
-                              <span className="text-sm text-muted-foreground">/h</span>
-                            </div>
+                          <div key={level.key} className="flex items-center gap-2">
+                            <Label className="text-sm font-medium w-28 text-left">{level.label}:</Label>
+                            <span className="text-sm text-muted-foreground">€</span>
+                            <Input
+                              type="text"
+                              data-testid={`rate-${level.key}`}
+                              value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
+                              onChange={(e) => {
+                                if (isExternal) {
+                                  handleCurrencyChange(level.key, e.target.value);
+                                } else {
+                                  updateRate(level.key, e.target.value);
+                                }
+                              }}
+                              onFocus={() => isExternal && handleCurrencyFocus(level.key)}
+                              onBlur={() => {
+                                if (isExternal) {
+                                  handleCurrencyBlur();
+                                } else {
+                                  handleRateBlur(level.key);
+                                }
+                              }}
+                              className="w-24 text-right"
+                              placeholder="0,00"
+                              disabled={isReadOnly}
+                            />
+                            <span className="text-sm text-muted-foreground">/h</span>
                           </div>
                         ))}
                       </div>
