@@ -49,9 +49,9 @@ interface EnhancedWorkPackageDrawerProps {
 }
 
 const feeModelOptions = [
-  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.AUFWAND], label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
-  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.FESTPREIS], label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
-  { value: PRICING_TYPE_LABELS[PRICING_TYPE_VALUES.CAP], label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
+  { value: PRICING_TYPE_VALUES.AUFWAND, label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
+  { value: PRICING_TYPE_VALUES.FESTPREIS, label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
+  { value: PRICING_TYPE_VALUES.CAP, label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
 ];
 
 const seniorityLevels = [
@@ -592,7 +592,7 @@ export function EnhancedWorkPackageDrawer({
                 <div className="space-y-2">
                   <Label>Vergütungsmodell</Label>
                   <Select 
-                    value={PRICING_TYPE_LABELS[editedWorkPackage.pricing_type]} 
+                    value={editedWorkPackage.pricing_type} 
                     onValueChange={handleFeeModelChange}
                     disabled={isReadOnly}
                   >
@@ -604,7 +604,7 @@ export function EnhancedWorkPackageDrawer({
                         <SelectItem key={option.value} value={option.value}>
                           <div className="flex items-center gap-2">
                             <Badge variant="outline" className={`text-xs ${option.color}`}>
-                              {option.value}
+                              {PRICING_TYPE_LABELS[option.value]}
                             </Badge>
                             <span>{option.label}</span>
                           </div>
