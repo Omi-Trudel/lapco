@@ -246,7 +246,7 @@ export function ExternalWorkPackageDrawer({
         setLocalPricingData({});
       }
     }
-  }, [workPackage?.id, submission, resetWorkPackage]);
+  }, [workPackage?.id, submission]);
 
 
   if (!editedWorkPackage) return null;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -394,16 +394,21 @@ export default function ExternalAnbieterBoard() {
   }, [templateData?.workPackages.length, submissions]);
 
   // Conditional logging to prevent excessive console output
+  const prevProgressRef = useRef<string>('');
   useEffect(() => {
-    console.log('📊 [PROGRESS_CALC] Status breakdown:', {
-      total: progressData.totalWorkPackages,
-      submitted: progressData.submittedCount,
-      final: progressData.finalCount,
-      draft: progressData.draftCount,
-      open: progressData.openCount,
-      canSubmit: progressData.canSubmitProposal,
-      progressPercent: progressData.progressPercentage
-    });
+    const currentProgress = JSON.stringify(progressData);
+    if (currentProgress !== prevProgressRef.current) {
+      console.log('📊 [PROGRESS_CALC] Status breakdown:', {
+        total: progressData.totalWorkPackages,
+        submitted: progressData.submittedCount,
+        final: progressData.finalCount,
+        draft: progressData.draftCount,
+        open: progressData.openCount,
+        canSubmit: progressData.canSubmitProposal,
+        progressPercent: progressData.progressPercentage
+      });
+      prevProgressRef.current = currentProgress;
+    }
   }, [progressData]);
 
   if (loading) {
