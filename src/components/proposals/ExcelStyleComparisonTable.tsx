@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow as UITableRow } from '@/components/ui/table';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { 
   ChevronDown, 
   ChevronRight, 
@@ -393,7 +394,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               </AlertDescription>
             </Alert>
           )}
-          <div className="overflow-x-auto overflow-y-visible">
+          <ScrollArea className="w-full rounded-md border">
             <div className="min-w-max">
               <Table className="w-full border-collapse">
                 <colgroup>
@@ -490,7 +491,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               </TableBody>
               </Table>
             </div>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </CardContent>
       </Card>
     </div>
