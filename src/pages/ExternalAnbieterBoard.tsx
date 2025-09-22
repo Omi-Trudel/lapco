@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useExternalAuth } from '@/hooks/useExternalAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -284,105 +284,126 @@ export default function ExternalAnbieterBoard() {
   // Request deduplication to prevent rapid-fire calls
   const [activeRequests, setActiveRequests] = useState<Set<string>>(new Set());
 
-  const handleSubmissionSave = async (workPackageId: string, data: { pricing_data: any; question_answers: any; status?: string }) => {
-    const requestKey = `${workPackageId}-${Date.now()}`;
+  // Load-Only-on-Open: Load submission data when work package is first opened
+  const loadSubmissionData = useCallback(async (workPackageId: string) => {
+    console.log('📂 [LOAD] Loading submission data for work package:', workPackageId);
+    
+    try {
+      if (!externalUser || !rfpId || !anbieterId) {
+        return { pricing_data: {}, question_answers: {}, status: 'draft' };
+      }
+
+      // Load existing submissions for this RFP
+      const { submissions: loadedSubmissions } = await ExternalSubmissionService.loadSubmissions(
+        rfpId,
+        anbieterId,
+        externalUser.id
+      );
+      
+      const submission = loadedSubmissions[workPackageId];
+      return submission ? {
+        pricing_data: submission.pricing_data || {},
+        question_answers: submission.question_answers || {},
+        status: submission.status || 'draft'
+      } : { pricing_data: {}, question_answers: {}, status: 'draft' };
+      
+    } catch (error) {
+      console.error('❌ [LOAD] Failed to load submission data:', error);
+      return { pricing_data: {}, question_answers: {}, status: 'draft' };
+    }
+  }, [externalUser, rfpId, anbieterId]);
+
+  // Button-Only-Save: Save only when explicit save buttons are pressed  
+  const handleExplicitSave = useCallback(async (workPackageId: string, data: any, status: 'draft' | 'submitted') => {
+    console.log('💾 [EXPLICIT_SAVE] Starting explicit save for work package:', workPackageId, { status });
     
     // Prevent duplicate requests
     if (activeRequests.has(workPackageId)) {
-      console.log('💾 [SAVE] Request already in progress for:', workPackageId);
-      return;
+      console.log('💾 [EXPLICIT_SAVE] Request already in progress for:', workPackageId);
+      return { success: false, error: 'Request in progress' };
     }
 
-    if (!externalUser) {
+    if (!externalUser || !rfpId || !anbieterId) {
       toast({
-        title: "Fehler",
-        description: "Benutzer nicht authentifiziert",
+        title: "Fehler", 
+        description: "Authentifizierung oder RFP-Daten fehlen",
         variant: "destructive",
       });
-      return;
+      return { success: false, error: 'Missing auth or RFP data' };
     }
 
     // Mark request as active
     setActiveRequests(prev => new Set([...prev, workPackageId]));
 
     try {
-      console.log('💾 [SAVE] Starting save for:', { workPackageId, status: data.status });
-
-      // STEP 1: Ensure submission exists using UPSERT (handles race conditions)
+      // Ensure submission exists
       const { success: ensureSuccess, submissionId, error: ensureError } = await ExternalSubmissionService.ensureSubmissionExists(
-        workPackageId, 
-        rfpId!, 
-        anbieterId!, 
+        workPackageId,
+        rfpId,
+        anbieterId,
         externalUser.id
       );
-
+      
       if (!ensureSuccess || !submissionId) {
-        console.error('💾 [SAVE] Failed to ensure submission:', ensureError);
-        toast({
-          title: "Fehler",
-          description: ensureError || "Submission konnte nicht erstellt werden",
-          variant: "destructive",
-        });
-        return;
+        throw new Error(ensureError || 'Failed to create submission');
       }
 
-      // STEP 2: Use explicit status control (NO auto-detection)
-      const workPackage = templateData?.workPackages?.find(wp => wp.id === workPackageId);
-      const workPackageData = workPackage ? { pricing_type: workPackage.pricing_type } : undefined;
-      
-      const { success: saveSuccess, error: saveError } = await ExternalSubmissionService.saveSubmission(
+      // Save the data with explicit status
+      const { success, error } = await ExternalSubmissionService.saveSubmission(
         submissionId,
         {
           pricing_data: data.pricing_data || {},
           question_answers: data.question_answers || {},
-          status: data.status as 'draft' | 'submitted' | 'final' // Explicit status only
-        },
-        workPackageData
+          status: status
+        }
       );
 
-      if (!saveSuccess) {
-        console.error('💾 [SAVE] Save failed:', saveError);
-        toast({
-          title: "Fehler beim Speichern",
-          description: saveError || "Unbekannter Fehler",
-          variant: "destructive",
-        });
-        return;
+      if (!success) {
+        throw new Error(error || 'Failed to save submission');
       }
 
-      // STEP 3: Update local state with explicit status
-      // 🚨 DEBUGGING: Temporarily disabled to test state-update cascade
-      console.log('🔍 [DEBUG_TEST] Would update submissions state for:', workPackageId);
-      /* setSubmissions(prev => ({
+      // If status is 'submitted', also call submitSubmission
+      if (status === 'submitted') {
+        const { success: submitSuccess, error: submitError } = await ExternalSubmissionService.submitSubmission(submissionId);
+        if (!submitSuccess) {
+          throw new Error(submitError || 'Failed to submit');
+        }
+      }
+
+      // Update local state ONLY after successful save (no event loops)
+      setSubmissions(prev => ({
         ...prev,
         [workPackageId]: {
           id: submissionId,
           work_package_id: workPackageId,
-          pricing_data: data.pricing_data,
-          question_answers: data.question_answers,
-          status: data.status as 'draft' | 'submitted' | 'final',
-          submitted_at: prev[workPackageId]?.submitted_at || '',
+          pricing_data: data.pricing_data || {},
+          question_answers: data.question_answers || {},
+          status: status,
           created_at: prev[workPackageId]?.created_at || new Date().toISOString(),
           updated_at: new Date().toISOString(),
+          submitted_at: status === 'submitted' ? new Date().toISOString() : (prev[workPackageId]?.submitted_at || ''),
           external_user_id: externalUser.id,
           rfp_invitation_id: prev[workPackageId]?.rfp_invitation_id || ''
         }
-      })); */
+      }));
       
-      console.log('💾 [SAVE] Save successful:', { workPackageId, submissionId, status: data.status });
+      console.log('💾 [EXPLICIT_SAVE] Save successful:', { workPackageId, submissionId, status });
       
       toast({
-        title: "Gespeichert",
-        description: `Status: ${data.status} - Daten erfolgreich gespeichert.`,
+        title: "Erfolgreich gespeichert",
+        description: `Arbeitspaket wurde als ${status === 'submitted' ? 'Final' : 'Entwurf'} gespeichert`,
       });
 
+      return { success: true };
+
     } catch (error) {
-      console.error('💾 [SAVE] Unexpected error:', error);
+      console.error('❌ [EXPLICIT_SAVE] Save failed:', error);
       toast({
-        title: "Fehler",
-        description: "Ein unerwarteter Fehler ist aufgetreten",
+        title: "Speichern fehlgeschlagen",
+        description: "Bitte versuchen Sie es erneut",
         variant: "destructive",
       });
+      return { success: false, error: error.message };
     } finally {
       // Remove request from active set
       setActiveRequests(prev => {
@@ -391,7 +412,7 @@ export default function ExternalAnbieterBoard() {
         return newSet;
       });
     }
-  };
+  }, [externalUser, rfpId, anbieterId, activeRequests, toast]);
 
   const handleSubmissionSubmit = async (workPackageId: string) => {
     // Prevent duplicate submit requests
@@ -626,37 +647,9 @@ export default function ExternalAnbieterBoard() {
             setIsExternalDrawerOpen(false);
             setSelectedWorkPackage(null);
           }}
-          onSave={(workPackageId, isFinal, status, directData) => {
-            console.log('🔧 [DRAWER_SAVE] onSave called with direct data:', { 
-              workPackageId, 
-              isFinal, 
-              status,
-              hasPricingData: !!directData?.pricing_data,
-              hasQuestionAnswers: !!directData?.question_answers,
-              questionAnswersCount: Object.keys(directData?.question_answers || {}).length
-            });
-            
-            if (isFinal) {
-              // For final submissions, use the handleSubmissionSubmit which marks as submitted
-              handleSubmissionSubmit(selectedWorkPackage.id);
-            } else {
-              // FIXED: Database save only - handleSubmissionSave handles local state update
-              handleSubmissionSave(selectedWorkPackage.id, {
-                pricing_data: directData?.pricing_data || {},
-                question_answers: directData?.question_answers || {},
-                status: 'draft'
-              });
-            }
-          }}
           mode="external"
-          submission={{
-            id: 'debug-static-id',
-            work_package_id: selectedWorkPackage?.id || 'debug-static-wp',
-            pricing_data: {},
-            question_answers: {},
-            status: 'draft',
-            submitted_at: ''
-           }}
+          loadSubmissionData={loadSubmissionData}
+          onExplicitSave={handleExplicitSave}
         />
       )}
     </div>

@@ -138,6 +138,14 @@ interface ExternalWorkPackageDrawerProps {
   // Custom labels
   saveButtonText?: string;
   title?: string;
+  
+  // New Load-Only-on-Open + Button-Only-Save props
+  loadSubmissionData?: (workPackageId: string) => Promise<{
+    pricing_data: Record<string, any>;
+    question_answers: Record<string, any>;
+    status: string;
+  }>;
+  onExplicitSave?: (workPackageId: string, data: any, status: 'draft' | 'submitted') => Promise<{ success: boolean; error?: string }>;
 }
 
 export function ExternalWorkPackageDrawer({ 
@@ -158,7 +166,9 @@ export function ExternalWorkPackageDrawer({
   submissionStatus = 'draft',
   phaseData,
   saveButtonText,
-  title
+  title,
+  loadSubmissionData,
+  onExplicitSave
 }: ExternalWorkPackageDrawerProps) {
   // Early return before any hooks to avoid hook count mismatch
   if (!workPackage) return null;
@@ -200,11 +210,11 @@ export function ExternalWorkPackageDrawer({
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
   
-  // Local state for immediate question answer updates
-  const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
-  
-  // Local state for pricing data (NO AUTO-SAVE)
+  // Load-Only-on-Open: Local state management without automatic saves
   const [localPricingData, setLocalPricingData] = useState<Record<string, any>>({});
+  const [localAnswers, setLocalAnswers] = useState<Record<string, any>>({});
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   
   // Use ref to track work package ID changes and prevent circular dependencies
   const workPackageIdRef = useRef<string | null>(null);
@@ -395,56 +405,95 @@ export function ExternalWorkPackageDrawer({
   // Add timeout ref for debouncing
   const questionSaveTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // Save as Draft handler
-  const handleSaveAsDraft = () => {
+  // Remove duplicate - using new handleSaveAsDraft below
+
+  // Button-Only-Save: Only save when explicit buttons are pressed
+  const handleSaveAsDraft = async () => {
+    if (!onExplicitSave || !editedWorkPackage?.id) return;
+    
     console.log('💾 [SAVE_AS_DRAFT] Explicit save as draft triggered');
-    handleSave('draft');
+    setIsSaving(true);
+    
+    try {
+      const completeData = {
+        pricing_data: { ...localPricingData },
+        question_answers: { ...localAnswers }
+      };
+      
+      const result = await onExplicitSave(editedWorkPackage.id, completeData, 'draft');
+      
+      if (result.success) {
+        toast({
+          title: "Als Entwurf gespeichert",
+          description: "Ihre Änderungen wurden erfolgreich gespeichert.",
+        });
+      }
+    } catch (error) {
+      console.error('❌ [SAVE_AS_DRAFT] Failed:', error);
+      toast({
+        title: "Speichern fehlgeschlagen",
+        description: "Bitte versuchen Sie es erneut",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Mark as Final handler  
-  const handleMarkAsFinal = () => {
+  const handleMarkAsFinal = async () => {
+    if (!onExplicitSave || !editedWorkPackage?.id) return;
+    
     console.log('💾 [MARK_AS_FINAL] Explicit mark as final triggered');
-    handleSave('final');
+    setIsSaving(true);
+    
+    try {
+      const completeData = {
+        pricing_data: { ...localPricingData },
+        question_answers: { ...localAnswers }
+      };
+      
+      const result = await onExplicitSave(editedWorkPackage.id, completeData, 'submitted');
+      
+      if (result.success) {
+        toast({
+          title: "Als Final markiert",
+          description: "Ihre Eingaben wurden erfolgreich eingereicht.",
+        });
+      }
+    } catch (error) {
+      console.error('❌ [MARK_AS_FINAL] Failed:', error);
+      toast({
+        title: "Einreichen fehlgeschlagen",
+        description: "Bitte versuchen Sie es erneut",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // Manual save handler with explicit status
+  // Legacy save handler for backward compatibility with non-external modes
   const handleSave = (explicitStatus?: 'draft' | 'final') => {
-    console.log('💾 [DRAWER_SAVE] Save triggered:', {
-      mode,
-      workPackageId: editedWorkPackage.id,
-      hasOnSave: !!onSave,
-      hasOnUniversalSave: !!onUniversalSave,
-      hasOnSubmit: !!onSubmit,
-      localPricingData: Object.keys(localPricingData).length,
-      localAnswers: Object.keys(localAnswers).length,
-      explicitStatus,
-      timestamp: new Date().toISOString()
-    });
+    if (mode === 'external') {
+      // For external mode, use the new explicit save handlers
+      if (explicitStatus === 'final') {
+        handleMarkAsFinal();
+      } else {
+        handleSaveAsDraft();
+      }
+      return;
+    }
+
+    // Legacy behavior for other modes
+    console.log('💾 [LEGACY_SAVE] Save triggered for mode:', mode);
 
     try {
-      if (mode === 'external' && onSave && editedWorkPackage?.id) {
-        // Collect ALL current form data - both pricing and questions
-        const completeData = {
-          pricing_data: { ...localPricingData },
-          question_answers: { ...localAnswers }
-        };
-        
-        console.log('💾 [DRAWER_SAVE] Collecting complete form data:', completeData);
-        
-        // Save with explicit status
-        const isFinal = explicitStatus === 'final';
-        const status = explicitStatus || 'draft';
-        
-        onSave(editedWorkPackage.id, isFinal, status, completeData);
-        
-        console.log('💾 [DRAWER_SAVE] Called onSave with complete data');
-        
-      } else if (onUniversalSave) {
+      if (onUniversalSave) {
         onUniversalSave(editedWorkPackage);
       } else if (onSubmit) {
         onSubmit(editedWorkPackage);
       } else {
-        console.warn('💾 [DRAWER_SAVE] No save handler available');
+        console.warn('💾 [LEGACY_SAVE] No save handler available');
         toast({
           title: "Speichern nicht verfügbar",
           description: "Kein Speicher-Handler verfügbar",
@@ -452,7 +501,7 @@ export function ExternalWorkPackageDrawer({
         });
       }
     } catch (error) {
-      console.error('💾 [DRAWER_SAVE_ERROR] Save handler failed:', error);
+      console.error('💾 [LEGACY_SAVE_ERROR] Save handler failed:', error);
       toast({
         title: "Speichern fehlgeschlagen",
         description: "Fehler beim Ausführen des Speicher-Vorgangs",
@@ -1093,9 +1142,9 @@ export function ExternalWorkPackageDrawer({
               <Button
                 variant="outline"
                 onClick={handleSaveAsDraft}
-                disabled={saving}
+                disabled={isSaving || !isDataLoaded}
               >
-                {saving ? (
+                {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Saving...
@@ -1110,10 +1159,10 @@ export function ExternalWorkPackageDrawer({
               
               <Button
                 onClick={handleMarkAsFinal}
-                disabled={saving || isFinal}
+                disabled={isSaving || !isDataLoaded}
                 className="bg-green-600 hover:bg-green-700"
               >
-                {saving ? (
+                {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Saving...
