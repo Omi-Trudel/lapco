@@ -592,12 +592,17 @@ export function EnhancedWorkPackageDrawer({
                 <div className="space-y-2">
                   <Label>Vergütungsmodell</Label>
                   <Select 
-                    value={PRICING_TYPE_LABELS[editedWorkPackage.pricing_type]} 
+                    value={PRICING_TYPE_LABELS[editedWorkPackage.pricing_type] || ''} 
                     onValueChange={handleFeeModelChange}
                     disabled={isReadOnly}
                   >
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Vergütungsmodell wählen">
+                        {editedWorkPackage?.pricing_type ? 
+                          feeModelOptions.find(option => option.value === PRICING_TYPE_LABELS[editedWorkPackage.pricing_type])?.label || 
+                          PRICING_TYPE_LABELS[editedWorkPackage.pricing_type as keyof typeof PRICING_TYPE_LABELS] 
+                          : "Vergütungsmodell wählen"}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {feeModelOptions.map((option) => (
