@@ -218,12 +218,50 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const scanAllFields = () => {
-    // Simple: combine React state directly (no DOM scanning)
-    return {
-      ...localPricingData,
-      ...localAnswers,
-      comments: comments || ''
+    console.log('🔍 [ENHANCED_DRAWER.scanAllFields] Collecting data:', {
+      pricingDataKeys: Object.keys(localPricingData),
+      answersKeys: Object.keys(localAnswers),
+      commentsLength: comments?.length || 0,
+      localAnswers,
+      localPricingData
+    });
+    
+    // Separate question answers and pricing data explicitly
+    const questionAnswerData: Record<string, any> = {};
+    const pricingFieldData: Record<string, any> = {};
+    
+    // Process local answers (question responses)
+    Object.entries(localAnswers).forEach(([key, value]) => {
+      // Ensure question answers are properly formatted
+      if (value !== undefined && value !== null && value !== '') {
+        questionAnswerData[key] = value;
+      }
+    });
+    
+    // Process pricing data
+    Object.entries(localPricingData).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        pricingFieldData[key] = value;
+      }
+    });
+    
+    const result = {
+      ...pricingFieldData,
+      ...questionAnswerData,
+      comments: comments || '',
+      // Add explicit separation for the service
+      pricing_data: pricingFieldData,
+      question_answers: questionAnswerData
     };
+    
+    console.log('🔍 [ENHANCED_DRAWER.scanAllFields] Final result:', {
+      totalKeys: Object.keys(result).length,
+      questionAnswerKeys: Object.keys(questionAnswerData),
+      pricingKeys: Object.keys(pricingFieldData),
+      result
+    });
+    
+    return result;
   };
 
   const handleFeeModelChange = (value: string) => {
@@ -300,6 +338,12 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const handleQuestionChange = (questionKey: string, value: any) => {
+    console.log('🔍 [ENHANCED_DRAWER] Question answer changed:', {
+      questionKey,
+      value,
+      type: typeof value
+    });
+    
     setLocalAnswers(prev => ({
       ...prev,
       [questionKey]: value
@@ -489,18 +533,19 @@ export function EnhancedWorkPackageDrawer({
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <EnhancedQuestionEditor
-                      questions={editedWorkPackage?.questions || []}
-                      onQuestionsChange={(questions) => {
-                        setEditedWorkPackage(prev => 
-                          prev ? { ...prev, questions } : null
-                        );
-                      }}
-                      mode={mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view')}
-                      answers={mode === 'external' ? localAnswers : undefined}
-                      onAnswerChange={mode === 'external' ? handleQuestionChange : undefined}
-                      disabled={isReadOnly}
-                    />
+                     <EnhancedQuestionEditor
+                       questions={editedWorkPackage?.questions || []}
+                       onQuestionsChange={(questions) => {
+                         console.log('🔍 [ENHANCED_DRAWER] Questions structure changed:', questions);
+                         setEditedWorkPackage(prev => 
+                           prev ? { ...prev, questions } : null
+                         );
+                       }}
+                       mode={mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view')}
+                       answers={mode === 'external' ? localAnswers : undefined}
+                       onAnswerChange={mode === 'external' ? handleQuestionChange : undefined}
+                       disabled={isReadOnly}
+                     />
                   </CardContent>
                 </Card>
               </TabsContent>

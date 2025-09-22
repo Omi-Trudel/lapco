@@ -106,13 +106,14 @@ export class SimpleBidderSubmissionService {
           'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
           'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
           'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
-          'rate_associate_2', 'rate_associate_1'
+          'rate_associate_2', 'rate_associate_1', 'comments'
         ];
 
         Object.entries(fieldData).forEach(([key, value]) => {
           if (pricingFields.includes(key)) {
             pricing_data[key] = value;
           } else if (key !== 'pricing_data' && key !== 'question_answers') {
+            // All non-pricing fields are treated as question answers
             question_answers[key] = value;
           }
         });

@@ -169,6 +169,13 @@ export function EnhancedQuestionEditor({
   };
 
   const handleAnswerChange = (questionId: string, answer: any) => {
+    console.log('🔍 [EnhancedQuestionEditor.handleAnswerChange] Answer changed:', {
+      questionId,
+      answer,
+      type: typeof answer,
+      hasCallback: !!onAnswerChange
+    });
+    
     if (onAnswerChange) {
       onAnswerChange(questionId, answer);
     }
