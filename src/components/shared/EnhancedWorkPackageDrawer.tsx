@@ -501,6 +501,29 @@ export function EnhancedWorkPackageDrawer({
                     </SelectContent>
                   </Select>
                 </div>
+
+                {/* Questions Section - Available for all modes */}
+                <Card className="shadow-card">
+                  <CardHeader>
+                    <CardTitle className="text-base text-legal-gray">
+                      {mode === 'external' ? 'Fragen beantworten' : 'Fragen'}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <EnhancedQuestionEditor
+                      questions={editedWorkPackage?.questions || []}
+                      onQuestionsChange={(questions) => {
+                        setEditedWorkPackage(prev => 
+                          prev ? { ...prev, questions } : null
+                        );
+                      }}
+                      mode={mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view')}
+                      answers={mode === 'external' ? localAnswers : undefined}
+                      onAnswerChange={mode === 'external' ? handleQuestionChange : undefined}
+                      disabled={isReadOnly}
+                    />
+                  </CardContent>
+                </Card>
               </TabsContent>
 
               <TabsContent value="scope" className="space-y-4">
@@ -750,24 +773,6 @@ export function EnhancedWorkPackageDrawer({
                   </Card>
                 )}
 
-                {/* Questions for external mode */}
-                {isExternal && editedWorkPackage.questions && editedWorkPackage.questions.length > 0 && (
-                  <Card className="shadow-card">
-                    <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Fragen</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <EnhancedQuestionEditor
-                        questions={editedWorkPackage.questions}
-                        onQuestionsChange={() => {}} // Read-only for structure
-                        mode="answer"
-                        answers={localAnswers}
-                        onAnswerChange={handleQuestionChange}
-                        disabled={isReadOnly}
-                      />
-                    </CardContent>
-                  </Card>
-                )}
 
                 {/* Comments for external mode */}
                 {isExternal && (
