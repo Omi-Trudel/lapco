@@ -17,7 +17,17 @@ import { EditableScopeSection } from '@/components/ui/editable-scope-section';
 import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS, getPricingTypeEnglish } from '@/constants/pricingTypes';
 
-// Simplified drawer interface - only what's needed for SimpleBidderSubmissionService
+/**
+ * @deprecated This component is deprecated. Use UniversalWorkPackageDrawer instead.
+ * 
+ * ExternalWorkPackageDrawer - Legacy Bidder Work Package Editor
+ * 
+ * This component has been replaced by the unified UniversalWorkPackageDrawer 
+ * which provides the same functionality with better consistency across the app.
+ * 
+ * Migration: Replace ExternalWorkPackageDrawer with UniversalWorkPackageDrawer
+ * and set mode="external" and isExternal={true}
+ */
 interface ExternalWorkPackageDrawerProps {
   open: boolean;
   onClose: () => void;

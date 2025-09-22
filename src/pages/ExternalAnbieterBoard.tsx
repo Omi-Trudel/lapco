@@ -10,7 +10,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
-import { ExternalWorkPackageDrawer } from '@/components/external/ExternalWorkPackageDrawer';
+import { UniversalWorkPackageDrawer } from '@/components/shared/UniversalWorkPackageDrawer';
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 import { SimpleBidderSubmissionService } from '@/services/SimpleBidderSubmissionService';
@@ -461,15 +461,18 @@ export default function ExternalAnbieterBoard() {
         )}
       </div>
 
-      {/* External Work Package Drawer */}
+      {/* Universal Work Package Drawer - External Mode */}
       {selectedWorkPackage && (
-        <ExternalWorkPackageDrawer
+        <UniversalWorkPackageDrawer
           open={isExternalDrawerOpen}
           onClose={() => {
             setIsExternalDrawerOpen(false);
             setSelectedWorkPackage(null);
           }}
           workPackage={selectedWorkPackage}
+          mode="external"
+          isExternal={true}
+          canEdit={true}
           loadSubmissionData={loadSubmissionData}
           onExplicitSave={handleExplicitSave}
         />

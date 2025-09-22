@@ -22,6 +22,8 @@ interface UniversalWorkPackageDrawerProps {
   isExternal?: boolean;
   submissionStatus?: 'draft' | 'final';
   canEdit?: boolean;
+  loadSubmissionData?: (workPackageId: string) => Promise<any>;
+  onExplicitSave?: (workPackageId: string, data: any, status: 'draft' | 'submitted') => Promise<{ success: boolean; error?: string; }>;
   
   // Phase/context data
   phaseData?: {
@@ -69,6 +71,8 @@ export function UniversalWorkPackageDrawer(props: UniversalWorkPackageDrawerProp
       saveButtonText={props.saveButtonText}
       title={props.title}
       submissionStatus={props.submissionStatus}
+      loadSubmissionData={props.loadSubmissionData}
+      onExplicitSave={props.onExplicitSave}
     />
   );
 }
