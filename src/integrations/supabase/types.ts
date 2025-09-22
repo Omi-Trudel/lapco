@@ -1832,12 +1832,20 @@ export type Database = {
         Args: { _rfp_id: string }
         Returns: Database["public"]["Enums"]["rfp_status"]
       }
+      can_access_external_submission: {
+        Args: { _external_user_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_create_mandate_for: {
         Args: { _delegate: string; _org: string; _owner: string }
         Returns: boolean
       }
       can_manage_organization: {
         Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_view_rfp_submission: {
+        Args: { _rfp_invitation_id: string; _user_id: string }
         Returns: boolean
       }
       convert_text_array_to_question_objects: {
@@ -1960,6 +1968,10 @@ export type Database = {
         Args: { txt: string }
         Returns: number
       }
+      refresh_board_total_simple: {
+        Args: { _anbieter_id: string; _rfp_id: string }
+        Returns: undefined
+      }
       remove_mandate_member: {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
@@ -1974,6 +1986,17 @@ export type Database = {
       }
       standardize_template_phases: {
         Args: { phases_data: Json }
+        Returns: Json
+      }
+      upsert_external_submission: {
+        Args: {
+          _external_user_id: string
+          _pricing_data?: Json
+          _question_answers?: Json
+          _rfp_invitation_id: string
+          _status?: string
+          _work_package_id: string
+        }
         Returns: Json
       }
       validate_question_types: {

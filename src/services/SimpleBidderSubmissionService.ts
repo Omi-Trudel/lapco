@@ -62,7 +62,7 @@ export class SimpleBidderSubmissionService {
   }
 
   /**
-   * Save all field data with specified status
+   * Save all field data with specified status - OPTIMIZED VERSION
    */
   static async saveSubmission(
     workPackageId: string, 
@@ -71,7 +71,7 @@ export class SimpleBidderSubmissionService {
     fieldData: Record<string, any>,
     status: 'draft' | 'final'
   ): Promise<{ success: boolean; error?: string }> {
-    console.log('=== SimpleBidderSubmissionService.saveSubmission START ===');
+    console.log('=== SimpleBidderSubmissionService.saveSubmission START (OPTIMIZED) ===');
     console.log('Parameters:', {
       workPackageId,
       externalUserId,
@@ -123,51 +123,50 @@ export class SimpleBidderSubmissionService {
         });
       }
 
-      // Keep status as-is - database accepts 'final' directly
-      const dbStatus = status;
-
-      const upsertData = {
-        work_package_id: workPackageId,
-        external_user_id: externalUserId,
-        rfp_invitation_id: rfpInvitationId,
-        pricing_data,
-        question_answers,
-        status: dbStatus,
-        submitted_at: status === 'final' ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString()
-      };
-
-      console.log('Attempting database UPSERT with data:', {
-        ...upsertData,
-        pricing_data_size: JSON.stringify(pricing_data).length,
-        question_answers_size: JSON.stringify(question_answers).length
+      // Use the new optimized database function to avoid stack depth issues
+      console.log('Calling optimized upsert_external_submission function...');
+      
+      const { data, error } = await supabase.rpc('upsert_external_submission', {
+        _work_package_id: workPackageId,
+        _external_user_id: externalUserId,
+        _rfp_invitation_id: rfpInvitationId,
+        _pricing_data: pricing_data,
+        _question_answers: question_answers,
+        _status: status
       });
 
-      // Try the upsert operation with detailed error handling
-      const { error } = await supabase
-        .from('external_work_package_submissions')
-        .upsert(upsertData, {
-          onConflict: 'work_package_id,external_user_id,rfp_invitation_id'
-        });
-
       if (error) {
-        console.error('=== DATABASE ERROR DETAILS ===');
+        console.error('=== OPTIMIZED FUNCTION ERROR ===');
         console.error('Error code:', error.code);
         console.error('Error message:', error.message);
         console.error('Error details:', error.details);
-        console.error('Error hint:', error.hint);
         
-        // Handle PostgreSQL stack depth error specifically
-        if (error.code === '54001' || error.message?.includes('stack depth limit exceeded')) {
-          console.error('STACK DEPTH ERROR DETECTED - Attempting fallback strategy');
-          return await this.handleStackDepthError(workPackageId, externalUserId, rfpInvitationId, upsertData);
-        }
+        // Fallback to direct UPSERT if function fails
+        console.log('Function failed, attempting fallback strategy...');
+        const upsertData = {
+          work_package_id: workPackageId,
+          external_user_id: externalUserId,
+          rfp_invitation_id: rfpInvitationId,
+          pricing_data,
+          question_answers,
+          status,
+          submitted_at: status === 'final' ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString()
+        };
         
-        return { success: false, error: error.message };
+        return await this.handleStackDepthError(workPackageId, externalUserId, rfpInvitationId, upsertData);
       }
 
-      console.log('=== SimpleBidderSubmissionService.saveSubmission SUCCESS ===');
+      // Check if the function returned success
+      if (data && typeof data === 'object' && !Array.isArray(data) && 'success' in data && data.success === false) {
+        console.error('Function returned error:', data.error);
+        return { success: false, error: data.error as string };
+      }
+
+      console.log('=== SimpleBidderSubmissionService.saveSubmission SUCCESS (OPTIMIZED) ===');
+      console.log('Function result:', data);
       return { success: true };
+      
     } catch (error) {
       console.error('=== SimpleBidderSubmissionService.saveSubmission CATCH ERROR ===');
       console.error('Caught error:', error);
