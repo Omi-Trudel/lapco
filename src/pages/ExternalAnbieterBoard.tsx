@@ -282,8 +282,8 @@ export default function ExternalAnbieterBoard() {
     setIsExternalDrawerOpen(true);
   };
 
-  // Request deduplication to prevent rapid-fire calls
-  const [activeRequests, setActiveRequests] = useState<Set<string>>(new Set());
+  // Request deduplication to prevent rapid-fire calls - using useRef to prevent re-renders
+  const activeRequests = useRef<Set<string>>(new Set());
 
   // Load-Only-on-Open: Load submission data when work package is first opened
   const loadSubmissionData = useCallback(async (workPackageId: string) => {
@@ -319,7 +319,7 @@ export default function ExternalAnbieterBoard() {
     console.log('💾 [EXPLICIT_SAVE] Starting explicit save for work package:', workPackageId, { status });
     
     // Prevent duplicate requests
-    if (activeRequests.has(workPackageId)) {
+    if (activeRequests.current.has(workPackageId)) {
       console.log('💾 [EXPLICIT_SAVE] Request already in progress for:', workPackageId);
       return { success: false, error: 'Request in progress' };
     }
@@ -334,7 +334,7 @@ export default function ExternalAnbieterBoard() {
     }
 
     // Mark request as active
-    setActiveRequests(prev => new Set([...prev, workPackageId]));
+    activeRequests.current.add(workPackageId);
 
     try {
       // Ensure submission exists
@@ -407,17 +407,13 @@ export default function ExternalAnbieterBoard() {
       return { success: false, error: error.message };
     } finally {
       // Remove request from active set
-      setActiveRequests(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(workPackageId);
-        return newSet;
-      });
+      activeRequests.current.delete(workPackageId);
     }
-  }, [externalUser, rfpId, anbieterId, activeRequests, toast]);
+  }, [externalUser, rfpId, anbieterId, toast]);
 
   const handleSubmissionSubmit = async (workPackageId: string) => {
     // Prevent duplicate submit requests
-    if (activeRequests.has(workPackageId)) {
+    if (activeRequests.current.has(workPackageId)) {
       console.log('💾 [SUBMIT] Request already in progress for:', workPackageId);
       return;
     }
@@ -433,7 +429,7 @@ export default function ExternalAnbieterBoard() {
     }
 
     // Mark request as active
-    setActiveRequests(prev => new Set([...prev, workPackageId]));
+    activeRequests.current.add(workPackageId);
 
     try {
       const { success, error } = await ExternalSubmissionService.submitSubmission(submission.id);
@@ -470,11 +466,7 @@ export default function ExternalAnbieterBoard() {
       });
     } finally {
       // Remove request from active set
-      setActiveRequests(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(workPackageId);
-        return newSet;
-      });
+      activeRequests.current.delete(workPackageId);
     }
   };
 
