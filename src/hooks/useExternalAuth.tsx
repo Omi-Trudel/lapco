@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -33,33 +33,33 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
+        setLoading(true);
         setSession(session);
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Load external user profile
-          setTimeout(() => {
-            loadExternalUser(session.user.id);
-          }, 0);
+          await loadExternalUser(session.user.id);
         } else {
           setExternalUser(null);
-          setLoading(false);
         }
+        setLoading(false);
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // Initialize with existing session
+    const initializeExternalAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        loadExternalUser(session.user.id);
-      } else {
-        setLoading(false);
+        await loadExternalUser(session.user.id);
       }
-    });
+      setLoading(false);
+    };
+
+    initializeExternalAuth();
 
     return () => subscription.unsubscribe();
   }, []);
@@ -146,14 +146,14 @@ export function ExternalAuthProvider({ children }: { children: React.ReactNode }
     }
   };
 
-  const value = {
+  const value = useMemo(() => ({
     user,
     session,
     externalUser,
     loading,
     signOut,
     updateExternalUser,
-  };
+  }), [user, session, externalUser, loading]);
 
   return <ExternalAuthContext.Provider value={value}>{children}</ExternalAuthContext.Provider>;
 }

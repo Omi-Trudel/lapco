@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode, useRef, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserProfile } from '@/hooks/useUserProfile';
@@ -38,7 +38,13 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
 
   const activeOrg = organizations.find(org => org.org_id === activeOrgId) || null;
 
+  const activeOrgIdRef = useRef(activeOrgId);
+  useEffect(() => {
+    activeOrgIdRef.current = activeOrgId;
+  }, [activeOrgId]);
+
   const setActiveOrganization = useCallback(async (orgId: string) => {
+    const previousOrgId = activeOrgIdRef.current;
     setActiveOrgId(orgId);
     localStorage.setItem(STORAGE_KEY, orgId);
 
@@ -48,13 +54,13 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
         await supabase.from('audit_events').insert({
           user_id: user.id,
           action: 'organization_switch',
-          payload: { from_org: activeOrgId, to_org: orgId }
+          payload: { from_org: previousOrgId, to_org: orgId }
         });
       } catch (err) {
         console.warn('Failed to log organization switch:', err);
       }
     }
-  }, [user?.id, activeOrgId]);
+  }, [user?.id]);
 
   useEffect(() => {
     const loadUserOrganizations = async () => {
@@ -93,14 +99,14 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
     loadUserOrganizations();
   }, [user?.id, isProvider]);
 
-  const value = {
+  const value = useMemo(() => ({
     organizations,
     activeOrgId,
     activeOrg,
     setActiveOrganization,
     loading,
     error,
-  };
+  }), [organizations, activeOrgId, activeOrg, setActiveOrganization, loading, error]);
 
   return (
     <OrganizationContext.Provider value={value}>

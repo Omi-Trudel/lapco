@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode, useMemo, startTransition } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ProviderContextType, AnbieterOrganization, ActiveContextType } from '@/types/provider-context';
@@ -135,30 +135,35 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
             description: anbieter.description
           }));
           
-          setAnbieterOrganizations(anbieterOrgs);
+          // Use startTransition for non-critical state updates
+          startTransition(() => {
+            setAnbieterOrganizations(anbieterOrgs);
 
-          // Set initial active anbieter organization
-          if (anbieterOrgs.length > 0) {
-            const storedAnbieterId = localStorage.getItem(ANBIETER_STORAGE_KEY);
-            const validStoredAnbieter = storedAnbieterId && anbieterOrgs.find((anbieter: AnbieterOrganization) => anbieter.id === storedAnbieterId);
-            
-            const initialAnbieterId = validStoredAnbieter ? storedAnbieterId : anbieterOrgs[0].id;
-            setActiveAnbieterId(initialAnbieterId);
-            localStorage.setItem(ANBIETER_STORAGE_KEY, initialAnbieterId);
-          }
+            // Set initial active anbieter organization
+            if (anbieterOrgs.length > 0) {
+              const storedAnbieterId = localStorage.getItem(ANBIETER_STORAGE_KEY);
+              const validStoredAnbieter = storedAnbieterId && anbieterOrgs.find((anbieter: AnbieterOrganization) => anbieter.id === storedAnbieterId);
+              
+              const initialAnbieterId = validStoredAnbieter ? storedAnbieterId : anbieterOrgs[0].id;
+              setActiveAnbieterId(initialAnbieterId);
+              localStorage.setItem(ANBIETER_STORAGE_KEY, initialAnbieterId);
+            }
 
-          // Set initial context type based on stored preference for providers
-          const storedContextType = localStorage.getItem(CONTEXT_TYPE_STORAGE_KEY) as ActiveContextType;
-          if (storedContextType === 'anbieter' && anbieterOrgs.length > 0) {
-            setActiveContextType('anbieter');
-          } else {
-            setActiveContextType('inhouse');
-            localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
-          }
+            // Set initial context type based on stored preference for providers
+            const storedContextType = localStorage.getItem(CONTEXT_TYPE_STORAGE_KEY) as ActiveContextType;
+            if (storedContextType === 'anbieter' && anbieterOrgs.length > 0) {
+              setActiveContextType('anbieter');
+            } else {
+              setActiveContextType('inhouse');
+              localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
+            }
+          });
         } else {
           // For non-providers, always use inhouse context
-          setActiveContextType('inhouse');
-          localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
+          startTransition(() => {
+            setActiveContextType('inhouse');
+            localStorage.setItem(CONTEXT_TYPE_STORAGE_KEY, 'inhouse');
+          });
         }
       } catch (err: any) {
         console.error('Failed to load provider context:', err);
@@ -171,7 +176,7 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
     loadProviderContext();
   }, [user?.id]);
 
-  const value: ProviderContextType = {
+  const value: ProviderContextType = useMemo(() => ({
     inhouseOrganizations,
     activeInhouseOrgId,
     setActiveInhouseOrganization,
@@ -182,7 +187,18 @@ export function ProviderContextProvider({ children }: ProviderContextProviderPro
     loading,
     error,
     isProvider,
-  };
+  }), [
+    inhouseOrganizations,
+    activeInhouseOrgId,
+    setActiveInhouseOrganization,
+    anbieterOrganizations,
+    activeAnbieterId,
+    setActiveAnbieterOrganization,
+    activeContextType,
+    loading,
+    error,
+    isProvider,
+  ]);
 
   return (
     <ProviderContext.Provider value={value}>
