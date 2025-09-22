@@ -68,8 +68,7 @@ export function EditableScopeSection({
         {title}
       </h4>
       
-      <div className="flex gap-2">
-        <div className="flex-1 space-y-2">
+      <div className="space-y-2">
         {items.map((item, index) => (
           <div key={index} className="flex gap-2">
             <AutoExpandingTextarea
@@ -92,25 +91,25 @@ export function EditableScopeSection({
           </div>
         ))}
         
-          {items.length === 0 && (
-            <AutoExpandingTextarea
-              value=""
-              onChange={(e) => onItemsChange([e.target.value])}
-              placeholder={placeholder}
-              minRows={1}
-              maxRows={5}
-            />
-          )}
-        </div>
+        {items.length === 0 && (
+          <AutoExpandingTextarea
+            value=""
+            onChange={(e) => onItemsChange([e.target.value])}
+            placeholder={placeholder}
+            minRows={1}
+            maxRows={5}
+          />
+        )}
         
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={handleAddItem}
-          className="h-8 w-8 p-0 mt-0"
+          className="flex items-center gap-2 mt-2"
         >
           <Plus className="h-4 w-4" />
+          <span>Hinzufügen</span>
         </Button>
       </div>
     </div>
