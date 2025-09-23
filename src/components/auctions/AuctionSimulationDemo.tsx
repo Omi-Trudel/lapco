@@ -35,48 +35,48 @@ interface AuctionEvent {
 
 const INITIAL_BIDDERS: DemoBidder[] = [
   {
-    id: 'cms',
-    name: 'CMS Hasche Sigle',
+    id: 'steinberg',
+    name: 'Steinberg & Associates',
     color: '#3B82F6',
-    currentBid: 485000,
+    currentBid: 520000,
     lastActivity: 'Just now',
     status: 'online',
-    avatar: 'CMS'
+    avatar: 'SA'
   },
   {
-    id: 'freshfields',
-    name: 'Freshfields Bruckhaus Deringer',
+    id: 'meridian',
+    name: 'Meridian Legal Partners',
     color: '#10B981',
-    currentBid: 495000,
+    currentBid: 515000,
     lastActivity: '30s ago',
     status: 'waiting',
-    avatar: 'FB'
+    avatar: 'ML'
   },
   {
-    id: 'hogan',
-    name: 'Hogan Lovells',
+    id: 'northpoint',
+    name: 'Northpoint Chambers',
     color: '#F59E0B',
-    currentBid: 500000,
+    currentBid: 510000,
     lastActivity: '1m ago',
     status: 'waiting',
-    avatar: 'HL'
+    avatar: 'NC'
   }
 ];
 
 const DEMO_SCRIPT: AuctionEvent[] = [
-  { time: 5, type: 'bid', bidder: 'freshfields', amount: 480000, message: 'Freshfields places opening bid: €480,000' },
-  { time: 12, type: 'bid', bidder: 'cms', amount: 475000, message: 'CMS responds with €475,000' },
-  { time: 18, type: 'leader_change', bidder: 'cms', message: 'CMS takes the lead!' },
-  { time: 25, type: 'bid', bidder: 'hogan', amount: 470000, message: 'Hogan Lovells enters with €470,000' },
-  { time: 35, type: 'bid', bidder: 'freshfields', amount: 465000, message: 'Freshfields counters: €465,000' },
-  { time: 45, type: 'bid', bidder: 'cms', amount: 460000, message: 'CMS maintains pressure: €460,000' },
-  { time: 55, type: 'bid', bidder: 'hogan', amount: 455000, message: 'Hogan Lovells aggressive bid: €455,000' },
-  { time: 65, type: 'leader_change', bidder: 'hogan', message: 'New leader: Hogan Lovells!' },
-  { time: 75, type: 'bid', bidder: 'freshfields', amount: 450000, message: 'Freshfields final push: €450,000' },
-  { time: 85, type: 'extension', message: 'Anti-Sniping activated! +2 minutes added' },
-  { time: 90, type: 'bid', bidder: 'cms', amount: 445000, message: 'CMS last-minute bid: €445,000' },
-  { time: 110, type: 'leader_change', bidder: 'cms', message: 'CMS takes final lead!' },
-  { time: 120, type: 'bid', bidder: 'freshfields', amount: 442000, message: 'Freshfields final attempt: €442,000' }
+  { time: 5, type: 'bid', bidder: 'meridian', amount: 505000, message: 'Meridian Legal Partners senkt auf: €505,000' },
+  { time: 12, type: 'bid', bidder: 'steinberg', amount: 510000, message: 'Steinberg & Associates senkt auf: €510,000' },
+  { time: 18, type: 'leader_change', bidder: 'meridian', message: 'Meridian übernimmt die Führung!' },
+  { time: 25, type: 'bid', bidder: 'northpoint', amount: 500000, message: 'Northpoint Chambers senkt auf: €500,000' },
+  { time: 35, type: 'bid', bidder: 'meridian', amount: 490000, message: 'Meridian Legal Partners: €490,000' },
+  { time: 45, type: 'bid', bidder: 'steinberg', amount: 495000, message: 'Steinberg & Associates: €495,000' },
+  { time: 55, type: 'bid', bidder: 'northpoint', amount: 485000, message: 'Northpoint Chambers: €485,000' },
+  { time: 65, type: 'leader_change', bidder: 'northpoint', message: 'Neue Führung: Northpoint Chambers!' },
+  { time: 75, type: 'bid', bidder: 'meridian', amount: 475000, message: 'Meridian Legal Partners: €475,000' },
+  { time: 85, type: 'extension', message: 'Anti-Sniping aktiviert! +2 Minuten hinzugefügt' },
+  { time: 90, type: 'bid', bidder: 'steinberg', amount: 470000, message: 'Steinberg & Associates: €470,000' },
+  { time: 110, type: 'leader_change', bidder: 'steinberg', message: 'Steinberg übernimmt die Führung!' },
+  { time: 120, type: 'bid', bidder: 'meridian', amount: 465000, message: 'Meridian Legal Partners: €465,000' }
 ];
 
 interface AuctionSimulationDemoProps {
@@ -397,7 +397,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
                 <div>
                   <div className="text-sm text-muted-foreground">Preisreduktion</div>
                   <div className="text-xl font-bold text-green-600">
-                    -{formatCurrency(500000 - leader.currentBid)}
+                    -{formatCurrency(520000 - leader.currentBid)}
                   </div>
                 </div>
               </CardContent>
@@ -433,7 +433,8 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
               <CardContent className="text-xs text-muted-foreground space-y-2">
                 <p>Diese Simulation zeigt eine typische Reverse Auction für Rechtsdienstleistungen.</p>
                 <p><strong>Szenario:</strong> Kartellrechtsberatung für die Deutsche Bank AG</p>
-                <p><strong>Teilnehmer:</strong> 3 führende Wirtschaftskanzleien</p>
+                <p><strong>Teilnehmer:</strong> Steinberg & Associates, Meridian Legal Partners, Northpoint Chambers</p>
+                <p><strong>Logik:</strong> Jeder Bieter senkt nur sein eigenes vorheriges Gebot</p>
                 <p><strong>Anti-Sniping:</strong> Automatische Verlängerung bei Last-Minute-Geboten</p>
               </CardContent>
             </Card>
