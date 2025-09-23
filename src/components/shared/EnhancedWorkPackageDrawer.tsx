@@ -382,6 +382,11 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const handleCurrencyChange = (field: string, value: string) => {
+    // Update focused value immediately for responsive typing
+    if (focusedField === field) {
+      setFocusedValue(value);
+    }
+    
     const numericValue = parseGermanCurrency(value);
     const isHourlyRate = seniorityLevels.some(level => level.key === field);
     const saveField = isHourlyRate ? `rate_${field}` : field;
