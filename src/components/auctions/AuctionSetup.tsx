@@ -256,65 +256,6 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
         </CardContent>
       </Card>
 
-      {/* Price Structure */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Preisstruktur</CardTitle>
-          <CardDescription>
-            Definieren Sie die Phasen und deren Budgets
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {formData.phases.map((phase, index) => (
-              <div key={index} className="border border-border rounded-lg p-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                  <div>
-                    <Label htmlFor={`phase-${index}-name`}>Phasenname</Label>
-                    <Input
-                      id={`phase-${index}-name`}
-                      value={phase.name}
-                      onChange={(e) => updatePhase(index, 'name', e.target.value)}
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor={`phase-${index}-amount`}>Budget ({formData.currency})</Label>
-                    <Input
-                      id={`phase-${index}-amount`}
-                      type="number"
-                      value={phase.amount}
-                      onChange={(e) => updatePhase(index, 'amount', parseInt(e.target.value))}
-                    />
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`phase-${index}-relevant`}
-                      checked={phase.comparisonRelevant}
-                      onCheckedChange={(checked) => updatePhase(index, 'comparisonRelevant', checked)}
-                    />
-                    <Label htmlFor={`phase-${index}-relevant`} className="text-sm">
-                      Vergleichsrelevant
-                    </Label>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <Separator className="my-4" />
-
-          <div className="text-right">
-            <p className="text-lg font-semibold">
-              Gesamtbudget: {formData.phases.reduce((sum, phase) => sum + phase.amount, 0).toLocaleString()} {formData.currency}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Vergleichswert: {formData.phases.filter(p => p.comparisonRelevant).reduce((sum, phase) => sum + phase.amount, 0).toLocaleString()} {formData.currency}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
 
       <div className="flex justify-end">
         <Button 
