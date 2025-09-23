@@ -181,19 +181,33 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     return () => clearInterval(interval);
   }, [isPlaying, speed, open, totalDuration]);
 
-  // Chart data
-  const chartData = bids.map((bid, index) => ({
-    time: `${Math.floor(bid.timestamp / 60)}:${(bid.timestamp % 60).toString().padStart(2, '0')}`,
-    timestamp: bid.timestamp,
-    [bid.bidder]: bid.amount,
-    ...bidders.reduce((acc, bidder) => {
-      if (bidder.id !== bid.bidder) {
-        const lastBid = bids.slice(0, index + 1).reverse().find(b => b.bidder === bidder.id);
-        acc[bidder.id] = lastBid?.amount || bidder.currentBid;
-      }
-      return acc;
-    }, {} as Record<string, number>)
-  }));
+  // Chart data - Fixed for proper reverse auction visualization
+  const chartData = (() => {
+    // Initialize tracking for each bidder's last known bid amount
+    const bidderLastAmounts: Record<string, number> = {};
+    bidders.forEach(bidder => {
+      bidderLastAmounts[bidder.id] = bidder.currentBid;
+    });
+
+    // Generate chart data points only when actual bids occur
+    return bids.map((bid) => {
+      // Update the bidding bidder's amount (should always be lower in reverse auction)
+      bidderLastAmounts[bid.bidder] = bid.amount;
+      
+      // Create data point with all current amounts
+      const dataPoint: any = {
+        time: `${Math.floor(bid.timestamp / 60)}:${(bid.timestamp % 60).toString().padStart(2, '0')}`,
+        timestamp: bid.timestamp,
+      };
+      
+      // Add each bidder's current amount (maintaining last known value)
+      bidders.forEach(bidder => {
+        dataPoint[bidder.id] = bidderLastAmounts[bidder.id];
+      });
+      
+      return dataPoint;
+    });
+  })();
 
   const leader = getCurrentLeader();
   const progress = (currentTime / totalDuration) * 100;
