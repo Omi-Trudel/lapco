@@ -7,11 +7,14 @@ import { BidderConsole } from "@/components/auctions/BidderConsole";
 import { ComparisonView } from "@/components/auctions/ComparisonView";
 import { ActivityFeed } from "@/components/auctions/ActivityFeed";
 import { AuctionExport } from "@/components/auctions/AuctionExport";
+import { AuctionSimulationDemo } from "@/components/auctions/AuctionSimulationDemo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 
 export default function Auctions() {
   const [activeTab, setActiveTab] = useState("setup");
   const [auctionData, setAuctionData] = useState(null);
+  const [showDemo, setShowDemo] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-gradient-subtle">
@@ -24,12 +27,12 @@ export default function Auctions() {
               <h1 className="text-3xl font-bold text-foreground">Reverse Auctions</h1>
               <p className="text-muted-foreground">Verwalten Sie Live-Auktionen für Rechtsmandate</p>
               <div className="mt-4">
-                <a 
-                  href="/auctions/9ffde2a0-2644-4f52-94f0-6b3922d95849/live" 
+                <Button 
+                  onClick={() => setShowDemo(true)}
                   className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                 >
                   🔴 Live Auktion Demo ansehen
-                </a>
+                </Button>
               </div>
             </div>
 
@@ -70,6 +73,11 @@ export default function Auctions() {
           </div>
         </main>
       </div>
+      
+      <AuctionSimulationDemo 
+        open={showDemo} 
+        onOpenChange={setShowDemo} 
+      />
     </div>
   );
 }
