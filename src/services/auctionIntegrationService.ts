@@ -192,25 +192,57 @@ export class AuctionIntegrationService {
    */
   static async getAuctionParticipantsStatus(auctionId: string) {
     try {
-      const { data, error } = await supabase
+      // First, get auction access tokens with anbieter info
+      const { data: accessTokens, error: tokensError } = await supabase
         .from('auction_access_tokens')
         .select(`
           *,
-          anbieter:anbieter_id(id, name, logo_url),
-          latest_activity:auction_lobby_activities(
-            activity_type,
-            created_at
-          )
+          anbieter:anbieter_id(id, name, logo_url)
         `)
-        .eq('auction_id', auctionId)
-        .order('created_at', { referencedTable: 'auction_lobby_activities', ascending: false })
-        .limit(1, { referencedTable: 'auction_lobby_activities' });
+        .eq('auction_id', auctionId);
 
-      if (error) {
-        throw ErrorHandler.handleSupabaseError(error);
+      if (tokensError) {
+        throw ErrorHandler.handleSupabaseError(tokensError);
       }
 
-      return data || [];
+      if (!accessTokens || accessTokens.length === 0) {
+        return [];
+      }
+
+      // Get anbieter IDs for activity lookup
+      const anbieterIds = accessTokens
+        .map(token => token.anbieter_id)
+        .filter(Boolean);
+
+      // Second, get latest lobby activities for these anbieter
+      const { data: activities, error: activitiesError } = await supabase
+        .from('auction_lobby_activities')
+        .select('*')
+        .eq('auction_id', auctionId)
+        .in('anbieter_id', anbieterIds)
+        .order('created_at', { ascending: false });
+
+      if (activitiesError) {
+        throw ErrorHandler.handleSupabaseError(activitiesError);
+      }
+
+      // Create a map of latest activity per anbieter
+      const latestActivities = new Map();
+      if (activities) {
+        activities.forEach(activity => {
+          if (!latestActivities.has(activity.anbieter_id)) {
+            latestActivities.set(activity.anbieter_id, activity);
+          }
+        });
+      }
+
+      // Merge access tokens with their latest activities
+      const participantsWithActivities = accessTokens.map(token => ({
+        ...token,
+        latest_activity: latestActivities.get(token.anbieter_id) || null
+      }));
+
+      return participantsWithActivities;
     } catch (error) {
       throw ErrorHandler.handle(error, {
         title: 'Fehler beim Laden der Teilnehmer-Status',
