@@ -26,6 +26,7 @@ import ExternalRFPRedirect from "./pages/ExternalRFPRedirect";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
 import AuctionAuth from "./pages/AuctionAuth";
 import AuctionLobby from "./pages/AuctionLobby";
+import LiveAuctionDashboard from "./components/auctions/live/LiveAuctionDashboard";
 import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/rfp-creation" element={<RFPCreation />} />
             <Route path="/auctions" element={<Auctions />} />
             <Route path="/auctions/:id/live" element={<LiveAuction />} />
+            <Route path="/auction-dashboard/:id" element={<LiveAuctionDashboard />} />
             <Route path="/ma-template" element={<Mandates />} />
             <Route path="/mandates" element={<Mandates />} />
             <Route path="/mandates/:id" element={<MandateBoard />} />
