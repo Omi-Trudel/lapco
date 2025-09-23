@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { CalendarDays, Clock, Users, Settings2 } from "lucide-react";
 import { useEligibleRFPs } from "@/hooks/useEligibleRFPs";
+import { useAuctionIntegration } from "@/hooks/useAuctionIntegration";
 
 interface AuctionSetupProps {
   onAuctionCreate: (data: any) => void;
@@ -16,6 +17,7 @@ interface AuctionSetupProps {
 
 export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
   const { rfps, loading: rfpsLoading, error: rfpsError } = useEligibleRFPs();
+  const { createAuctionFromRFP, creating } = useAuctionIntegration();
   
   const [formData, setFormData] = useState({
     selectedRfpId: "",
@@ -35,9 +37,35 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
     ]
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onAuctionCreate(formData);
+    
+    if (!formData.selectedRfpId) {
+      return;
+    }
+
+    try {
+      const auctionId = await createAuctionFromRFP({
+        rfpId: formData.selectedRfpId,
+        title: formData.title,
+        startTime: formData.startDate,
+        endTime: formData.endDate,
+        currency: formData.currency,
+        visibilityMode: formData.auctionType as any,
+        comparisonValue: formData.comparisonValue as any,
+        phases: formData.phases,
+        minParticipants: formData.minParticipants,
+      });
+
+      // Pass the created auction data to parent
+      onAuctionCreate({
+        ...formData,
+        id: auctionId,
+        status: 'setup'
+      });
+    } catch (error) {
+      console.error('Failed to create auction:', error);
+    }
   };
 
   const updatePhase = (index: number, field: string, value: any) => {
@@ -289,8 +317,13 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
       </Card>
 
       <div className="flex justify-end">
-        <Button type="submit" variant="professional" size="lg">
-          Auktion erstellen
+        <Button 
+          type="submit" 
+          variant="professional" 
+          size="lg"
+          disabled={!formData.selectedRfpId || creating}
+        >
+          {creating ? 'Erstelle Auktion...' : 'Auktion erstellen'}
         </Button>
       </div>
     </form>

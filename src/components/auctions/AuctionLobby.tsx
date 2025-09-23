@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Clock, Users, Play, Pause, RotateCcw } from "lucide-react";
+import { Clock, Users, Play, Pause, RotateCcw, Mail, CheckCircle, AlertCircle } from "lucide-react";
+import { useAuctionIntegration } from "@/hooks/useAuctionIntegration";
 
 interface AuctionLobbyProps {
   auctionData: any;
@@ -12,12 +13,14 @@ interface AuctionLobbyProps {
 export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
   const [timeRemaining, setTimeRemaining] = useState(3600); // 1 hour in seconds
   const [isActive, setIsActive] = useState(false);
-  const [participants, setParticipants] = useState([
-    { id: 1, name: "Firma A", status: "connected", lastActivity: "2 min ago" },
-    { id: 2, name: "Firma B", status: "connected", lastActivity: "30 sec ago" },
-    { id: 3, name: "Firma C", status: "pending", lastActivity: "5 min ago" },
-    { id: 4, name: "Firma D", status: "connected", lastActivity: "1 min ago" },
-  ]);
+  const { participants, loading, loadParticipantsStatus, sendInvitations } = useAuctionIntegration();
+  
+  // Load participants when auction data is available
+  useEffect(() => {
+    if (auctionData?.id) {
+      loadParticipantsStatus(auctionData.id);
+    }
+  }, [auctionData?.id, loadParticipantsStatus]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -38,12 +41,44 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "connected":
+      case "accessed":
         return "bg-accent";
       case "pending":
         return "bg-warning";
+      case "declined":
+        return "bg-destructive";
+      case "expired":
+        return "bg-muted";
       default:
         return "bg-muted";
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "accessed":
+        return "Verbunden";
+      case "pending":
+        return "Ausstehend";
+      case "declined":
+        return "Abgelehnt";
+      case "expired":
+        return "Abgelaufen";
+      default:
+        return "Unbekannt";
+    }
+  };
+
+  const getActivityIcon = (activityType?: string) => {
+    switch (activityType) {
+      case "joined_lobby":
+        return <CheckCircle className="h-4 w-4 text-accent" />;
+      case "ready_signal":
+        return <CheckCircle className="h-4 w-4 text-primary" />;
+      case "connection_test":
+        return <AlertCircle className="h-4 w-4 text-warning" />;
+      default:
+        return null;
     }
   };
 
@@ -80,7 +115,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
             <div className="flex items-center space-x-2">
               <Users className="h-8 w-8 text-accent" />
               <div>
-                <p className="text-2xl font-bold">{participants.filter(p => p.status === "connected").length}/{participants.length}</p>
+                <p className="text-2xl font-bold">{participants.filter(p => p.status === "accessed").length}/{participants.length}</p>
                 <p className="text-xs text-muted-foreground">Aktive Teilnehmer</p>
               </div>
             </div>
@@ -137,6 +172,16 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               <RotateCcw className="h-4 w-4" />
               +5 Min
             </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => auctionData?.id && sendInvitations(auctionData.id)}
+              disabled={loading}
+              className="flex items-center gap-2"
+            >
+              <Mail className="h-4 w-4" />
+              {loading ? 'Sende...' : 'Einladungen senden'}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -151,22 +196,41 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {participants.map((participant) => (
-              <div key={participant.id} className="flex items-center justify-between p-3 border border-border rounded-lg">
-                <div className="flex items-center space-x-3">
-                  <div className={`w-3 h-3 rounded-full ${getStatusColor(participant.status)}`} />
-                  <div>
-                    <p className="font-medium">{participant.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Letzte Aktivität: {participant.lastActivity}
-                    </p>
+            {loading ? (
+              <p className="text-center text-muted-foreground">Lade Teilnehmer...</p>
+            ) : participants.length === 0 ? (
+              <p className="text-center text-muted-foreground">Keine Teilnehmer gefunden</p>
+            ) : (
+              participants.map((participant: any) => (
+                <div key={participant.id} className="flex items-center justify-between p-3 border border-border rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-3 h-3 rounded-full ${getStatusColor(participant.status)}`} />
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2">
+                        <p className="font-medium">{participant.anbieter?.name}</p>
+                        {getActivityIcon(participant.latest_activity?.[0]?.activity_type)}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {participant.last_access_at 
+                          ? `Zuletzt aktiv: ${new Date(participant.last_access_at).toLocaleString()}`
+                          : 'Noch nicht beigetreten'
+                        }
+                      </p>
+                      {participant.latest_activity?.[0] && (
+                        <p className="text-xs text-muted-foreground">
+                          {participant.latest_activity[0].activity_type === 'joined_lobby' && 'Lobby beigetreten'}
+                          {participant.latest_activity[0].activity_type === 'ready_signal' && 'Bereit signalisiert'}
+                          {participant.latest_activity[0].activity_type === 'connection_test' && 'Verbindung getestet'}
+                        </p>
+                      )}
+                    </div>
                   </div>
+                  <Badge variant={participant.status === "accessed" ? "default" : "secondary"}>
+                    {getStatusLabel(participant.status)}
+                  </Badge>
                 </div>
-                <Badge variant={participant.status === "connected" ? "default" : "secondary"}>
-                  {participant.status === "connected" ? "Verbunden" : "Ausstehend"}
-                </Badge>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>

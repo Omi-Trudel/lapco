@@ -216,6 +216,99 @@ export type Database = {
         }
         Relationships: []
       }
+      auction_access_tokens: {
+        Row: {
+          access_token: string
+          anbieter_id: string
+          auction_id: string
+          created_at: string | null
+          first_access_at: string | null
+          id: string
+          invitation_sent_at: string | null
+          last_access_at: string | null
+          status: string | null
+        }
+        Insert: {
+          access_token?: string
+          anbieter_id: string
+          auction_id: string
+          created_at?: string | null
+          first_access_at?: string | null
+          id?: string
+          invitation_sent_at?: string | null
+          last_access_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          access_token?: string
+          anbieter_id?: string
+          auction_id?: string
+          created_at?: string | null
+          first_access_at?: string | null
+          id?: string
+          invitation_sent_at?: string | null
+          last_access_at?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_access_tokens_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_access_tokens_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      auction_lobby_activities: {
+        Row: {
+          activity_data: Json | null
+          activity_type: string
+          anbieter_id: string
+          auction_id: string
+          created_at: string | null
+          id: string
+        }
+        Insert: {
+          activity_data?: Json | null
+          activity_type: string
+          anbieter_id: string
+          auction_id: string
+          created_at?: string | null
+          id?: string
+        }
+        Update: {
+          activity_data?: Json | null
+          activity_type?: string
+          anbieter_id?: string
+          auction_id?: string
+          created_at?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_lobby_activities_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_lobby_activities_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auction_participants: {
         Row: {
           auction_id: string
@@ -262,6 +355,8 @@ export type Database = {
         Row: {
           anti_sniping_extension_min: number | null
           anti_sniping_window_min: number | null
+          auction_phases: Json | null
+          comparison_value: string | null
           created_at: string
           created_by: string | null
           currency: string | null
@@ -269,16 +364,21 @@ export type Database = {
           extension_count: number | null
           id: string
           max_extensions: number | null
+          min_participants: number | null
           project_name: string
           reserve_price: number | null
+          rfp_id: string | null
           scheduled_end_time: string
           start_time: string
           status: string
           updated_at: string
+          visibility_mode: string | null
         }
         Insert: {
           anti_sniping_extension_min?: number | null
           anti_sniping_window_min?: number | null
+          auction_phases?: Json | null
+          comparison_value?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string | null
@@ -286,16 +386,21 @@ export type Database = {
           extension_count?: number | null
           id?: string
           max_extensions?: number | null
+          min_participants?: number | null
           project_name: string
           reserve_price?: number | null
+          rfp_id?: string | null
           scheduled_end_time: string
           start_time: string
           status: string
           updated_at?: string
+          visibility_mode?: string | null
         }
         Update: {
           anti_sniping_extension_min?: number | null
           anti_sniping_window_min?: number | null
+          auction_phases?: Json | null
+          comparison_value?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string | null
@@ -303,14 +408,25 @@ export type Database = {
           extension_count?: number | null
           id?: string
           max_extensions?: number | null
+          min_participants?: number | null
           project_name?: string
           reserve_price?: number | null
+          rfp_id?: string | null
           scheduled_end_time?: string
           start_time?: string
           status?: string
           updated_at?: string
+          visibility_mode?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "auctions_rfp_id_fkey"
+            columns: ["rfp_id"]
+            isOneToOne: false
+            referencedRelation: "rfps"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       audit_events: {
         Row: {
@@ -400,6 +516,57 @@ export type Database = {
             columns: ["anbieter_id"]
             isOneToOne: false
             referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_revisions: {
+        Row: {
+          auction_id: string
+          bidder_id: string
+          created_at: string | null
+          id: string
+          is_anti_sniping_trigger: boolean | null
+          new_price: number | null
+          phase_id: string | null
+          previous_price: number | null
+          revision_reason: string | null
+        }
+        Insert: {
+          auction_id: string
+          bidder_id: string
+          created_at?: string | null
+          id?: string
+          is_anti_sniping_trigger?: boolean | null
+          new_price?: number | null
+          phase_id?: string | null
+          previous_price?: number | null
+          revision_reason?: string | null
+        }
+        Update: {
+          auction_id?: string
+          bidder_id?: string
+          created_at?: string | null
+          id?: string
+          is_anti_sniping_trigger?: boolean | null
+          new_price?: number | null
+          phase_id?: string | null
+          previous_price?: number | null
+          revision_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_revisions_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: false
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_revisions_bidder_id_fkey"
+            columns: ["bidder_id"]
+            isOneToOne: false
+            referencedRelation: "bidders"
             referencedColumns: ["id"]
           },
         ]
@@ -1851,6 +2018,10 @@ export type Database = {
       convert_text_array_to_question_objects: {
         Args: { questions_array: string[] }
         Returns: Json
+      }
+      create_auction_from_rfp: {
+        Args: { _auction_config: Json; _rfp_id: string }
+        Returns: string
       }
       create_password_reset_token: {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
