@@ -24,6 +24,8 @@ import ExternalDashboard from "./pages/ExternalDashboard";
 import EnhancedExternalDashboard from "./components/external/EnhancedExternalDashboard";
 import ExternalRFPRedirect from "./pages/ExternalRFPRedirect";
 import ExternalAnbieterBoard from "./pages/ExternalAnbieterBoard";
+import AuctionAuth from "./pages/AuctionAuth";
+import AuctionLobby from "./pages/AuctionLobby";
 import OrganizationAdmin from "./pages/OrganizationAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
@@ -82,6 +84,18 @@ const App = () => (
             <Route path="/external/anbieter-board/:rfpId/:anbieterId" element={
               <ExternalAuthProvider>
                 <ExternalAnbieterBoard />
+              </ExternalAuthProvider>
+            } />
+            
+            {/* Auction authentication routes */}
+            <Route path="/auction-auth" element={
+              <ExternalAuthProvider>
+                <AuctionAuth />
+              </ExternalAuthProvider>
+            } />
+            <Route path="/auctions/:auctionId/lobby" element={
+              <ExternalAuthProvider>
+                <AuctionLobby />
               </ExternalAuthProvider>
             } />
             

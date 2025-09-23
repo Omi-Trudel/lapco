@@ -12,6 +12,7 @@ interface AuthCardProps {
   onProviderChange?: (providerId: string) => void;
   token?: string;
   defaultTab?: 'signin' | 'signup';
+  showProviderSelection?: boolean;
 }
 
 export function AuthCard({
@@ -23,7 +24,8 @@ export function AuthCard({
   selectedProvider,
   onProviderChange,
   token,
-  defaultTab = 'signin'
+  defaultTab = 'signin',
+  showProviderSelection = true
 }: AuthCardProps) {
   return (
     <Card className="w-full max-w-md">
@@ -51,7 +53,7 @@ export function AuthCard({
               mode="signup"
               onSuccess={onSuccess}
               showNameField={showNameField}
-              providerOptions={providerOptions}
+              providerOptions={showProviderSelection ? providerOptions : undefined}
               selectedProvider={selectedProvider}
               onProviderChange={onProviderChange}
               token={token}
