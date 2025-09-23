@@ -356,15 +356,20 @@ export type Database = {
           anti_sniping_extension_min: number | null
           anti_sniping_window_min: number | null
           auction_phases: Json | null
+          auto_end_enabled: boolean | null
           comparison_value: string | null
           created_at: string
           created_by: string | null
           currency: string | null
           current_end_time: string
+          current_phase: Database["public"]["Enums"]["auction_phase"] | null
           extension_count: number | null
           id: string
+          live_participants_count: number | null
           max_extensions: number | null
           min_participants: number | null
+          minimum_bid_decrement: number | null
+          next_phase_at: string | null
           project_name: string
           reserve_price: number | null
           rfp_id: string | null
@@ -378,15 +383,20 @@ export type Database = {
           anti_sniping_extension_min?: number | null
           anti_sniping_window_min?: number | null
           auction_phases?: Json | null
+          auto_end_enabled?: boolean | null
           comparison_value?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string | null
           current_end_time: string
+          current_phase?: Database["public"]["Enums"]["auction_phase"] | null
           extension_count?: number | null
           id?: string
+          live_participants_count?: number | null
           max_extensions?: number | null
           min_participants?: number | null
+          minimum_bid_decrement?: number | null
+          next_phase_at?: string | null
           project_name: string
           reserve_price?: number | null
           rfp_id?: string | null
@@ -400,15 +410,20 @@ export type Database = {
           anti_sniping_extension_min?: number | null
           anti_sniping_window_min?: number | null
           auction_phases?: Json | null
+          auto_end_enabled?: boolean | null
           comparison_value?: string | null
           created_at?: string
           created_by?: string | null
           currency?: string | null
           current_end_time?: string
+          current_phase?: Database["public"]["Enums"]["auction_phase"] | null
           extension_count?: number | null
           id?: string
+          live_participants_count?: number | null
           max_extensions?: number | null
           min_participants?: number | null
+          minimum_bid_decrement?: number | null
+          next_phase_at?: string | null
           project_name?: string
           reserve_price?: number | null
           rfp_id?: string | null
@@ -576,10 +591,13 @@ export type Database = {
           anbieter_id: string | null
           auction_id: string
           color: string
+          connection_status: string | null
           contact: Json | null
           created_at: string
           id: string
           initial_price: number
+          is_connected: boolean | null
+          last_activity_at: string | null
           logo_url: string | null
           name: string
         }
@@ -587,10 +605,13 @@ export type Database = {
           anbieter_id?: string | null
           auction_id: string
           color: string
+          connection_status?: string | null
           contact?: Json | null
           created_at?: string
           id?: string
           initial_price: number
+          is_connected?: boolean | null
+          last_activity_at?: string | null
           logo_url?: string | null
           name: string
         }
@@ -598,10 +619,13 @@ export type Database = {
           anbieter_id?: string | null
           auction_id?: string
           color?: string
+          connection_status?: string | null
           contact?: Json | null
           created_at?: string
           id?: string
           initial_price?: number
+          is_connected?: boolean | null
+          last_activity_at?: string | null
           logo_url?: string | null
           name?: string
         }
@@ -629,9 +653,13 @@ export type Database = {
           created_at: string
           id: string
           ip: string | null
+          is_valid: boolean | null
           note: string | null
           price_eur: number
+          time_remaining_seconds: number | null
+          triggered_extension: boolean | null
           user_id: string | null
+          validation_message: string | null
         }
         Insert: {
           auction_id: string
@@ -639,9 +667,13 @@ export type Database = {
           created_at?: string
           id?: string
           ip?: string | null
+          is_valid?: boolean | null
           note?: string | null
           price_eur: number
+          time_remaining_seconds?: number | null
+          triggered_extension?: boolean | null
           user_id?: string | null
+          validation_message?: string | null
         }
         Update: {
           auction_id?: string
@@ -649,9 +681,13 @@ export type Database = {
           created_at?: string
           id?: string
           ip?: string | null
+          is_valid?: boolean | null
           note?: string | null
           price_eur?: number
+          time_remaining_seconds?: number | null
+          triggered_extension?: boolean | null
           user_id?: string | null
+          validation_message?: string | null
         }
         Relationships: [
           {
@@ -2163,6 +2199,27 @@ export type Database = {
         Args: { phases_data: Json }
         Returns: Json
       }
+      submit_auction_bid: {
+        Args: {
+          _auction_id: string
+          _bidder_id: string
+          _note?: string
+          _price_eur: number
+          _user_id?: string
+        }
+        Returns: Json
+      }
+      update_auction_phase: {
+        Args: {
+          _auction_id: string
+          _new_phase: Database["public"]["Enums"]["auction_phase"]
+        }
+        Returns: boolean
+      }
+      update_bidder_connection: {
+        Args: { _bidder_id: string; _is_connected?: boolean; _status: string }
+        Returns: boolean
+      }
       upsert_external_submission: {
         Args: {
           _external_user_id: string
@@ -2174,6 +2231,10 @@ export type Database = {
         }
         Returns: Json
       }
+      validate_bid_amount: {
+        Args: { _auction_id: string; _bidder_id: string; _new_price: number }
+        Returns: Json
+      }
       validate_question_types: {
         Args: { phases_data: Json }
         Returns: Json
@@ -2182,6 +2243,13 @@ export type Database = {
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user"
+      auction_phase:
+        | "setup"
+        | "lobby"
+        | "active"
+        | "paused"
+        | "ended"
+        | "cancelled"
       european_country:
         | "Deutschland"
         | "Österreich"
@@ -2380,6 +2448,14 @@ export const Constants = {
     Enums: {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user"],
+      auction_phase: [
+        "setup",
+        "lobby",
+        "active",
+        "paused",
+        "ended",
+        "cancelled",
+      ],
       european_country: [
         "Deutschland",
         "Österreich",
