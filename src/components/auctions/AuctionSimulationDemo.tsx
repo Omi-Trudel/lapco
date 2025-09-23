@@ -200,7 +200,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[98vw] max-h-[96vh] overflow-y-auto p-3">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gavel className="h-5 w-5" />
@@ -209,7 +209,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
         </DialogHeader>
 
         {/* Control Panel */}
-        <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
+        <div className="flex items-center justify-between p-2 bg-muted/30 rounded-lg mb-3">
           <div className="flex items-center gap-2">
             <Button
               size="sm"
@@ -258,9 +258,9 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-3 space-y-4">
             {/* Timer and Progress */}
             <Card>
               <CardHeader className="pb-2">
@@ -288,7 +288,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="h-64">
+                <div className="h-96">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
                       <CartesianGrid strokeDasharray="3 3" />
@@ -360,7 +360,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-3">
             {/* Key Metrics */}
             <Card>
               <CardHeader>
@@ -369,7 +369,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
                   Kennzahlen
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 p-4">
                 <div>
                   <div className="text-sm text-muted-foreground">Führendes Gebot</div>
                   <div className="text-2xl font-bold text-green-600">
@@ -408,8 +408,8 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
               <CardHeader>
                 <CardTitle>Live Activity</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2 max-h-48 overflow-y-auto">
+              <CardContent className="p-4">
+                <div className="space-y-2 max-h-40 overflow-y-auto">
                   {events.length === 0 ? (
                     <div className="text-sm text-muted-foreground text-center py-4">
                       Warten auf Auktionsstart...
@@ -430,7 +430,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
               <CardHeader>
                 <CardTitle className="text-sm">Demo Information</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
+              <CardContent className="text-xs text-muted-foreground space-y-1 p-4">
                 <p>Diese Simulation zeigt eine typische Reverse Auction für Rechtsdienstleistungen.</p>
                 <p><strong>Szenario:</strong> Kartellrechtsberatung für die Deutsche Bank AG</p>
                 <p><strong>Teilnehmer:</strong> Steinberg & Associates, Meridian Legal Partners, Northpoint Chambers</p>
