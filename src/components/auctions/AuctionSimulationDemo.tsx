@@ -65,18 +65,18 @@ const INITIAL_BIDDERS: DemoBidder[] = [
 
 const DEMO_SCRIPT: AuctionEvent[] = [
   { time: 5, type: 'bid', bidder: 'meridian', amount: 505000, message: 'Meridian Legal Partners senkt auf: €505,000' },
-  { time: 12, type: 'bid', bidder: 'steinberg', amount: 510000, message: 'Steinberg & Associates senkt auf: €510,000' },
+  { time: 12, type: 'bid', bidder: 'steinberg', amount: 505000, message: 'Steinberg & Associates senkt auf: €505,000' },
   { time: 18, type: 'leader_change', bidder: 'meridian', message: 'Meridian übernimmt die Führung!' },
   { time: 25, type: 'bid', bidder: 'northpoint', amount: 500000, message: 'Northpoint Chambers senkt auf: €500,000' },
   { time: 35, type: 'bid', bidder: 'meridian', amount: 490000, message: 'Meridian Legal Partners: €490,000' },
-  { time: 45, type: 'bid', bidder: 'steinberg', amount: 495000, message: 'Steinberg & Associates: €495,000' },
-  { time: 55, type: 'bid', bidder: 'northpoint', amount: 485000, message: 'Northpoint Chambers: €485,000' },
+  { time: 45, type: 'bid', bidder: 'steinberg', amount: 485000, message: 'Steinberg & Associates: €485,000' },
+  { time: 55, type: 'bid', bidder: 'northpoint', amount: 480000, message: 'Northpoint Chambers: €480,000' },
   { time: 65, type: 'leader_change', bidder: 'northpoint', message: 'Neue Führung: Northpoint Chambers!' },
   { time: 75, type: 'bid', bidder: 'meridian', amount: 475000, message: 'Meridian Legal Partners: €475,000' },
   { time: 85, type: 'extension', message: 'Anti-Sniping aktiviert! +2 Minuten hinzugefügt' },
   { time: 90, type: 'bid', bidder: 'steinberg', amount: 470000, message: 'Steinberg & Associates: €470,000' },
   { time: 110, type: 'leader_change', bidder: 'steinberg', message: 'Steinberg übernimmt die Führung!' },
-  { time: 120, type: 'bid', bidder: 'meridian', amount: 465000, message: 'Meridian Legal Partners: €465,000' }
+  { time: 120, type: 'bid', bidder: 'meridian', amount: 460000, message: 'Meridian Legal Partners: €460,000' }
 ];
 
 interface AuctionSimulationDemoProps {
