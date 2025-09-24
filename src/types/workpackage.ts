@@ -79,6 +79,9 @@ export interface StandardWorkPackage {
   external_comments?: string;
   created_at?: string;
   updated_at?: string;
+  
+  // Dynamic timesheet code (not stored, computed)
+  timesheet_code?: string;
 }
 
 export interface StandardBucket {

@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
 import { EditableScopeSection } from '@/components/ui/editable-scope-section';
+import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 
 interface EnhancedWorkPackageDrawerProps {
   workPackage: StandardWorkPackage | null;
@@ -45,6 +46,8 @@ interface EnhancedWorkPackageDrawerProps {
   // UI customization
   saveButtonText?: string;
   title?: string;
+  buckets?: Array<{id: string; position: number; title: string; color: string}>;
+  allWorkPackages?: StandardWorkPackage[];
 }
 
 const feeModelOptions = [
@@ -84,7 +87,9 @@ export function EnhancedWorkPackageDrawer({
   submissionStatus = 'draft',
   canEdit = true,
   saveButtonText = "Speichern",
-  title
+  title,
+  buckets,
+  allWorkPackages
 }: EnhancedWorkPackageDrawerProps) {
   const { toast } = useToast();
   
@@ -466,6 +471,28 @@ export function EnhancedWorkPackageDrawer({
                     disabled={isReadOnly}
                   />
                 </div>
+
+                {/* Timesheet Code - only for 'aufwand' pricing type */}
+                {editedWorkPackage.pricing_type === 'aufwand' && buckets && allWorkPackages && (
+                  <div className="space-y-2">
+                    <Label htmlFor="timesheet-code">Timesheet-Code</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="timesheet-code"
+                        value={generateTimesheetCode(editedWorkPackage.id, buckets, allWorkPackages)}
+                        readOnly
+                        className="bg-muted/50 text-muted-foreground font-mono"
+                      />
+                      <Badge variant="secondary" className="text-xs">
+                        Auto-generiert
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Dieser Code wird automatisch basierend auf der Position des Work Packages generiert.
+                      Er dient zur eindeutigen Zuordnung von Zeiterfassungen.
+                    </p>
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Beschreibung</Label>
