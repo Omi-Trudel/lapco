@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Clock, Building2 } from 'lucide-react';
+import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
@@ -373,89 +375,87 @@ export default function ExternalAnbieterBoard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Button 
-                onClick={() => navigate('/external/dashboard')} 
-                variant="ghost" 
-                size="sm"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Dashboard
-              </Button>
-              <div className="text-sm text-muted-foreground">
-                RFP Board
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 p-6">
+          <div className="space-y-6">
+            {/* Breadcrumb Header */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <Button 
+                  onClick={() => navigate('/external/dashboard')} 
+                  variant="ghost" 
+                  size="sm"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Dashboard
+                </Button>
+                <div className="text-sm text-muted-foreground">
+                  RFP Board
+                </div>
               </div>
             </div>
-            <div className="text-sm text-muted-foreground">
-              {externalUser?.email}
-            </div>
+
+            {/* RFP Info Card */}
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h1 className="text-2xl font-bold text-legal-gray mb-2">
+                      {rfpInfo.title}
+                    </h1>
+                    {rfpInfo.organization_name && (
+                      <div className="flex items-center text-muted-foreground mb-2">
+                        <Building2 className="w-4 h-4 mr-2" />
+                        {rfpInfo.organization_name}
+                      </div>
+                    )}
+                    {rfpInfo.deadline && (
+                      <div className="flex items-center text-muted-foreground">
+                        <Clock className="w-4 h-4 mr-2" />
+                        Einreichungsfrist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Progress Section */}
+                <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">Work Package Progress</span>
+                    <span className="text-sm text-muted-foreground">
+                      {progressData.progressPercentage.toFixed(0)}%
+                    </span>
+                  </div>
+                  <Progress value={progressData.progressPercentage} className="mb-2" />
+                  <div className="flex justify-between text-sm">
+                    <span>Total Work Packages: {progressData.totalWorkPackages}</span>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    disabled={true}
+                    className="w-full mt-4"
+                  >
+                    Submit Full Proposal (Coming Soon)
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Template Workflow Board */}
+            {templateData && (
+              <TemplateWorkflowBoard
+                templateId="external-board"
+                templateData={templateData}
+                onWorkPackageEdit={handleWorkPackageEdit}
+                onSave={() => {}} // No-op for external mode
+                readOnly={false}
+                externalMode={true}
+              />
+            )}
           </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* RFP Info Card */}
-        <Card className="mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold text-legal-gray mb-2">
-                  {rfpInfo.title}
-                </h1>
-                {rfpInfo.organization_name && (
-                  <div className="flex items-center text-muted-foreground mb-2">
-                    <Building2 className="w-4 h-4 mr-2" />
-                    {rfpInfo.organization_name}
-                  </div>
-                )}
-                {rfpInfo.deadline && (
-                  <div className="flex items-center text-muted-foreground">
-                    <Clock className="w-4 h-4 mr-2" />
-                    Einreichungsfrist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Progress Section */}
-            <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">Work Package Progress</span>
-                <span className="text-sm text-muted-foreground">
-                  {progressData.progressPercentage.toFixed(0)}%
-                </span>
-              </div>
-              <Progress value={progressData.progressPercentage} className="mb-2" />
-              <div className="flex justify-between text-sm">
-                <span>Total Work Packages: {progressData.totalWorkPackages}</span>
-              </div>
-              <Button 
-                size="sm" 
-                disabled={true}
-                className="w-full mt-4"
-              >
-                Submit Full Proposal (Coming Soon)
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Template Workflow Board */}
-        {templateData && (
-          <TemplateWorkflowBoard
-            templateId="external-board"
-            templateData={templateData}
-            onWorkPackageEdit={handleWorkPackageEdit}
-            onSave={() => {}} // No-op for external mode
-            readOnly={false}
-            externalMode={true}
-          />
-        )}
+        </main>
       </div>
 
       {/* Universal Work Package Drawer - External Mode */}
