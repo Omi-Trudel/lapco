@@ -14,6 +14,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useMatterTypes } from "@/hooks/useMatterTypes";
 
 interface RFPSettingsProps {
   data: any;
@@ -26,6 +27,7 @@ interface RFPSettingsProps {
 
 export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) {
   const { toast } = useToast();
+  const { data: matterTypes, isLoading: isMatterTypesLoading } = useMatterTypes();
   const [deadline, setDeadline] = useState<Date>();
   const [auctionEnabled, setAuctionEnabled] = useState(false);
   const [auctionStart, setAuctionStart] = useState<Date>();
@@ -78,10 +80,6 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     ));
   };
 
-  const categories = [
-    "Litigation", "M&A", "Employment", "IP/IT", "Real Estate",
-    "Corporate", "Tax", "Regulatory", "Data Protection", "Compliance"
-  ];
 
   const regions = [
     "DACH", "Europa", "USA", "Asien-Pazifik", "Global", "Deutschland",
@@ -232,13 +230,16 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
               <Select
                 value={tracking.category}
                 onValueChange={(value) => setTracking(prev => ({ ...prev, category: value }))}
+                disabled={isMatterTypesLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Kategorie wählen" />
+                  <SelectValue placeholder={isMatterTypesLoading ? "Laden..." : "Kategorie wählen"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map(cat => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  {matterTypes?.map(matterType => (
+                    <SelectItem key={matterType.id} value={matterType.matter_type}>
+                      {matterType.matter_name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
