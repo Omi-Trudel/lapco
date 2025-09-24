@@ -181,17 +181,27 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     return () => clearInterval(interval);
   }, [isPlaying, speed, open, totalDuration]);
 
-  // Chart data - Fixed for proper reverse auction visualization
+  // Chart data - Fixed to use actual initial values and only decrease
   const chartData = (() => {
-    // Initialize tracking for each bidder's last known bid amount
+    // Initialize with TRUE initial bid amounts from INITIAL_BIDDERS
     const bidderLastAmounts: Record<string, number> = {};
-    bidders.forEach(bidder => {
+    INITIAL_BIDDERS.forEach(bidder => {
       bidderLastAmounts[bidder.id] = bidder.currentBid;
     });
 
+    // Add initial data point at time 0
+    const initialPoint = {
+      time: '0:00',
+      timestamp: 0,
+      ...INITIAL_BIDDERS.reduce((acc, bidder) => {
+        acc[bidder.id] = bidder.currentBid;
+        return acc;
+      }, {} as Record<string, number>)
+    };
+
     // Generate chart data points only when actual bids occur
-    return bids.map((bid) => {
-      // Update the bidding bidder's amount (should always be lower in reverse auction)
+    const bidPoints = bids.map((bid) => {
+      // Update only the bidding bidder's amount (must be lower in reverse auction)
       bidderLastAmounts[bid.bidder] = bid.amount;
       
       // Create data point with all current amounts
@@ -201,12 +211,14 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
       };
       
       // Add each bidder's current amount (maintaining last known value)
-      bidders.forEach(bidder => {
+      INITIAL_BIDDERS.forEach(bidder => {
         dataPoint[bidder.id] = bidderLastAmounts[bidder.id];
       });
       
       return dataPoint;
     });
+
+    return [initialPoint, ...bidPoints];
   })();
 
   const leader = getCurrentLeader();
