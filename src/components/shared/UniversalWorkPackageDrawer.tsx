@@ -41,6 +41,10 @@ interface UniversalWorkPackageDrawerProps {
   // Custom labels
   saveButtonText?: string;
   title?: string;
+  
+  // Timesheet code data (for external boards)
+  buckets?: Array<{id: string; position: number; title: string; color: string}>;
+  allWorkPackages?: StandardWorkPackage[];
 }
 
 /**
@@ -73,6 +77,8 @@ export function UniversalWorkPackageDrawer(props: UniversalWorkPackageDrawerProp
       submissionStatus={props.submissionStatus}
       loadSubmissionData={props.loadSubmissionData}
       onExplicitSave={props.onExplicitSave}
+      buckets={props.buckets}
+      allWorkPackages={props.allWorkPackages}
     />
   );
 }

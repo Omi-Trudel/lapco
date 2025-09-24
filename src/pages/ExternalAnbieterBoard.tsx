@@ -472,6 +472,8 @@ export default function ExternalAnbieterBoard() {
           canEdit={true}
           loadSubmissionData={loadSubmissionData}
           onExplicitSave={handleExplicitSave}
+          buckets={templateData?.buckets}
+          allWorkPackages={templateData?.workPackages}
         />
       )}
     </div>
