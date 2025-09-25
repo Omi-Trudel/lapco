@@ -10,7 +10,8 @@ import {
   Shield,
   Layers,
   Send,
-  ExternalLink
+  ExternalLink,
+  MessageCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -56,6 +57,11 @@ const navigationItems = [
     title: "Angebotsvergleich",
     icon: TrendingUp,
     href: "/proposals",
+  },
+  {
+    title: "Messages",
+    icon: MessageCircle,
+    href: "/messages",
   },
   {
     title: "Admin Panel",
