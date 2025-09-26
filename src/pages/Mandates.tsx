@@ -616,15 +616,21 @@ export default function Mandates() {
       setMandateToDelete(null);
       toast({ 
         title: "Mandat gelöscht", 
-        description: "Das Mandat wurde erfolgreich gelöscht." 
+        description: "Das Mandat und alle zugehörigen Daten wurden erfolgreich gelöscht." 
       });
     } catch (error: any) {
       console.error('Delete error:', error);
-      let errorMessage = "Unbekannter Fehler beim Löschen";
       
-      if (error?.message?.includes('permission') || error?.message?.includes('policy')) {
-        errorMessage = "Keine Berechtigung zum Löschen dieses Mandats";
-      } else if (error?.message) {
+      // Provide user-friendly German error messages
+      let errorMessage = "Fehler beim Löschen des Mandats.";
+      
+      if (error.message?.includes('foreign key')) {
+        errorMessage = "Das Mandat kann nicht gelöscht werden, da noch verknüpfte Daten existieren. Bitte kontaktieren Sie den Support.";
+      } else if (error.message?.includes('permission') || error.message?.includes('Berechtigung') || error.message?.includes('policy')) {
+        errorMessage = "Sie haben keine Berechtigung, dieses Mandat zu löschen.";
+      } else if (error.message?.includes('not found') || error.message?.includes('nicht gefunden')) {
+        errorMessage = "Das Mandat wurde nicht gefunden.";
+      } else if (error.message) {
         errorMessage = error.message;
       }
       
