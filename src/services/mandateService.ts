@@ -151,31 +151,207 @@ export class MandateService {
    * Delete a mandate and all related data (cascading deletion)
    */
   static async deleteMandate(mandateId: string): Promise<void> {
-    // Validate UUID format before calling RPC
+    // Validate UUID format
     if (!isValidUUID(mandateId)) {
       throw new Error('Ungültige Mandat-ID Format');
     }
 
-    // Use the cascading deletion function to remove all related data
-    const { data, error } = await supabase.rpc('delete_mandate_cascade', {
-      _mandate_id: mandateId
-    });
-    
-    if (error) {
-      console.error('Database error during cascade deletion:', error);
-      throw new Error(`Fehler beim Löschen des Mandats: ${error.message}`);
-    }
+    try {
+      // Check if mandate exists first
+      const { data: mandateExists } = await SupabaseService.getSingle<any>('mandates', mandateId);
+      if (!mandateExists) {
+        throw new Error('Mandat nicht gefunden');
+      }
 
-    // Parse the returned JSON data
-    const result = data as any;
-    if (!result?.success) {
-      const errorMsg = result?.error || 'Unbekannter Fehler beim Löschen';
-      console.error('Cascade deletion failed:', errorMsg);
-      throw new Error(`Mandat konnte nicht vollständig gelöscht werden: ${errorMsg}`);
-    }
+      // Get all RFP IDs for this mandate first
+      const { data: rfps } = await supabase
+        .from('rfps')
+        .select('id')
+        .eq('mandate_id', mandateId);
+      
+      const rfpIds = rfps?.map(r => r.id) || [];
 
-    // Log successful deletion statistics
-    console.log('Mandate cascade deletion completed:', data);
+      // Get all phase IDs for this mandate
+      const { data: phases } = await supabase
+        .from('phases')
+        .select('id')
+        .eq('mandate_id', mandateId);
+      
+      const phaseIds = phases?.map(p => p.id) || [];
+
+      // Get all work package IDs for these phases
+      const { data: workPackages } = await supabase
+        .from('work_packages')
+        .select('id')
+        .in('phase_id', phaseIds);
+      
+      const workPackageIds = workPackages?.map(wp => wp.id) || [];
+
+      // Get all RFP invitation IDs for these RFPs
+      const { data: rfpInvitations } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .in('rfp_id', rfpIds);
+      
+      const rfpInvitationIds = rfpInvitations?.map(ri => ri.id) || [];
+
+      // Get all message thread IDs for these RFPs
+      const { data: messageThreads } = await supabase
+        .from('message_threads')
+        .select('id')
+        .in('rfp_id', rfpIds);
+      
+      const messageThreadIds = messageThreads?.map(mt => mt.id) || [];
+
+      // Get all message IDs for these threads
+      const { data: messages } = await supabase
+        .from('messages')
+        .select('id')
+        .in('thread_id', messageThreadIds);
+      
+      const messageIds = messages?.map(m => m.id) || [];
+
+      // Now delete in correct dependency order
+      
+      // 1. Delete message-related data (deepest dependencies)
+      if (messageIds.length > 0) {
+        await supabase
+          .from('message_read_status')
+          .delete()
+          .in('message_id', messageIds);
+      }
+
+      if (messageThreadIds.length > 0) {
+        await supabase
+          .from('message_drafts')
+          .delete()
+          .in('thread_id', messageThreadIds);
+      }
+
+      if (messageThreadIds.length > 0) {
+        await supabase
+          .from('messages')
+          .delete()
+          .in('thread_id', messageThreadIds);
+      }
+
+      if (rfpIds.length > 0) {
+        await supabase
+          .from('message_threads')
+          .delete()
+          .in('rfp_id', rfpIds);
+      }
+
+      // 2. Delete external work package submissions
+      if (rfpInvitationIds.length > 0) {
+        await supabase
+          .from('external_work_package_submissions')
+          .delete()
+          .in('rfp_invitation_id', rfpInvitationIds);
+      }
+
+      // 3. Delete work package hourly rates
+      if (workPackageIds.length > 0) {
+        await supabase
+          .from('work_package_hourly_rates')
+          .delete()
+          .in('work_package_id', workPackageIds);
+      }
+
+      // 4. Delete activities
+      if (workPackageIds.length > 0) {
+        await supabase
+          .from('activities')
+          .delete()
+          .in('work_package_id', workPackageIds);
+      }
+
+      // 5. Delete work packages
+      if (phaseIds.length > 0) {
+        await supabase
+          .from('work_packages')
+          .delete()
+          .in('phase_id', phaseIds);
+      }
+
+      // 6. Delete anbieter RFP boards
+      if (rfpIds.length > 0) {
+        await supabase
+          .from('anbieter_rfp_boards')
+          .delete()
+          .in('rfp_id', rfpIds);
+      }
+
+      // 7. Delete RFP invitations
+      if (rfpIds.length > 0) {
+        await supabase
+          .from('rfp_invitations')
+          .delete()
+          .in('rfp_id', rfpIds);
+      }
+
+      // 8. Delete RFPs
+      await supabase
+        .from('rfps')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      // 9. Delete phases
+      await supabase
+        .from('phases')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      // 10. Delete mandate work packages
+      await supabase
+        .from('mandate_work_packages')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      // 11. Delete mandate members
+      await supabase
+        .from('mandate_members')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      // 12. Delete unified templates
+      await supabase
+        .from('unified_templates')
+        .delete()
+        .eq('matter_id', mandateId);
+
+      // 13. Clear template_id reference and delete matter templates
+      await supabase
+        .from('mandates')
+        .update({ template_id: null })
+        .eq('id', mandateId);
+
+      await supabase
+        .from('matter_templates')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      await supabase
+        .from('mandate_templates')
+        .delete()
+        .eq('mandate_id', mandateId);
+
+      // 14. Finally delete the mandate itself
+      const { error: deleteError } = await supabase
+        .from('mandates')
+        .delete()
+        .eq('id', mandateId);
+
+      if (deleteError) {
+        throw deleteError;
+      }
+
+      console.log('Mandate and all related data successfully deleted:', mandateId);
+      
+    } catch (error: any) {
+      console.error('Error during mandate deletion:', error);
+      throw new Error(`Fehler beim Löschen des Mandats: ${error.message || 'Unbekannter Fehler'}`);
+    }
   }
 
   /**
