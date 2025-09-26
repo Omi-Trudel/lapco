@@ -1724,6 +1724,7 @@ export type Database = {
           invited_by: string
           rfp_id: string
           status: string
+          ttl_fixed_cap: number | null
           updated_at: string
         }
         Insert: {
@@ -1743,6 +1744,7 @@ export type Database = {
           invited_by: string
           rfp_id: string
           status?: string
+          ttl_fixed_cap?: number | null
           updated_at?: string
         }
         Update: {
@@ -1762,6 +1764,7 @@ export type Database = {
           invited_by?: string
           rfp_id?: string
           status?: string
+          ttl_fixed_cap?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -1787,6 +1790,7 @@ export type Database = {
           current_step: number
           id: string
           mandate_id: string
+          savings_fixed_caps: number | null
           status: Database["public"]["Enums"]["rfp_status"]
           step_data: Json
           updated_at: string
@@ -1798,6 +1802,7 @@ export type Database = {
           current_step?: number
           id?: string
           mandate_id: string
+          savings_fixed_caps?: number | null
           status?: Database["public"]["Enums"]["rfp_status"]
           step_data?: Json
           updated_at?: string
@@ -1809,6 +1814,7 @@ export type Database = {
           current_step?: number
           id?: string
           mandate_id?: string
+          savings_fixed_caps?: number | null
           status?: Database["public"]["Enums"]["rfp_status"]
           step_data?: Json
           updated_at?: string
@@ -2205,8 +2211,16 @@ export type Database = {
         }
         Returns: string
       }
+      calculate_and_update_rfp_savings: {
+        Args: { _rfp_id: string }
+        Returns: number
+      }
       calculate_festpreis_total: {
         Args: { _anbieter_id: string; _board_data: Json; _rfp_id: string }
+        Returns: number
+      }
+      calculate_fixed_cap_total: {
+        Args: { _anbieter_id: string; _rfp_id: string }
         Returns: number
       }
       calculate_rfp_auction_status: {

@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useSavingsStats } from "@/hooks/useSavingsStats";
 import { 
   DollarSign, 
   FileText, 
@@ -25,6 +26,7 @@ const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { dashboardStats, isLoading: isLoadingStats } = useDashboardStats();
+  const { savingsStats, isLoading: isSavingsLoading } = useSavingsStats();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -82,8 +84,8 @@ const Index = () => {
               <AnbieterCountCard />
               <KPICard
                 title="Savings on Fixed Fees and Caps"
-                value="€340k"
-                change="+18% Effizienz"
+                value={isSavingsLoading ? "..." : savingsStats.formattedTotalSavings}
+                change={savingsStats.savingsCount > 0 ? `${savingsStats.savingsCount} RFPs mit Einsparungen` : "Noch keine Einsparungen"}
                 changeType="positive"
                 icon={TrendingUp}
               />
