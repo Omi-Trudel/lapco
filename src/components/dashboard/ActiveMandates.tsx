@@ -55,7 +55,7 @@ export function ActiveMandates() {
           error
         } = await supabase.from("mandates").select("*, matter_type").eq("owner_id", user.id).eq("status", "rfpd").order("created_at", {
           ascending: false
-        }).limit(4); // Show only 4 most recent for dashboard
+        }); // Show all matching records
 
         if (error) throw error;
 
