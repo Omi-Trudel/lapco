@@ -525,7 +525,7 @@ export default function RFPs() {
                   <div className="space-y-4">
                     <h2 className="text-lg font-semibold text-emerald-600 flex items-center gap-2">
                       <Target className="h-5 w-5" />
-                      Auktionsbereit ({auctionReadyRfps.length})
+                      Bidding in Progress ({auctionReadyRfps.length})
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {auctionReadyRfps.map((rfp) => {
