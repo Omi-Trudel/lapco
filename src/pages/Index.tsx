@@ -72,7 +72,7 @@ const Index = () => {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <KPICard
-                title="Total Fixed Fees"
+                title="Savings on Fixed and Caps"
                 value={isLoadingStats ? "..." : dashboardStats.formattedTotalAcceptedFixedFees}
                 change="accepted proposals"
                 changeType="neutral"
