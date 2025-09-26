@@ -70,7 +70,7 @@ const Index = () => {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <KPICard
-                title="Gesamtbudget 2024"
+                title="Total Fixed Fees"
                 value="€2.4M"
                 change="+12% vs. Vorjahr"
                 changeType="positive"
