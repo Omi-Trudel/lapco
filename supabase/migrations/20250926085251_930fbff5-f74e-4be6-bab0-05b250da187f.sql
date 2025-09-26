@@ -1,0 +1,180 @@
+-- Update delete_mandate_cascade function to allow any user to delete mandates (POC version)
+CREATE OR REPLACE FUNCTION public.delete_mandate_cascade(_mandate_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  deletion_stats jsonb := jsonb_build_object();
+  deleted_count integer;
+BEGIN
+  -- Check if mandate exists
+  IF NOT EXISTS (SELECT 1 FROM mandates WHERE id = _mandate_id) THEN
+    RETURN jsonb_build_object(
+      'success', false,
+      'error', 'Mandat nicht gefunden',
+      'mandate_id', _mandate_id::text
+    );
+  END IF;
+  
+  -- Temporarily disable RLS for this function's operations
+  SET LOCAL row_security = off;
+  
+  -- Start deletion in correct dependency order
+  
+  -- 1. Delete message-related data (via rfps → message_threads)
+  DELETE FROM message_read_status 
+  WHERE message_id IN (
+    SELECT m.id FROM messages m 
+    JOIN message_threads mt ON mt.id = m.thread_id
+    JOIN rfps r ON r.id = mt.rfp_id 
+    WHERE r.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{message_read_status}', to_jsonb(deleted_count));
+  
+  DELETE FROM message_drafts 
+  WHERE thread_id IN (
+    SELECT mt.id FROM message_threads mt 
+    JOIN rfps r ON r.id = mt.rfp_id 
+    WHERE r.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{message_drafts}', to_jsonb(deleted_count));
+  
+  DELETE FROM messages 
+  WHERE thread_id IN (
+    SELECT mt.id FROM message_threads mt 
+    JOIN rfps r ON r.id = mt.rfp_id 
+    WHERE r.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{messages}', to_jsonb(deleted_count));
+  
+  DELETE FROM message_threads 
+  WHERE rfp_id IN (
+    SELECT id FROM rfps WHERE mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{message_threads}', to_jsonb(deleted_count));
+  
+  -- 2. Delete external_work_package_submissions (via rfp_invitations)
+  DELETE FROM external_work_package_submissions 
+  WHERE rfp_invitation_id IN (
+    SELECT ri.id FROM rfp_invitations ri 
+    JOIN rfps r ON r.id = ri.rfp_id 
+    WHERE r.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{external_work_package_submissions}', to_jsonb(deleted_count));
+  
+  -- 3. Delete work_package_hourly_rates (via work_packages → phases)
+  DELETE FROM work_package_hourly_rates 
+  WHERE work_package_id IN (
+    SELECT wp.id FROM work_packages wp 
+    JOIN phases p ON p.id = wp.phase_id 
+    WHERE p.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{work_package_hourly_rates}', to_jsonb(deleted_count));
+  
+  -- 4. Delete activities (via work_packages → phases)
+  DELETE FROM activities 
+  WHERE work_package_id IN (
+    SELECT wp.id FROM work_packages wp 
+    JOIN phases p ON p.id = wp.phase_id 
+    WHERE p.mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{activities}', to_jsonb(deleted_count));
+  
+  -- 5. Delete work_packages (via phases)
+  DELETE FROM work_packages 
+  WHERE phase_id IN (
+    SELECT id FROM phases WHERE mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{work_packages}', to_jsonb(deleted_count));
+  
+  -- 6. Delete anbieter_rfp_boards (via rfps)
+  DELETE FROM anbieter_rfp_boards 
+  WHERE rfp_id IN (
+    SELECT id FROM rfps WHERE mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{anbieter_rfp_boards}', to_jsonb(deleted_count));
+  
+  -- 7. Delete rfp_invitations (via rfps)
+  DELETE FROM rfp_invitations 
+  WHERE rfp_id IN (
+    SELECT id FROM rfps WHERE mandate_id = _mandate_id
+  );
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{rfp_invitations}', to_jsonb(deleted_count));
+  
+  -- 8. Delete rfps
+  DELETE FROM rfps WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{rfps}', to_jsonb(deleted_count));
+  
+  -- 9. Delete phases
+  DELETE FROM phases WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{phases}', to_jsonb(deleted_count));
+  
+  -- 10. Delete mandate_work_packages
+  DELETE FROM mandate_work_packages WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{mandate_work_packages}', to_jsonb(deleted_count));
+  
+  -- 11. Delete mandate_members
+  DELETE FROM mandate_members WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{mandate_members}', to_jsonb(deleted_count));
+  
+  -- 12. Delete unified_templates (matter_id references)
+  DELETE FROM unified_templates WHERE matter_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{unified_templates}', to_jsonb(deleted_count));
+  
+  -- 13. Clear mandates.template_id reference BEFORE deleting matter_templates
+  UPDATE mandates 
+  SET template_id = NULL 
+  WHERE id = _mandate_id AND template_id IS NOT NULL;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{mandates_template_id_cleared}', to_jsonb(deleted_count));
+  
+  -- 14. Delete matter_templates (now safe after clearing reference)
+  DELETE FROM matter_templates WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{matter_templates}', to_jsonb(deleted_count));
+  
+  -- 15. Delete mandate_templates linking records
+  DELETE FROM mandate_templates WHERE mandate_id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{mandate_templates}', to_jsonb(deleted_count));
+  
+  -- 16. Finally delete the mandate itself
+  DELETE FROM mandates WHERE id = _mandate_id;
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  deletion_stats := jsonb_set(deletion_stats, '{mandates}', to_jsonb(deleted_count));
+  
+  -- Return deletion statistics
+  deletion_stats := jsonb_set(deletion_stats, '{success}', 'true'::jsonb);
+  deletion_stats := jsonb_set(deletion_stats, '{mandate_id}', to_jsonb(_mandate_id::text));
+  deletion_stats := jsonb_set(deletion_stats, '{message}', to_jsonb('Mandat und alle zugehörigen Daten wurden erfolgreich gelöscht'));
+  
+  RETURN deletion_stats;
+  
+EXCEPTION
+  WHEN others THEN
+    -- Rollback will happen automatically due to transaction
+    RETURN jsonb_build_object(
+      'success', false,
+      'error', SQLERRM,
+      'mandate_id', _mandate_id::text,
+      'message', 'Fehler beim Löschen des Mandats: ' || SQLERRM
+    );
+END;
+$function$;
