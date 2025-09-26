@@ -16,10 +16,13 @@ import {
   MessageSquare,
   Calculator,
   Plus,
-  Minus
+  Minus,
+  Loader2
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ExcelStyleProposalService } from '@/services/excelStyleProposalService';
+import { EnhancedProposalService } from '@/services/enhancedProposalService';
+import { supabase } from '@/integrations/supabase/client';
 import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
 
@@ -39,6 +42,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   const [loading, setLoading] = useState(true);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [allPhasesCollapsed, setAllPhasesCollapsed] = useState(false);
+  const [acceptedAnbieterId, setAcceptedAnbieterId] = useState<string | null>(null);
+  const [acceptingAnbieterId, setAcceptingAnbieterId] = useState<string | null>(null);
 
   useEffect(() => {
     loadTableData();
@@ -59,6 +64,19 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       if (error) throw new Error(error);
       setTableData(data);
       console.log('[ExcelStyleComparisonTable] data loaded', { providers: data?.anbieter_columns.length || 0, providerNames: data?.anbieter_columns.map(a => a.name), rowCount: data?.rows.length || 0 });
+
+      // Check for already accepted proposal by querying invitations
+      if (rfpId) {
+        const { data: invitations } = await supabase
+          .from('rfp_invitations')
+          .select('anbieter_id, accepted_at')
+          .eq('rfp_id', rfpId)
+          .not('accepted_at', 'is', null);
+        
+        if (invitations && invitations.length > 0) {
+          setAcceptedAnbieterId(invitations[0].anbieter_id);
+        }
+      }
 
       // Auto-expand all phase rows for better visibility
       if (data?.rows) {
@@ -307,6 +325,32 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     return paddingMap[level as keyof typeof paddingMap] || 'pl-16';
   };
 
+  const handleAcceptProposal = async (anbieterId: string) => {
+    if (!rfpId) return;
+    
+    setAcceptingAnbieterId(anbieterId);
+    try {
+      const { error } = await EnhancedProposalService.acceptProposal(rfpId, anbieterId);
+      if (error) throw new Error(error);
+      
+      setAcceptedAnbieterId(anbieterId);
+      toast({
+        title: 'Angebot akzeptiert',
+        description: 'Das Angebot wurde erfolgreich akzeptiert.',
+        variant: 'default'
+      });
+    } catch (error: any) {
+      console.error('[ExcelStyleComparisonTable] accept error', error);
+      toast({
+        title: 'Fehler beim Akzeptieren',
+        description: 'Das Angebot konnte nicht akzeptiert werden.',
+        variant: 'destructive'
+      });
+    } finally {
+      setAcceptingAnbieterId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -426,19 +470,46 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                       </div>
                     </div>
                   </TableHead>
-                  {tableData.anbieter_columns?.map((anbieter, index) => (
-                    <TableHead key={index} className="text-center border-r border-border min-w-[250px]">
-                       <div className="flex flex-col items-center gap-1 px-2">
-                         <div className="font-semibold whitespace-nowrap text-sm">{anbieter.name}</div>
-                         {getStatusBadge(anbieter.overall_status)}
-                         {anbieter.total_festpreis_amount > 0 && (
-                           <div className="text-xs text-muted-foreground">
-                             {formatCurrency(anbieter.total_festpreis_amount)}
-                           </div>
-                         )}
-                       </div>
-                    </TableHead>
-                  ))}
+                   {tableData.anbieter_columns?.map((anbieter, index) => (
+                     <TableHead key={index} className="text-center border-r border-border min-w-[250px]">
+                        <div className="flex flex-col items-center gap-1 px-2">
+                          <div className="font-semibold whitespace-nowrap text-sm">{anbieter.name}</div>
+                          {getStatusBadge(anbieter.overall_status)}
+                          {anbieter.total_festpreis_amount > 0 && (
+                            <div className="text-xs text-muted-foreground">
+                              {formatCurrency(anbieter.total_festpreis_amount)}
+                            </div>
+                          )}
+                          {/* Proposal Accept Button */}
+                          <div className="mt-2 w-full">
+                            {acceptedAnbieterId === anbieter.id ? (
+                              <Button 
+                                size="sm" 
+                                variant="default" 
+                                disabled
+                                className="w-full text-xs bg-success text-success-foreground"
+                              >
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Akzeptiert
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant={acceptedAnbieterId ? "secondary" : "outline"}
+                                disabled={!!acceptedAnbieterId || acceptingAnbieterId === anbieter.id}
+                                onClick={() => handleAcceptProposal(anbieter.id)}
+                                className="w-full text-xs"
+                              >
+                                {acceptingAnbieterId === anbieter.id ? (
+                                  <div className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full mr-1" />
+                                ) : null}
+                                Angebot akzeptieren
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                     </TableHead>
+                   ))}
                 </UITableRow>
               </TableHeader>
               <TableBody>

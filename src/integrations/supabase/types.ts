@@ -1708,6 +1708,8 @@ export type Database = {
       }
       rfp_invitations: {
         Row: {
+          accepted_at: string | null
+          accepted_by: string | null
           access_token: string
           anbieter_id: string
           conflict_check_completed: boolean | null
@@ -1725,6 +1727,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
           access_token: string
           anbieter_id: string
           conflict_check_completed?: boolean | null
@@ -1742,6 +1746,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
           access_token?: string
           anbieter_id?: string
           conflict_check_completed?: boolean | null

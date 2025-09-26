@@ -313,6 +313,43 @@ export class EnhancedProposalService {
   }
 
   /**
+   * Accept a proposal for an RFP
+   */
+  static async acceptProposal(rfpId: string, anbieterId: string): Promise<ApiResponse<void>> {
+    try {
+      // Validate UUID formats
+      if (!isValidUUID(rfpId) || !isValidUUID(anbieterId)) {
+        return { data: null, error: "Invalid RFP ID or Anbieter ID" };
+      }
+
+      // Update the invitation to mark it as accepted
+      const { error } = await supabase
+        .from('rfp_invitations')
+        .update({
+          accepted_at: new Date().toISOString(),
+          accepted_by: (await supabase.auth.getUser()).data.user?.id
+        })
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId);
+
+      if (error) {
+        throw error;
+      }
+
+      return { data: null, error: null };
+    } catch (error: any) {
+      return { 
+        data: null, 
+        error: ErrorHandler.handle(error, {
+          showToast: false,
+          title: "Fehler beim Akzeptieren des Angebots",
+          description: "Das Angebot konnte nicht akzeptiert werden."
+        }).message 
+      };
+    }
+  }
+
+  /**
    * Generate demo RFP comparison data for testing purposes
    */
   static getDemoRFPComparisonData(): Promise<ApiResponse<EnhancedRFPComparison>> {
