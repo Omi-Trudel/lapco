@@ -100,22 +100,7 @@ const Index = () => {
               <div className="space-y-6">
                 <RFPQuickStart />
                 
-                {/* Quick Stats */}
-                <div className="grid grid-cols-2 gap-4">
-                  <KPICard
-                    title="Ø Antwortzeit"
-                    value="3.2 Tage"
-                    icon={Clock}
-                    className="col-span-2"
-                  />
-                  <KPICard
-                    title="Panel Diversität"
-                    value="68%"
-                    change="+8% vs. Q3"
-                    changeType="positive"
-                    icon={Users}
-                  />
-                </div>
+                {/* Quick Stats section removed */}
               </div>
             </div>
           </div>
