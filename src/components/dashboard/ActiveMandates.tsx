@@ -159,11 +159,6 @@ export function ActiveMandates() {
               onAuctionClick={() => navigate('/auctions')}
               showSeparator={false}
             />
-            <div className="mt-6 pt-4 border-t">
-              <Button variant="ghost" className="w-full" onClick={() => navigate('/mandates')}>
-                Alle Mandate anzeigen
-              </Button>
-            </div>
           </>
         )}
       </CardContent>
