@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { ExternalLink, Archive, Trash2, User, Briefcase, FolderKanban, MoreHorizontal } from "lucide-react";
+import { ExternalLink, Archive, Trash2, User, Briefcase, FolderKanban, MoreHorizontal, Eye } from "lucide-react";
 import type { Mandate } from '@/types';
 
 // Helper function to determine matter type based on title
@@ -123,45 +123,86 @@ export function ActiveMandates() {
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {mandates.map(mandate => <div key={mandate.id} className="p-3 rounded-lg border hover:bg-secondary/30 transition-colors">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium text-legal-gray">{mandate.title}</h4>
-                <Badge variant="outline">RFP'd</Badge>
+      <CardContent className="space-y-4">
+        {mandates.map(mandate => (
+          <div key={mandate.id} className="p-3 rounded-lg border hover:bg-secondary/30 transition-colors space-y-4">
+            <div className="flex items-start justify-between">
+              <div className="space-y-1">
+                <h4 className="text-lg font-medium text-legal-gray line-clamp-2">
+                  {mandate.title}
+                </h4>
+                {mandate.description && (
+                  <p className="text-sm text-muted-foreground">
+                    {mandate.description}
+                  </p>
+                )}
               </div>
-              {mandate.description && <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{mandate.description}</p>}
-              
-              {/* Owner and Matter Type fields */}
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                <div className="flex items-center gap-1">
-                  <User className="h-3 w-3" />
-                  <span>Owner: {mandate.owner?.display_name || 'Unknown'}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Briefcase className="h-3 w-3" />
-                  <span>Type: {mandate.matter_type || getMatterType(mandate.title)}</span>
-                </div>
+              <Badge variant="outline">RFP'd</Badge>
+            </div>
+
+            {/* Metadata */}
+            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <User className="h-3 w-3" />
+                <span>{mandate.owner?.display_name || 'Unknown'}</span>
               </div>
-              
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => navigate(`/mandates/${mandate.id}`)}>
-                  <ExternalLink className="h-4 w-4 mr-1" /> Öffnen
+              <div className="flex items-center gap-1">
+                <Briefcase className="h-3 w-3" />
+                <span>{mandate.matter_type || getMatterType(mandate.title)}</span>
+              </div>
+            </div>
+
+            {/* Invitation Stats - matching RFPs page structure */}
+            <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center gap-1 text-muted-foreground">
+                <User className="h-3 w-3" />
+                <span>5 eingeladen</span>
+              </div>
+              <div className="flex items-center gap-1 text-accent">
+                <ExternalLink className="h-3 w-3" />
+                <span>3 eingereicht</span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => navigate(`/mandates/${mandate.id}`)}
+                >
+                  <ExternalLink className="h-4 w-4 mr-1" />
+                  Öffnen
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => navigate('/proposals')}>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => navigate('/proposals')}
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => navigate('/proposals')}
+                >
                   Angebotsvergleich
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => updateStatus(mandate.id, "archived")}> 
-                  <Archive className="h-4 w-4 mr-1" /> Archivieren
-                </Button>
               </div>
-            </div>)}
-          
-          {mandates.length === 0 && <div className="text-center text-muted-foreground py-4">
-              <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-              Noch keine aktiven Mandate.
-            </div>}
-        </div>
+            </div>
+          </div>
+        ))}
+        
+        {mandates.length === 0 && (
+          <div className="text-center text-muted-foreground py-4">
+            <FolderKanban className="h-6 w-6 mx-auto mb-2" />
+            Noch keine aktiven Mandate.
+          </div>
+        )}
         
         <Button variant="ghost" className="w-full mt-4" onClick={() => navigate('/mandates')}>
           Alle Mandate anzeigen
