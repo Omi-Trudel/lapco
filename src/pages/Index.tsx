@@ -11,6 +11,7 @@ import { BudgetOverview } from "@/components/dashboard/BudgetOverview";
 import { useAuth } from "@/hooks/useAuth";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
+import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { 
   DollarSign, 
   FileText, 
@@ -23,6 +24,7 @@ import {
 const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const { dashboardStats, isLoading: isLoadingStats } = useDashboardStats();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -71,9 +73,9 @@ const Index = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <KPICard
                 title="Total Fixed Fees"
-                value="€2.4M"
-                change="+12% vs. Vorjahr"
-                changeType="positive"
+                value={isLoadingStats ? "..." : dashboardStats.formattedTotalAcceptedFixedFees}
+                change="accepted proposals"
+                changeType="neutral"
                 icon={DollarSign}
               />
               <ActiveRFPsCard />
