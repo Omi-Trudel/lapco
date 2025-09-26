@@ -2,6 +2,7 @@ import { SupabaseService } from './supabaseService';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from "@supabase/supabase-js";
 import type { Mandate, CreateMandateData } from '@/types';
+import { isValidUUID } from '@/utils/uuidValidation';
 
 // Re-export types for backward compatibility
 export type { Mandate, CreateMandateData };
@@ -150,9 +151,14 @@ export class MandateService {
    * Delete a mandate and all related data (cascading deletion)
    */
   static async deleteMandate(mandateId: string): Promise<void> {
+    // Validate UUID format before calling RPC
+    if (!isValidUUID(mandateId)) {
+      throw new Error('Ungültige Mandat-ID Format');
+    }
+
     // Use the cascading deletion function to remove all related data
     const { data, error } = await supabase.rpc('delete_mandate_cascade', {
-      _mandate_id: mandateId
+      _mandate_id: mandateId as any // Explicit cast to handle UUID type
     });
     
     if (error) {
