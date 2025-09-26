@@ -80,8 +80,6 @@ const Index = () => {
                 changeType="neutral"
                 icon={Euro}
               />
-              <ActiveRFPsCard />
-              <AnbieterCountCard />
               <KPICard
                 title="Savings on Fixed Fees and Caps"
                 value={isSavingsLoading ? "..." : savingsStats.formattedTotalSavings}
@@ -89,6 +87,8 @@ const Index = () => {
                 changeType="positive"
                 icon={TrendingUp}
               />
+              <ActiveRFPsCard />
+              <AnbieterCountCard />
             </div>
 
             {/* Main Content Grid */}
