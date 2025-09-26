@@ -48,11 +48,11 @@ export function ActiveMandates() {
       if (!user) return;
       try {
         setLoading(true);
-        // Load mandates without join to avoid foreign key issues
+        // Load mandates including matter_type
         const {
           data: mandatesData,
           error
-        } = await supabase.from("mandates").select("*").eq("owner_id", user.id).eq("status", "rfpd").order("created_at", {
+        } = await supabase.from("mandates").select("*, matter_type").eq("owner_id", user.id).eq("status", "rfpd").order("created_at", {
           ascending: false
         }).limit(4); // Show only 4 most recent for dashboard
 
@@ -140,7 +140,7 @@ export function ActiveMandates() {
                 </div>
                 <div className="flex items-center gap-1">
                   <Briefcase className="h-3 w-3" />
-                  <span>Type: {getMatterType(mandate.title)}</span>
+                  <span>Type: {mandate.matter_type || getMatterType(mandate.title)}</span>
                 </div>
               </div>
               
