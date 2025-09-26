@@ -96,10 +96,12 @@ const Index = () => {
               <RFPQuickStart />
             </div>
 
+            {/* Active Mandates - Full Width */}
+            <ActiveMandates />
+
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                <ActiveMandates />
                 <BudgetOverview />
               </div>
               <div className="space-y-6">
