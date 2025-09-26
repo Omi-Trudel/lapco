@@ -28,14 +28,13 @@ export function AnbieterCountCard() {
   });
 
   return (
-    <div onClick={() => navigate('/providers')} className="cursor-pointer">
-      <KPICard
-        title="Law Firms on Panel"
-        value={isLoading ? "..." : anbieterCount?.toString() || "0"}
-        icon={Building2}
-        change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
-        changeType="neutral"
-      />
-    </div>
+    <KPICard
+      title="Law Firms on Panel"
+      value={isLoading ? "..." : anbieterCount?.toString() || "0"}
+      icon={Building2}
+      change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
+      changeType="neutral"
+      onClick={() => navigate('/providers')}
+    />
   );
 }

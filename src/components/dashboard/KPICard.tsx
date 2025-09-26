@@ -9,6 +9,7 @@ interface KPICardProps {
   changeType?: "positive" | "negative" | "neutral";
   icon: LucideIcon;
   className?: string;
+  onClick?: () => void;
 }
 
 export function KPICard({ 
@@ -17,10 +18,18 @@ export function KPICard({
   change, 
   changeType = "neutral", 
   icon: Icon,
-  className 
+  className,
+  onClick 
 }: KPICardProps) {
   return (
-    <Card className={cn("shadow-card hover:shadow-elevated transition-all duration-300", className)}>
+    <Card 
+      className={cn(
+        "shadow-card hover:shadow-elevated transition-all duration-300", 
+        onClick && "cursor-pointer",
+        className
+      )}
+      onClick={onClick}
+    >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
