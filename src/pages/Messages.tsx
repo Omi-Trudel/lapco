@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,30 +15,50 @@ interface RFP {
   step_data: any;
   status: string;
   created_at: string;
+  mandate_title?: string;
 }
 
 export default function Messages() {
   const { user } = useAuth();
+  const { activeOrgId, loading: orgLoading } = useOrganizationContext();
   const [rfps, setRfps] = useState<RFP[]>([]);
   const [selectedRfpId, setSelectedRfpId] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   const loadRFPs = async () => {
-    if (!user) return;
+    if (!user || !activeOrgId) return;
 
     try {
       const { data, error } = await supabase
         .from('rfps')
-        .select('id, mandate_id, step_data, status, created_at')
+        .select(`
+          id,
+          mandate_id,
+          step_data,
+          status,
+          created_at,
+          mandates!inner(title, organization_id)
+        `)
         .eq('user_id', user.id)
+        .eq('mandates.organization_id', activeOrgId)
+        .neq('status', 'closed')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setRfps(data || []);
+      
+      // Transform the data to flatten mandate title
+      const transformedData = data?.map(rfp => ({
+        ...rfp,
+        mandate_title: rfp.mandates?.title
+      })) || [];
+      
+      setRfps(transformedData);
       
       // Auto-select first RFP if available
-      if (data && data.length > 0) {
-        setSelectedRfpId(data[0].id);
+      if (transformedData && transformedData.length > 0) {
+        setSelectedRfpId(transformedData[0].id);
+      } else {
+        setSelectedRfpId('');
       }
     } catch (error) {
       console.error('Error loading RFPs:', error);
@@ -48,11 +69,13 @@ export default function Messages() {
 
   useEffect(() => {
     loadRFPs();
-  }, [user]);
+  }, [user, activeOrgId]);
 
   const getRfpDisplayName = (rfp: RFP) => {
-    const projectName = rfp.step_data?.projektname || 'Unnamed Project';
-    return `${projectName} (${rfp.status})`;
+    const mandateTitle = rfp.mandate_title || 'Unnamed Mandate';
+    const projectName = rfp.step_data?.projektname;
+    const displayName = projectName ? `${mandateTitle} - ${projectName}` : mandateTitle;
+    return `${displayName} (${rfp.status})`;
   };
 
   if (!user) {
@@ -73,7 +96,7 @@ export default function Messages() {
     );
   }
 
-  if (loading) {
+  if (loading || orgLoading) {
     return (
       <div className="min-h-screen flex w-full">
         <Sidebar />
@@ -116,7 +139,10 @@ export default function Messages() {
                 <MessageCircle className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-50" />
                 <h3 className="text-xl font-semibold mb-2">No RFPs Found</h3>
                 <p className="text-muted-foreground mb-6">
-                  You need to create an RFP before you can start messaging with bidders.
+                  {!activeOrgId 
+                    ? 'Please select an organization to view RFPs.'
+                    : 'No open RFPs found in your organization. Create an RFP to start messaging with bidders.'
+                  }
                 </p>
               </CardContent>
             </Card>
