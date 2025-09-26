@@ -1,59 +1,77 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { FileText, Building2, Calendar, Euro } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-const rfpTemplates = [{
-  title: "Mandate",
-  description: "Für spezifische rechtliche Angelegenheiten",
-  icon: FileText,
-  color: "bg-primary-soft text-primary"
-}, {
-  title: "Vorlagen",
-  description: "Für Mandatsvorlagen verwalten",
-  icon: Calendar,
-  color: "bg-accent-soft text-accent"
-}, {
-  title: "Angebotsvergleich",
-  description: "Für mehrere bevorzugte Kanzleien",
-  icon: Building2,
-  color: "bg-warning-soft text-warning"
-}, {
-  title: "RfPs",
-  description: "Übersicht aller Ausschreibungen",
-  icon: Euro,
-  color: "bg-primary-soft text-primary"
-}];
+import { cn } from "@/lib/utils";
+
+const quickStartActions = [
+  {
+    title: "RfPs",
+    description: "Übersicht aller Ausschreibungen",
+    icon: Euro,
+    route: "/rfps"
+  },
+  {
+    title: "Mandate",
+    description: "Für spezifische rechtliche Angelegenheiten", 
+    icon: FileText,
+    route: "/mandates"
+  },
+  {
+    title: "Angebotsvergleich",
+    description: "Für mehrere bevorzugte Kanzleien",
+    icon: Building2,
+    route: "/proposal-comparison"
+  },
+  {
+    title: "Vorlagen",
+    description: "Für Mandatsvorlagen verwalten",
+    icon: Calendar,
+    route: "/admin?tab=templates"
+  }
+];
+
+interface QuickStartCardProps {
+  title: string;
+  description: string;
+  icon: React.ComponentType<any>;
+  onClick: () => void;
+}
+
+function QuickStartCard({ title, description, icon: Icon, onClick }: QuickStartCardProps) {
+  return (
+    <Card 
+      className={cn(
+        "shadow-card hover:shadow-elevated transition-all duration-300 cursor-pointer"
+      )}
+      onClick={onClick}
+    >
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <Icon className="h-4 w-4 text-primary" />
+      </CardHeader>
+      <CardContent>
+        <div className="text-xs text-muted-foreground">{description}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function RFPQuickStart() {
   const navigate = useNavigate();
-  const handleTemplateClick = (templateTitle: string) => {
-    if (templateTitle === "Vorlagen") {
-      navigate('/admin?tab=templates');
-    } else if (templateTitle === "RfPs") {
-      navigate('/rfps');
-    } else if (templateTitle === "Angebotsvergleich") {
-      navigate('/proposal-comparison');
-    } else {
-      navigate('/mandates');
-    }
-  };
-  return <Card className="shadow-card">
-      <CardHeader>
-        <CardTitle className="text-legal-gray">Quick Start</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          {rfpTemplates.map(template => <Button key={template.title} variant="ghost" className="h-auto p-4 flex flex-col items-start gap-2 hover:bg-secondary/50" onClick={() => handleTemplateClick(template.title)}>
-              <div className={`p-2 rounded-lg ${template.color}`}>
-                <template.icon className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <div className="font-medium text-sm">{template.title}</div>
-              </div>
-            </Button>)}
-        </div>
-        <Button className="w-full" variant="professional" onClick={() => navigate('/rfp')}>
-          Neue RFP erstellen
-        </Button>
-      </CardContent>
-    </Card>;
+
+  return (
+    <>
+      {quickStartActions.map((action) => (
+        <QuickStartCard
+          key={action.title}
+          title={action.title}
+          description={action.description}
+          icon={action.icon}
+          onClick={() => navigate(action.route)}
+        />
+      ))}
+    </>
+  );
 }
