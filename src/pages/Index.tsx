@@ -81,7 +81,7 @@ const Index = () => {
                 icon={Euro}
               />
               <KPICard
-                title="Savings on Fixed Fees and Caps"
+                title="Savings"
                 value={isSavingsLoading ? "..." : savingsStats.formattedTotalSavings}
                 change={savingsStats.savingsCount > 0 ? `${savingsStats.savingsCount} RFPs mit Einsparungen` : "Noch keine Einsparungen"}
                 changeType="positive"
