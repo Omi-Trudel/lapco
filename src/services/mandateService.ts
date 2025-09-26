@@ -158,7 +158,7 @@ export class MandateService {
 
     // Use the cascading deletion function to remove all related data
     const { data, error } = await supabase.rpc('delete_mandate_cascade', {
-      _mandate_id: mandateId as any // Explicit cast to handle UUID type
+      _mandate_id: mandateId
     });
     
     if (error) {
