@@ -81,7 +81,7 @@ const Index = () => {
               <ActiveRFPsCard />
               <AnbieterCountCard />
               <KPICard
-                title="Kosteneinsparung"
+                title="Savings on Fixed Fees and Caps"
                 value="€340k"
                 change="+18% Effizienz"
                 changeType="positive"
