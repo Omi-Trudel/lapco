@@ -23,7 +23,7 @@ import {
   Clock,
   CheckCircle,
   Send,
-  DollarSign,
+  Euro,
   Users,
   Target,
   X,

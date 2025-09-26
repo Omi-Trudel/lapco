@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Building2, Calendar, DollarSign } from "lucide-react";
+import { FileText, Building2, Calendar, Euro } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 const rfpTemplates = [{
   title: "Mandate",
@@ -20,7 +20,7 @@ const rfpTemplates = [{
 }, {
   title: "RfPs",
   description: "Übersicht aller Ausschreibungen",
-  icon: DollarSign,
+  icon: Euro,
   color: "bg-primary-soft text-primary"
 }];
 export function RFPQuickStart() {

@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Circle, FileText, DollarSign, List } from "lucide-react";
+import { CheckCircle, Circle, FileText, Euro, List } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
 
@@ -173,7 +173,7 @@ export function WorkItemDrawer({ item, phase, open, onClose, onSave }: WorkItemD
                 Scope
               </TabsTrigger>
               <TabsTrigger value="pricing" className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4" />
+                <Euro className="h-4 w-4" />
                 Vergütung
               </TabsTrigger>
             </TabsList>

@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Eye, Download, Send, Calendar, Clock, Building2, 
-  FileText, Users, DollarSign, Target, CheckCircle,
+  FileText, Users, Euro, Target, CheckCircle,
   AlertCircle, Mail
 } from "lucide-react";
 import { format } from "date-fns";
@@ -668,7 +668,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                   </div>
                   
                   <div className="flex items-center gap-2">
-                    <DollarSign className="h-4 w-4 text-primary" />
+                    <Euro className="h-4 w-4 text-primary" />
                     <span className="font-medium">Preismodell:</span>
                     <Badge variant="outline">{data.pricingModel || "Nicht festgelegt"}</Badge>
                   </div>

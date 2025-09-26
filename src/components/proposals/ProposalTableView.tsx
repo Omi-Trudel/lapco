@@ -14,7 +14,7 @@ import {
   CheckCircle,
   AlertCircle,
   Clock,
-  DollarSign
+  Euro
 } from 'lucide-react';
 import type { ProposalData } from '@/services/proposalService';
 
@@ -121,7 +121,7 @@ export const ProposalTableView: React.FC<ProposalTableViewProps> = ({
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <Euro className="h-5 w-5" />
             Marktübersicht
           </CardTitle>
         </CardHeader>

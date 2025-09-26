@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { GripVertical, DollarSign, Trash2 } from "lucide-react";
+import { GripVertical, Euro, Trash2 } from "lucide-react";
 import { ExternalWorkPackageCard } from "@/components/external/ExternalWorkPackageCard";
 import { StandardWorkPackage } from '@/types/workpackage';
 

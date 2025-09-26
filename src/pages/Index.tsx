@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { useSavingsStats } from "@/hooks/useSavingsStats";
 import { 
-  DollarSign, 
+  Euro, 
   FileText, 
   Building2, 
   TrendingUp,
@@ -78,7 +78,7 @@ const Index = () => {
                 value={isLoadingStats ? "..." : dashboardStats.formattedTotalAcceptedFixedFees}
                 change="accepted proposals"
                 changeType="neutral"
-                icon={DollarSign}
+                icon={Euro}
               />
               <ActiveRFPsCard />
               <AnbieterCountCard />

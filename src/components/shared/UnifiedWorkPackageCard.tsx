@@ -12,7 +12,7 @@ import {
   CheckCircle, 
   Clock, 
   Circle, 
-  DollarSign,
+  Euro,
   Calendar,
   User 
 } from 'lucide-react';
@@ -231,7 +231,7 @@ export function UnifiedWorkPackageCard({
           {showStatusBadge && submission && getStatusBadge(submission.status)}
           {showPricingBadge && (
             <Badge variant="outline" className={`text-xs ${getFeeModelColor(pricingType)}`}>
-              <DollarSign className="h-3 w-3 mr-1" />
+              <Euro className="h-3 w-3 mr-1" />
               {pricingType}
             </Badge>
           )}
@@ -334,7 +334,7 @@ export function UnifiedWorkPackageCard({
           {showStatusBadge && submission && getStatusBadge(submission.status)}
           {showPricingBadge && (
             <Badge variant="outline" className={`text-sm ${getFeeModelColor(pricingType)}`}>
-              <DollarSign className="h-4 w-4 mr-1" />
+              <Euro className="h-4 w-4 mr-1" />
               {pricingType}
             </Badge>
           )}

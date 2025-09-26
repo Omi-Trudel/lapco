@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
-import { MoreHorizontal, Calendar, User, DollarSign } from "lucide-react";
+import { MoreHorizontal, Calendar, User, Euro } from "lucide-react";
 import { StandardWorkPackage, StandardBucket } from "@/types/workpackage";
 import { WorkPackageService } from "@/services/workPackageService";
 
@@ -178,7 +178,7 @@ export function KanbanBoard({ phases, workItems }: KanbanBoardProps) {
                                           variant="outline" 
                                           className={`text-xs ${getFeeModelColor(item.fee_model)}`}
                                         >
-                                          <DollarSign className="h-3 w-3 mr-1" />
+                                          <Euro className="h-3 w-3 mr-1" />
                                           {item.fee_model}
                                         </Badge>
                                       </div>

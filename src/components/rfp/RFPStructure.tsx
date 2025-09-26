@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Plus, Trash2, GripVertical, DollarSign, Clock, Users, Scale, Kanban } from "lucide-react";
+import { Plus, Trash2, GripVertical, Euro, Clock, Users, Scale, Kanban } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -380,7 +380,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
           <Card className="shadow-card">
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
+                <Euro className="h-5 w-5" />
                 Preismodell
               </CardTitle>
             </CardHeader>

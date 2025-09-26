@@ -11,7 +11,7 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  DollarSign,
+  
   BarChart3,
   Calculator,
   Target,
