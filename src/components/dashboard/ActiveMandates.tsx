@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { ExternalLink, Archive, Trash2, User, Briefcase, FolderKanban, MoreHorizontal } from "lucide-react";
+import { BidsSubmittedCards } from "@/components/shared/BidsSubmittedCards";
 import type { Mandate } from '@/types';
 
 // Helper function to determine matter type based on title
@@ -124,48 +125,47 @@ export function ActiveMandates() {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {mandates.map(mandate => <div key={mandate.id} className="p-3 rounded-lg border hover:bg-secondary/30 transition-colors">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium text-legal-gray">{mandate.title}</h4>
-                <Badge variant="outline">RFP'd</Badge>
-              </div>
-              {mandate.description && <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{mandate.description}</p>}
-              
-              {/* Owner and Matter Type fields */}
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                <div className="flex items-center gap-1">
-                  <User className="h-3 w-3" />
-                  <span>Owner: {mandate.owner?.display_name || 'Unknown'}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Briefcase className="h-3 w-3" />
-                  <span>Type: {mandate.matter_type || getMatterType(mandate.title)}</span>
-                </div>
-              </div>
-              
-              <div className="flex gap-2">
-                <Button size="sm" onClick={() => navigate(`/mandates/${mandate.id}`)}>
-                  <ExternalLink className="h-4 w-4 mr-1" /> Öffnen
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => navigate('/proposals')}>
-                  Angebotsvergleich
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => updateStatus(mandate.id, "archived")}> 
-                  <Archive className="h-4 w-4 mr-1" /> Archivieren
-                </Button>
-              </div>
-            </div>)}
-          
-          {mandates.length === 0 && <div className="text-center text-muted-foreground py-4">
-              <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-              Noch keine aktiven Mandate.
-            </div>}
-        </div>
-        
-        <Button variant="ghost" className="w-full mt-4" onClick={() => navigate('/mandates')}>
-          Alle Mandate anzeigen
-        </Button>
+        {mandates.length === 0 ? (
+          <div className="text-center text-muted-foreground py-12">
+            <FolderKanban className="h-6 w-6 mx-auto mb-2" />
+            <p>Noch keine aktiven Mandate.</p>
+            <Button variant="ghost" className="mt-4" onClick={() => navigate('/mandates')}>
+              Alle Mandate anzeigen
+            </Button>
+          </div>
+        ) : (
+          <>
+            <BidsSubmittedCards
+              items={mandates.map(mandate => ({
+                id: mandate.id,
+                status: "ready_for_auction" as const,
+                step_data: { summary: { title: mandate.title } },
+                current_step: 6,
+                created_at: mandate.created_at,
+                mandate: {
+                  id: mandate.id,
+                  title: mandate.title,
+                  description: mandate.description,
+                  matter_type: mandate.matter_type || getMatterType(mandate.title)
+                },
+                invitation_stats: {
+                  invited_count: 3, // Mock data - replace with real stats
+                  submitted_count: 2, // Mock data - replace with real stats  
+                  conflicted_count: 0 // Mock data - replace with real stats
+                }
+              }))}
+              title="Proposals submitted"
+              onViewItem={(item) => navigate(`/mandates/${item.id}`)}
+              onAuctionClick={() => navigate('/auctions')}
+              showSeparator={false}
+            />
+            <div className="mt-6 pt-4 border-t">
+              <Button variant="ghost" className="w-full" onClick={() => navigate('/mandates')}>
+                Alle Mandate anzeigen
+              </Button>
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>;
 }
