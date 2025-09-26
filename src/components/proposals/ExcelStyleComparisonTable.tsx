@@ -480,33 +480,37 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                               {formatCurrency(anbieter.total_festpreis_amount)}
                             </div>
                           )}
-                          {/* Proposal Accept Button */}
-                          <div className="mt-2 w-full">
-                            {acceptedAnbieterId === anbieter.id ? (
-                              <Button 
-                                size="sm" 
-                                variant="default" 
-                                disabled
-                                className="w-full text-xs bg-success text-success-foreground"
-                              >
-                                <CheckCircle className="h-3 w-3 mr-1" />
-                                Akzeptiert
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant={acceptedAnbieterId ? "secondary" : "outline"}
-                                disabled={!!acceptedAnbieterId || acceptingAnbieterId === anbieter.id}
-                                onClick={() => handleAcceptProposal(anbieter.id)}
-                                className="w-full text-xs"
-                              >
-                                {acceptingAnbieterId === anbieter.id ? (
-                                  <div className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full mr-1" />
-                                ) : null}
-                                Angebot akzeptieren
-                              </Button>
-                            )}
-                          </div>
+                           {/* Proposal Accept Button */}
+                           <div className="mt-2 w-full flex justify-center">
+                             {acceptedAnbieterId === anbieter.id ? (
+                               <Button 
+                                 size="sm" 
+                                 variant="default" 
+                                 disabled
+                                 className="w-full text-xs bg-success text-success-foreground hover:bg-success"
+                               >
+                                 <CheckCircle className="h-3 w-3 mr-1" />
+                                 Akzeptiert
+                               </Button>
+                             ) : (
+                               <Button
+                                 size="sm"
+                                 variant={acceptedAnbieterId ? "secondary" : "default"}
+                                 disabled={!!acceptedAnbieterId || acceptingAnbieterId === anbieter.id}
+                                 onClick={() => handleAcceptProposal(anbieter.id)}
+                                 className="w-full text-xs whitespace-nowrap"
+                               >
+                                 {acceptingAnbieterId === anbieter.id ? (
+                                   <>
+                                     <div className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full mr-1" />
+                                     Lädt...
+                                   </>
+                                 ) : (
+                                   "Akzeptieren"
+                                 )}
+                               </Button>
+                             )}
+                           </div>
                         </div>
                      </TableHead>
                    ))}
