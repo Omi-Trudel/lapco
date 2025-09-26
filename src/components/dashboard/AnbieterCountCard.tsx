@@ -30,7 +30,7 @@ export function AnbieterCountCard() {
   return (
     <div onClick={() => navigate('/providers')} className="cursor-pointer">
       <KPICard
-        title="Kanzleien im Panel"
+        title="Law Firms on Panel"
         value={isLoading ? "..." : anbieterCount?.toString() || "0"}
         icon={Building2}
         change={activeOrg ? `für ${activeOrg.org_name}` : "gesamt"}
