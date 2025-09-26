@@ -118,7 +118,7 @@ export function ActiveMandates() {
   }
   return <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Angebote</CardTitle>
+        <CardTitle className="text-legal-gray">Proposals submitted</CardTitle>
         <Button variant="ghost" size="icon">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
