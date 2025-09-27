@@ -117,21 +117,30 @@ export class ExcelStyleProposalService {
         workPackages: workPackages.length
       });
 
-      // Build anbieter columns
+      // Find anbieter with at least one external submission
+      const anbietersWithSubmissions = new Set(
+        externalSubmissions?.map(sub => sub.rfp_invitations?.anbieter_id).filter(Boolean) || []
+      );
+
+      console.log('[ExcelStyleProposalService] anbieter with submissions', Array.from(anbietersWithSubmissions));
+
+      // Build anbieter columns only for those with submissions
       let anbieterColumns: AnbieterColumn[] = [];
       if (invitations && invitations.length > 0) {
-        anbieterColumns = invitations.map(invitation => {
-          const board = anbieterBoards?.find(b => b.anbieter_id === invitation.anbieter_id);
-          return {
-            id: invitation.anbieter_id,
-            name: invitation.anbieter?.name || 'Anbieter',
-            logo_url: invitation.anbieter?.logo_url,
-            overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
-            total_festpreis_amount: board?.total_festpreis_amount || 0
-          };
-        });
+        anbieterColumns = invitations
+          .filter(invitation => anbietersWithSubmissions.has(invitation.anbieter_id))
+          .map(invitation => {
+            const board = anbieterBoards?.find(b => b.anbieter_id === invitation.anbieter_id);
+            return {
+              id: invitation.anbieter_id,
+              name: invitation.anbieter?.name || 'Anbieter',
+              logo_url: invitation.anbieter?.logo_url,
+              overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
+              total_festpreis_amount: board?.total_festpreis_amount || 0
+            };
+          });
       } else {
-        const uniqueIds = Array.from(new Set((anbieterBoards || []).map((b: any) => b.anbieter_id).filter(Boolean)));
+        const uniqueIds = Array.from(anbietersWithSubmissions);
         if (uniqueIds.length > 0) {
           const { data: anbieterList } = await SupabaseService.query<any>('anbieter', {
             select: 'id, name, logo_url',
@@ -149,6 +158,8 @@ export class ExcelStyleProposalService {
           });
         }
       }
+
+      console.log('[ExcelStyleProposalService] anbieter columns built', { count: anbieterColumns.length, names: anbieterColumns.map(a => a.name) });
 
       // Build flat row structure
       const rows: TableRow[] = [];
@@ -179,8 +190,9 @@ export class ExcelStyleProposalService {
           wp.bucket_id === bucket.id || wp.phaseId === bucket.id || wp.phase_id === bucket.id
         );
 
+        // Matrix approach: Show ALL work packages for ALL anbieter with submissions
         phaseWorkPackages.forEach((wp: any) => {
-          // Work Package row (Level 1)
+          // Work Package row (Level 1) - Matrix approach: show for ALL anbieter with submissions
           const wpId = wp.id;
           const workPackageRow: TableRow = {
             id: wpId,
@@ -191,21 +203,17 @@ export class ExcelStyleProposalService {
             description: wp.description,
             expandable: true,
             anbieter_data: anbieterColumns.map(anbieter => {
-              const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-
               const externalSubmission = externalSubmissions?.find(sub => {
                 const anbieterId = sub.rfp_invitations?.anbieter_id || (sub as any).anbieter_id;
                 return anbieterId === anbieter.id && sub.work_package_id === wp.id;
               });
 
-              // Only use external submissions data
-              const hasExternalData = externalSubmission && (
+              // Always show data for anbieter with submissions, "nicht angegeben" for missing data
+              if (externalSubmission && (
                 externalSubmission.status === 'final' || 
                 externalSubmission.status === 'draft' || 
                 externalSubmission.status === 'submitted'
-              );
-
-              if (hasExternalData) {
+              )) {
                 const pricingData = (externalSubmission.pricing_data as any) || {};
                 
                 const hasFixedPrice = pricingData.fixed_price !== undefined || 
@@ -225,6 +233,8 @@ export class ExcelStyleProposalService {
                   pricingSummary = 'Aufwand (Stundensätze)';
                 } else if (pricingData.cap_amount !== undefined) {
                   pricingSummary = `Cap: €${Number(pricingData.cap_amount).toLocaleString('de-DE')}`;
+                } else {
+                  pricingSummary = 'nicht angegeben';
                 }
                 
                 return {
@@ -233,9 +243,9 @@ export class ExcelStyleProposalService {
                 };
               }
 
-              // No fallback to board data - only show empty if no external submission
+              // Show "nicht angegeben" for anbieter with submissions but no data for this work package
               return {
-                pricing_summary: '',
+                pricing_summary: 'nicht angegeben',
                 status: 'not_provided' as const
               };
             })
@@ -269,23 +279,23 @@ export class ExcelStyleProposalService {
                 parent_id: questionsId,
                 title: question.text || question,
                 expandable: false,
-                anbieter_data: anbieterColumns.map(anbieter => {
-                  // Question answer extraction - only from external submissions
-                  const answerText = this.extractQuestionAnswerFromSubmissions(
-                    externalSubmissions, 
-                    anbieter.id, 
-                    wp.id, 
-                    question
-                  );
-                  
-                  const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-                  
-                  return {
-                    text: answerText || '',
-                    status: invitation?.status === 'submitted' ? 'submitted' as const : 
-                           invitation?.status ? 'draft' as const : 'not_provided' as const
-                  };
-                })
+              anbieter_data: anbieterColumns.map(anbieter => {
+                // Question answer extraction - only from external submissions
+                const answerText = this.extractQuestionAnswerFromSubmissions(
+                  externalSubmissions, 
+                  anbieter.id, 
+                  wp.id, 
+                  question
+                );
+                
+                const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                
+                return {
+                  text: answerText || 'nicht angegeben',
+                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                         invitation?.status ? 'draft' as const : 'not_provided' as const
+                };
+              })
               };
               rows.push(questionRow);
             });
@@ -317,7 +327,7 @@ export class ExcelStyleProposalService {
               }
               
               return {
-                text: commentText || '',
+                text: commentText || 'nicht angegeben',
                 status: invitation?.status === 'submitted' ? 'submitted' as const : 
                        invitation?.status ? 'draft' as const : 'not_provided' as const
               };
