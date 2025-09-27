@@ -192,24 +192,19 @@ export class ExcelStyleProposalService {
             expandable: true,
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-              const boardData = (anbieterBoard?.board_data as any) || {};
-              const boardWorkPackages = (boardData.work_packages || []) as any[];
-              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
               const externalSubmission = externalSubmissions?.find(sub => {
                 const anbieterId = sub.rfp_invitations?.anbieter_id || (sub as any).anbieter_id;
                 return anbieterId === anbieter.id && sub.work_package_id === wp.id;
               });
 
-              // Enhanced data prioritization
+              // Only use external submissions data
               const hasExternalData = externalSubmission && (
                 externalSubmission.status === 'final' || 
                 externalSubmission.status === 'draft' || 
                 externalSubmission.status === 'submitted'
               );
 
-              // PRIORITY 1: External submissions
               if (hasExternalData) {
                 const pricingData = (externalSubmission.pricing_data as any) || {};
                 
@@ -222,7 +217,7 @@ export class ExcelStyleProposalService {
                   ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(key)
                 );
                 
-                let pricingSummary = 'External Data';
+                let pricingSummary = '';
                 if (hasFixedPrice) {
                   const amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
                   pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
@@ -237,40 +232,18 @@ export class ExcelStyleProposalService {
                   status: externalSubmission.status === 'final' ? 'submitted' as const : 'draft' as const
                 };
               }
-              
-              // PRIORITY 2: Board data (fallback)
-              if (boardWp) {
-                const pricingDetails = boardWp.pricing_details || {};
-                const hasFixedPrice = boardWp.total_amount || boardWp.fixed_price || 
-                                     pricingDetails.total_amount || pricingDetails.fixed_price;
-                
-                let pricingSummary = 'Board Data';
-                if (hasFixedPrice) {
-                  const amount = boardWp.total_amount || boardWp.fixed_price || 
-                               pricingDetails.total_amount || pricingDetails.fixed_price;
-                  pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
-                } else if (boardWp.pricing_type === 'aufwand' || boardWp.fee_model === 'Aufwand') {
-                  pricingSummary = 'Aufwand (Board)';
-                } else if (pricingDetails.cap_amount) {
-                  pricingSummary = `Cap: €${Number(pricingDetails.cap_amount).toLocaleString('de-DE')}`;
-                }
-                
-                return {
-                  pricing_summary: pricingSummary,
-                  status: 'draft' as const
-                };
-              }
 
+              // No fallback to board data - only show empty if no external submission
               return {
-                pricing_summary: 'Keine Daten',
+                pricing_summary: '',
                 status: 'not_provided' as const
               };
             })
           };
           rows.push(workPackageRow);
 
-          // Enhanced Questions discovery
-          const allQuestions = this.discoverAllQuestions(wp, externalSubmissions, anbieterColumns);
+          // Questions discovery - only from external submissions
+          const allQuestions = this.discoverAllQuestionsFromSubmissions(wp, externalSubmissions, anbieterColumns);
           
           if (allQuestions.length > 0) {
             const questionsId = `${wpId}_questions`;
@@ -297,9 +270,8 @@ export class ExcelStyleProposalService {
                 title: question.text || question,
                 expandable: false,
                 anbieter_data: anbieterColumns.map(anbieter => {
-                  // Enhanced question answer extraction
-                  const answerText = this.extractQuestionAnswer(
-                    anbieterBoards, 
+                  // Question answer extraction - only from external submissions
+                  const answerText = this.extractQuestionAnswerFromSubmissions(
                     externalSubmissions, 
                     anbieter.id, 
                     wp.id, 
@@ -330,28 +302,18 @@ export class ExcelStyleProposalService {
             expandable: false,
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-              const boardData = (anbieterBoard?.board_data as any) || {};
-              const boardWorkPackages = (boardData.work_packages || []) as any[];
-              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
 
               const externalSubmission = externalSubmissions?.find(sub => 
                 sub.rfp_invitations?.anbieter_id === anbieter.id && 
                 sub.work_package_id === wp.id
               );
 
-              // Enhanced comment extraction
+              // Comment extraction - only from external submissions
               let commentText = '';
               
-              // Priority 1: External submission comments
               if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                 const pricingData = (externalSubmission.pricing_data as any) || {};
                 commentText = pricingData.comments || pricingData.assumptions || '';
-              }
-              
-              // Priority 2: Board data comments
-              if (!commentText && boardWp) {
-                commentText = boardWp.assumptions || boardWp.external_comments || boardWp.comments || '';
               }
               
               return {
@@ -385,11 +347,6 @@ export class ExcelStyleProposalService {
             title: 'Festpreis',
             expandable: false,
             anbieter_data: anbieterColumns.map(anbieter => {
-              const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
-              const boardData = (anbieterBoard?.board_data as any) || {};
-              const boardWorkPackages = (boardData.work_packages || []) as any[];
-              const boardWp = boardWorkPackages.find((bwp: any) => bwp.id === wp.id);
-
               const externalSubmission = externalSubmissions?.find(sub => 
                 sub.rfp_invitations?.anbieter_id === anbieter.id && 
                 sub.work_package_id === wp.id
@@ -398,16 +355,10 @@ export class ExcelStyleProposalService {
               let amount = null;
               let rate = '';
 
-              // Enhanced pricing extraction with fallback strategies
+              // Fixed price extraction - only from external submissions
               if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                 const pricingData = (externalSubmission.pricing_data as any) || {};
                 amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
-              }
-
-              if (amount === null && boardWp) {
-                const pricingDetails = boardWp.pricing_details || {};
-                amount = boardWp.total_amount || boardWp.fixed_price || 
-                        pricingDetails.total_amount || pricingDetails.fixed_price;
               }
 
               if (amount !== null && amount !== undefined) {
@@ -436,7 +387,6 @@ export class ExcelStyleProposalService {
               title: role,
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
-                const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieter.id);
                 const externalSubmission = externalSubmissions?.find(sub => 
                   sub.rfp_invitations?.anbieter_id === anbieter.id && 
                   sub.work_package_id === wp.id
@@ -445,7 +395,7 @@ export class ExcelStyleProposalService {
                 let rate = '';
                 let amount = null;
 
-                // Enhanced hourly rate extraction
+                // Hourly rate extraction - only from external submissions
                 if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
                   
@@ -455,15 +405,6 @@ export class ExcelStyleProposalService {
                           pricingData[roleKey] ||
                           pricingData[role] ||
                           pricingData[role.replace(/\s+/g, '')];
-                }
-
-                if (amount === null && anbieterBoard) {
-                  const boardData = (anbieterBoard.board_data as any) || {};
-                  const boardWp = (boardData.work_packages || []).find((bwp: any) => bwp.id === wp.id);
-                  if (boardWp?.pricing_details?.hourly_rates) {
-                    amount = boardWp.pricing_details.hourly_rates[role] || 
-                           boardWp.pricing_details.hourly_rates[role.toLowerCase().replace(/\s+/g, '_')];
-                  }
                 }
 
                 if (amount !== null && amount !== undefined && amount !== '') {
@@ -508,8 +449,8 @@ export class ExcelStyleProposalService {
     }
   }
 
-  // Enhanced question discovery
-  static discoverAllQuestions(workPackage: any, externalSubmissions: any[], anbieterColumns: AnbieterColumn[]): any[] {
+  // Question discovery from external submissions only
+  static discoverAllQuestionsFromSubmissions(workPackage: any, externalSubmissions: any[], anbieterColumns: AnbieterColumn[]): any[] {
     const questionsMap = new Map();
     
     // Start with template questions
@@ -527,7 +468,7 @@ export class ExcelStyleProposalService {
       });
     }
 
-    // Discover questions from external submissions
+    // Discover questions from external submissions only
     anbieterColumns.forEach(anbieter => {
       const submission = externalSubmissions?.find(sub => 
         sub.rfp_invitations?.anbieter_id === anbieter.id && 
@@ -548,7 +489,7 @@ export class ExcelStyleProposalService {
       }
     });
 
-    console.log('[ExcelStyleProposalService] Questions discovered:', {
+    console.log('[ExcelStyleProposalService] Questions discovered from submissions only:', {
       workPackageId: workPackage.id,
       templateQuestions: workPackage.questions?.length || 0,
       totalQuestions: questionsMap.size,
@@ -571,15 +512,14 @@ export class ExcelStyleProposalService {
     return 'text';
   }
 
-  static extractQuestionAnswer(
-    anbieterBoards: any[], 
+  static extractQuestionAnswerFromSubmissions(
     externalSubmissions: any[], 
     anbieterId: string, 
     workPackageId: string, 
     question: any
   ): string {
     
-    // Try external submission first
+    // Only use external submissions
     const externalSubmission = externalSubmissions?.find(sub => 
       sub.rfp_invitations?.anbieter_id === anbieterId && 
       sub.work_package_id === workPackageId
@@ -611,20 +551,6 @@ export class ExcelStyleProposalService {
       // Strategy 4: First available answer if question came from submission
       if (question.source === 'submission' && questionAnswers[questionId] !== undefined) {
         return this.formatQuestionAnswer(questionAnswers[questionId], question.type);
-      }
-    }
-
-    // Fallback to board data
-    const anbieterBoard = anbieterBoards?.find(board => board.anbieter_id === anbieterId);
-    const boardData = (anbieterBoard?.board_data as any) || {};
-    const boardWp = (boardData.work_packages || []).find((wp: any) => wp.id === workPackageId);
-    
-    if (boardWp?.questions) {
-      const boardQuestion = boardWp.questions.find((q: any) => 
-        q.id === question.id || q.text === question.text
-      );
-      if (boardQuestion?.answer) {
-        return this.formatQuestionAnswer(boardQuestion.answer, question.type);
       }
     }
 
