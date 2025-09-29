@@ -197,7 +197,8 @@ export class EnhancedMandateWorkPackageService {
   static async saveWorkPackageWithConflictDetection(
     mandateId: string, 
     workPackage: StandardWorkPackage,
-    expectedVersion?: number
+    expectedVersion?: number,
+    context?: { isTemplateEditing?: boolean; templateType?: string }
   ): Promise<SaveResult> {
     try {
       // Check for conflicts if version is provided
@@ -234,8 +235,13 @@ export class EnhancedMandateWorkPackageService {
         };
       }
 
-      // Sync to template for backward compatibility
-      await this.syncToTemplate(mandateId);
+      // Only sync to template if NOT in template editing context
+      if (!context?.isTemplateEditing) {
+        console.log('🔍 [EnhancedMandateWorkPackageService] Syncing to template (not in template editing context)');
+        await this.syncToTemplate(mandateId);
+      } else {
+        console.log('🔍 [EnhancedMandateWorkPackageService] Skipping template sync - in template editing context');
+      }
 
       const savedWorkPackage = this.rowToStandardWorkPackage(data);
       
@@ -268,7 +274,8 @@ export class EnhancedMandateWorkPackageService {
    */
   static async batchSaveWorkPackages(
     mandateId: string,
-    workPackages: StandardWorkPackage[]
+    workPackages: StandardWorkPackage[],
+    context?: { isTemplateEditing?: boolean; templateType?: string }
   ): Promise<SaveResult[]> {
     const results: SaveResult[] = [];
     
@@ -300,8 +307,13 @@ export class EnhancedMandateWorkPackageService {
         })));
       }
 
-      // Sync to template
-      await this.syncToTemplate(mandateId);
+      // Only sync to template if NOT in template editing context
+      if (!context?.isTemplateEditing) {
+        console.log('🔍 [EnhancedMandateWorkPackageService] Batch syncing to template (not in template editing context)');
+        await this.syncToTemplate(mandateId);
+      } else {
+        console.log('🔍 [EnhancedMandateWorkPackageService] Skipping template sync - in template editing context');
+      }
 
       toast({
         title: "Stapelspeicherung abgeschlossen",
@@ -589,6 +601,7 @@ export class EnhancedMandateWorkPackageService {
 
   /**
    * Enhanced sync to template with error handling and question preservation
+   * WARNING: This method violates template isolation principles and should be avoided for template editing
    */
   private static async syncToTemplate(mandateId: string): Promise<void> {
     try {

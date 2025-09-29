@@ -247,7 +247,9 @@ export function MigratedTemplateWorkflowBoard({
 
         const result = await EnhancedMandateWorkPackageService.saveWorkPackageWithConflictDetection(
           mandateId, 
-          updatedWorkPackage
+          updatedWorkPackage,
+          undefined, // expectedVersion
+          { isTemplateEditing: false } // Not template editing - this is mandate work package editing
         );
         
         if (result.success && result.workPackage) {
@@ -283,7 +285,7 @@ export function MigratedTemplateWorkflowBoard({
           });
         }
       } else {
-        // Template mode: save template data using consolidated service
+        // Template mode: save template data directly (no backward sync)
         const updatedWorkPackage: StandardWorkPackage = {
           ...editingWorkPackage,
           title: updatedData.title || editingWorkPackage.title,
@@ -295,12 +297,12 @@ export function MigratedTemplateWorkflowBoard({
           pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
         };
 
-        // DEBUG: Validate questions before saving
-        console.log('🔍 [MigratedTemplateWorkflowBoard] Template mode - validating questions before save:', {
+        // DEBUG: Template editing context
+        console.log('🔍 [MigratedTemplateWorkflowBoard] Template editing mode - preserving isolation:', {
           workPackageId: updatedWorkPackage.id,
           questionsCount: updatedWorkPackage.questions?.length,
-          questions: updatedWorkPackage.questions,
-          questionTypes: updatedWorkPackage.questions?.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options }))
+          templateEditingContext: true,
+          noBackwardSync: true
         });
 
         handleWorkPackageUpdate(updatedWorkPackage);
@@ -318,11 +320,11 @@ export function MigratedTemplateWorkflowBoard({
           workPackages: updatedWorkPackages
         };
         
-        // Save immediately to database to persist questions
-        console.log('🔍 [MigratedTemplateWorkflowBoard] Saving template data to database:', {
+        // Save directly to template (preserves template isolation)
+        console.log('🔍 [MigratedTemplateWorkflowBoard] Saving template data with isolation:', {
           bucketsCount: templateData.buckets.length,
           workPackagesCount: templateData.workPackages.length,
-          updatedWorkPackageQuestions: updatedWorkPackage.questions
+          preservingIsolation: true
         });
         
         await onSave(templateData);

@@ -132,19 +132,14 @@ export default function TemplateWorkflow() {
         tableName = `${templateData.template_type}_templates`;
       }
       
-      // DEBUG: Log the data being saved for debugging question type issues
-      console.log('🔍 [TemplateWorkflow.handleSave] Saving template data:', {
+      // DEBUG: Log template save context
+      console.log('🔍 [TemplateWorkflow.handleSave] Template editing context detected:', {
         tableName,
         templateId: id,
+        templateType: templateData.template_type,
+        isTemplateEditing: true,
         bucketsCount: data.buckets?.length,
-        workPackagesCount: data.workPackages?.length,
-        questionsData: data.workPackages?.map(wp => ({
-          id: wp.id,
-          title: wp.title,
-          questionsCount: wp.questions?.length,
-          questions: wp.questions,
-          questionTypes: wp.questions?.map(q => ({ id: q.id, type: q.type, hasOptions: !!q.options }))
-        }))
+        workPackagesCount: data.workPackages?.length
       });
 
       // Ensure questions are properly structured before saving
@@ -162,14 +157,7 @@ export default function TemplateWorkflow() {
         })) || []
       };
 
-      console.log('🔍 [TemplateWorkflow.handleSave] Sanitized questions before save:', {
-        workPackagesWithQuestions: sanitizedData.workPackages?.filter(wp => wp.questions?.length > 0).map(wp => ({
-          id: wp.id,
-          title: wp.title,
-          questions: wp.questions
-        }))
-      });
-
+      // Use direct template save (no backward sync to mandate work packages)
       const response = await ConsolidatedDataService.update(tableName, id!, { 
         phases: sanitizedData,
         updated_at: new Date().toISOString()
@@ -178,7 +166,7 @@ export default function TemplateWorkflow() {
       if (response.error) throw new Error(response.error);
 
       setTemplateData({ ...templateData, phases: data });
-      toast.success('Vorlage erfolgreich gespeichert');
+      toast.success('Vorlage erfolgreich gespeichert - Template-Isolation bewahrt');
     } catch (error) {
       console.error('Error saving template:', error);
       toast.error('Fehler beim Speichern der Vorlage');
