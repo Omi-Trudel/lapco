@@ -297,8 +297,8 @@ export default function ExternalAnbieterBoard() {
       // Use the flat fieldData directly - no need to spread nested objects
       const allFieldData = data;
 
-      // Convert status
-      const saveStatus = status === 'submitted' ? 'final' : 'draft';
+      // Service now uses 'submitted' instead of 'final'
+      const saveStatus = status === 'submitted' ? 'submitted' : 'draft';
 
       // Save using simple service
       const result = await SimpleBidderSubmissionService.saveSubmission(
