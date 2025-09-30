@@ -344,21 +344,18 @@ export function EnhancedWorkPackageDrawer({
     if (numValue !== null) {
       const formatted = formatGermanCurrency(numValue);
       setFixedFeeDisplay(formatted);
-    } else {
-      // Empty field = 0
-      setFixedFeeDisplay(formatGermanCurrency(0));
     }
   };
 
   const handleCapAmountChange = (value: string) => {
     setCapAmountDisplay(value);
     const numValue = parseGermanCurrency(value);
-    if (editedWorkPackage) {
+    if (numValue !== null && editedWorkPackage) {
       setEditedWorkPackage(prev => prev ? {
         ...prev,
         pricing_details: {
           ...prev.pricing_details,
-          cap_amount: numValue === null ? 0 : numValue
+          cap_amount: numValue
         }
       } : null);
     }
@@ -369,9 +366,6 @@ export function EnhancedWorkPackageDrawer({
     if (numValue !== null) {
       const formatted = formatGermanCurrency(numValue);
       setCapAmountDisplay(formatted);
-    } else {
-      // Empty field = 0
-      setCapAmountDisplay(formatGermanCurrency(0));
     }
   };
 
