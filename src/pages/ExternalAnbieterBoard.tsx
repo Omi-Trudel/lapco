@@ -47,10 +47,15 @@ export default function ExternalAnbieterBoard() {
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
   const [rfpInfo, setRFPInfo] = useState<RFPInfo | null>(null);
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
+  const [rfpInvitationId, setRfpInvitationId] = useState<string | null>(null);
   
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
   const [isExternalDrawerOpen, setIsExternalDrawerOpen] = useState(false);
+  
+  // Save operation lock to prevent concurrent saves
+  const saveOperationRef = useRef(false);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const token = searchParams.get('token');
 
@@ -115,6 +120,10 @@ export default function ExternalAnbieterBoard() {
         navigate('/external/dashboard');
         return;
       }
+
+      // Store invitation ID for use in save/load operations
+      setRfpInvitationId(invitation.id);
+      console.log('🔧 [BOARD_LOAD] Stored invitation ID:', invitation.id);
 
       // Now get the board data using the validated RFP and Anbieter IDs
       const { data: boardData, error: boardError } = await supabase
@@ -240,26 +249,14 @@ export default function ExternalAnbieterBoard() {
     console.log('📂 [SIMPLE_LOAD] Loading submission data for work package:', workPackageId);
     
     try {
-      if (!externalUser || !rfpId || !anbieterId) {
-        return { field_data: {}, status: 'draft' };
-      }
-
-      // Get RFP invitation ID
-      const { data: invitation } = await supabase
-        .from('rfp_invitations')
-        .select('id')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
-
-      if (!invitation) {
+      if (!externalUser || !rfpInvitationId) {
         return { field_data: {}, status: 'draft' };
       }
 
       const result = await SimpleBidderSubmissionService.loadSubmission(
         workPackageId,
         externalUser.id,
-        invitation.id
+        rfpInvitationId
       );
       
       // Return flat data directly - no artificial separation needed for external mode
@@ -272,13 +269,13 @@ export default function ExternalAnbieterBoard() {
       console.error('❌ [SIMPLE_LOAD] Failed to load submission data:', error);
       return { field_data: {}, status: 'draft' };
     }
-  }, [externalUser, rfpId, anbieterId]);
+  }, [externalUser, rfpInvitationId]);
 
-  // Simple save using the new service
+  // Simple save using the new service with debouncing and locking
   const handleExplicitSave = useCallback(async (workPackageId: string, data: any, status: 'draft' | 'submitted') => {
     console.log('💾 [SIMPLE_SAVE] Starting simple save for work package:', workPackageId, { status });
     
-    if (!externalUser || !rfpId || !anbieterId) {
+    if (!externalUser || !rfpInvitationId) {
       toast({
         title: "Fehler", 
         description: "Authentifizierung oder RFP-Daten fehlen",
@@ -287,19 +284,16 @@ export default function ExternalAnbieterBoard() {
       return { success: false, error: 'Missing auth or RFP data' };
     }
 
+    // Check if a save operation is already in progress
+    if (saveOperationRef.current) {
+      console.log('⏳ [SIMPLE_SAVE] Save already in progress, queuing...');
+      return { success: false, error: 'Save in progress' };
+    }
+
+    // Lock save operations
+    saveOperationRef.current = true;
+
     try {
-      // Get RFP invitation ID
-      const { data: invitation } = await supabase
-        .from('rfp_invitations')
-        .select('id')
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId)
-        .single();
-
-      if (!invitation) {
-        throw new Error('RFP invitation not found');
-      }
-
       // Use the flat fieldData directly - no need to spread nested objects
       const allFieldData = data;
 
@@ -310,7 +304,7 @@ export default function ExternalAnbieterBoard() {
       const result = await SimpleBidderSubmissionService.saveSubmission(
         workPackageId,
         externalUser.id,
-        invitation.id,
+        rfpInvitationId,
         allFieldData,
         saveStatus
       );
@@ -326,8 +320,13 @@ export default function ExternalAnbieterBoard() {
     } catch (error) {
       console.error('❌ [SIMPLE_SAVE] Save failed:', error);
       return { success: false, error: error.message };
+    } finally {
+      // Unlock save operations after a short delay to prevent rapid-fire saves
+      setTimeout(() => {
+        saveOperationRef.current = false;
+      }, 300);
     }
-  }, [externalUser, rfpId, anbieterId, toast]);
+  }, [externalUser, rfpInvitationId, toast]);
 
   // Simplified progress - show work package count only
   const progressData = useMemo(() => {
