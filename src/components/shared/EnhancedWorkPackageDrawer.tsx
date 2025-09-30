@@ -126,8 +126,10 @@ export function EnhancedWorkPackageDrawer({
       });
       setRatesDisplay(initialRatesDisplay);
       
-      setFixedFeeDisplay(formatGermanCurrency(workPackage.pricing_details?.total_amount || 50000));
-      setCapAmountDisplay(formatGermanCurrency(workPackage.pricing_details?.cap_amount || 100000));
+      const storedTotalAmount = workPackage.pricing_details?.total_amount;
+      const storedCapAmount = workPackage.pricing_details?.cap_amount;
+      setFixedFeeDisplay(formatGermanCurrency(storedTotalAmount !== null && storedTotalAmount !== undefined ? storedTotalAmount : 50000));
+      setCapAmountDisplay(formatGermanCurrency(storedCapAmount !== null && storedCapAmount !== undefined ? storedCapAmount : 100000));
     }
   }, [workPackage]);
 
