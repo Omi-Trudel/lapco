@@ -319,21 +319,21 @@ export function EnhancedWorkPackageDrawer({
     
     setFixedFeeDisplay(value);
     const numValue = parseGermanCurrency(value);
-    if (numValue !== null && editedWorkPackage) {
+    if (editedWorkPackage) {
       setEditedWorkPackage(prev => prev ? {
         ...prev,
         pricing_details: {
           ...prev.pricing_details,
-          total_amount: numValue
+          total_amount: numValue === null ? 0 : numValue
         }
       } : null);
       
       console.log('🔍 [FIXED_FEE_DEBUG] Updated work package:', {
         workPackageId: editedWorkPackage.id,
-        newTotal: numValue,
+        newTotal: numValue === null ? 0 : numValue,
         updatedPricingDetails: {
           ...editedWorkPackage.pricing_details,
-          total_amount: numValue
+          total_amount: numValue === null ? 0 : numValue
         }
       });
     }
@@ -344,18 +344,21 @@ export function EnhancedWorkPackageDrawer({
     if (numValue !== null) {
       const formatted = formatGermanCurrency(numValue);
       setFixedFeeDisplay(formatted);
+    } else {
+      // Empty field = 0
+      setFixedFeeDisplay(formatGermanCurrency(0));
     }
   };
 
   const handleCapAmountChange = (value: string) => {
     setCapAmountDisplay(value);
     const numValue = parseGermanCurrency(value);
-    if (numValue !== null && editedWorkPackage) {
+    if (editedWorkPackage) {
       setEditedWorkPackage(prev => prev ? {
         ...prev,
         pricing_details: {
           ...prev.pricing_details,
-          cap_amount: numValue
+          cap_amount: numValue === null ? 0 : numValue
         }
       } : null);
     }
@@ -366,6 +369,9 @@ export function EnhancedWorkPackageDrawer({
     if (numValue !== null) {
       const formatted = formatGermanCurrency(numValue);
       setCapAmountDisplay(formatted);
+    } else {
+      // Empty field = 0
+      setCapAmountDisplay(formatGermanCurrency(0));
     }
   };
 
