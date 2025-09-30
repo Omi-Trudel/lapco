@@ -35,13 +35,13 @@ interface AuctionEvent {
 
 const INITIAL_BIDDERS: DemoBidder[] = [
   {
-    id: 'steinberg',
-    name: 'Steinberg & Associates',
+    id: 'BigLaw',
+    name: 'BigLaw & Associates',
     color: '#3B82F6',
     currentBid: 520000,
     lastActivity: 'Just now',
     status: 'online',
-    avatar: 'SA'
+    avatar: 'BL'
   },
   {
     id: 'meridian',
@@ -53,29 +53,29 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     avatar: 'ML'
   },
   {
-    id: 'northpoint',
-    name: 'Northpoint Chambers',
+    id: 'newlawt',
+    name: 'newlaw Challengers',
     color: '#F59E0B',
     currentBid: 510000,
     lastActivity: '1m ago',
     status: 'waiting',
-    avatar: 'NC'
+    avatar: 'NL'
   }
 ];
 
 const DEMO_SCRIPT: AuctionEvent[] = [
   { time: 5, type: 'bid', bidder: 'meridian', amount: 505000, message: 'Meridian Legal Partners senkt auf: €505,000' },
-  { time: 12, type: 'bid', bidder: 'steinberg', amount: 505000, message: 'Steinberg & Associates senkt auf: €505,000' },
+  { time: 12, type: 'bid', bidder: 'steinberg', amount: 505000, message: 'BigLaw senkt auf: €505,000' },
   { time: 18, type: 'leader_change', bidder: 'meridian', message: 'Meridian übernimmt die Führung!' },
-  { time: 25, type: 'bid', bidder: 'northpoint', amount: 500000, message: 'Northpoint Chambers senkt auf: €500,000' },
+  { time: 25, type: 'bid', bidder: 'northpoint', amount: 500000, message: 'newlaw Challengers senkt auf: €500,000' },
   { time: 35, type: 'bid', bidder: 'meridian', amount: 490000, message: 'Meridian Legal Partners: €490,000' },
-  { time: 45, type: 'bid', bidder: 'steinberg', amount: 485000, message: 'Steinberg & Associates: €485,000' },
-  { time: 55, type: 'bid', bidder: 'northpoint', amount: 480000, message: 'Northpoint Chambers: €480,000' },
-  { time: 65, type: 'leader_change', bidder: 'northpoint', message: 'Neue Führung: Northpoint Chambers!' },
+  { time: 45, type: 'bid', bidder: 'steinberg', amount: 485000, message: 'BigLaw: €485,000' },
+  { time: 55, type: 'bid', bidder: 'northpoint', amount: 480000, message: 'newlaw Challengers: €480,000' },
+  { time: 65, type: 'leader_change', bidder: 'northpoint', message: 'Neue Führung: newlaw Challengers!' },
   { time: 75, type: 'bid', bidder: 'meridian', amount: 475000, message: 'Meridian Legal Partners: €475,000' },
   { time: 85, type: 'extension', message: 'Anti-Sniping aktiviert! +2 Minuten hinzugefügt' },
-  { time: 90, type: 'bid', bidder: 'steinberg', amount: 470000, message: 'Steinberg & Associates: €470,000' },
-  { time: 110, type: 'leader_change', bidder: 'steinberg', message: 'Steinberg übernimmt die Führung!' },
+  { time: 90, type: 'bid', bidder: 'steinberg', amount: 470000, message: 'BigLaw: €470,000' },
+  { time: 110, type: 'leader_change', bidder: 'steinberg', message: 'BigLaw übernimmt die Führung!' },
   { time: 120, type: 'bid', bidder: 'meridian', amount: 460000, message: 'Meridian Legal Partners: €460,000' }
 ];
 
