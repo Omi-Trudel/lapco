@@ -14,8 +14,14 @@ interface DemoBidder {
   color: string;
   currentBid: number;
   lastActivity: string;
-  status: 'online' | 'bidding' | 'waiting';
+  status: 'online' | 'bidding' | 'waiting' | 'dropped';
   avatar: string;
+  personality: 'aggressive' | 'conservative' | 'strategic';
+  floorPrice: number;
+  minDecrement: number;
+  maxDecrement: number;
+  responseDelay: number; // seconds
+  dropoutThreshold: number; // margin percentage below which they drop out
 }
 
 interface DemoBid {
@@ -41,7 +47,13 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     currentBid: 520000,
     lastActivity: 'Just now',
     status: 'online',
-    avatar: 'BL'
+    avatar: 'BL',
+    personality: 'strategic', // Waits and responds tactically
+    floorPrice: 440000,
+    minDecrement: 3000,
+    maxDecrement: 8000,
+    responseDelay: 45, // seconds
+    dropoutThreshold: 0.15 // drops out at 15% margin
   },
   {
     id: 'meridian',
@@ -50,7 +62,13 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     currentBid: 515000,
     lastActivity: '30s ago',
     status: 'waiting',
-    avatar: 'ML'
+    avatar: 'ML',
+    personality: 'aggressive', // Quick responses, large cuts
+    floorPrice: 430000,
+    minDecrement: 5000,
+    maxDecrement: 15000,
+    responseDelay: 20, // seconds
+    dropoutThreshold: 0.10 // drops out at 10% margin
   },
   {
     id: 'newlaw',
@@ -59,25 +77,22 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     currentBid: 510000,
     lastActivity: '1m ago',
     status: 'waiting',
-    avatar: 'NL'
+    avatar: 'NL',
+    personality: 'conservative', // Slower, smaller cuts
+    floorPrice: 460000,
+    minDecrement: 2000,
+    maxDecrement: 5000,
+    responseDelay: 60, // seconds
+    dropoutThreshold: 0.20 // drops out at 20% margin
   }
 ];
 
-const DEMO_SCRIPT: AuctionEvent[] = [
-  { time: 5, type: 'bid', bidder: 'meridian', amount: 505000, message: 'Meridian Legal Partners senkt auf: €505,000' },
-  { time: 12, type: 'bid', bidder: 'steinberg', amount: 505000, message: 'BigLaw senkt auf: €505,000' },
-  { time: 18, type: 'leader_change', bidder: 'meridian', message: 'Meridian übernimmt die Führung!' },
-  { time: 25, type: 'bid', bidder: 'northpoint', amount: 500000, message: 'newlaw Challengers senkt auf: €500,000' },
-  { time: 35, type: 'bid', bidder: 'meridian', amount: 490000, message: 'Meridian Legal Partners: €490,000' },
-  { time: 45, type: 'bid', bidder: 'steinberg', amount: 485000, message: 'BigLaw: €485,000' },
-  { time: 55, type: 'bid', bidder: 'northpoint', amount: 480000, message: 'newlaw Challengers: €480,000' },
-  { time: 65, type: 'leader_change', bidder: 'northpoint', message: 'Neue Führung: newlaw Challengers!' },
-  { time: 75, type: 'bid', bidder: 'meridian', amount: 475000, message: 'Meridian Legal Partners: €475,000' },
-  { time: 85, type: 'extension', message: 'Anti-Sniping aktiviert! +2 Minuten hinzugefügt' },
-  { time: 90, type: 'bid', bidder: 'steinberg', amount: 470000, message: 'BigLaw: €470,000' },
-  { time: 110, type: 'leader_change', bidder: 'steinberg', message: 'BigLaw übernimmt die Führung!' },
-  { time: 120, type: 'bid', bidder: 'meridian', amount: 460000, message: 'Meridian Legal Partners: €460,000' }
-];
+// Track pending reactions for each bidder
+interface PendingReaction {
+  bidderId: string;
+  triggerTime: number;
+  executed: boolean;
+}
 
 interface AuctionSimulationDemoProps {
   open: boolean;
@@ -94,6 +109,8 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
   const [phase, setPhase] = useState<'setup' | 'active' | 'ending' | 'ended'>('setup');
   const [totalDuration] = useState(120);
   const [antiSnipingActive, setAntiSnipingActive] = useState(false);
+  const [pendingReactions, setPendingReactions] = useState<PendingReaction[]>([]);
+  const [lastBidTime, setLastBidTime] = useState<number>(0);
 
   // Reset simulation
   const resetSimulation = () => {
@@ -104,6 +121,80 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     setEvents([]);
     setPhase('setup');
     setAntiSnipingActive(false);
+    setPendingReactions([]);
+    setLastBidTime(0);
+  };
+
+  // Calculate if a bidder should drop out
+  const shouldDropOut = (bidder: DemoBidder, currentLeaderBid: number): boolean => {
+    const margin = (bidder.currentBid - bidder.floorPrice) / bidder.currentBid;
+    return margin < bidder.dropoutThreshold || currentLeaderBid < bidder.floorPrice;
+  };
+
+  // Calculate competitive bid response
+  const calculateCompetitiveBid = (bidder: DemoBidder, currentLeaderBid: number, timeInAuction: number): number => {
+    // Get phase multiplier (more aggressive as time progresses)
+    const phaseMultiplier = timeInAuction > 90 ? 1.5 : timeInAuction > 60 ? 1.2 : 1.0;
+    
+    // Calculate bid decrement based on personality
+    const baseDecrement = bidder.minDecrement + 
+      Math.random() * (bidder.maxDecrement - bidder.minDecrement);
+    const decrement = Math.floor(baseDecrement * phaseMultiplier);
+    
+    // New bid should be below current leader
+    let newBid = currentLeaderBid - decrement;
+    
+    // Ensure we don't go below floor price
+    newBid = Math.max(newBid, bidder.floorPrice + 1000);
+    
+    // Round to nearest 1000
+    newBid = Math.round(newBid / 1000) * 1000;
+    
+    return newBid;
+  };
+
+  // Trigger competitive reactions when a bid is placed
+  const triggerCompetitiveReactions = (biddingBidderId: string, newLeaderBid: number, currentTime: number) => {
+    const newReactions: PendingReaction[] = [];
+    
+    bidders.forEach(bidder => {
+      // Skip the bidder who just bid and dropped out bidders
+      if (bidder.id === biddingBidderId || bidder.status === 'dropped') return;
+      
+      // Check if should drop out
+      if (shouldDropOut(bidder, newLeaderBid)) {
+        setBidders(prev => prev.map(b => 
+          b.id === bidder.id ? { ...b, status: 'dropped' } : b
+        ));
+        setEvents(prev => [`${bidder.name} hat sich zurückgezogen`, ...prev.slice(0, 4)]);
+        return;
+      }
+      
+      // Determine if bidder will respond based on personality
+      let willRespond = false;
+      if (bidder.personality === 'aggressive') {
+        willRespond = Math.random() > 0.2; // 80% chance
+      } else if (bidder.personality === 'strategic') {
+        willRespond = Math.random() > 0.4; // 60% chance
+      } else if (bidder.personality === 'conservative') {
+        willRespond = Math.random() > 0.5; // 50% chance
+      }
+      
+      if (willRespond) {
+        // Add some randomness to response delay
+        const delayVariance = bidder.responseDelay * 0.3;
+        const actualDelay = bidder.responseDelay + 
+          (Math.random() - 0.5) * 2 * delayVariance;
+        
+        newReactions.push({
+          bidderId: bidder.id,
+          triggerTime: currentTime + actualDelay,
+          executed: false
+        });
+      }
+    });
+    
+    setPendingReactions(prev => [...prev, ...newReactions]);
   };
 
   // Format currency
@@ -130,7 +221,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     );
   };
 
-  // Simulation effect
+  // Simulation effect - Dynamic competitive bidding
   useEffect(() => {
     if (!isPlaying || !open) return;
 
@@ -138,32 +229,101 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
       setCurrentTime(prev => {
         const newTime = prev + 1;
         
-        // Check for scripted events
-        const currentEvents = DEMO_SCRIPT.filter(event => event.time === newTime);
-        
-        currentEvents.forEach(event => {
-          if (event.type === 'bid' && event.bidder && event.amount) {
+        // Initial bid to start the auction
+        if (newTime === 5) {
+          const firstBidder = bidders.find(b => b.personality === 'aggressive');
+          if (firstBidder) {
+            const newBid = firstBidder.currentBid - 5000;
+            
             setBidders(current => current.map(bidder => 
-              bidder.id === event.bidder 
-                ? { ...bidder, currentBid: event.amount!, lastActivity: 'Just now', status: 'bidding' }
+              bidder.id === firstBidder.id 
+                ? { ...bidder, currentBid: newBid, lastActivity: 'Just now', status: 'bidding' }
                 : { ...bidder, status: 'waiting' }
             ));
             
             setBids(current => [...current, {
               timestamp: newTime,
-              bidder: event.bidder!,
-              amount: event.amount!,
+              bidder: firstBidder.id,
+              amount: newBid,
               isLeader: true
             }]);
+            
+            setEvents(current => [
+              `${firstBidder.name} eröffnet mit €${(newBid / 1000).toFixed(0)}k`,
+              ...current.slice(0, 4)
+            ]);
+            
+            setLastBidTime(newTime);
+            triggerCompetitiveReactions(firstBidder.id, newBid, newTime);
           }
+        }
+        
+        // Execute pending reactions
+        setPendingReactions(current => {
+          const updatedReactions = [...current];
+          const currentLeader = bidders.reduce((leader, bidder) => 
+            bidder.currentBid < leader.currentBid ? bidder : leader
+          );
           
-          if (event.type === 'extension') {
+          updatedReactions.forEach(reaction => {
+            if (!reaction.executed && newTime >= reaction.triggerTime) {
+              const bidder = bidders.find(b => b.id === reaction.bidderId);
+              
+              if (bidder && bidder.status !== 'dropped') {
+                // Only bid if not already the leader
+                if (bidder.id !== currentLeader.id) {
+                  const newBid = calculateCompetitiveBid(bidder, currentLeader.currentBid, newTime);
+                  
+                  // Only proceed if new bid is valid
+                  if (newBid < bidder.currentBid && newBid >= bidder.floorPrice) {
+                    setBidders(current => current.map(b => 
+                      b.id === bidder.id 
+                        ? { ...b, currentBid: newBid, lastActivity: 'Just now', status: 'bidding' }
+                        : { ...b, status: b.status === 'dropped' ? 'dropped' : 'waiting' }
+                    ));
+                    
+                    setBids(current => [...current, {
+                      timestamp: newTime,
+                      bidder: bidder.id,
+                      amount: newBid,
+                      isLeader: newBid < currentLeader.currentBid
+                    }]);
+                    
+                    const previousLeader = currentLeader.id;
+                    const isNewLeader = newBid < currentLeader.currentBid;
+                    
+                    setEvents(current => [
+                      `${bidder.name} bietet €${(newBid / 1000).toFixed(0)}k${isNewLeader ? ' 👑' : ''}`,
+                      ...current.slice(0, 4)
+                    ]);
+                    
+                    setLastBidTime(newTime);
+                    
+                    // Trigger new reactions
+                    triggerCompetitiveReactions(bidder.id, newBid, newTime);
+                  }
+                }
+              }
+              
+              reaction.executed = true;
+            }
+          });
+          
+          // Clean up executed reactions
+          return updatedReactions.filter(r => !r.executed);
+        });
+        
+        // Anti-sniping logic
+        if (newTime > totalDuration - 20 && newTime > lastBidTime && newTime - lastBidTime < 15) {
+          if (!antiSnipingActive) {
             setAntiSnipingActive(true);
+            setEvents(current => [
+              'Anti-Sniping aktiviert! +2 Minuten',
+              ...current.slice(0, 4)
+            ]);
             setTimeout(() => setAntiSnipingActive(false), 3000);
           }
-          
-          setEvents(current => [event.message, ...current.slice(0, 4)]);
-        });
+        }
 
         // Update phase
         if (newTime < 5) setPhase('setup');
@@ -179,7 +339,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     }, 1000 / speed);
 
     return () => clearInterval(interval);
-  }, [isPlaying, speed, open, totalDuration]);
+  }, [isPlaying, speed, open, totalDuration, bidders, lastBidTime, antiSnipingActive]);
 
   // Chart data - Fixed to use actual initial values and only decrease
   const chartData = (() => {
@@ -411,7 +571,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
                 <div>
                   <div className="text-sm text-muted-foreground">Aktive Bieter</div>
                   <div className="text-xl font-bold">
-                    {bidders.filter(b => b.status !== 'waiting').length} / {bidders.length}
+                    {bidders.filter(b => b.status !== 'waiting' && b.status !== 'dropped').length} / {bidders.length}
                   </div>
                 </div>
                 
@@ -457,10 +617,10 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
                 <CardTitle className="text-sm">Demo Information</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground space-y-1 p-4">
-                <p>Diese Simulation zeigt eine typische Reverse Auction für Rechtsdienstleistungen.</p>
+                <p>Diese Simulation zeigt eine typische Reverse Auction mit realistischer Bieterdynamik.</p>
                 <p><strong>Szenario:</strong> Kartellrechtsberatung für lapco AG</p>
-                <p><strong>Teilnehmer:</strong> Steinberg & Associates, Meridian Legal Partners, Northpoint Chambers</p>
-                <p><strong>Logik:</strong> Jeder Bieter senkt nur sein eigenes vorheriges Gebot</p>
+                <p><strong>Dynamik:</strong> Bieter reagieren kompetitiv aufeinander mit unterschiedlichen Strategien</p>
+                <p><strong>Persönlichkeiten:</strong> Aggressiv, Strategisch, Konservativ</p>
                 <p><strong>Anti-Sniping:</strong> Automatische Verlängerung bei Last-Minute-Geboten</p>
               </CardContent>
             </Card>
