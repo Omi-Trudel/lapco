@@ -120,7 +120,8 @@ export function EnhancedWorkPackageDrawer({
       // Initialize currency displays
       const initialRatesDisplay: { [key: string]: string } = {};
       seniorityLevels.forEach(level => {
-        const rate = workPackage.pricing_details?.hourly_rates?.[level.key] || level.defaultRate;
+        const storedRate = workPackage.pricing_details?.hourly_rates?.[level.key];
+        const rate = storedRate !== null && storedRate !== undefined ? storedRate : level.defaultRate;
         initialRatesDisplay[level.key] = formatGermanCurrency(rate);
       });
       setRatesDisplay(initialRatesDisplay);

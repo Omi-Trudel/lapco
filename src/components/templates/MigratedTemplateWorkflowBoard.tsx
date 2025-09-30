@@ -227,7 +227,14 @@ export function MigratedTemplateWorkflowBoard({
           out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(editingWorkPackage.out_of_scope || [])],
           questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(editingWorkPackage.questions || [])],
           pricing_type: updatedData.pricing_type || editingWorkPackage.pricing_type,
-          pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
+          pricing_details: {
+            ...editingWorkPackage.pricing_details,
+            ...updatedData.pricing_details,
+            hourly_rates: {
+              ...editingWorkPackage.pricing_details?.hourly_rates,
+              ...updatedData.pricing_details?.hourly_rates
+            }
+          },
         };
 
         // DEBUG: Log the work package being sent to the service
