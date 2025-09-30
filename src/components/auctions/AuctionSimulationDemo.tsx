@@ -230,7 +230,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Gavel className="h-5 w-5" />
-            Live Auction Demo - Kartellrechtsberatung Deutsche Bank AG
+            Kartellrechtsberatung lapco AG
           </DialogTitle>
         </DialogHeader>
 
@@ -458,7 +458,7 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground space-y-1 p-4">
                 <p>Diese Simulation zeigt eine typische Reverse Auction für Rechtsdienstleistungen.</p>
-                <p><strong>Szenario:</strong> Kartellrechtsberatung für die Deutsche Bank AG</p>
+                <p><strong>Szenario:</strong> Kartellrechtsberatung für lapco AG</p>
                 <p><strong>Teilnehmer:</strong> Steinberg & Associates, Meridian Legal Partners, Northpoint Chambers</p>
                 <p><strong>Logik:</strong> Jeder Bieter senkt nur sein eigenes vorheriges Gebot</p>
                 <p><strong>Anti-Sniping:</strong> Automatische Verlängerung bei Last-Minute-Geboten</p>
