@@ -319,12 +319,12 @@ export function EnhancedWorkPackageDrawer({
     
     setFixedFeeDisplay(value);
     const numValue = parseGermanCurrency(value);
-    if (editedWorkPackage) {
+    if (numValue !== null && editedWorkPackage) {
       setEditedWorkPackage(prev => prev ? {
         ...prev,
         pricing_details: {
           ...prev.pricing_details,
-          total_amount: numValue === null ? 0 : numValue
+          total_amount: numValue
         }
       } : null);
       
