@@ -53,7 +53,7 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     avatar: 'ML'
   },
   {
-    id: 'newlawt',
+    id: 'newlaw',
     name: 'newlaw Challengers',
     color: '#F59E0B',
     currentBid: 510000,
