@@ -81,13 +81,23 @@ export class TemplateService {
         templateId,
         templateType,
         workPackageId: workPackage.id,
-        title: workPackage.title
+        title: workPackage.title,
+        pricing_type: workPackage.pricing_type,
+        pricing_details: workPackage.pricing_details,
+        total_amount: workPackage.pricing_details?.total_amount
       });
 
       // Update the work package in the array
       const updatedWorkPackages = allWorkPackages.map(wp => 
         wp.id === workPackage.id ? workPackage : wp
       );
+
+      // DEBUG: Log the updated work packages array
+      console.log('🔍 [TemplateService.saveWorkPackageInTemplate] Updated work packages array:', {
+        updatedWorkPackagesCount: updatedWorkPackages.length,
+        targetWorkPackage: updatedWorkPackages.find(wp => wp.id === workPackage.id),
+        targetWorkPackagePricing: updatedWorkPackages.find(wp => wp.id === workPackage.id)?.pricing_details
+      });
 
       // Save the entire template with updated work packages
       const templateData: TemplateData = {

@@ -286,6 +286,19 @@ export function MigratedTemplateWorkflowBoard({
         }
       } else {
         // Template mode: save template data directly (no backward sync)
+        
+        // DEBUG: Log incoming data for Fixed Fee debugging
+        console.log('🔍 [TEMPLATE_SAVE_DEBUG] Incoming data from drawer:', {
+          workPackageId: editingWorkPackage.id,
+          title: updatedData.title,
+          pricing_type: updatedData.pricing_type,
+          pricing_details: updatedData.pricing_details,
+          original_pricing_type: editingWorkPackage.pricing_type,
+          original_pricing_details: editingWorkPackage.pricing_details,
+          original_total_amount: editingWorkPackage.pricing_details?.total_amount,
+          updated_total_amount: updatedData.pricing_details?.total_amount
+        });
+        
         const updatedWorkPackage: StandardWorkPackage = {
           ...editingWorkPackage,
           title: updatedData.title || editingWorkPackage.title,
@@ -294,12 +307,19 @@ export function MigratedTemplateWorkflowBoard({
           in_scope: Array.isArray(updatedData.in_scope) ? [...updatedData.in_scope] : [...(editingWorkPackage.in_scope || [])],
           out_of_scope: Array.isArray(updatedData.out_of_scope) ? [...updatedData.out_of_scope] : [...(editingWorkPackage.out_of_scope || [])],
           questions: Array.isArray(updatedData.questions) ? [...updatedData.questions] : [...(editingWorkPackage.questions || [])],
-          pricing_details: updatedData.pricing_details || editingWorkPackage.pricing_details,
+          pricing_type: updatedData.pricing_type || editingWorkPackage.pricing_type,
+          pricing_details: {
+            ...editingWorkPackage.pricing_details,
+            ...updatedData.pricing_details
+          }
         };
 
-        // DEBUG: Template editing context
-        console.log('🔍 [MigratedTemplateWorkflowBoard] Template editing mode - preserving isolation:', {
+        // DEBUG: Template editing context with Fixed Fee details
+        console.log('🔍 [TEMPLATE_SAVE_DEBUG] Final work package before save:', {
           workPackageId: updatedWorkPackage.id,
+          pricing_type: updatedWorkPackage.pricing_type,
+          pricing_details: updatedWorkPackage.pricing_details,
+          total_amount: updatedWorkPackage.pricing_details?.total_amount,
           questionsCount: updatedWorkPackage.questions?.length,
           templateEditingContext: true,
           noBackwardSync: true

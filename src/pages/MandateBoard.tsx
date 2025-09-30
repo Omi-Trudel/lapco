@@ -134,7 +134,31 @@ export default function MandateBoard() {
       return;
     }
     
+    // DEBUG: Log the incoming data for Fixed Fee debugging
+    console.log('🔍 [MANDATE_BOARD_SAVE_DEBUG] Incoming template data:', {
+      workPackagesCount: data.workPackages?.length,
+      workPackages: data.workPackages?.map(wp => ({
+        id: wp.id,
+        title: wp.title,
+        pricing_type: wp.pricing_type,
+        pricing_details: wp.pricing_details,
+        total_amount: wp.pricing_details?.total_amount
+      }))
+    });
+    
     const sanitizedData = WorkPackageService.prepareForStorage(data);
+    
+    // DEBUG: Log the sanitized data for Fixed Fee debugging
+    console.log('🔍 [MANDATE_BOARD_SAVE_DEBUG] Sanitized template data:', {
+      workPackagesCount: sanitizedData.workPackages?.length,
+      workPackages: sanitizedData.workPackages?.map(wp => ({
+        id: wp.id,
+        title: wp.title,
+        pricing_type: wp.pricing_type,
+        pricing_details: wp.pricing_details,
+        total_amount: wp.pricing_details?.total_amount
+      }))
+    });
     
     Logger.log('Saving template data to database', {
       matterTemplateId,

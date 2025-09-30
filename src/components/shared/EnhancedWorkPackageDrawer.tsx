@@ -178,6 +178,14 @@ export function EnhancedWorkPackageDrawer({
   if (!workPackage || !editedWorkPackage) return null;
 
   const handleSave = () => {
+    console.log('🔍 [DRAWER_SAVE_DEBUG] Save button clicked:', {
+      mode,
+      workPackageId: editedWorkPackage?.id,
+      pricing_type: editedWorkPackage?.pricing_type,
+      pricing_details: editedWorkPackage?.pricing_details,
+      total_amount: editedWorkPackage?.pricing_details?.total_amount
+    });
+    
     if (mode === 'external' && onExplicitSave) {
       handleExternalSave('draft');
     } else if (onSave) {
@@ -299,6 +307,13 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const handleFixedFeeChange = (value: string) => {
+    console.log('🔍 [FIXED_FEE_DEBUG] Fixed fee change:', {
+      value,
+      workPackageId: editedWorkPackage?.id,
+      currentTotal: editedWorkPackage?.pricing_details?.total_amount,
+      parsedValue: parseGermanCurrency(value)
+    });
+    
     setFixedFeeDisplay(value);
     const numValue = parseGermanCurrency(value);
     if (numValue !== null && editedWorkPackage) {
@@ -309,6 +324,15 @@ export function EnhancedWorkPackageDrawer({
           total_amount: numValue
         }
       } : null);
+      
+      console.log('🔍 [FIXED_FEE_DEBUG] Updated work package:', {
+        workPackageId: editedWorkPackage.id,
+        newTotal: numValue,
+        updatedPricingDetails: {
+          ...editedWorkPackage.pricing_details,
+          total_amount: numValue
+        }
+      });
     }
   };
 
