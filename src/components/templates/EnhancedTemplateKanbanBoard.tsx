@@ -638,67 +638,73 @@ export function EnhancedTemplateKanbanBoard({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className={`grid gap-6 ${hideSystemTemplates ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'}`}>
+        <div className="flex gap-6 overflow-x-auto pb-4">
           {!hideSystemTemplates && (
+            <div className="flex-shrink-0 min-w-[400px]">
+              <KanbanColumn
+                title="Systemvorlagen"
+                icon={FileText}
+                templates={systemTemplates}
+                columnId="system"
+                canDrop={false}
+                canCreate={false}
+                onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
+                mode={mode}
+                onTemplateSelect={onTemplateSelect}
+                selectedTemplateId={selectedTemplateId}
+              />
+            </div>
+          )}
+          
+          <div className="flex-shrink-0 min-w-[400px]">
             <KanbanColumn
-              title="Systemvorlagen"
-              icon={FileText}
-              templates={systemTemplates}
-              columnId="system"
-              canDrop={false}
-              canCreate={false}
-              onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
+              title="Unternehmensvorlagen"
+              icon={Building2}
+              templates={companyTemplates}
+              columnId="company"
+              canDrop={true}
+              canCreate={userRole === 'admin'}
+              onEdit={handleEditTemplate}
+              onDelete={(id) => {
+                setTemplateToDelete({ id, type: 'company' });
+                setDeleteDialogOpen(true);
+              }}
+              onCreate={() => {
+                setIsEditMode(false);
+                setEditingTemplate(null);
+                setCreateDialogType('company');
+                setCreateDialogOpen(true);
+              }}
               mode={mode}
               onTemplateSelect={onTemplateSelect}
               selectedTemplateId={selectedTemplateId}
             />
-          )}
+          </div>
           
-          <KanbanColumn
-            title="Unternehmensvorlagen"
-            icon={Building2}
-            templates={companyTemplates}
-            columnId="company"
-            canDrop={true}
-            canCreate={userRole === 'admin'}
-            onEdit={handleEditTemplate}
-            onDelete={(id) => {
-              setTemplateToDelete({ id, type: 'company' });
-              setDeleteDialogOpen(true);
-            }}
-            onCreate={() => {
-              setIsEditMode(false);
-              setEditingTemplate(null);
-              setCreateDialogType('company');
-              setCreateDialogOpen(true);
-            }}
-            mode={mode}
-            onTemplateSelect={onTemplateSelect}
-            selectedTemplateId={selectedTemplateId}
-          />
-          
-          <KanbanColumn
-            title="Meine Vorlagen"
-            icon={User}
-            templates={personalTemplates}
-            columnId="personal"
-            canDrop={true}
-            canCreate={true}
-            onEdit={handleEditTemplate}
-            onDelete={(id) => {
-              setTemplateToDelete({ id, type: 'personal' });
-              setDeleteDialogOpen(true);
-            }}
-            onCreate={() => {
-              setIsEditMode(false);
-              setEditingTemplate(null);
-              setCreateDialogType('personal');
-              setCreateDialogOpen(true);
-            }}
-            mode={mode}
-            onTemplateSelect={onTemplateSelect}
-            selectedTemplateId={selectedTemplateId}
-          />
+          <div className="flex-shrink-0 min-w-[400px]">
+            <KanbanColumn
+              title="Meine Vorlagen"
+              icon={User}
+              templates={personalTemplates}
+              columnId="personal"
+              canDrop={true}
+              canCreate={true}
+              onEdit={handleEditTemplate}
+              onDelete={(id) => {
+                setTemplateToDelete({ id, type: 'personal' });
+                setDeleteDialogOpen(true);
+              }}
+              onCreate={() => {
+                setIsEditMode(false);
+                setEditingTemplate(null);
+                setCreateDialogType('personal');
+                setCreateDialogOpen(true);
+              }}
+              mode={mode}
+              onTemplateSelect={onTemplateSelect}
+              selectedTemplateId={selectedTemplateId}
+            />
+          </div>
         </div>
 
         <DragOverlay>
