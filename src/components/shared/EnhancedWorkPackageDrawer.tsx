@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Circle, FileText, List, Euro, Loader2, Clock, User } from "lucide-react";
+import { CheckCircle, Circle, FileText, List, Euro, Loader2, Clock, User, HelpCircle } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
@@ -153,7 +153,8 @@ export function EnhancedWorkPackageDrawer({
           'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
           'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
           'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
-          'rate_associate_2', 'rate_associate_1'
+          'rate_associate_2', 'rate_associate_1',
+          'indicative_amount'
         ];
         
         const pricing_data: Record<string, any> = {};
@@ -734,6 +735,48 @@ export function EnhancedWorkPackageDrawer({
                             <span className="text-sm text-muted-foreground">/h</span>
                           </div>
                         ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Indicative Amount Field - Only for external mode + aufwand pricing */}
+                {mode === 'external' && editedWorkPackage.pricing_type === "aufwand" && (
+                  <Card className="shadow-card mt-4">
+                    <CardHeader>
+                      <div className="flex items-start gap-2">
+                        <CardTitle className="text-base text-legal-gray">
+                          Indikativer Gesamtbetrag (optional)
+                        </CardTitle>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground mt-1" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. 
+                        Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">€</span>
+                        <Input
+                          type="text"
+                          data-testid="indicative-amount"
+                          data-field-name="indicative_amount"
+                          data-field-type="currency"
+                          value={getCurrencyDisplayValue('indicative_amount')}
+                          onChange={(e) => handleCurrencyChange('indicative_amount', e.target.value)}
+                          onFocus={() => handleCurrencyFocus('indicative_amount')}
+                          onBlur={handleCurrencyBlur}
+                          className="text-right max-w-sm"
+                          placeholder="z.B. 25.000,00"
+                          disabled={!isPricingEditable}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200 mt-3">
+                        <Clock className="h-4 w-4 flex-shrink-0" />
+                        <span>
+                          Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.
+                        </span>
                       </div>
                     </CardContent>
                   </Card>
