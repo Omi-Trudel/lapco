@@ -197,6 +197,21 @@ export function ExternalWorkPackageDrawer({
           }
         }
       });
+
+      // Scan indicative amount (only for bidders)
+      if (mode === 'bidder') {
+        const indicativeInput = document.querySelector(`input[data-testid="indicative-amount"]`) as HTMLInputElement;
+        if (indicativeInput && indicativeInput.value.trim()) {
+          const parsedValue = parseGermanCurrency(indicativeInput.value);
+          if (parsedValue && parsedValue > 0) {
+            scannedData.pricing_data.indicative_amount = parsedValue;
+          } else {
+            scannedData.pricing_data.indicative_amount = null;
+          }
+        } else {
+          scannedData.pricing_data.indicative_amount = null;
+        }
+      }
     } else if (workPackage.pricing_type === 'festpreis') {
       const fixedPriceInput = document.querySelector(`input[data-testid="fixed-price"]`) as HTMLInputElement;
       if (fixedPriceInput && fixedPriceInput.value.trim()) {
@@ -295,30 +310,77 @@ export function ExternalWorkPackageDrawer({
     switch (workPackage.pricing_type) {
       case 'aufwand':
         return (
-          <div className="space-y-4">
-            <h4 className="font-medium">Hourly Rates</h4>
-            {seniorityLevels.map((level) => (
-              <div key={level.key} className="space-y-2">
-                <Label htmlFor={`rate-${level.key}`}>{level.label}</Label>
-                <div className="relative">
+          <div className="space-y-6">
+            {/* Hourly Rates Section */}
+            <div className="space-y-4">
+              <div>
+                <h4 className="font-medium mb-1">Stundensätze pro Seniority-Level</h4>
+                <p className="text-sm text-muted-foreground">
+                  Bitte geben Sie Ihre Stundensätze für die relevanten Seniority-Level ein.
+                </p>
+              </div>
+              {seniorityLevels.map((level) => (
+                <div key={level.key} className="space-y-2">
+                  <Label htmlFor={`rate-${level.key}`}>{level.label}</Label>
+                  <div className="relative">
+                    <Euro className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id={`rate-${level.key}`}
+                      data-testid={`rate-${level.key}`}
+                      type="text"
+                      value={getCurrencyDisplayValue(level.key)}
+                      onChange={(e) => {
+                        handleCurrencyInputChange(level.key, e.target.value);
+                        handleCurrencyChange(level.key, e.target.value);
+                      }}
+                      onFocus={() => handleCurrencyFocus(level.key)}
+                      onBlur={handleCurrencyBlur}
+                      className="pl-10"
+                      placeholder="0,00"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Indicative Amount Section - Only for Bidders */}
+            {mode === 'bidder' && (
+              <div className="space-y-3 pt-4 border-t">
+                <div className="flex items-start gap-2">
+                  <Label className="text-base font-semibold">
+                    Indikativer Gesamtbetrag (optional)
+                  </Label>
+                  <HelpCircle className="h-4 w-4 text-muted-foreground mt-1" />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. 
+                  Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.
+                </p>
+                <div className="relative max-w-sm">
                   <Euro className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    id={`rate-${level.key}`}
-                    data-testid={`rate-${level.key}`}
+                    id="indicative-amount"
+                    data-testid="indicative-amount"
                     type="text"
-                    value={getCurrencyDisplayValue(level.key)}
+                    value={getCurrencyDisplayValue('indicative_amount')}
                     onChange={(e) => {
-                      handleCurrencyInputChange(level.key, e.target.value);
-                      handleCurrencyChange(level.key, e.target.value);
+                      handleCurrencyInputChange('indicative_amount', e.target.value);
+                      handleCurrencyChange('indicative_amount', e.target.value);
                     }}
-                    onFocus={() => handleCurrencyFocus(level.key)}
+                    onFocus={() => handleCurrencyFocus('indicative_amount')}
                     onBlur={handleCurrencyBlur}
                     className="pl-10"
-                    placeholder="0,00"
+                    placeholder="z.B. 25.000,00"
                   />
                 </div>
+                <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200">
+                  <Clock className="h-4 w-4 flex-shrink-0" />
+                  <span>
+                    Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.
+                  </span>
+                </div>
               </div>
-            ))}
+            )}
           </div>
         );
 

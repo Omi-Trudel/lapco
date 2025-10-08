@@ -73,6 +73,19 @@ export interface StandardWorkPackage {
     };
     total_amount: number | null;
     cap_amount: number | null;
+    
+    /**
+     * INDICATIVE AMOUNT - Optional orientation field for "aufwand" pricing
+     * 
+     * Allows bidders to provide an estimated total cost for hourly-billed work packages.
+     * This field is FOR ORIENTATION ONLY and is NOT binding or used in calculations.
+     * 
+     * - Only visible/editable when pricing_type === "aufwand"
+     * - Only editable by bidders in external submission interface
+     * - Read-only for buyers in proposal comparison
+     * - Stored as number (EUR) or null if not provided
+     */
+    indicative_amount?: number | null;
   };
   
   // Additional fields
