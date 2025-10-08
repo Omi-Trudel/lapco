@@ -192,6 +192,9 @@ export class ExcelStyleProposalService {
 
         // Matrix approach: Show ALL work packages for ALL anbieter with submissions
         phaseWorkPackages.forEach((wp: any) => {
+          // Extract pricing type from work package
+          const workPackagePricingType = wp.pricing_type || wp.pricing || 'festpreis';
+          
           // Work Package row (Level 1) - Matrix approach: show for ALL anbieter with submissions
           const wpId = wp.id;
           const workPackageRow: TableRow = {
@@ -348,43 +351,45 @@ export class ExcelStyleProposalService {
           };
           rows.push(pricingRow);
 
-          // Fixed Price item (Level 3)
-          const fixedPriceRow: TableRow = {
-            id: `${pricingId}_fixed`,
-            type: 'pricing_item',
-            level: 3,
-            parent_id: pricingId,
-            title: 'Festpreis',
-            expandable: false,
-            anbieter_data: anbieterColumns.map(anbieter => {
-              const externalSubmission = externalSubmissions?.find(sub => 
-                sub.rfp_invitations?.anbieter_id === anbieter.id && 
-                sub.work_package_id === wp.id
-              );
+          // Fixed Price item (Level 3) - Only show for non-Aufwand pricing types
+          if (workPackagePricingType !== 'aufwand') {
+            const fixedPriceRow: TableRow = {
+              id: `${pricingId}_fixed`,
+              type: 'pricing_item',
+              level: 3,
+              parent_id: pricingId,
+              title: 'Festpreis',
+              expandable: false,
+              anbieter_data: anbieterColumns.map(anbieter => {
+                const externalSubmission = externalSubmissions?.find(sub => 
+                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                  sub.work_package_id === wp.id
+                );
 
-              let amount = null;
-              let rate = '';
+                let amount = null;
+                let rate = '';
 
-              // Fixed price extraction - only from external submissions
-              if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
-                const pricingData = (externalSubmission.pricing_data as any) || {};
-                amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
-              }
+                // Fixed price extraction - only from external submissions
+                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
+                  const pricingData = (externalSubmission.pricing_data as any) || {};
+                  amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
+                }
 
-              if (amount !== null && amount !== undefined) {
-                rate = `€${Number(amount).toLocaleString('de-DE')}`;
-              }
+                if (amount !== null && amount !== undefined) {
+                  rate = `€${Number(amount).toLocaleString('de-DE')}`;
+                }
 
-              const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
-              return {
-                amount: amount,
-                rate: rate,
-                status: invitation?.status === 'submitted' ? 'submitted' as const : 
-                       invitation?.status ? 'draft' as const : 'not_provided' as const
-              };
-            })
-          };
-          rows.push(fixedPriceRow);
+                const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                return {
+                  amount: amount,
+                  rate: rate,
+                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                         invitation?.status ? 'draft' as const : 'not_provided' as const
+                };
+              })
+            };
+            rows.push(fixedPriceRow);
+          }
 
           // Hourly rates items (Level 3)
           const roles = ['Equity Partner', 'Partner', 'Counsel', 'Senior Associate', 'Associate'];
@@ -432,6 +437,50 @@ export class ExcelStyleProposalService {
             };
             rows.push(roleRow);
           });
+
+          // Indicative Amount item (Level 3) - Only show for Aufwand pricing types
+          if (workPackagePricingType === 'aufwand') {
+            const indicativeAmountRow: TableRow = {
+              id: `${pricingId}_indicative_amount`,
+              type: 'pricing_item',
+              level: 3,
+              parent_id: pricingId,
+              title: 'Indikative Gesamtsumme',
+              description: 'Geschätzter Gesamtbetrag basierend auf Stundensätzen',
+              expandable: false,
+              anbieter_data: anbieterColumns.map(anbieter => {
+                const externalSubmission = externalSubmissions?.find(sub => 
+                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                  sub.work_package_id === wp.id
+                );
+
+                let amount = null;
+                let rate = '';
+
+                // Indicative amount extraction - check multiple field names
+                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
+                  const pricingData = (externalSubmission.pricing_data as any) || {};
+                  amount = pricingData.indicative_amount || 
+                          pricingData.indikative_gesamtsumme ||
+                          pricingData.total_estimate ||
+                          pricingData.estimated_total;
+                }
+
+                if (amount !== null && amount !== undefined && amount !== '') {
+                  rate = `€${Number(amount).toLocaleString('de-DE')}`;
+                }
+
+                const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                return {
+                  amount: amount,
+                  rate: rate,
+                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                         invitation?.status ? 'draft' as const : 'not_provided' as const
+                };
+              })
+            };
+            rows.push(indicativeAmountRow);
+          }
         });
       });
 
