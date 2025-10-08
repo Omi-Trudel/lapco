@@ -62,16 +62,27 @@ export class SimpleBidderSubmissionService {
         return { field_data: {}, status: 'draft' };
       }
 
-      // Return pricing_data as-is (already flat JSON)
-      // Ensure it's an object
-      const field_data = typeof submission.pricing_data === 'object' && !Array.isArray(submission.pricing_data)
+      // Extract pricing_data and question_answers separately
+      const pricing_data = typeof submission.pricing_data === 'object' && !Array.isArray(submission.pricing_data)
         ? submission.pricing_data as Record<string, any>
         : {};
+
+      const question_answers = typeof submission.question_answers === 'object' && !Array.isArray(submission.question_answers)
+        ? submission.question_answers as Record<string, any>
+        : {};
+
+      // Merge both for display in drawer
+      const field_data = {
+        ...pricing_data,
+        ...question_answers
+      };
 
       console.log('✅ [LOAD_SUBMISSION] Loaded submission:', {
         submissionId: submission.id,
         status: submission.status,
-        fieldCount: Object.keys(field_data).length
+        pricingFieldCount: Object.keys(pricing_data).length,
+        questionFieldCount: Object.keys(question_answers).length,
+        totalFieldCount: Object.keys(field_data).length
       });
 
       // Normalize status to 'submitted' or 'draft'
@@ -109,13 +120,13 @@ export class SimpleBidderSubmissionService {
     });
 
     try {
-      // Prepare submission data - store everything as flat JSON in pricing_data
+      // Extract pricing_data and question_answers from fieldData
       const submissionData = {
         work_package_id: workPackageId,
         external_user_id: externalUserId,
         rfp_invitation_id: rfpInvitationId,
-        pricing_data: fieldData, // Store all fields as flat JSON
-        question_answers: {}, // Keep empty for compatibility
+        pricing_data: fieldData.pricing_data || {},
+        question_answers: fieldData.question_answers || {},
         status: status,
         submitted_at: status === 'submitted' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString()

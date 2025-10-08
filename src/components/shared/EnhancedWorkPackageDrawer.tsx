@@ -263,10 +263,7 @@ export function EnhancedWorkPackageDrawer({
     });
     
     const result = {
-      ...pricingFieldData,
-      ...questionAnswerData,
       comments: comments || '',
-      // Add explicit separation for the service
       pricing_data: pricingFieldData,
       question_answers: questionAnswerData
     };
