@@ -29,6 +29,11 @@ import AuctionAuth from "./pages/AuctionAuth";
 import AuctionLobby from "./pages/AuctionLobby";
 import LiveAuctionDashboard from "./components/auctions/live/LiveAuctionDashboard";
 import OrganizationAdmin from "./pages/OrganizationAdmin";
+import LawFirmProfiles from "./pages/LawFirmProfiles";
+import LawFirmSearch from "./pages/LawFirmSearch";
+import LawFirmProfile from "./pages/LawFirmProfile";
+import LawyerProfile from "./pages/LawyerProfile";
+import LawFirmDashboard from "./pages/LawFirmDashboard";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 import { OrganizationProvider } from "./providers/OrganizationProvider";
@@ -63,6 +68,13 @@ const App = () => (
             <Route path="/providers/:id" element={<AnbieterDetails />} />
             <Route path="/rate-cards" element={<RateCards />} />
             <Route path="/messages" element={<Messages />} />
+            
+            {/* Law Firm Profiles routes */}
+            <Route path="/kanzleiprofile" element={<LawFirmProfiles />} />
+            <Route path="/kanzleiprofile/suche" element={<LawFirmSearch />} />
+            <Route path="/kanzleiprofile/dashboard" element={<LawFirmDashboard />} />
+            <Route path="/kanzleiprofile/:id" element={<LawFirmProfile />} />
+            <Route path="/kanzleiprofile/:firmId/anwaelte/:lawyerId" element={<LawyerProfile />} />
             
             {/* External user routes with separate auth context */}
             <Route path="/external/auth" element={

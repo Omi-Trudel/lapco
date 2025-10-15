@@ -11,7 +11,8 @@ import {
   Layers,
   Send,
   ExternalLink,
-  MessageCircle
+  MessageCircle,
+  Scale
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -42,6 +43,11 @@ const navigationItems = [
     title: "Anbieter",
     icon: Building2,
     href: "/providers",
+  },
+  {
+    title: "Kanzleiprofile",
+    icon: Scale,
+    href: "/kanzleiprofile",
   },
   {
     title: "Rate Cards",
