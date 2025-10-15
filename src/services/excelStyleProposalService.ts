@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/types";
 import { isValidUUID } from "@/utils/uuidValidation";
 import { ErrorHandler } from '@/utils/errorHandler';
 import type { TableRow, AnbieterColumn, ExcelStyleTableData } from '@/types/proposal';
+import { RateCardComparisonService } from './rateCardComparisonService';
 
 export class ExcelStyleProposalService {
   /**
@@ -70,6 +71,32 @@ export class ExcelStyleProposalService {
       console.log('[ExcelStyleProposalService] boards fetched', { count: anbieterBoards?.length || 0 });
 
       if (boardsError) throw boardsError;
+
+      // Fetch rate cards for all invited anbieter (for rate compliance check)
+      const { data: rateCards, error: rateCardsError } = await supabase
+        .from('anbieter_rate_cards')
+        .select('anbieter_id, seniority_level, hourly_rate, organization_id')
+        .in('anbieter_id', invitations?.map(inv => inv.anbieter_id) || [])
+        .eq('matter_type', rfpData.mandates?.matter_type || 'default')
+        .order('organization_id', { ascending: false }); // Prioritize org-specific rates
+
+      if (rateCardsError) {
+        console.warn('[ExcelStyleProposalService] rate card fetch failed', rateCardsError);
+      }
+
+      // Build rate card lookup map: {anbieter_id: {seniority_level: hourly_rate}}
+      const rateCardMap = new Map<string, Map<string, number>>();
+      (rateCards || []).forEach(card => {
+        if (!rateCardMap.has(card.anbieter_id)) {
+          rateCardMap.set(card.anbieter_id, new Map());
+        }
+        rateCardMap.get(card.anbieter_id)!.set(card.seniority_level, card.hourly_rate);
+      });
+
+      console.log('[ExcelStyleProposalService] rate cards loaded', { 
+        anbieterCount: rateCardMap.size, 
+        anbieterIds: Array.from(rateCardMap.keys()) 
+      });
 
       // Get external work package submissions
       const { data: externalSubmissions, error: submissionsError } = await supabase
@@ -426,12 +453,29 @@ export class ExcelStyleProposalService {
                   rate = `€${Number(amount).toLocaleString('de-DE')}`;
                 }
 
+                // Rate card compliance check
+                const roleKey = role.toLowerCase().replace(/\s+/g, '_');
+                const numericBidRate = amount !== null && amount !== undefined && amount !== '' ? Number(amount) : null;
+                let cardRate = null;
+                let comparisonResult = null;
+
+                const anbieterRateCard = rateCardMap.get(anbieter.id);
+                if (anbieterRateCard && numericBidRate !== null) {
+                  cardRate = anbieterRateCard.get(roleKey) || null;
+                  if (cardRate !== null) {
+                    comparisonResult = RateCardComparisonService.compareRateWithCard(numericBidRate, cardRate);
+                  }
+                }
+
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 return {
                   amount: amount,
                   rate: rate,
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
-                         invitation?.status ? 'draft' as const : 'not_provided' as const
+                         invitation?.status ? 'draft' as const : 'not_provided' as const,
+                  bidRate: numericBidRate,
+                  rateCardRate: cardRate,
+                  comparisonResult: comparisonResult
                 };
               })
             };

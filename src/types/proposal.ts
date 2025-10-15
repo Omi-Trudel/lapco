@@ -62,6 +62,10 @@ export interface TableRow {
     rate?: string;
     status?: 'submitted' | 'draft' | 'not_provided';
     pricing_summary?: string;
+    // Rate card compliance fields
+    bidRate?: number | null;
+    rateCardRate?: number | null;
+    comparisonResult?: 'exact' | 'under' | 'over' | null;
   } | null>;
 }
 
