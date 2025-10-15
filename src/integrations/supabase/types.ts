@@ -899,6 +899,466 @@ export type Database = {
           },
         ]
       }
+      law_firm_analytics: {
+        Row: {
+          contact_requests: number | null
+          created_at: string | null
+          date: string
+          id: string
+          law_firm_id: string
+          leads_generated: number | null
+          profile_views: number | null
+          rfp_invitations_received: number | null
+          rfp_responses_submitted: number | null
+          search_appearances: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          contact_requests?: number | null
+          created_at?: string | null
+          date: string
+          id?: string
+          law_firm_id: string
+          leads_generated?: number | null
+          profile_views?: number | null
+          rfp_invitations_received?: number | null
+          rfp_responses_submitted?: number | null
+          search_appearances?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          contact_requests?: number | null
+          created_at?: string | null
+          date?: string
+          id?: string
+          law_firm_id?: string
+          leads_generated?: number | null
+          profile_views?: number | null
+          rfp_invitations_received?: number | null
+          rfp_responses_submitted?: number | null
+          search_appearances?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_analytics_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_awards: {
+        Row: {
+          award_name: string
+          awarding_body: string
+          category: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          law_firm_id: string
+          rank: string | null
+          updated_at: string | null
+          year: number
+        }
+        Insert: {
+          award_name: string
+          awarding_body: string
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          law_firm_id: string
+          rank?: string | null
+          updated_at?: string | null
+          year: number
+        }
+        Update: {
+          award_name?: string
+          awarding_body?: string
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          law_firm_id?: string
+          rank?: string | null
+          updated_at?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_awards_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_case_studies: {
+        Row: {
+          challenge: string | null
+          client_name: string | null
+          created_at: string | null
+          deal_value: number | null
+          description: string | null
+          display_order: number | null
+          id: string
+          industry: string
+          is_featured: boolean | null
+          law_firm_id: string
+          outcome: string | null
+          practice_area: string
+          solution: string | null
+          team_members: string[] | null
+          title: string
+          updated_at: string | null
+          year: number
+        }
+        Insert: {
+          challenge?: string | null
+          client_name?: string | null
+          created_at?: string | null
+          deal_value?: number | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          industry: string
+          is_featured?: boolean | null
+          law_firm_id: string
+          outcome?: string | null
+          practice_area: string
+          solution?: string | null
+          team_members?: string[] | null
+          title: string
+          updated_at?: string | null
+          year: number
+        }
+        Update: {
+          challenge?: string | null
+          client_name?: string | null
+          created_at?: string | null
+          deal_value?: number | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          industry?: string
+          is_featured?: boolean | null
+          law_firm_id?: string
+          outcome?: string | null
+          practice_area?: string
+          solution?: string | null
+          team_members?: string[] | null
+          title?: string
+          updated_at?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_case_studies_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_lawyers: {
+        Row: {
+          awards: string[] | null
+          bar_admissions: string[] | null
+          bio: string | null
+          created_at: string | null
+          display_order: number | null
+          education: Json | null
+          email: string | null
+          first_name: string
+          hourly_rate: number | null
+          id: string
+          is_featured: boolean | null
+          languages: string[] | null
+          last_name: string
+          law_firm_id: string
+          phone: string | null
+          photo_url: string | null
+          practice_areas: string[] | null
+          publications: Json | null
+          seniority_level: Database["public"]["Enums"]["seniority_level"]
+          title: string
+          updated_at: string | null
+          years_experience: number | null
+        }
+        Insert: {
+          awards?: string[] | null
+          bar_admissions?: string[] | null
+          bio?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          education?: Json | null
+          email?: string | null
+          first_name: string
+          hourly_rate?: number | null
+          id?: string
+          is_featured?: boolean | null
+          languages?: string[] | null
+          last_name: string
+          law_firm_id: string
+          phone?: string | null
+          photo_url?: string | null
+          practice_areas?: string[] | null
+          publications?: Json | null
+          seniority_level: Database["public"]["Enums"]["seniority_level"]
+          title: string
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Update: {
+          awards?: string[] | null
+          bar_admissions?: string[] | null
+          bio?: string | null
+          created_at?: string | null
+          display_order?: number | null
+          education?: Json | null
+          email?: string | null
+          first_name?: string
+          hourly_rate?: number | null
+          id?: string
+          is_featured?: boolean | null
+          languages?: string[] | null
+          last_name?: string
+          law_firm_id?: string
+          phone?: string | null
+          photo_url?: string | null
+          practice_areas?: string[] | null
+          publications?: Json | null
+          seniority_level?: Database["public"]["Enums"]["seniority_level"]
+          title?: string
+          updated_at?: string | null
+          years_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_lawyers_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_media: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          file_url: string
+          id: string
+          law_firm_id: string
+          thumbnail_url: string | null
+          title: string
+          type: Database["public"]["Enums"]["media_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          file_url: string
+          id?: string
+          law_firm_id: string
+          thumbnail_url?: string | null
+          title: string
+          type: Database["public"]["Enums"]["media_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          file_url?: string
+          id?: string
+          law_firm_id?: string
+          thumbnail_url?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["media_type"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_media_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_practice_areas: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          is_featured: boolean | null
+          key_services: string[] | null
+          law_firm_id: string
+          name: string
+          success_metrics: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_featured?: boolean | null
+          key_services?: string[] | null
+          law_firm_id: string
+          name: string
+          success_metrics?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_featured?: boolean | null
+          key_services?: string[] | null
+          law_firm_id?: string
+          name?: string
+          success_metrics?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_practice_areas_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_profiles: {
+        Row: {
+          certifications: string[] | null
+          created_at: string | null
+          employee_count: number | null
+          founded_year: number | null
+          id: string
+          industry_focus: string[] | null
+          jurisdictions: string[] | null
+          languages: string[] | null
+          office_locations: Json | null
+          slogan: string | null
+          social_media: Json | null
+          updated_at: string | null
+          website_url: string | null
+        }
+        Insert: {
+          certifications?: string[] | null
+          created_at?: string | null
+          employee_count?: number | null
+          founded_year?: number | null
+          id: string
+          industry_focus?: string[] | null
+          jurisdictions?: string[] | null
+          languages?: string[] | null
+          office_locations?: Json | null
+          slogan?: string | null
+          social_media?: Json | null
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Update: {
+          certifications?: string[] | null
+          created_at?: string | null
+          employee_count?: number | null
+          founded_year?: number | null
+          id?: string
+          industry_focus?: string[] | null
+          jurisdictions?: string[] | null
+          languages?: string[] | null
+          office_locations?: Json | null
+          slogan?: string | null
+          social_media?: Json | null
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      law_firm_thought_leadership: {
+        Row: {
+          authors: string[] | null
+          created_at: string | null
+          description: string | null
+          file_url: string | null
+          id: string
+          law_firm_id: string
+          published_date: string
+          tags: string[] | null
+          thumbnail_url: string | null
+          title: string
+          type: Database["public"]["Enums"]["content_type"]
+          updated_at: string | null
+          url: string | null
+          view_count: number | null
+        }
+        Insert: {
+          authors?: string[] | null
+          created_at?: string | null
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          law_firm_id: string
+          published_date: string
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title: string
+          type: Database["public"]["Enums"]["content_type"]
+          updated_at?: string | null
+          url?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          authors?: string[] | null
+          created_at?: string | null
+          description?: string | null
+          file_url?: string | null
+          id?: string
+          law_firm_id?: string
+          published_date?: string
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["content_type"]
+          updated_at?: string | null
+          url?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "law_firm_thought_leadership_law_firm_id_fkey"
+            columns: ["law_firm_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       login_attempts: {
         Row: {
           attempted_at: string | null
@@ -2442,6 +2902,7 @@ export type Database = {
         | "paused"
         | "ended"
         | "cancelled"
+      content_type: "article" | "whitepaper" | "webinar" | "podcast" | "event"
       european_country:
         | "Deutschland"
         | "Österreich"
@@ -2485,6 +2946,7 @@ export type Database = {
         | "real_estate"
         | "tax"
         | "ma"
+      media_type: "image" | "video" | "document"
       organization_role: "systemadmin" | "admin" | "user"
       panel_category: "panel_1st_tier" | "panel_2nd_tier"
       phase_name:
@@ -2648,6 +3110,7 @@ export const Constants = {
         "ended",
         "cancelled",
       ],
+      content_type: ["article", "whitepaper", "webinar", "podcast", "event"],
       european_country: [
         "Deutschland",
         "Österreich",
@@ -2693,6 +3156,7 @@ export const Constants = {
         "tax",
         "ma",
       ],
+      media_type: ["image", "video", "document"],
       organization_role: ["systemadmin", "admin", "user"],
       panel_category: ["panel_1st_tier", "panel_2nd_tier"],
       phase_name: [
