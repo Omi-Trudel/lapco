@@ -11,6 +11,7 @@ export class RateCardComparisonService {
   static async fetchRateCardForAnbieter(
     anbieterId: string,
     matterType: string,
+    jurisdiction: string,
     organizationId?: string
   ): Promise<Map<string, number>> {
     const rateCardMap = new Map<string, number>();
@@ -20,7 +21,8 @@ export class RateCardComparisonService {
         .from('anbieter_rate_cards')
         .select('seniority_level, hourly_rate')
         .eq('anbieter_id', anbieterId)
-        .eq('matter_type', matterType);
+        .eq('matter_type', matterType)
+        .eq('jurisdiction', jurisdiction as any);
 
       // Prioritize organization-specific rate cards
       if (organizationId) {
@@ -43,6 +45,7 @@ export class RateCardComparisonService {
       console.log('[RateCardComparisonService] rate card loaded', {
         anbieterId,
         matterType,
+        jurisdiction,
         levels: Array.from(rateCardMap.keys())
       });
 

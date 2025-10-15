@@ -73,15 +73,25 @@ export class ExcelStyleProposalService {
       if (boardsError) throw boardsError;
 
       // Fetch rate cards for all invited anbieter (for rate compliance check)
+      // MVP: Hard-code jurisdiction to 'Germany'
+      const jurisdiction = 'Germany';
+      
       const { data: rateCards, error: rateCardsError } = await supabase
         .from('anbieter_rate_cards')
-        .select('anbieter_id, seniority_level, hourly_rate, organization_id')
+        .select('anbieter_id, seniority_level, hourly_rate, organization_id, matter_type, jurisdiction')
         .in('anbieter_id', invitations?.map(inv => inv.anbieter_id) || [])
-        .eq('matter_type', rfpData.mandates?.matter_type || 'default')
+        .eq('matter_type', rfpData.mandates?.matter_type || 'contract')
+        .eq('jurisdiction', jurisdiction as any)
         .order('organization_id', { ascending: false }); // Prioritize org-specific rates
 
       if (rateCardsError) {
         console.warn('[ExcelStyleProposalService] rate card fetch failed', rateCardsError);
+      } else {
+        console.log('[ExcelStyleProposalService] rate cards query params', {
+          matterType: rfpData.mandates?.matter_type,
+          jurisdiction,
+          anbieterCount: invitations?.length || 0
+        });
       }
 
       // Build rate card lookup map: {anbieter_id: {seniority_level: hourly_rate}}
@@ -94,8 +104,11 @@ export class ExcelStyleProposalService {
       });
 
       console.log('[ExcelStyleProposalService] rate cards loaded', { 
+        matterType: rfpData.mandates?.matter_type,
+        jurisdiction,
         anbieterCount: rateCardMap.size, 
-        anbieterIds: Array.from(rateCardMap.keys()) 
+        anbieterIds: Array.from(rateCardMap.keys()),
+        totalRates: Array.from(rateCardMap.values()).reduce((sum, map) => sum + map.size, 0)
       });
 
       // Get external work package submissions
