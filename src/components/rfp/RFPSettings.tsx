@@ -9,6 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { CalendarIcon, Clock, Shield, BarChart3, Target } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
@@ -39,6 +40,11 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     budgetClass: "",
     priority: "medium"
   });
+
+  // Approval workflow state
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [approvalStatus, setApprovalStatus] = useState<'approved' | 'not_approved' | null>(null);
+  const [showRejectionMessage, setShowRejectionMessage] = useState(false);
 
   const [scorecard, setScorecard] = useState([
     { criterion: "Fachliche Expertise", weight: 30, description: "" },
@@ -90,6 +96,35 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     "< 50k EUR", "50k - 150k EUR", "150k - 500k EUR", 
     "500k - 1M EUR", "> 1M EUR"
   ];
+
+  // Helper: Check if budget requires approval
+  const requiresApproval = (budgetClass: string): boolean => {
+    return budgetClass === "500k - 1M EUR" || budgetClass === "> 1M EUR";
+  };
+
+  // Approval dialog handlers
+  const handleApprove = () => {
+    setApprovalStatus('approved');
+    setShowApprovalDialog(false);
+    setShowRejectionMessage(false);
+    
+    toast({
+      title: "Genehmigt",
+      description: "Die Budgetgenehmigung wurde erteilt. Sie können fortfahren.",
+    });
+  };
+
+  const handleReject = () => {
+    setApprovalStatus('not_approved');
+    setShowRejectionMessage(true);
+    // Dialog stays open to show rejection message
+  };
+
+  const handleCloseRejection = () => {
+    setShowApprovalDialog(false);
+    setShowRejectionMessage(false);
+    // Keep approvalStatus as 'not_approved' to block "Weiter" button
+  };
 
   const handleNext = () => {
     const settingsData = {
@@ -266,7 +301,23 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
               <Label>Budgetklasse</Label>
               <Select
                 value={tracking.budgetClass}
-                onValueChange={(value) => setTracking(prev => ({ ...prev, budgetClass: value }))}
+                onValueChange={(value) => {
+                  // Update tracking state
+                  setTracking(prev => ({ ...prev, budgetClass: value }));
+                  
+                  // Check if approval is required
+                  if (requiresApproval(value)) {
+                    // If budget class requires approval, reset approval status and show dialog
+                    setApprovalStatus(null);
+                    setShowRejectionMessage(false);
+                    setShowApprovalDialog(true);
+                  } else {
+                    // For lower budget classes, auto-approve
+                    setApprovalStatus('approved');
+                    setShowApprovalDialog(false);
+                    setShowRejectionMessage(false);
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Budget wählen" />
@@ -360,6 +411,53 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
         </CardContent>
       </Card>
 
+      {/* Approval Dialog */}
+      <AlertDialog 
+        open={showApprovalDialog} 
+        onOpenChange={(open) => {
+          // Only allow closing if rejection message is shown (Close button clicked)
+          // OR if approval was already granted
+          if (!open && (showRejectionMessage || approvalStatus === 'approved')) {
+            setShowApprovalDialog(false);
+          }
+          // Otherwise, ignore close attempts (prevents ESC/outside-click bypass)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Approval required</AlertDialogTitle>
+            <AlertDialogDescription>
+              {!showRejectionMessage ? (
+                <>
+                  Das ausgewählte Budget ({tracking.budgetClass}) erfordert eine interne Genehmigung.
+                  Bitte bestätigen Sie, dass die Genehmigung vorliegt.
+                </>
+              ) : (
+                <span className="text-destructive font-medium">
+                  Please contact Legal Operations
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            {!showRejectionMessage ? (
+              <>
+                <AlertDialogCancel onClick={handleReject}>
+                  Not Approved
+                </AlertDialogCancel>
+                <AlertDialogAction onClick={handleApprove}>
+                  Approved
+                </AlertDialogAction>
+              </>
+            ) : (
+              <AlertDialogCancel onClick={handleCloseRejection}>
+                Close
+              </AlertDialogCancel>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Navigation */}
       <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
@@ -383,7 +481,11 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
         <Button 
           variant="professional" 
           onClick={handleNext}
-          disabled={!deadline || scorecard.reduce((sum, item) => sum + item.weight, 0) !== 100}
+          disabled={
+            !deadline || 
+            scorecard.reduce((sum, item) => sum + item.weight, 0) !== 100 ||
+            (requiresApproval(tracking.budgetClass) && approvalStatus !== 'approved')
+          }
         >
           Weiter
         </Button>
