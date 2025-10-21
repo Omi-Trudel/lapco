@@ -5,6 +5,7 @@ import { isValidUUID } from "@/utils/uuidValidation";
 import { ErrorHandler } from '@/utils/errorHandler';
 import type { TableRow, AnbieterColumn, ExcelStyleTableData } from '@/types/proposal';
 import { RateCardComparisonService } from './rateCardComparisonService';
+import { SENIORITY_LEVELS } from '@/constants/seniorityLevels';
 
 export class ExcelStyleProposalService {
   /**
@@ -431,8 +432,8 @@ export class ExcelStyleProposalService {
             rows.push(fixedPriceRow);
           }
 
-          // Hourly rates items (Level 3)
-          const roles = ['Equity Partner', 'Partner', 'Counsel', 'Senior Associate', 'Associate'];
+          // Hourly rates items (Level 3) - Use standardized 11-level seniority structure
+          const roles = SENIORITY_LEVELS.map(level => level.label);
           roles.forEach(role => {
             const roleRow: TableRow = {
               id: `${pricingId}_${role.toLowerCase().replace(/\s+/g, '_')}`,
@@ -454,27 +455,31 @@ export class ExcelStyleProposalService {
                 if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
                   
-                  // Try multiple rate key formats
-                  const roleKey = role.toLowerCase().replace(/\s+/g, '_');
-                  amount = pricingData[`rate_${roleKey}`] || 
-                          pricingData[roleKey] ||
-                          pricingData[role] ||
-                          pricingData[role.replace(/\s+/g, '')];
+                  // Map label to correct key for proper data extraction
+                  const seniorityConfig = SENIORITY_LEVELS.find(s => s.label === role);
+                  const correctKey = seniorityConfig?.key || role.toLowerCase().replace(/\s+/g, '_');
+                  
+                  // Try multiple rate key formats with correct mapping
+                  amount = pricingData[`rate_${correctKey}`] ||  // Standard: rate_associate_8
+                          pricingData[correctKey] ||              // Fallback: associate_8
+                          pricingData[role] ||                    // Legacy: "Associate 8"
+                          null;
                 }
 
                 if (amount !== null && amount !== undefined && amount !== '') {
                   rate = `€${Number(amount).toLocaleString('de-DE')}`;
                 }
 
-                // Rate card compliance check
-                const roleKey = role.toLowerCase().replace(/\s+/g, '_');
+                // Rate card compliance check - use correct key for rate card lookup
+                const seniorityConfig = SENIORITY_LEVELS.find(s => s.label === role);
+                const correctKey = seniorityConfig?.key || role.toLowerCase().replace(/\s+/g, '_');
                 const numericBidRate = amount !== null && amount !== undefined && amount !== '' ? Number(amount) : null;
                 let cardRate = null;
                 let comparisonResult = null;
 
                 const anbieterRateCard = rateCardMap.get(anbieter.id);
                 if (anbieterRateCard && numericBidRate !== null) {
-                  cardRate = anbieterRateCard.get(roleKey) || null;
+                  cardRate = anbieterRateCard.get(correctKey) || null;
                   if (cardRate !== null) {
                     comparisonResult = RateCardComparisonService.compareRateWithCard(numericBidRate, cardRate);
                   }

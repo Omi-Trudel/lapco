@@ -18,6 +18,7 @@ import { CheckCircle, Circle, FileText, List, Euro, Loader2, Clock, User, HelpCi
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
+import { SENIORITY_LEVELS } from '@/constants/seniorityLevels';
 import { useToast } from "@/hooks/use-toast";
 import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
@@ -56,19 +57,8 @@ const feeModelOptions = [
   { value: PRICING_TYPE_VALUES.CAP, label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
 ];
 
-const seniorityLevels = [
-  { key: 'equity_partner', label: 'Equity Partner', defaultRate: 1000 },
-  { key: 'partner', label: 'Partner', defaultRate: 750 },
-  { key: 'counsel', label: 'Counsel', defaultRate: 600 },
-  { key: 'associate_8', label: 'Associate 8', defaultRate: 400 },
-  { key: 'associate_7', label: 'Associate 7', defaultRate: 375 },
-  { key: 'associate_6', label: 'Associate 6', defaultRate: 350 },
-  { key: 'associate_5', label: 'Associate 5', defaultRate: 325 },
-  { key: 'associate_4', label: 'Associate 4', defaultRate: 300 },
-  { key: 'associate_3', label: 'Associate 3', defaultRate: 275 },
-  { key: 'associate_2', label: 'Associate 2', defaultRate: 250 },
-  { key: 'associate_1', label: 'Associate 1', defaultRate: 225 }
-];
+// Use centralized seniority level definitions
+const seniorityLevels = SENIORITY_LEVELS;
 
 const statusOptions = [
   { value: "open", label: "Offen", color: "bg-blue-100 text-blue-800" },

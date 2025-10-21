@@ -16,6 +16,7 @@ import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEdit
 import { EditableScopeSection } from '@/components/ui/editable-scope-section';
 import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS, getPricingTypeEnglish } from '@/constants/pricingTypes';
+import { SENIORITY_LEVELS } from '@/constants/seniorityLevels';
 
 /**
  * @deprecated This component is deprecated. Use UniversalWorkPackageDrawer instead.
@@ -108,19 +109,8 @@ export function ExternalWorkPackageDrawer({
 
   if (!workPackage) return null;
 
-  // Standard seniority levels
-  const seniorityLevels = [
-    { key: 'equity_partner', label: 'Equity Partner' },
-    { key: 'partner', label: 'Partner' },
-    { key: 'associate_8', label: 'Associate 8' },
-    { key: 'associate_7', label: 'Associate 7' },
-    { key: 'associate_6', label: 'Associate 6' },
-    { key: 'associate_5', label: 'Associate 5' },
-    { key: 'associate_4', label: 'Associate 4' },
-    { key: 'associate_3', label: 'Associate 3' },
-    { key: 'associate_2', label: 'Associate 2' },
-    { key: 'associate_1', label: 'Associate 1' },
-  ];
+  // Use centralized seniority level definitions
+  const seniorityLevels = SENIORITY_LEVELS;
 
   // Currency handling
   const handleCurrencyChange = (field: string, value: string) => {
