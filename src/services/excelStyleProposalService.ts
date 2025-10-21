@@ -75,7 +75,7 @@ export class ExcelStyleProposalService {
 
       // Fetch rate cards for all invited anbieter (for rate compliance check)
       // MVP: Hard-code jurisdiction to 'Germany'
-      const jurisdiction = 'Germany';
+      const jurisdiction = 'Deutschland';
       
       const { data: rateCards, error: rateCardsError } = await supabase
         .from('anbieter_rate_cards')
