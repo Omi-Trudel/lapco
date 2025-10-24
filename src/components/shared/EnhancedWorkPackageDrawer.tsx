@@ -262,28 +262,86 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const scanAllFields = () => {
-    console.log('🔍 [SCAN_FIELDS] Starting field scan');
+    console.log('🔍 [SCAN_FIELDS] Starting schema-driven field scan');
+    console.log('🔍 [SCAN_FIELDS] Work package pricing type:', workPackage.pricing_type);
+    console.log('🔍 [SCAN_FIELDS] Work package questions:', workPackage.questions);
     console.log('🔍 [SCAN_FIELDS] localPricingData:', localPricingData);
     console.log('🔍 [SCAN_FIELDS] localAnswers:', localAnswers);
     
     const questionAnswerData: Record<string, any> = {};
     const pricingFieldData: Record<string, any> = {};
     
-    // Process question answers
-    Object.entries(localAnswers).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        questionAnswerData[key] = value;
-        console.log(`🔍 [SCAN_FIELDS] Added question: ${key} = ${value}`);
-      }
-    });
+    // 1. SCHEMA-DRIVEN: Extract question answers based on work package questions schema
+    if (workPackage.questions && Array.isArray(workPackage.questions)) {
+      console.log('🔍 [SCAN_FIELDS] Processing questions from schema');
+      workPackage.questions.forEach((question: Question) => {
+        const key = question.id;
+        if (localAnswers[key] !== undefined && localAnswers[key] !== null && localAnswers[key] !== '') {
+          questionAnswerData[key] = localAnswers[key];
+          console.log(`🔍 [SCAN_FIELDS] Question (schema): ${key} = ${localAnswers[key]}`);
+        }
+      });
+    } else {
+      // Fallback: If no questions schema, process all localAnswers
+      console.log('🔍 [SCAN_FIELDS] No questions schema, processing all localAnswers');
+      Object.entries(localAnswers).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          questionAnswerData[key] = value;
+          console.log(`🔍 [SCAN_FIELDS] Question (fallback): ${key} = ${value}`);
+        }
+      });
+    }
     
-    // Process pricing data
-    Object.entries(localPricingData).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        pricingFieldData[key] = value;
-        console.log(`🔍 [SCAN_FIELDS] Added pricing: ${key} = ${value}`);
-      }
-    });
+    // 2. SCHEMA-DRIVEN: Extract pricing fields based on pricing_type
+    const pricingType = workPackage.pricing_type;
+    console.log(`🔍 [SCAN_FIELDS] Extracting pricing data for type: ${pricingType}`);
+    
+    switch (pricingType) {
+      case 'festpreis':
+        // Only extract fixed_price, total_amount
+        console.log('🔍 [SCAN_FIELDS] Processing FESTPREIS fields');
+        ['fixed_price', 'total_amount'].forEach(field => {
+          if (localPricingData[field] !== undefined && localPricingData[field] !== null && localPricingData[field] !== '') {
+            pricingFieldData[field] = localPricingData[field];
+            console.log(`🔍 [SCAN_FIELDS] Festpreis: ${field} = ${localPricingData[field]}`);
+          }
+        });
+        break;
+        
+      case 'aufwand':
+        // Extract all rate_* fields + indicative_amount + hours_estimate
+        console.log('🔍 [SCAN_FIELDS] Processing AUFWAND fields');
+        Object.entries(localPricingData).forEach(([key, value]) => {
+          if ((key.startsWith('rate_') || key === 'indicative_amount' || key === 'hours_estimate') && 
+              value !== undefined && value !== null && value !== '') {
+            pricingFieldData[key] = value;
+            console.log(`🔍 [SCAN_FIELDS] Aufwand: ${key} = ${value}`);
+          }
+        });
+        break;
+        
+      case 'cap':
+        // Extract rate_* fields + cap_amount + hours fields
+        console.log('🔍 [SCAN_FIELDS] Processing CAP fields');
+        Object.entries(localPricingData).forEach(([key, value]) => {
+          if ((key.startsWith('rate_') || key === 'cap_amount' || key.includes('hours')) && 
+              value !== undefined && value !== null && value !== '') {
+            pricingFieldData[key] = value;
+            console.log(`🔍 [SCAN_FIELDS] Cap: ${key} = ${value}`);
+          }
+        });
+        break;
+        
+      default:
+        // Fallback: Process all pricing data if pricing type is unknown
+        console.warn(`⚠️ [SCAN_FIELDS] Unknown pricing type: ${pricingType}, processing all pricing data`);
+        Object.entries(localPricingData).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== '') {
+            pricingFieldData[key] = value;
+            console.log(`🔍 [SCAN_FIELDS] Pricing (fallback): ${key} = ${value}`);
+          }
+        });
+    }
     
     const result = {
       comments: comments || '',
@@ -291,8 +349,9 @@ export function EnhancedWorkPackageDrawer({
       question_answers: questionAnswerData
     };
     
-    console.log('🔍 [SCAN_FIELDS] Final result structure:', {
-      hasComments: !!result.comments,
+    console.log('🔍 [SCAN_FIELDS] Schema-driven scan complete:', {
+      pricingType,
+      questionSchemaCount: workPackage.questions?.length || 0,
       pricingFieldCount: Object.keys(pricingFieldData).length,
       questionFieldCount: Object.keys(questionAnswerData).length,
       pricingFields: Object.keys(pricingFieldData),
