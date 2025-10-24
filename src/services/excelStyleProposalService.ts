@@ -101,7 +101,13 @@ export class ExcelStyleProposalService {
         if (!rateCardMap.has(card.anbieter_id)) {
           rateCardMap.set(card.anbieter_id, new Map());
         }
-        rateCardMap.get(card.anbieter_id)!.set(card.seniority_level, card.hourly_rate);
+        // Normalize the seniority_level key to match SENIORITY_LEVELS.key format
+        // "Equity Partner" → "equity_partner", "Associate 1" → "associate_1"
+        const normalizedKey = card.seniority_level
+          .toLowerCase()
+          .replace(/\s+/g, '_');
+        
+        rateCardMap.get(card.anbieter_id)!.set(normalizedKey, card.hourly_rate);
       });
 
       console.log('[ExcelStyleProposalService] rate cards loaded', { 
