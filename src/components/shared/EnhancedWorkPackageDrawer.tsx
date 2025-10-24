@@ -33,9 +33,10 @@ interface EnhancedWorkPackageDrawerProps {
   
   // External submission integration
   loadSubmissionData?: (workPackageId: string) => Promise<{
-    field_data: Record<string, any>;
+    pricing_data: Record<string, any>;
+    question_answers: Record<string, any>;
+    comments: string;
     status: string;
-    comments?: string;
   }>;
   onExplicitSave?: (workPackageId: string, data: any, status: 'draft' | 'submitted') => Promise<{ success: boolean; error?: string }>;
   
@@ -130,32 +131,22 @@ export function EnhancedWorkPackageDrawer({
       return;
     }
 
-    console.log('📥 [ENHANCED_LOAD] Loading data for:', workPackage.id);
+    console.log('📥 [SCHEMA_LOAD] Starting schema-driven load for WP:', workPackage.id);
     setIsDataLoaded(false);
 
     loadSubmissionData(workPackage.id)
       .then((data) => {
-        console.log('📥 [ENHANCED_LOAD] Loaded:', data);
+        console.log('📥 [SCHEMA_LOAD] Received separated data:', data);
         
-        // Separate flat field_data into pricing and question categories
-        const pricingFields = [
-          'fixed_price', 'total_amount', 'cap_amount', 'hours_estimate',
-          'rate_equity_partner', 'rate_partner', 'rate_counsel', 'rate_senior_associate',
-          'rate_associate', 'rate_junior_associate', 'rate_associate_8', 'rate_associate_7',
-          'rate_associate_6', 'rate_associate_5', 'rate_associate_4', 'rate_associate_3',
-          'rate_associate_2', 'rate_associate_1',
-          'indicative_amount'
-        ];
+        // Use the already-separated data structures from service
+        const pricing_data = data.pricing_data || {};
+        const question_answers = data.question_answers || {};
         
-        const pricing_data: Record<string, any> = {};
-        const question_answers: Record<string, any> = {};
-        
-        Object.entries(data.field_data || {}).forEach(([key, value]) => {
-          if (pricingFields.includes(key)) {
-            pricing_data[key] = value;
-          } else {
-            question_answers[key] = value;
-          }
+        console.log('✅ [SCHEMA_LOAD] Data already separated by service:', {
+          pricing_keys: Object.keys(pricing_data),
+          answer_keys: Object.keys(question_answers),
+          pricing_data,
+          question_answers
         });
         
         setLocalPricingData(pricing_data);

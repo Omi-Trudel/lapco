@@ -259,15 +259,17 @@ export default function ExternalAnbieterBoard() {
         rfpInvitationId
       );
       
-      // Return flat data directly - no artificial separation needed for external mode
+      // Return separated data structures
       return {
-        field_data: result.field_data,
+        pricing_data: result.pricing_data,
+        question_answers: result.question_answers,
+        comments: result.comments,
         status: result.status
       };
       
     } catch (error) {
       console.error('❌ [SIMPLE_LOAD] Failed to load submission data:', error);
-      return { field_data: {}, status: 'draft' };
+      return { pricing_data: {}, question_answers: {}, comments: '', status: 'draft' as const };
     }
   }, [externalUser, rfpInvitationId]);
 

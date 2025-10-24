@@ -34,7 +34,9 @@ export class SimpleBidderSubmissionService {
     externalUserId: string,
     rfpInvitationId: string
   ): Promise<{
-    field_data: Record<string, any>;
+    pricing_data: Record<string, any>;
+    question_answers: Record<string, any>;
+    comments: string;
     status: 'draft' | 'submitted';
   }> {
     console.log('📂 [LOAD_SUBMISSION] Loading submission:', {
@@ -54,12 +56,12 @@ export class SimpleBidderSubmissionService {
 
       if (error) {
         console.error('❌ [LOAD_SUBMISSION] Error loading submission:', error);
-        return { field_data: {}, status: 'draft' };
+        return { pricing_data: {}, question_answers: {}, comments: '', status: 'draft' };
       }
 
       if (!submission) {
         console.log('ℹ️ [LOAD_SUBMISSION] No existing submission found');
-        return { field_data: {}, status: 'draft' };
+        return { pricing_data: {}, question_answers: {}, comments: '', status: 'draft' };
       }
 
       // Extract pricing_data and question_answers separately
@@ -71,30 +73,28 @@ export class SimpleBidderSubmissionService {
         ? submission.question_answers as Record<string, any>
         : {};
 
-      // Merge both for display in drawer
-      const field_data = {
-        ...pricing_data,
-        ...question_answers
-      };
-
+      // Return separated data structures - DO NOT MERGE
       console.log('✅ [LOAD_SUBMISSION] Loaded submission:', {
         submissionId: submission.id,
         status: submission.status,
         pricingFieldCount: Object.keys(pricing_data).length,
         questionFieldCount: Object.keys(question_answers).length,
-        totalFieldCount: Object.keys(field_data).length
+        pricing_fields: Object.keys(pricing_data),
+        question_fields: Object.keys(question_answers)
       });
 
       // Normalize status to 'submitted' or 'draft'
       const normalizedStatus = submission.status === 'submitted' ? 'submitted' : 'draft';
 
       return {
-        field_data,
+        pricing_data,
+        question_answers,
+        comments: '', // Comments not stored in submissions table
         status: normalizedStatus
       };
     } catch (error) {
       console.error('❌ [LOAD_SUBMISSION] Exception:', error);
-      return { field_data: {}, status: 'draft' };
+      return { pricing_data: {}, question_answers: {}, comments: '', status: 'draft' };
     }
   }
 
