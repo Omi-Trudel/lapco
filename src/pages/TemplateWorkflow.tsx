@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 import { TemplateData } from "@/types/workpackage";
+import { resetTemplateHourlyRates } from "@/utils/resetTemplateHourlyRates";
 
 export default function TemplateWorkflow() {
   const { id } = useParams<{ id: string }>();
@@ -29,6 +30,14 @@ export default function TemplateWorkflow() {
       try {
         let data = null;
         let error = null;
+
+        // One-time execution: Reset hourly rates for M&A template
+        if (id === '8a3676ad-b10f-4fd2-8040-30cf17323874' && templateType === 'personal') {
+          const resetResult = await resetTemplateHourlyRates(id, 'personal');
+          if (resetResult.success) {
+            toast.success(`Stundensätze zurückgesetzt für ${resetResult.updatedCount} Arbeitspakete`);
+          }
+        }
 
         // If this is a matter template context
         if (templateType === 'matter') {
