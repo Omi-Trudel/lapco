@@ -55,16 +55,16 @@ export default function Home() {
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-2">
                 Process Flow
               </h2>
-              <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin">
+              <div className="flex gap-4 pb-2">
                 {processCategories.map((key, index) => {
                   const category = NAVIGATION_CATEGORIES[key];
                   const Icon = CATEGORY_ICONS[key];
                   const isLast = index === processCategories.length - 1;
                   
                   return (
-                    <div key={key} className="flex items-center gap-4 flex-shrink-0">
+                    <div key={key} className="flex items-center gap-4 flex-1">
                       <Card 
-                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary min-w-[220px] bg-card"
+                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 max-w-[280px] bg-card"
                         onClick={() => handleCategoryClick(key)}
                       >
                         <div className="flex flex-col space-y-3">
