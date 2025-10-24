@@ -48,13 +48,21 @@ export interface Template {
   id: string;
   name: string;
   description?: string;
+  matter_type?: string;
   template_type: 'system' | 'company' | 'personal' | 'matter';
   owner_id?: string;
+  created_by?: string;
   organization_id?: string;
+  status?: 'active' | 'draft' | 'archived' | 'under_review';
+  status_template?: 'active' | 'closed';
   phases: {
     buckets: StandardBucket[];
     workPackages: StandardWorkPackage[];
   };
+  source_system_template_id?: string;
+  source_company_template_id?: string;
+  owner_name?: string;
+  owner?: { display_name: string | null };
   created_at: string;
   updated_at: string;
 }

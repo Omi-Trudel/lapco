@@ -237,6 +237,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       setCompanyTemplates((companyData || []).map(t => ({ 
         ...t, 
         template_type: 'company' as const,
+        status_template: (t.status_template as 'active' | 'closed') || 'active',
         phases: (t.phases as any) || { buckets: [], workPackages: [] }
       })));
       
@@ -251,6 +252,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         setPersonalTemplates((personalData || []).map(t => ({ 
           ...t, 
           template_type: 'personal' as const,
+          status_template: (t.status_template as 'active' | 'closed') || 'active',
           phases: (t.phases as any) || { buckets: [], workPackages: [] }
         })));
       }

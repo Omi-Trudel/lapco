@@ -1086,7 +1086,18 @@ export function TemplateKanbanBoard({
           .eq('status', 'active')
           .order('name');
 
-        setSystemTemplates((systemData || []).map(item => ({ ...item, phases: item.phases || [] })));
+        setSystemTemplates((systemData || []).map(item => ({ 
+          ...item, 
+          phases: item.phases || [],
+          status_template: item.status_template || 'active'
+        })));
+        
+        console.log('🔍 System Templates Status:', (systemData || []).map(t => ({
+          id: t.id.substring(0, 8),
+          name: t.name,
+          status_template: t.status_template || 'active',
+          has_listeners: (t.status_template || 'active') === 'active'
+        })));
       }
 
       // Load company templates - only from user's organization
