@@ -466,6 +466,11 @@ export function EnhancedTemplateKanbanBoard({
 
   const duplicateSystemToCompany = async (template: Template) => {
     try {
+      if (!activeOrgId) {
+        toast.error('Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.');
+        return;
+      }
+
       const newTemplate = {
         name: `${template.name} (Copy)`,
         description: template.description,
@@ -496,6 +501,11 @@ export function EnhancedTemplateKanbanBoard({
 
   const duplicateCompanyToPersonal = async (template: Template) => {
     try {
+      if (!activeOrgId) {
+        toast.error('Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.');
+        return;
+      }
+
       const newTemplate = {
         name: `${template.name} (Personal Copy)`,
         description: template.description,
