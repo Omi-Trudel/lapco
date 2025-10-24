@@ -118,6 +118,14 @@ export class ExcelStyleProposalService {
         totalRates: Array.from(rateCardMap.values()).reduce((sum, map) => sum + map.size, 0)
       });
 
+      // Diagnostic: Log normalized rate card keys for each anbieter
+      rateCardMap.forEach((rateMap, anbieterId) => {
+        console.log(`[Rate Card Diagnostic] Anbieter ${anbieterId}:`, {
+          normalizedKeys: Array.from(rateMap.keys()),
+          rates: Object.fromEntries(rateMap.entries())
+        });
+      });
+
       // Get external work package submissions
       const { data: externalSubmissions, error: submissionsError } = await supabase
         .from("external_work_package_submissions")
@@ -488,6 +496,16 @@ export class ExcelStyleProposalService {
                   cardRate = anbieterRateCard.get(correctKey) || null;
                   if (cardRate !== null) {
                     comparisonResult = RateCardComparisonService.compareRateWithCard(numericBidRate, cardRate);
+                    
+                    // Diagnostic: Log each rate comparison
+                    console.log(`[Rate Comparison] ${anbieter.name} - ${role}:`, {
+                      role,
+                      correctKey,
+                      bidRate: numericBidRate,
+                      cardRate,
+                      comparisonResult,
+                      availableKeys: Array.from(anbieterRateCard.keys())
+                    });
                   }
                 }
 
