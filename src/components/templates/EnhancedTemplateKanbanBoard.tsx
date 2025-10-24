@@ -650,7 +650,7 @@ export function EnhancedTemplateKanbanBoard({
                 icon={FileText}
                 templates={systemTemplates}
                 columnId="system"
-                canDrop={false}
+                canDrop={true}
                 canCreate={false}
                 onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
                 mode={mode}
