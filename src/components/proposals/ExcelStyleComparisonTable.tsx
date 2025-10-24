@@ -278,15 +278,10 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               : cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben'
                 ? (
                   <>
-                    <span 
-                      className={cn(
-                        "font-mono",
-                        cellData.comparisonResult === 'under' && "text-success",
-                        cellData.comparisonResult === 'over' && "text-destructive",
-                        !cellData.comparisonResult && "text-foreground"
-                      )}
-                    >
+                    <span className="font-mono">
                       {cellData.rate}
+                      {cellData.comparisonResult === 'under' && <span className="ml-1 text-base">✅</span>}
+                      {cellData.comparisonResult === 'over' && <span className="ml-1 text-base">⚠️</span>}
                     </span>
                     {cellData.comparisonResult === 'over' && cellData.rateCardRate && (
                       <span className="ml-1 text-xs text-muted-foreground">
