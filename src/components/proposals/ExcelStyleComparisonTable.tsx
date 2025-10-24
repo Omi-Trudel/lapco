@@ -21,12 +21,10 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ExcelStyleProposalService } from '@/services/excelStyleProposalService';
-// Force Tailwind rebuild - diagnostic comment
 import { EnhancedProposalService } from '@/services/enhancedProposalService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 interface ExcelStyleComparisonTableProps {
   rfpId: string | null;
@@ -264,6 +262,14 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         );
         
       case 'pricing_item':
+        console.log('[Icon Debug]', {
+          rowTitle: row.title,
+          hasAmount: cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0,
+          hasRate: !!cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben',
+          rate: cellData.rate,
+          comparisonResult: cellData.comparisonResult,
+          rateCardRate: cellData.rateCardRate
+        });
         return (
           <div className="font-medium text-sm">
             {cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0

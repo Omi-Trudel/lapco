@@ -8,11 +8,6 @@ export default {
 		"./app/**/*.{ts,tsx}",
 		"./src/**/*.{ts,tsx}",
 	],
-	safelist: [
-		'text-success',
-		'text-destructive',
-		'text-foreground',
-	],
 	prefix: "",
 	theme: {
 		container: {
