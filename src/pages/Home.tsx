@@ -62,9 +62,9 @@ export default function Home() {
                   const isLast = index === processCategories.length - 1;
                   
                   return (
-                    <div key={key} className="flex items-center gap-4 flex-1">
+                    <div key={key} className="flex items-center gap-4">
                       <Card 
-                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 max-w-[280px] bg-card"
+                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 bg-card"
                         onClick={() => handleCategoryClick(key)}
                       >
                         <div className="flex flex-col space-y-3">
