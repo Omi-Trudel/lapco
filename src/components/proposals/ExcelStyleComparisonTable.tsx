@@ -26,6 +26,7 @@ import { EnhancedProposalService } from '@/services/enhancedProposalService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 interface ExcelStyleComparisonTableProps {
   rfpId: string | null;
@@ -278,11 +279,12 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                 ? (
                   <>
                     <span 
-                      className={`font-mono ${
-                        cellData.comparisonResult === 'under' ? 'text-success' :
-                        cellData.comparisonResult === 'over' ? 'text-destructive' :
-                        'text-foreground'
-                      }`}
+                      className={cn(
+                        "font-mono",
+                        cellData.comparisonResult === 'under' && "text-success",
+                        cellData.comparisonResult === 'over' && "text-destructive",
+                        !cellData.comparisonResult && "text-foreground"
+                      )}
                     >
                       {cellData.rate}
                     </span>
