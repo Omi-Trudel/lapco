@@ -262,31 +262,26 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         );
         
       case 'pricing_item':
-        console.log('[Icon Debug]', {
-          rowTitle: row.title,
-          hasAmount: cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0,
-          hasRate: !!cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben',
-          rate: cellData.rate,
-          comparisonResult: cellData.comparisonResult,
-          rateCardRate: cellData.rateCardRate
-        });
+        const hasAmount = cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0;
+        const hasRate = cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben';
+        
         return (
           <div className="font-medium text-sm">
-            {cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0
-              ? (
-                <>
-                  {formatCurrency(cellData.amount)}
-                  {anbieter.overall_status === 'draft' && (
-                    <span className="ml-1 text-xs text-warning">(Entwurf)</span>
-                  )}
-                </>
-              )
-              : cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben'
-                ? (
-                  <>
+            {hasAmount || hasRate ? (
+              <div className="flex flex-col gap-1">
+                {hasAmount && (
+                  <div>
+                    {formatCurrency(cellData.amount)}
+                    {anbieter.overall_status === 'draft' && (
+                      <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                    )}
+                  </div>
+                )}
+                {hasRate && (
+                  <div>
                     <span className="font-mono">
                       {cellData.rate}
-                      {cellData.comparisonResult === 'under' && <span className="ml-1 text-base">✅</span>}
+                      {cellData.comparisonResult === 'exact' && <span className="ml-1 text-base">✅</span>}
                       {cellData.comparisonResult === 'over' && <span className="ml-1 text-base">⚠️</span>}
                     </span>
                     {cellData.comparisonResult === 'over' && cellData.rateCardRate && (
@@ -294,15 +289,17 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                         (Karte: €{cellData.rateCardRate.toLocaleString('de-DE')})
                       </span>
                     )}
-                    {anbieter.overall_status === 'draft' && (
+                    {anbieter.overall_status === 'draft' && !hasAmount && (
                       <span className="ml-1 text-xs text-warning">(Entwurf)</span>
                     )}
-                  </>
-                )
-                : cellData.text && cellData.text !== 'Nicht angegeben'
-                  ? <span className="text-muted-foreground">{cellData.text}</span>
-                  : <span className="text-muted-foreground italic">Nicht angegeben</span>
-            }
+                  </div>
+                )}
+              </div>
+            ) : cellData.text && cellData.text !== 'Nicht angegeben' ? (
+              <span className="text-muted-foreground">{cellData.text}</span>
+            ) : (
+              <span className="text-muted-foreground italic">Nicht angegeben</span>
+            )}
           </div>
         );
         
