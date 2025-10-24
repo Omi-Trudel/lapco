@@ -64,7 +64,7 @@ export default function Home() {
                   return (
                     <div key={key} className="flex items-center gap-4">
                       <Card 
-                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 bg-card h-32"
+                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 bg-card h-40"
                         onClick={() => handleCategoryClick(key)}
                       >
                         <div className="flex flex-col space-y-3">
