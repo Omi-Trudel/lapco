@@ -1,4 +1,6 @@
+import { useState, useEffect } from "react";
 import { 
+  Home,
   LayoutDashboard, 
   FileText, 
   Building2, 
@@ -17,8 +19,14 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { isRouteVisible, CategoryKey } from "@/utils/navigationCategories";
 
 const navigationItems = [
+  {
+    title: "Home",
+    icon: Home,
+    href: "/home",
+  },
   {
     title: "Dashboard",
     icon: LayoutDashboard,
@@ -89,18 +97,60 @@ const navigationItems = [
 export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] = useState<CategoryKey>('all');
+
+  useEffect(() => {
+    // Read active category from localStorage
+    const stored = localStorage.getItem('active_legal_category') as CategoryKey;
+    if (stored) {
+      setActiveCategory(stored);
+    }
+
+    // Listen for storage changes (when category is selected on Home page)
+    const handleStorageChange = () => {
+      const updated = localStorage.getItem('active_legal_category') as CategoryKey;
+      if (updated) {
+        setActiveCategory(updated);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const handleNavClick = (href: string) => {
+    // Reset to 'all' when clicking Home
+    if (href === '/home') {
+      localStorage.setItem('active_legal_category', 'all');
+      setActiveCategory('all');
+    }
+    navigate(href);
+  };
   
   const isActive = (href: string) => {
     if (href === "/") {
       return location.pathname === "/";
     }
+    if (href === "/home") {
+      return location.pathname === "/home";
+    }
     return location.pathname === href || location.pathname.startsWith(href + "/");
   };
+
+  // Filter navigation items based on active category
+  const visibleItems = navigationItems.filter(item => {
+    // Home and Dashboard are ALWAYS visible
+    if (item.href === "/home" || item.href === "/") return true;
+    
+    // Filter based on active category
+    return isRouteVisible(item.href, activeCategory);
+  });
+
   return (
     <div className="flex h-full w-64 flex-col bg-gradient-subtle border-r">
       <div className="flex-1 overflow-auto py-6">
         <nav className="grid items-start px-4 text-sm font-medium space-y-1">
-          {navigationItems.map((item) => (
+          {visibleItems.map((item) => (
             <Button
               key={item.href}
               variant="ghost"
@@ -108,7 +158,7 @@ export function Sidebar() {
                 "w-full justify-start gap-3 rounded-lg px-3 py-2 text-left transition-all hover:bg-primary-soft",
                 isActive(item.href) && "bg-primary-soft text-primary font-semibold"
               )}
-              onClick={() => navigate(item.href)}
+              onClick={() => handleNavClick(item.href)}
             >
               <item.icon className="h-4 w-4" />
               {item.title}
