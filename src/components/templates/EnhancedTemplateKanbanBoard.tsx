@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { UniversalWorkPackageDrawer } from '@/components/shared/UniversalWorkPackageDrawer';
 import { StandardWorkPackage, StandardBucket, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
+import { useOrganizationContext } from '@/providers/OrganizationProvider';
 
 interface Template {
   id: string;
@@ -301,6 +302,7 @@ export function EnhancedTemplateKanbanBoard({
 }: EnhancedTemplateKanbanBoardProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { activeOrgId } = useOrganizationContext();
   
   // Enhanced state management
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
@@ -308,7 +310,6 @@ export function EnhancedTemplateKanbanBoard({
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<'admin' | 'user'>('user');
-  const [userOrganization, setUserOrganization] = useState<string | null>(null);
   
   // Dialog states
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -336,23 +337,22 @@ export function EnhancedTemplateKanbanBoard({
   );
 
   useEffect(() => {
-    if (user) {
+    if (user && activeOrgId) {
       checkUserRole();
       loadTemplates();
     }
-  }, [user]);
+  }, [user, activeOrgId]);
 
   const checkUserRole = async () => {
     try {
-      const { data: orgUsers } = await supabase
-        .from('organization_users')
-        .select('organization_id, role')
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
         .eq('user_id', user?.id)
-        .single();
+        .maybeSingle();
 
-      if (orgUsers) {
-        setUserRole(orgUsers.role as 'admin' | 'user');
-        setUserOrganization(orgUsers.organization_id);
+      if (roleData) {
+        setUserRole(roleData.role === 'admin' ? 'admin' : 'user');
       }
     } catch (error) {
       console.error('Error checking user role:', error);
@@ -362,13 +362,7 @@ export function EnhancedTemplateKanbanBoard({
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      const { data: orgData } = await supabase
-        .from('organization_users')
-        .select('organization_id')
-        .eq('user_id', user?.id)
-        .single();
-
-      const userOrgId = orgData?.organization_id;
+      const userOrgId = activeOrgId;
 
       if (!hideSystemTemplates) {
         const { data: systemData } = await supabase
@@ -478,7 +472,7 @@ export function EnhancedTemplateKanbanBoard({
         matter_type: template.matter_type,
         status: 'active' as const,
         status_template: 'active',
-        organization_id: userOrganization,
+        organization_id: activeOrgId,
         created_by: user?.id,
         phases: template.phases,
         source_system_template_id: template.id
@@ -508,7 +502,7 @@ export function EnhancedTemplateKanbanBoard({
         matter_type: template.matter_type,
         status: 'active' as const,
         status_template: 'active',
-        organization_id: userOrganization,
+        organization_id: activeOrgId,
         owner_id: user?.id,
         phases: template.phases,
         source_company_template_id: template.id
@@ -558,7 +552,7 @@ export function EnhancedTemplateKanbanBoard({
       
       const templateData = {
         ...formData,
-        organization_id: userOrganization,
+        organization_id: activeOrgId,
         ...(createDialogType === 'company' && { created_by: user?.id }),
         ...(createDialogType === 'personal' && { owner_id: user?.id })
       };
