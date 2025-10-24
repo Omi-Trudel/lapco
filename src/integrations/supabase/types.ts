@@ -2715,18 +2715,9 @@ export type Database = {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string
       }
-      delete_mandate_cascade: {
-        Args: { _mandate_id: string }
-        Returns: Json
-      }
-      generate_access_token: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      generate_reset_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      delete_mandate_cascade: { Args: { _mandate_id: string }; Returns: Json }
+      generate_access_token: { Args: never; Returns: string }
+      generate_reset_code: { Args: never; Returns: string }
       get_anbieter_for_auction: {
         Args: { _auction_id: string }
         Returns: {
@@ -2739,10 +2730,7 @@ export type Database = {
           specialties: Json
         }[]
       }
-      get_mandate_id_for_phase: {
-        Args: { _phase_id: string }
-        Returns: string
-      }
+      get_mandate_id_for_phase: { Args: { _phase_id: string }; Returns: string }
       get_mandate_id_for_work_package: {
         Args: { _wp_id: string }
         Returns: string
@@ -2815,22 +2803,13 @@ export type Database = {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
       }
-      is_systemadmin: {
-        Args: { _user_id: string }
-        Returns: boolean
-      }
-      link_orphaned_matter_templates: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      is_systemadmin: { Args: { _user_id: string }; Returns: boolean }
+      link_orphaned_matter_templates: { Args: never; Returns: undefined }
       manual_refresh_board_total: {
         Args: { _anbieter_id: string; _rfp_id: string }
         Returns: Json
       }
-      parse_de_number: {
-        Args: { txt: string }
-        Returns: number
-      }
+      parse_de_number: { Args: { txt: string }; Returns: number }
       refresh_board_total_simple: {
         Args: { _anbieter_id: string; _rfp_id: string }
         Returns: undefined
@@ -2887,10 +2866,7 @@ export type Database = {
         Args: { _auction_id: string; _bidder_id: string; _new_price: number }
         Returns: Json
       }
-      validate_question_types: {
-        Args: { phases_data: Json }
-        Returns: Json
-      }
+      validate_question_types: { Args: { phases_data: Json }; Returns: Json }
     }
     Enums: {
       activity_status: "open" | "done"
