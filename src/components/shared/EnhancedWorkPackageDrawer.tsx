@@ -172,18 +172,30 @@ export function EnhancedWorkPackageDrawer({
   if (!workPackage || !editedWorkPackage) return null;
 
   const handleSave = () => {
-    console.log('🔍 [DRAWER_SAVE_DEBUG] Save button clicked:', {
-      mode,
-      workPackageId: editedWorkPackage?.id,
-      pricing_type: editedWorkPackage?.pricing_type,
-      pricing_details: editedWorkPackage?.pricing_details,
-      total_amount: editedWorkPackage?.pricing_details?.total_amount
-    });
+    console.log('🔘 [DRAWER] Save button clicked');
+    console.log('🔘 [DRAWER] Current mode:', mode);
+    console.log('🔘 [DRAWER] Work package ID:', editedWorkPackage?.id);
+    console.log('🔘 [DRAWER] Pricing type:', editedWorkPackage?.pricing_type);
+    console.log('🔘 [DRAWER] Local pricing data:', localPricingData);
+    console.log('🔘 [DRAWER] Local answers:', localAnswers);
     
-    if (mode === 'external' && onExplicitSave) {
-      handleExternalSave('draft');
-    } else if (onSave) {
-      onSave(editedWorkPackage);
+    try {
+      if (mode === 'external' && onExplicitSave) {
+        console.log('🔘 [DRAWER] Routing to handleExternalSave (draft)');
+        handleExternalSave('draft');
+      } else if (onSave) {
+        console.log('🔘 [DRAWER] Routing to onSave callback');
+        onSave(editedWorkPackage);
+      } else {
+        console.error('❌ [DRAWER] No save handler available!');
+      }
+    } catch (error) {
+      console.error('❌ [DRAWER] Exception in handleSave:', error);
+      toast({
+        title: "Save Failed",
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: "destructive"
+      });
     }
   };
 
@@ -194,18 +206,41 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const handleExternalSave = async (status: 'draft' | 'submitted') => {
-    if (!onExplicitSave) return;
+    console.log('💾 [DRAWER_EXTERNAL_SAVE] Starting external save');
+    console.log('💾 [DRAWER_EXTERNAL_SAVE] Status:', status);
+    console.log('💾 [DRAWER_EXTERNAL_SAVE] onExplicitSave available:', !!onExplicitSave);
+    
+    if (!onExplicitSave) {
+      console.error('❌ [DRAWER_EXTERNAL_SAVE] No onExplicitSave handler!');
+      return;
+    }
     
     setIsSaving(true);
     try {
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Calling scanAllFields...');
       const allData = scanAllFields();
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Scanned data:', allData);
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Pricing data keys:', Object.keys(allData.pricing_data || {}));
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Question data keys:', Object.keys(allData.question_answers || {}));
+      
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Calling onExplicitSave...');
       const result = await onExplicitSave(workPackage.id, allData, status);
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Save result:', result);
       
       if (result.success) {
+        const savedDetails = [];
+        if (Object.keys(allData.pricing_data || {}).length > 0) {
+          savedDetails.push(`${Object.keys(allData.pricing_data).length} Preisfelder`);
+        }
+        if (Object.keys(allData.question_answers || {}).length > 0) {
+          savedDetails.push(`${Object.keys(allData.question_answers).length} Antworten`);
+        }
+        
         toast({
-          title: status === 'draft' ? "Als Entwurf gespeichert" : "Als Final markiert",
-          description: status === 'draft' ? "Ihre Änderungen wurden gespeichert." : "Ihr Arbeitspaket wurde als final markiert.",
+          title: status === 'draft' ? "✅ Als Entwurf gespeichert" : "✅ Als Final markiert",
+          description: `Gespeichert: ${savedDetails.join(' + ') || 'Keine Daten'}`,
         });
+        
         if (status === 'submitted') {
           onClose();
         }
@@ -213,35 +248,32 @@ export function EnhancedWorkPackageDrawer({
         throw new Error(result.error || 'Save failed');
       }
     } catch (error) {
-      console.error('❌ [ENHANCED_SAVE] Failed:', error);
+      console.error('❌ [DRAWER_EXTERNAL_SAVE] Exception:', error);
+      console.error('❌ [DRAWER_EXTERNAL_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       toast({
-        title: "Speichern fehlgeschlagen",
-        description: "Fehler beim Speichern",
+        title: "❌ Speichern fehlgeschlagen",
+        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
         variant: "destructive",
       });
     } finally {
       setIsSaving(false);
+      console.log('💾 [DRAWER_EXTERNAL_SAVE] Save operation complete');
     }
   };
 
   const scanAllFields = () => {
-    console.log('🔍 [ENHANCED_DRAWER.scanAllFields] Collecting data:', {
-      pricingDataKeys: Object.keys(localPricingData),
-      answersKeys: Object.keys(localAnswers),
-      commentsLength: comments?.length || 0,
-      localAnswers,
-      localPricingData
-    });
+    console.log('🔍 [SCAN_FIELDS] Starting field scan');
+    console.log('🔍 [SCAN_FIELDS] localPricingData:', localPricingData);
+    console.log('🔍 [SCAN_FIELDS] localAnswers:', localAnswers);
     
-    // Separate question answers and pricing data explicitly
     const questionAnswerData: Record<string, any> = {};
     const pricingFieldData: Record<string, any> = {};
     
-    // Process local answers (question responses)
+    // Process question answers
     Object.entries(localAnswers).forEach(([key, value]) => {
-      // Ensure question answers are properly formatted
       if (value !== undefined && value !== null && value !== '') {
         questionAnswerData[key] = value;
+        console.log(`🔍 [SCAN_FIELDS] Added question: ${key} = ${value}`);
       }
     });
     
@@ -249,6 +281,7 @@ export function EnhancedWorkPackageDrawer({
     Object.entries(localPricingData).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
         pricingFieldData[key] = value;
+        console.log(`🔍 [SCAN_FIELDS] Added pricing: ${key} = ${value}`);
       }
     });
     
@@ -258,11 +291,12 @@ export function EnhancedWorkPackageDrawer({
       question_answers: questionAnswerData
     };
     
-    console.log('🔍 [ENHANCED_DRAWER.scanAllFields] Final result:', {
-      totalKeys: Object.keys(result).length,
-      questionAnswerKeys: Object.keys(questionAnswerData),
-      pricingKeys: Object.keys(pricingFieldData),
-      result
+    console.log('🔍 [SCAN_FIELDS] Final result structure:', {
+      hasComments: !!result.comments,
+      pricingFieldCount: Object.keys(pricingFieldData).length,
+      questionFieldCount: Object.keys(questionAnswerData).length,
+      pricingFields: Object.keys(pricingFieldData),
+      questionFields: Object.keys(questionAnswerData)
     });
     
     return result;
@@ -402,19 +436,29 @@ export function EnhancedWorkPackageDrawer({
   };
 
   const handleCurrencyChange = (field: string, value: string) => {
+    console.log(`💰 [CURRENCY_CHANGE] Field: ${field}, Value: ${value}`);
+    
     // Update focused value immediately for responsive typing
     if (focusedField === field) {
       setFocusedValue(value);
     }
     
     const numericValue = parseGermanCurrency(value);
+    console.log(`💰 [CURRENCY_CHANGE] Parsed numeric: ${numericValue}`);
+    
     const isHourlyRate = seniorityLevels.some(level => level.key === field);
     const saveField = isHourlyRate ? `rate_${field}` : field;
     
-    setLocalPricingData(prev => ({
-      ...prev,
-      [saveField]: numericValue?.toString() || ''
-    }));
+    console.log(`💰 [CURRENCY_CHANGE] Saving to field: ${saveField}`);
+    
+    setLocalPricingData(prev => {
+      const updated = {
+        ...prev,
+        [saveField]: numericValue?.toString() || ''
+      };
+      console.log(`💰 [CURRENCY_CHANGE] Updated localPricingData:`, updated);
+      return updated;
+    });
   };
 
   const displayTitle = title || editedWorkPackage.title;

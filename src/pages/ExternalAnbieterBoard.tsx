@@ -273,34 +273,49 @@ export default function ExternalAnbieterBoard() {
 
   // Simple save using the new service with debouncing and locking
   const handleExplicitSave = useCallback(async (workPackageId: string, data: any, status: 'draft' | 'submitted') => {
-    console.log('💾 [SIMPLE_SAVE] Starting simple save for work package:', workPackageId, { status });
+    console.log('💾 [BOARD_SAVE] Save handler called');
+    console.log('💾 [BOARD_SAVE] Work package ID:', workPackageId);
+    console.log('💾 [BOARD_SAVE] Status:', status);
+    console.log('💾 [BOARD_SAVE] Data received:', data);
+    console.log('💾 [BOARD_SAVE] External user:', externalUser?.id);
+    console.log('💾 [BOARD_SAVE] RFP invitation ID:', rfpInvitationId);
     
     if (!externalUser || !rfpInvitationId) {
+      console.error('❌ [BOARD_SAVE] Missing authentication data!');
       toast({
-        title: "Fehler", 
+        title: "❌ Fehler", 
         description: "Authentifizierung oder RFP-Daten fehlen",
         variant: "destructive",
       });
       return { success: false, error: 'Missing auth or RFP data' };
     }
 
-    // Check if a save operation is already in progress
+    // Check save lock
     if (saveOperationRef.current) {
-      console.log('⏳ [SIMPLE_SAVE] Save already in progress, queuing...');
+      console.warn('⏳ [BOARD_SAVE] Save already in progress!');
+      toast({
+        title: "⏳ Speichervorgang läuft",
+        description: "Bitte warten Sie, bis der vorherige Speichervorgang abgeschlossen ist.",
+        variant: "default"
+      });
       return { success: false, error: 'Save in progress' };
     }
 
-    // Lock save operations
     saveOperationRef.current = true;
+    console.log('🔒 [BOARD_SAVE] Save lock acquired');
 
     try {
-      // Use the flat fieldData directly - no need to spread nested objects
       const allFieldData = data;
+      console.log('💾 [BOARD_SAVE] Field data structure:', {
+        hasPricingData: !!allFieldData.pricing_data,
+        hasQuestionAnswers: !!allFieldData.question_answers,
+        pricingKeys: Object.keys(allFieldData.pricing_data || {}),
+        questionKeys: Object.keys(allFieldData.question_answers || {})
+      });
 
-      // Service now uses 'submitted' instead of 'final'
       const saveStatus = status === 'submitted' ? 'submitted' : 'draft';
-
-      // Save using simple service
+      console.log('💾 [BOARD_SAVE] Calling SimpleBidderSubmissionService.saveSubmission...');
+      
       const result = await SimpleBidderSubmissionService.saveSubmission(
         workPackageId,
         externalUser.id,
@@ -309,22 +324,27 @@ export default function ExternalAnbieterBoard() {
         saveStatus
       );
 
+      console.log('💾 [BOARD_SAVE] Service result:', result);
+
       if (!result.success) {
         throw new Error(result.error || 'Failed to save submission');
       }
 
-      console.log('💾 [SIMPLE_SAVE] Save successful:', { workPackageId, status: saveStatus });
-      
+      console.log('✅ [BOARD_SAVE] Save successful');
       return { success: true };
 
     } catch (error) {
-      console.error('❌ [SIMPLE_SAVE] Save failed:', error);
-      return { success: false, error: error.message };
+      console.error('❌ [BOARD_SAVE] Exception:', error);
+      console.error('❌ [BOARD_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
+      toast({
+        title: "❌ Speichern fehlgeschlagen",
+        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        variant: "destructive"
+      });
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     } finally {
-      // Unlock save operations after a short delay to prevent rapid-fire saves
-      setTimeout(() => {
-        saveOperationRef.current = false;
-      }, 300);
+      saveOperationRef.current = false;
+      console.log('🔓 [BOARD_SAVE] Save lock released');
     }
   }, [externalUser, rfpInvitationId, toast]);
 

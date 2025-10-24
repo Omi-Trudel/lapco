@@ -110,32 +110,71 @@ export class SimpleBidderSubmissionService {
     fieldData: Record<string, any>,
     status: 'draft' | 'submitted' = 'draft'
   ): Promise<{ success: boolean; error?: string }> {
-    console.log('💾 [SAVE_SUBMISSION] Saving submission:', {
-      workPackageId,
-      externalUserId,
-      rfpInvitationId,
-      status,
-      fieldCount: Object.keys(fieldData).length,
-      fieldKeys: Object.keys(fieldData)
-    });
+    console.log('💾 [SERVICE_SAVE] Save submission called');
+    console.log('💾 [SERVICE_SAVE] Work package ID:', workPackageId);
+    console.log('💾 [SERVICE_SAVE] External user ID:', externalUserId);
+    console.log('💾 [SERVICE_SAVE] RFP invitation ID:', rfpInvitationId);
+    console.log('💾 [SERVICE_SAVE] Status:', status);
+    console.log('💾 [SERVICE_SAVE] Field data received:', fieldData);
+    console.log('💾 [SERVICE_SAVE] Field data keys:', Object.keys(fieldData));
 
     try {
-      // Extract pricing_data and question_answers from fieldData
+      // VALIDATION: Check data structure
+      const hasPricingData = fieldData.hasOwnProperty('pricing_data');
+      const hasQuestionAnswers = fieldData.hasOwnProperty('question_answers');
+      
+      console.log('💾 [SERVICE_SAVE] Structure validation:', {
+        hasPricingData,
+        hasQuestionAnswers,
+        pricingDataType: typeof fieldData.pricing_data,
+        questionAnswersType: typeof fieldData.question_answers
+      });
+
+      if (!hasPricingData && !hasQuestionAnswers) {
+        console.error('❌ [SERVICE_SAVE] INVALID DATA STRUCTURE!');
+        console.error('❌ [SERVICE_SAVE] Expected: { pricing_data: {...}, question_answers: {...} }');
+        console.error('❌ [SERVICE_SAVE] Received:', fieldData);
+        return {
+          success: false,
+          error: 'Invalid data structure: missing pricing_data and question_answers properties'
+        };
+      }
+
+      // Extract and validate pricing data
+      const pricingData = fieldData.pricing_data || {};
+      const questionAnswers = fieldData.question_answers || {};
+      
+      console.log('💾 [SERVICE_SAVE] Extracted pricing data:', pricingData);
+      console.log('💾 [SERVICE_SAVE] Extracted question answers:', questionAnswers);
+      console.log('💾 [SERVICE_SAVE] Pricing data keys:', Object.keys(pricingData));
+      console.log('💾 [SERVICE_SAVE] Question answer keys:', Object.keys(questionAnswers));
+
+      // VALIDATION: Ensure at least one field has data
+      const hasPricingFields = Object.keys(pricingData).length > 0;
+      const hasQuestionFields = Object.keys(questionAnswers).length > 0;
+      
+      if (!hasPricingFields && !hasQuestionFields) {
+        console.warn('⚠️ [SERVICE_SAVE] No data to save (both objects empty)');
+        return {
+          success: false,
+          error: 'No data provided: both pricing_data and question_answers are empty'
+        };
+      }
+
       const submissionData = {
         work_package_id: workPackageId,
         external_user_id: externalUserId,
         rfp_invitation_id: rfpInvitationId,
-        pricing_data: fieldData.pricing_data || {},
-        question_answers: fieldData.question_answers || {},
+        pricing_data: pricingData,
+        question_answers: questionAnswers,
         status: status,
         submitted_at: status === 'submitted' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString()
       };
 
-      console.log('📤 [SAVE_SUBMISSION] Upserting data to external_work_package_submissions');
+      console.log('💾 [SERVICE_SAVE] Final submission data:', submissionData);
+      console.log('💾 [SERVICE_SAVE] Executing upsert to external_work_package_submissions...');
 
-      // Use upsert with the unique constraint
-      // The unique constraint is: (work_package_id, external_user_id, rfp_invitation_id)
       const { data, error } = await supabase
         .from('external_work_package_submissions')
         .upsert(submissionData, {
@@ -145,17 +184,24 @@ export class SimpleBidderSubmissionService {
         .single();
 
       if (error) {
-        console.error('❌ [SAVE_SUBMISSION] Upsert failed:', error);
+        console.error('❌ [SERVICE_SAVE] Database error:', error);
+        console.error('❌ [SERVICE_SAVE] Error details:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         return {
           success: false,
-          error: error.message
+          error: `Database error: ${error.message}`
         };
       }
 
-      console.log('✅ [SAVE_SUBMISSION] Saved successfully:', {
-        submissionId: data.id,
-        status: data.status
-      });
+      console.log('✅ [SERVICE_SAVE] Successfully saved to database');
+      console.log('✅ [SERVICE_SAVE] Submission ID:', data.id);
+      console.log('✅ [SERVICE_SAVE] Status:', data.status);
+      console.log('✅ [SERVICE_SAVE] Saved pricing data:', data.pricing_data);
+      console.log('✅ [SERVICE_SAVE] Saved question answers:', data.question_answers);
 
       // Trigger board total refresh after successful save
       await this.manualRefreshBoardTotal(rfpInvitationId);
@@ -163,7 +209,8 @@ export class SimpleBidderSubmissionService {
       return { success: true };
 
     } catch (error) {
-      console.error('❌ [SAVE_SUBMISSION] Exception:', error);
+      console.error('❌ [SERVICE_SAVE] Unhandled exception:', error);
+      console.error('❌ [SERVICE_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error'
