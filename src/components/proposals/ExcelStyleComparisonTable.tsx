@@ -262,47 +262,69 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         );
         
       case 'pricing_item':
-        console.log('[Icon Debug]', {
-          rowTitle: row.title,
-          hasAmount: cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0,
-          hasRate: !!cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben',
-          rate: cellData.rate,
-          comparisonResult: cellData.comparisonResult,
-          rateCardRate: cellData.rateCardRate
-        });
+        // Determine what type of pricing item this is based on row title
+        const isFixedPrice = row.title === 'Festpreis';
+        const isIndicativeTotal = row.title === 'Indikative Gesamtsumme';
+        const isHourlyRate = !isFixedPrice && !isIndicativeTotal;
+        
         return (
           <div className="font-medium text-sm">
-            {cellData.amount !== null && cellData.amount !== undefined && cellData.amount > 0
-              ? (
-                <>
-                  {formatCurrency(cellData.amount)}
-                  {anbieter.overall_status === 'draft' && (
-                    <span className="ml-1 text-xs text-warning">(Entwurf)</span>
-                  )}
-                </>
-              )
-              : cellData.rate && cellData.rate !== 'n/a' && cellData.rate !== 'Nicht angegeben'
-                ? (
-                  <>
-                    <span className="font-mono">
-                      {cellData.rate}
-                      {cellData.comparisonResult === 'under' && <span className="ml-1 text-base">✅</span>}
-                      {cellData.comparisonResult === 'over' && <span className="ml-1 text-base">⚠️</span>}
-                    </span>
-                    {cellData.comparisonResult === 'over' && cellData.rateCardRate && (
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        (Karte: €{cellData.rateCardRate.toLocaleString('de-DE')})
-                      </span>
-                    )}
-                    {anbieter.overall_status === 'draft' && (
-                      <span className="ml-1 text-xs text-warning">(Entwurf)</span>
-                    )}
-                  </>
-                )
-                : cellData.text && cellData.text !== 'Nicht angegeben'
-                  ? <span className="text-muted-foreground">{cellData.text}</span>
-                  : <span className="text-muted-foreground italic">Nicht angegeben</span>
-            }
+            {/* Fixed Price Display */}
+            {isFixedPrice && cellData.fixedPrice !== null && cellData.fixedPrice !== undefined && (
+              <>
+                {formatCurrency(cellData.fixedPrice)}
+                {anbieter.overall_status === 'draft' && (
+                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                )}
+              </>
+            )}
+            
+            {/* Hourly Rate Display with Rate Card Icons */}
+            {isHourlyRate && cellData.hourlyRate !== null && cellData.hourlyRate !== undefined && (
+              <>
+                <span className="font-mono">
+                  €{Number(cellData.hourlyRate).toLocaleString('de-DE')}
+                </span>
+                {cellData.comparisonResult === 'exact' && (
+                  <span className="ml-1" title="Entspricht dem Kartensatz">✅</span>
+                )}
+                {cellData.comparisonResult === 'under' && (
+                  <span className="ml-1" title="Unter dem Kartensatz">✅</span>
+                )}
+                {cellData.comparisonResult === 'over' && (
+                  <span 
+                    className="ml-1" 
+                    title={`Über Kartensatz: €${cellData.rateCardRate?.toLocaleString('de-DE')}`}
+                  >
+                    ⚠️
+                  </span>
+                )}
+                {anbieter.overall_status === 'draft' && (
+                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                )}
+              </>
+            )}
+            
+            {/* Indicative Total Display */}
+            {isIndicativeTotal && cellData.estimatedTotal !== null && cellData.estimatedTotal !== undefined && (
+              <>
+                {formatCurrency(cellData.estimatedTotal)}
+                {anbieter.overall_status === 'draft' && (
+                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                )}
+              </>
+            )}
+            
+            {/* Fallback: No data provided */}
+            {isFixedPrice && (cellData.fixedPrice === null || cellData.fixedPrice === undefined) && (
+              <span className="text-muted-foreground italic">Nicht angegeben</span>
+            )}
+            {isHourlyRate && (cellData.hourlyRate === null || cellData.hourlyRate === undefined) && (
+              <span className="text-muted-foreground italic">Nicht angegeben</span>
+            )}
+            {isIndicativeTotal && (cellData.estimatedTotal === null || cellData.estimatedTotal === undefined) && (
+              <span className="text-muted-foreground italic">Nicht angegeben</span>
+            )}
           </div>
         );
         

@@ -58,11 +58,14 @@ export interface TableRow {
   expandable: boolean;
   anbieter_data: Array<{
     text?: string;
-    amount?: number;
+    // Explicit pricing types (replaces overloaded 'amount')
+    fixedPrice?: number;      // For Festpreis rows
+    hourlyRate?: number;      // For hourly rate rows
+    estimatedTotal?: number;  // For Indikative Gesamtsumme rows
     rate?: string;
     status?: 'submitted' | 'draft' | 'not_provided';
     pricing_summary?: string;
-    // Rate card compliance fields
+    // Rate card compliance fields (only for hourly rates)
     bidRate?: number | null;
     rateCardRate?: number | null;
     comparisonResult?: 'exact' | 'under' | 'over' | null;

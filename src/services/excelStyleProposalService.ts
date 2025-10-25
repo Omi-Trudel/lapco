@@ -421,22 +421,22 @@ export class ExcelStyleProposalService {
                   sub.work_package_id === wp.id
                 );
 
-                let amount = null;
+                let fixedPrice = null;
                 let rate = '';
 
                 // Fixed price extraction - only from external submissions
                 if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
-                  amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
+                  fixedPrice = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
                 }
 
-                if (amount !== null && amount !== undefined) {
-                  rate = `€${Number(amount).toLocaleString('de-DE')}`;
+                if (fixedPrice !== null && fixedPrice !== undefined) {
+                  rate = `€${Number(fixedPrice).toLocaleString('de-DE')}`;
                 }
 
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 return {
-                  amount: amount,
+                  fixedPrice: fixedPrice,
                   rate: rate,
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
                          invitation?.status ? 'draft' as const : 'not_provided' as const
@@ -463,7 +463,7 @@ export class ExcelStyleProposalService {
                 );
 
                 let rate = '';
-                let amount = null;
+                let hourlyRate = null;
 
                 // Hourly rate extraction - only from external submissions
                 if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
@@ -474,20 +474,20 @@ export class ExcelStyleProposalService {
                   const correctKey = seniorityConfig?.key || role.toLowerCase().replace(/\s+/g, '_');
                   
                   // Try multiple rate key formats with correct mapping
-                  amount = pricingData[`rate_${correctKey}`] ||  // Standard: rate_associate_8
-                          pricingData[correctKey] ||              // Fallback: associate_8
-                          pricingData[role] ||                    // Legacy: "Associate 8"
-                          null;
+                  hourlyRate = pricingData[`rate_${correctKey}`] ||  // Standard: rate_associate_8
+                              pricingData[correctKey] ||              // Fallback: associate_8
+                              pricingData[role] ||                    // Legacy: "Associate 8"
+                              null;
                 }
 
-                if (amount !== null && amount !== undefined && amount !== '') {
-                  rate = `€${Number(amount).toLocaleString('de-DE')}`;
+                if (hourlyRate !== null && hourlyRate !== undefined && hourlyRate !== '') {
+                  rate = `€${Number(hourlyRate).toLocaleString('de-DE')}`;
                 }
 
                 // Rate card compliance check - use correct key for rate card lookup
                 const seniorityConfig = SENIORITY_LEVELS.find(s => s.label === role);
                 const correctKey = seniorityConfig?.key || role.toLowerCase().replace(/\s+/g, '_');
-                const numericBidRate = amount !== null && amount !== undefined && amount !== '' ? Number(amount) : null;
+                const numericBidRate = hourlyRate !== null && hourlyRate !== undefined && hourlyRate !== '' ? Number(hourlyRate) : null;
                 let cardRate = null;
                 let comparisonResult = null;
 
@@ -511,7 +511,7 @@ export class ExcelStyleProposalService {
 
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 return {
-                  amount: amount,
+                  hourlyRate: hourlyRate,
                   rate: rate,
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
                          invitation?.status ? 'draft' as const : 'not_provided' as const,
@@ -540,25 +540,25 @@ export class ExcelStyleProposalService {
                   sub.work_package_id === wp.id
                 );
 
-                let amount = null;
+                let estimatedTotal = null;
                 let rate = '';
 
                 // Indicative amount extraction - check multiple field names
                 if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
                   const pricingData = (externalSubmission.pricing_data as any) || {};
-                  amount = pricingData.indicative_amount || 
-                          pricingData.indikative_gesamtsumme ||
-                          pricingData.total_estimate ||
-                          pricingData.estimated_total;
+                  estimatedTotal = pricingData.indicative_amount || 
+                                  pricingData.indikative_gesamtsumme ||
+                                  pricingData.total_estimate ||
+                                  pricingData.estimated_total;
                 }
 
-                if (amount !== null && amount !== undefined && amount !== '') {
-                  rate = `€${Number(amount).toLocaleString('de-DE')}`;
+                if (estimatedTotal !== null && estimatedTotal !== undefined && estimatedTotal !== '') {
+                  rate = `€${Number(estimatedTotal).toLocaleString('de-DE')}`;
                 }
 
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 return {
-                  amount: amount,
+                  estimatedTotal: estimatedTotal,
                   rate: rate,
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
                          invitation?.status ? 'draft' as const : 'not_provided' as const
