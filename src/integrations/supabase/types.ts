@@ -2870,7 +2870,7 @@ export type Database = {
     }
     Enums: {
       activity_status: "open" | "done"
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "systemadmin"
       auction_phase:
         | "setup"
         | "lobby"
@@ -3077,7 +3077,7 @@ export const Constants = {
   public: {
     Enums: {
       activity_status: ["open", "done"],
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "systemadmin"],
       auction_phase: [
         "setup",
         "lobby",
