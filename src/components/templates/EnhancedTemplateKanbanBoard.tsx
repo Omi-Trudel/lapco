@@ -317,7 +317,7 @@ export function EnhancedTemplateKanbanBoard({
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [templateToDelete, setTemplateToDelete] = useState<{ id: string; type: 'company' | 'personal' } | null>(null);
+  const [templateToDelete, setTemplateToDelete] = useState<{ id: string; type: 'company' | 'personal' | 'system' } | null>(null);
   
   // Enhanced work package editing
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
@@ -603,9 +603,11 @@ export function EnhancedTemplateKanbanBoard({
     }
   };
 
-  const handleDeleteTemplate = async (templateId: string, type: 'company' | 'personal') => {
+  const handleDeleteTemplate = async (templateId: string, type: 'company' | 'personal' | 'system') => {
     try {
-      const table = type === 'company' ? 'company_templates' : 'personal_templates';
+      const table = type === 'system' ? 'system_templates' : 
+                    type === 'company' ? 'company_templates' : 
+                    'personal_templates';
       const { error } = await supabase
         .from(table)
         .delete()
@@ -664,6 +666,10 @@ export function EnhancedTemplateKanbanBoard({
                 canDrop={true}
                 canCreate={false}
                 onEdit={userRole === 'admin' ? handleEditTemplate : undefined}
+                onDelete={userRole === 'admin' ? (id) => {
+                  setTemplateToDelete({ id, type: 'system' });
+                  setDeleteDialogOpen(true);
+                } : undefined}
                 mode={mode}
                 onTemplateSelect={onTemplateSelect}
                 selectedTemplateId={selectedTemplateId}
