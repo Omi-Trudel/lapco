@@ -122,3 +122,6 @@ export function useOrganizationContext() {
   }
   return context;
 }
+
+// Alias for backwards compatibility and cleaner naming
+export const useOrganization = useOrganizationContext;

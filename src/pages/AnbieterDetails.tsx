@@ -13,6 +13,12 @@ import { AnbieterProfile } from '@/components/anbieter/AnbieterProfile';
 import { AnbieterRateCard } from '@/components/anbieter/AnbieterRateCard';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useToast } from '@/hooks/use-toast';
+import { PerformanceOverview } from '@/components/srm/PerformanceOverview';
+import { AssessmentsList } from '@/components/srm/AssessmentsList';
+import { AnnualReviewsList } from '@/components/srm/AnnualReviewsList';
+import { SupplierRelationshipTab } from '@/components/srm/SupplierRelationshipTab';
+import { CreateAssessmentDialog } from '@/components/srm/CreateAssessmentDialog';
+import { CreateAnnualReviewDialog } from '@/components/srm/CreateAnnualReviewDialog';
 
 export default function AnbieterDetails() {
   const { id } = useParams();
@@ -104,9 +110,12 @@ export default function AnbieterDetails() {
 
               {/* Tabs */}
               <Tabs defaultValue="profile" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-5">
                   <TabsTrigger value="profile">Profil</TabsTrigger>
                   <TabsTrigger value="rates">Rate Card</TabsTrigger>
+                  <TabsTrigger value="relationship">Beziehung</TabsTrigger>
+                  <TabsTrigger value="performance">Performance</TabsTrigger>
+                  <TabsTrigger value="assessments">Bewertungen</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="profile">
@@ -115,6 +124,49 @@ export default function AnbieterDetails() {
 
                 <TabsContent value="rates">
                   <AnbieterRateCard anbieter={anbieter} />
+                </TabsContent>
+
+                <TabsContent value="relationship">
+                  <SupplierRelationshipTab anbieter={anbieter} />
+                </TabsContent>
+
+                <TabsContent value="performance">
+                  <div className="space-y-6">
+                    <PerformanceOverview anbieter_id={anbieter.id} />
+                    <Card>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle>Jahresgespräche</CardTitle>
+                          <CreateAnnualReviewDialog anbieter_id={anbieter.id} />
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <AnnualReviewsList 
+                          anbieter_id={anbieter.id}
+                          onCreateReview={() => {}}
+                          onViewReview={(id) => console.log('View review', id)}
+                        />
+                      </CardContent>
+                    </Card>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="assessments">
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle>Bewertungen</CardTitle>
+                        <CreateAssessmentDialog anbieter_id={anbieter.id} />
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <AssessmentsList 
+                        anbieter_id={anbieter.id}
+                        onCreateAssessment={() => {}}
+                        onViewAssessment={(id) => console.log('View assessment', id)}
+                      />
+                    </CardContent>
+                  </Card>
                 </TabsContent>
               </Tabs>
             </div>
