@@ -143,13 +143,22 @@ export function Sidebar() {
   };
 
   // Filter navigation items based on active category
-  const visibleItems = navigationItems.filter(item => {
-    // Home and Dashboard are ALWAYS visible
-    if (item.href === "/home" || item.href === "/") return true;
-    
-    // Filter based on active category
-    return isRouteVisible(item.href, activeCategory);
-  });
+  // Split into always-visible and filterable items
+  const alwaysVisibleItems = navigationItems.filter(
+    item => item.href === "/home" || item.href === "/"
+  );
+  
+  const filterableItems = navigationItems.filter(
+    item => item.href !== "/home" && item.href !== "/"
+  );
+  
+  // Filter the filterable items based on active category
+  const filteredItems = filterableItems.filter(item => 
+    isRouteVisible(item.href, activeCategory)
+  );
+  
+  // Combine: always-visible first, then filtered items
+  const visibleItems = [...alwaysVisibleItems, ...filteredItems];
 
   return (
     <div className="flex h-full w-64 flex-col bg-gradient-subtle border-r">
