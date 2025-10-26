@@ -22,6 +22,12 @@ interface FilterControlsProps {
   onFilterSpecialtyChange: (value: string[]) => void;
   minAfa: number;
   onMinAfaChange: (value: number) => void;
+  filterPreferredOnly?: boolean;
+  onFilterPreferredChange?: (value: boolean) => void;
+  filterRiskRating?: string;
+  onFilterRiskRatingChange?: (value: string) => void;
+  minAvgRating?: number;
+  onMinAvgRatingChange?: (value: number) => void;
 }
 
 export const FilterControls = ({
@@ -34,7 +40,13 @@ export const FilterControls = ({
   filterSpecialty,
   onFilterSpecialtyChange,
   minAfa,
-  onMinAfaChange
+  onMinAfaChange,
+  filterPreferredOnly,
+  onFilterPreferredChange,
+  filterRiskRating,
+  onFilterRiskRatingChange,
+  minAvgRating,
+  onMinAvgRatingChange
 }: FilterControlsProps) => {
   const navigate = useNavigate();
   const [sizeCategories, setSizeCategories] = useState<string[]>([]);
@@ -110,13 +122,22 @@ export const FilterControls = ({
     }
   };
 
-  const hasActiveFilters = (filterSize && filterSize !== "all") || (filterCategory && filterCategory !== "all") || filterSpecialty.length > 0 || minAfa > 0;
+  const hasActiveFilters = (filterSize && filterSize !== "all") || 
+    (filterCategory && filterCategory !== "all") || 
+    filterSpecialty.length > 0 || 
+    minAfa > 0 ||
+    filterPreferredOnly ||
+    (filterRiskRating && filterRiskRating !== 'all') ||
+    (minAvgRating && minAvgRating > 0);
 
   const clearFilters = () => {
     onFilterSizeChange("all");
     onFilterCategoryChange("all");
     onFilterSpecialtyChange([]);
     onMinAfaChange(0);
+    if (onFilterPreferredChange) onFilterPreferredChange(false);
+    if (onFilterRiskRatingChange) onFilterRiskRatingChange('all');
+    if (onMinAvgRatingChange) onMinAvgRatingChange(0);
   };
 
   return (
@@ -212,6 +233,58 @@ export const FilterControls = ({
             <span className="text-sm text-muted-foreground">%</span>
           </div>
 
+          {/* SRM Filters */}
+          {onFilterPreferredChange && (
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="preferred-filter"
+                checked={filterPreferredOnly || false}
+                onCheckedChange={(checked) => onFilterPreferredChange(!!checked)}
+              />
+              <Label htmlFor="preferred-filter" className="text-sm cursor-pointer">
+                Nur bevorzugte Lieferanten
+              </Label>
+            </div>
+          )}
+
+          {onFilterRiskRatingChange && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor="risk-filter" className="text-sm">Risikobewertung:</Label>
+              <Select value={filterRiskRating || 'all'} onValueChange={onFilterRiskRatingChange}>
+                <SelectTrigger id="risk-filter" className="w-32">
+                  <SelectValue placeholder="Alle" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Alle</SelectItem>
+                  <SelectItem value="low">Niedrig</SelectItem>
+                  <SelectItem value="medium">Mittel</SelectItem>
+                  <SelectItem value="high">Hoch</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {onMinAvgRatingChange && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor="rating-filter" className="text-sm">Min. Bewertung:</Label>
+              <Select 
+                value={(minAvgRating || 0).toString()} 
+                onValueChange={(v) => onMinAvgRatingChange(Number(v))}
+              >
+                <SelectTrigger id="rating-filter" className="w-24">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">Alle</SelectItem>
+                  <SelectItem value="3">3+ ⭐</SelectItem>
+                  <SelectItem value="3.5">3.5+ ⭐</SelectItem>
+                  <SelectItem value="4">4+ ⭐</SelectItem>
+                  <SelectItem value="4.5">4.5+ ⭐</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           {hasActiveFilters && (
             <Button
               variant="ghost"
@@ -259,7 +332,22 @@ export const FilterControls = ({
             )}
             {minAfa > 0 && (
               <Badge variant="secondary" className="text-xs">
-                AFA: ≥{minAfa}%
+                Min. AFA: {minAfa}%
+              </Badge>
+            )}
+            {filterPreferredOnly && (
+              <Badge variant="default" className="text-xs">
+                Bevorzugte Lieferanten
+              </Badge>
+            )}
+            {filterRiskRating && filterRiskRating !== 'all' && (
+              <Badge variant="secondary" className="text-xs">
+                Risiko: {filterRiskRating === 'low' ? 'Niedrig' : filterRiskRating === 'medium' ? 'Mittel' : 'Hoch'}
+              </Badge>
+            )}
+            {minAvgRating && minAvgRating > 0 && (
+              <Badge variant="secondary" className="text-xs">
+                Min. Bewertung: {minAvgRating}+ ⭐
               </Badge>
             )}
           </div>

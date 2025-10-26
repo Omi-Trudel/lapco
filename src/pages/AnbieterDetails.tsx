@@ -22,6 +22,9 @@ import { CreateAnnualReviewDialog } from '@/components/srm/CreateAnnualReviewDia
 import { AssessmentDetailDialog } from '@/components/srm/AssessmentDetailDialog';
 import { AnnualReviewDetailDialog } from '@/components/srm/AnnualReviewDetailDialog';
 import { TimelineManagement } from '@/components/srm/TimelineManagement';
+import { DocumentManagement } from '@/components/srm/DocumentManagement';
+import { KPIDashboard } from '@/components/srm/KPIDashboard';
+import { SRMReportingPanel } from '@/components/srm/SRMReportingPanel';
 
 export default function AnbieterDetails() {
   const { id } = useParams();
@@ -115,12 +118,14 @@ export default function AnbieterDetails() {
 
               {/* Tabs */}
               <Tabs defaultValue="profile" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-5">
+                <TabsList className="grid w-full grid-cols-7">
                   <TabsTrigger value="profile">Profil</TabsTrigger>
                   <TabsTrigger value="rates">Rate Card</TabsTrigger>
                   <TabsTrigger value="relationship">Beziehung</TabsTrigger>
                   <TabsTrigger value="performance">Performance</TabsTrigger>
                   <TabsTrigger value="assessments">Bewertungen</TabsTrigger>
+                  <TabsTrigger value="documents">Dokumente</TabsTrigger>
+                  <TabsTrigger value="reporting">Berichte</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="profile">
@@ -137,6 +142,8 @@ export default function AnbieterDetails() {
 
                 <TabsContent value="performance">
                   <div className="space-y-6">
+                    <KPIDashboard anbieter_id={anbieter.id} />
+                    
                     <PerformanceOverview anbieter_id={anbieter.id} />
                     
                     <TimelineManagement anbieter_id={anbieter.id} />
@@ -173,6 +180,14 @@ export default function AnbieterDetails() {
                       />
                     </CardContent>
                   </Card>
+                </TabsContent>
+
+                <TabsContent value="documents">
+                  <DocumentManagement anbieter_id={anbieter.id} />
+                </TabsContent>
+
+                <TabsContent value="reporting">
+                  <SRMReportingPanel anbieter_id={anbieter.id} anbieter_name={anbieter.name} />
                 </TabsContent>
               </Tabs>
 
