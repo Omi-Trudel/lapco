@@ -1090,6 +1090,191 @@ export type Database = {
           },
         ]
       }
+      kyc_document_acknowledgments: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by_email: string | null
+          acknowledged_by_name: string | null
+          anbieter_id: string
+          document_id: string
+          document_version: number
+          external_user_id: string | null
+          id: string
+          ip_address: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by_email?: string | null
+          acknowledged_by_name?: string | null
+          anbieter_id: string
+          document_id: string
+          document_version: number
+          external_user_id?: string | null
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by_email?: string | null
+          acknowledged_by_name?: string | null
+          anbieter_id?: string
+          document_id?: string
+          document_version?: number
+          external_user_id?: string | null
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_document_acknowledgments_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kyc_document_acknowledgments_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kyc_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kyc_document_acknowledgments_external_user_id_fkey"
+            columns: ["external_user_id"]
+            isOneToOne: false
+            referencedRelation: "external_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kyc_document_versions: {
+        Row: {
+          change_summary: string | null
+          created_at: string | null
+          document_id: string
+          file_name: string
+          file_url: string
+          id: string
+          uploaded_by: string | null
+          version_number: number
+        }
+        Insert: {
+          change_summary?: string | null
+          created_at?: string | null
+          document_id: string
+          file_name: string
+          file_url: string
+          id?: string
+          uploaded_by?: string | null
+          version_number: number
+        }
+        Update: {
+          change_summary?: string | null
+          created_at?: string | null
+          document_id?: string
+          file_name?: string
+          file_url?: string
+          id?: string
+          uploaded_by?: string | null
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_document_versions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kyc_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kyc_documents: {
+        Row: {
+          category: Database["public"]["Enums"]["kyc_document_category"]
+          created_at: string | null
+          description: string | null
+          expiry_date: string | null
+          file_name: string
+          file_size: number | null
+          file_url: string
+          id: string
+          is_mandatory: boolean | null
+          language: string | null
+          mime_type: string | null
+          organization_id: string
+          related_document_ids: string[] | null
+          requires_acknowledgment: boolean | null
+          specific_anbieter_ids: string[] | null
+          subcategory: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+          uploaded_by: string | null
+          version_number: number | null
+          visibility_level: Database["public"]["Enums"]["kyc_visibility_level"]
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["kyc_document_category"]
+          created_at?: string | null
+          description?: string | null
+          expiry_date?: string | null
+          file_name: string
+          file_size?: number | null
+          file_url: string
+          id?: string
+          is_mandatory?: boolean | null
+          language?: string | null
+          mime_type?: string | null
+          organization_id: string
+          related_document_ids?: string[] | null
+          requires_acknowledgment?: boolean | null
+          specific_anbieter_ids?: string[] | null
+          subcategory?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          version_number?: number | null
+          visibility_level?: Database["public"]["Enums"]["kyc_visibility_level"]
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["kyc_document_category"]
+          created_at?: string | null
+          description?: string | null
+          expiry_date?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          is_mandatory?: boolean | null
+          language?: string | null
+          mime_type?: string | null
+          organization_id?: string
+          related_document_ids?: string[] | null
+          requires_acknowledgment?: boolean | null
+          specific_anbieter_ids?: string[] | null
+          subcategory?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+          uploaded_by?: string | null
+          version_number?: number | null
+          visibility_level?: Database["public"]["Enums"]["kyc_visibility_level"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       law_firm_analytics: {
         Row: {
           contact_requests: number | null
@@ -3685,6 +3870,15 @@ export type Database = {
         | "Litauen"
       event_visibility: "internal" | "shared_with_supplier"
       kpi_period_type: "quarterly" | "annual" | "ytd"
+      kyc_document_category:
+        | "company_information"
+        | "legal_compliance"
+        | "procurement_instructions"
+        | "industry_context"
+        | "templates_forms"
+        | "technology_tools"
+        | "historical_precedents"
+      kyc_visibility_level: "all_firms" | "preferred_only" | "specific_firms"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
@@ -3925,6 +4119,16 @@ export const Constants = {
       ],
       event_visibility: ["internal", "shared_with_supplier"],
       kpi_period_type: ["quarterly", "annual", "ytd"],
+      kyc_document_category: [
+        "company_information",
+        "legal_compliance",
+        "procurement_instructions",
+        "industry_context",
+        "templates_forms",
+        "technology_tools",
+        "historical_precedents",
+      ],
+      kyc_visibility_level: ["all_firms", "preferred_only", "specific_firms"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [

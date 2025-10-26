@@ -78,6 +78,11 @@ const navigationItems = [
     href: "/messages",
   },
   {
+    title: "KYC Portal",
+    icon: Building2,
+    href: "/kyc-portal",
+  },
+  {
     title: "Admin Panel",
     icon: Shield,
     href: "/admin",

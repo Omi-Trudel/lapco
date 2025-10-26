@@ -13,6 +13,7 @@ import ProviderOverview from "./pages/ProviderOverview";
 import AnbieterDetails from "./pages/AnbieterDetails";
 import RateCards from "./pages/RateCards";
 import Messages from "./pages/Messages";
+import KYCPortal from "./pages/KYCPortal";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
@@ -70,6 +71,7 @@ const App = () => (
             <Route path="/providers/:id" element={<AnbieterDetails />} />
             <Route path="/rate-cards" element={<RateCards />} />
             <Route path="/messages" element={<Messages />} />
+            <Route path="/kyc-portal" element={<KYCPortal />} />
             
             {/* Law Firm Profiles routes */}
             <Route path="/kanzleiprofile" element={<LawFirmProfiles />} />
