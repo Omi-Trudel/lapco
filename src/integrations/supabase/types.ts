@@ -54,12 +54,22 @@ export type Database = {
           afa_rate: number | null
           ansprechpartner: string | null
           category: Database["public"]["Enums"]["panel_category"] | null
+          contract_end_date: string | null
           created_at: string
           description: string | null
           id: string
           logo_url: string | null
           mandate_count: number | null
           name: string
+          next_review_due: string | null
+          notes_internal: string | null
+          onboarding_completed: boolean | null
+          onboarding_date: string | null
+          preferred_supplier: boolean | null
+          relationship_owner_user_id: string | null
+          risk_rating:
+            | Database["public"]["Enums"]["supplier_risk_rating"]
+            | null
           size_desc: string | null
           specialties: Json | null
           updated_at: string
@@ -68,12 +78,22 @@ export type Database = {
           afa_rate?: number | null
           ansprechpartner?: string | null
           category?: Database["public"]["Enums"]["panel_category"] | null
+          contract_end_date?: string | null
           created_at?: string
           description?: string | null
           id?: string
           logo_url?: string | null
           mandate_count?: number | null
           name: string
+          next_review_due?: string | null
+          notes_internal?: string | null
+          onboarding_completed?: boolean | null
+          onboarding_date?: string | null
+          preferred_supplier?: boolean | null
+          relationship_owner_user_id?: string | null
+          risk_rating?:
+            | Database["public"]["Enums"]["supplier_risk_rating"]
+            | null
           size_desc?: string | null
           specialties?: Json | null
           updated_at?: string
@@ -82,12 +102,22 @@ export type Database = {
           afa_rate?: number | null
           ansprechpartner?: string | null
           category?: Database["public"]["Enums"]["panel_category"] | null
+          contract_end_date?: string | null
           created_at?: string
           description?: string | null
           id?: string
           logo_url?: string | null
           mandate_count?: number | null
           name?: string
+          next_review_due?: string | null
+          notes_internal?: string | null
+          onboarding_completed?: boolean | null
+          onboarding_date?: string | null
+          preferred_supplier?: boolean | null
+          relationship_owner_user_id?: string | null
+          risk_rating?:
+            | Database["public"]["Enums"]["supplier_risk_rating"]
+            | null
           size_desc?: string | null
           specialties?: Json | null
           updated_at?: string
@@ -215,6 +245,141 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      annual_review_meetings: {
+        Row: {
+          action_items: Json | null
+          agenda_items: Json | null
+          anbieter_id: string
+          attendees_buyer: Json | null
+          attendees_supplier: Json | null
+          budget_forecast: Json | null
+          challenges_discussed: string | null
+          created_at: string
+          created_by: string
+          documents_shared: Json | null
+          future_collaboration_plans: string | null
+          id: string
+          key_achievements: string | null
+          meeting_date: string
+          meeting_notes: string | null
+          next_review_date: string | null
+          organization_id: string
+          performance_summary: string | null
+          strategic_alignment: string | null
+          updated_at: string
+        }
+        Insert: {
+          action_items?: Json | null
+          agenda_items?: Json | null
+          anbieter_id: string
+          attendees_buyer?: Json | null
+          attendees_supplier?: Json | null
+          budget_forecast?: Json | null
+          challenges_discussed?: string | null
+          created_at?: string
+          created_by: string
+          documents_shared?: Json | null
+          future_collaboration_plans?: string | null
+          id?: string
+          key_achievements?: string | null
+          meeting_date: string
+          meeting_notes?: string | null
+          next_review_date?: string | null
+          organization_id: string
+          performance_summary?: string | null
+          strategic_alignment?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action_items?: Json | null
+          agenda_items?: Json | null
+          anbieter_id?: string
+          attendees_buyer?: Json | null
+          attendees_supplier?: Json | null
+          budget_forecast?: Json | null
+          challenges_discussed?: string | null
+          created_at?: string
+          created_by?: string
+          documents_shared?: Json | null
+          future_collaboration_plans?: string | null
+          id?: string
+          key_achievements?: string | null
+          meeting_date?: string
+          meeting_notes?: string | null
+          next_review_date?: string | null
+          organization_id?: string
+          performance_summary?: string | null
+          strategic_alignment?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "annual_review_meetings_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "annual_review_meetings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_criteria_scores: {
+        Row: {
+          assessment_id: string
+          comment: string | null
+          created_at: string
+          created_by: string
+          criteria_id: string
+          examples: string | null
+          id: string
+          improvement_areas: string | null
+          score: number
+        }
+        Insert: {
+          assessment_id: string
+          comment?: string | null
+          created_at?: string
+          created_by: string
+          criteria_id: string
+          examples?: string | null
+          id?: string
+          improvement_areas?: string | null
+          score: number
+        }
+        Update: {
+          assessment_id?: string
+          comment?: string | null
+          created_at?: string
+          created_by?: string
+          criteria_id?: string
+          examples?: string | null
+          id?: string
+          improvement_areas?: string | null
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_criteria_scores_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_criteria_scores_criteria_id_fkey"
+            columns: ["criteria_id"]
+            isOneToOne: false
+            referencedRelation: "rating_criteria"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       auction_access_tokens: {
         Row: {
@@ -497,30 +662,36 @@ export type Database = {
       bewertungen: {
         Row: {
           anbieter_id: string
+          assessment_id: string | null
           category: string
           comment: string | null
           created_at: string
           id: string
+          matter_id: string | null
           stars: number
           updated_at: string
           user_id: string | null
         }
         Insert: {
           anbieter_id: string
+          assessment_id?: string | null
           category: string
           comment?: string | null
           created_at?: string
           id?: string
+          matter_id?: string | null
           stars: number
           updated_at?: string
           user_id?: string | null
         }
         Update: {
           anbieter_id?: string
+          assessment_id?: string | null
           category?: string
           comment?: string | null
           created_at?: string
           id?: string
+          matter_id?: string | null
           stars?: number
           updated_at?: string
           user_id?: string | null
@@ -531,6 +702,20 @@ export type Database = {
             columns: ["anbieter_id"]
             isOneToOne: false
             referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bewertungen_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bewertungen_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
             referencedColumns: ["id"]
           },
         ]
@@ -2377,6 +2562,406 @@ export type Database = {
         }
         Relationships: []
       }
+      supplier_assessments: {
+        Row: {
+          anbieter_id: string
+          assessment_date: string
+          assessment_type: Database["public"]["Enums"]["assessment_type"]
+          created_at: string
+          created_by: string
+          id: string
+          mandate_id: string | null
+          organization_id: string
+          overall_rating: number | null
+          review_meeting_completed: boolean | null
+          rfp_id: string | null
+          scheduled_review_date: string | null
+          status: Database["public"]["Enums"]["assessment_status"]
+          updated_at: string
+          would_rehire: boolean | null
+        }
+        Insert: {
+          anbieter_id: string
+          assessment_date?: string
+          assessment_type: Database["public"]["Enums"]["assessment_type"]
+          created_at?: string
+          created_by: string
+          id?: string
+          mandate_id?: string | null
+          organization_id: string
+          overall_rating?: number | null
+          review_meeting_completed?: boolean | null
+          rfp_id?: string | null
+          scheduled_review_date?: string | null
+          status?: Database["public"]["Enums"]["assessment_status"]
+          updated_at?: string
+          would_rehire?: boolean | null
+        }
+        Update: {
+          anbieter_id?: string
+          assessment_date?: string
+          assessment_type?: Database["public"]["Enums"]["assessment_type"]
+          created_at?: string
+          created_by?: string
+          id?: string
+          mandate_id?: string | null
+          organization_id?: string
+          overall_rating?: number | null
+          review_meeting_completed?: boolean | null
+          rfp_id?: string | null
+          scheduled_review_date?: string | null
+          status?: Database["public"]["Enums"]["assessment_status"]
+          updated_at?: string
+          would_rehire?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_assessments_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_assessments_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_assessments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_assessments_rfp_id_fkey"
+            columns: ["rfp_id"]
+            isOneToOne: false
+            referencedRelation: "rfps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_documents: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          description: string | null
+          document_type: Database["public"]["Enums"]["document_type"]
+          expiry_date: string | null
+          file_name: string
+          file_size: number | null
+          file_url: string
+          id: string
+          is_confidential: boolean | null
+          mime_type: string | null
+          organization_id: string
+          replaced_document_id: string | null
+          tags: Json | null
+          uploaded_at: string
+          uploaded_by: string
+          version_number: number | null
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          description?: string | null
+          document_type: Database["public"]["Enums"]["document_type"]
+          expiry_date?: string | null
+          file_name: string
+          file_size?: number | null
+          file_url: string
+          id?: string
+          is_confidential?: boolean | null
+          mime_type?: string | null
+          organization_id: string
+          replaced_document_id?: string | null
+          tags?: Json | null
+          uploaded_at?: string
+          uploaded_by: string
+          version_number?: number | null
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          description?: string | null
+          document_type?: Database["public"]["Enums"]["document_type"]
+          expiry_date?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          is_confidential?: boolean | null
+          mime_type?: string | null
+          organization_id?: string
+          replaced_document_id?: string | null
+          tags?: Json | null
+          uploaded_at?: string
+          uploaded_by?: string
+          version_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_documents_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_documents_replaced_document_id_fkey"
+            columns: ["replaced_document_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_feedback: {
+        Row: {
+          anbieter_id: string
+          assessment_id: string
+          clarity_of_instructions: number | null
+          collaboration_effectiveness: number | null
+          communication_rating: number | null
+          created_at: string
+          general_feedback: string | null
+          id: string
+          payment_timeliness: number | null
+          rating_of_buyer: number | null
+          submitted_at: string
+          submitted_by_external_user_id: string | null
+          suggestions_for_improvement: string | null
+          willingness_to_work_again: boolean | null
+        }
+        Insert: {
+          anbieter_id: string
+          assessment_id: string
+          clarity_of_instructions?: number | null
+          collaboration_effectiveness?: number | null
+          communication_rating?: number | null
+          created_at?: string
+          general_feedback?: string | null
+          id?: string
+          payment_timeliness?: number | null
+          rating_of_buyer?: number | null
+          submitted_at?: string
+          submitted_by_external_user_id?: string | null
+          suggestions_for_improvement?: string | null
+          willingness_to_work_again?: boolean | null
+        }
+        Update: {
+          anbieter_id?: string
+          assessment_id?: string
+          clarity_of_instructions?: number | null
+          collaboration_effectiveness?: number | null
+          communication_rating?: number | null
+          created_at?: string
+          general_feedback?: string | null
+          id?: string
+          payment_timeliness?: number | null
+          rating_of_buyer?: number | null
+          submitted_at?: string
+          submitted_by_external_user_id?: string | null
+          suggestions_for_improvement?: string | null
+          willingness_to_work_again?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_feedback_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_feedback_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_feedback_submitted_by_external_user_id_fkey"
+            columns: ["submitted_by_external_user_id"]
+            isOneToOne: false
+            referencedRelation: "external_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_kpis: {
+        Row: {
+          anbieter_id: string
+          average_satisfaction_score: number | null
+          budget_adherence_percentage: number | null
+          calculated_at: string
+          cost_savings_achieved: number | null
+          created_at: string
+          id: string
+          innovation_suggestions: number | null
+          issues_escalated: number | null
+          issues_resolved: number | null
+          kpi_type: Database["public"]["Enums"]["kpi_period_type"]
+          matters_completed_on_time: number | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          response_time_avg_hours: number | null
+          total_matters_assigned: number | null
+          total_spend: number | null
+        }
+        Insert: {
+          anbieter_id: string
+          average_satisfaction_score?: number | null
+          budget_adherence_percentage?: number | null
+          calculated_at?: string
+          cost_savings_achieved?: number | null
+          created_at?: string
+          id?: string
+          innovation_suggestions?: number | null
+          issues_escalated?: number | null
+          issues_resolved?: number | null
+          kpi_type: Database["public"]["Enums"]["kpi_period_type"]
+          matters_completed_on_time?: number | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          response_time_avg_hours?: number | null
+          total_matters_assigned?: number | null
+          total_spend?: number | null
+        }
+        Update: {
+          anbieter_id?: string
+          average_satisfaction_score?: number | null
+          budget_adherence_percentage?: number | null
+          calculated_at?: string
+          cost_savings_achieved?: number | null
+          created_at?: string
+          id?: string
+          innovation_suggestions?: number | null
+          issues_escalated?: number | null
+          issues_resolved?: number | null
+          kpi_type?: Database["public"]["Enums"]["kpi_period_type"]
+          matters_completed_on_time?: number | null
+          organization_id?: string
+          period_end?: string
+          period_start?: string
+          response_time_avg_hours?: number | null
+          total_matters_assigned?: number | null
+          total_spend?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_kpis_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_kpis_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_relationship_timeline: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          created_by: string
+          description: string | null
+          event_date: string
+          event_type: Database["public"]["Enums"]["timeline_event_type"]
+          id: string
+          organization_id: string
+          related_assessment_id: string | null
+          related_mandate_id: string | null
+          related_rfp_id: string | null
+          title: string
+          visibility: Database["public"]["Enums"]["event_visibility"]
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          event_date?: string
+          event_type: Database["public"]["Enums"]["timeline_event_type"]
+          id?: string
+          organization_id: string
+          related_assessment_id?: string | null
+          related_mandate_id?: string | null
+          related_rfp_id?: string | null
+          title: string
+          visibility?: Database["public"]["Enums"]["event_visibility"]
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          event_date?: string
+          event_type?: Database["public"]["Enums"]["timeline_event_type"]
+          id?: string
+          organization_id?: string
+          related_assessment_id?: string | null
+          related_mandate_id?: string | null
+          related_rfp_id?: string | null
+          title?: string
+          visibility?: Database["public"]["Enums"]["event_visibility"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_relationship_timeline_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_relationship_timeline_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_relationship_timeline_related_assessment_id_fkey"
+            columns: ["related_assessment_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_relationship_timeline_related_mandate_id_fkey"
+            columns: ["related_mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_relationship_timeline_related_rfp_id_fkey"
+            columns: ["related_rfp_id"]
+            isOneToOne: false
+            referencedRelation: "rfps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_templates: {
         Row: {
           created_at: string
@@ -2871,6 +3456,13 @@ export type Database = {
     Enums: {
       activity_status: "open" | "done"
       app_role: "admin" | "moderator" | "user" | "systemadmin"
+      assessment_status:
+        | "draft"
+        | "internal_review"
+        | "shared_with_supplier"
+        | "supplier_feedback_received"
+        | "finalized"
+      assessment_type: "post_matter" | "quarterly" | "annual" | "ad_hoc"
       auction_phase:
         | "setup"
         | "lobby"
@@ -2879,6 +3471,15 @@ export type Database = {
         | "ended"
         | "cancelled"
       content_type: "article" | "whitepaper" | "webinar" | "podcast" | "event"
+      document_type:
+        | "contract"
+        | "insurance"
+        | "assessment_report"
+        | "annual_review"
+        | "rate_card"
+        | "case_study"
+        | "presentation"
+        | "other"
       european_country:
         | "Deutschland"
         | "Österreich"
@@ -2910,6 +3511,8 @@ export type Database = {
         | "Estland"
         | "Lettland"
         | "Litauen"
+      event_visibility: "internal" | "shared_with_supplier"
+      kpi_period_type: "quarterly" | "annual" | "ytd"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
@@ -2946,7 +3549,18 @@ export type Database = {
         | "Associate 3"
         | "Associate 2"
         | "Associate 1"
+      supplier_risk_rating: "low" | "medium" | "high"
       template_status: "draft" | "active" | "archived" | "under_review"
+      timeline_event_type:
+        | "first_contact"
+        | "first_rfp"
+        | "first_matter"
+        | "assessment"
+        | "annual_review"
+        | "contract_signed"
+        | "issue_escalation"
+        | "achievement"
+        | "note"
       user_type: "inhouse" | "external" | "provider"
       work_package_status: "open" | "in_progress" | "done"
     }
@@ -3078,6 +3692,14 @@ export const Constants = {
     Enums: {
       activity_status: ["open", "done"],
       app_role: ["admin", "moderator", "user", "systemadmin"],
+      assessment_status: [
+        "draft",
+        "internal_review",
+        "shared_with_supplier",
+        "supplier_feedback_received",
+        "finalized",
+      ],
+      assessment_type: ["post_matter", "quarterly", "annual", "ad_hoc"],
       auction_phase: [
         "setup",
         "lobby",
@@ -3087,6 +3709,16 @@ export const Constants = {
         "cancelled",
       ],
       content_type: ["article", "whitepaper", "webinar", "podcast", "event"],
+      document_type: [
+        "contract",
+        "insurance",
+        "assessment_report",
+        "annual_review",
+        "rate_card",
+        "case_study",
+        "presentation",
+        "other",
+      ],
       european_country: [
         "Deutschland",
         "Österreich",
@@ -3119,6 +3751,8 @@ export const Constants = {
         "Lettland",
         "Litauen",
       ],
+      event_visibility: ["internal", "shared_with_supplier"],
+      kpi_period_type: ["quarterly", "annual", "ytd"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [
@@ -3158,7 +3792,19 @@ export const Constants = {
         "Associate 2",
         "Associate 1",
       ],
+      supplier_risk_rating: ["low", "medium", "high"],
       template_status: ["draft", "active", "archived", "under_review"],
+      timeline_event_type: [
+        "first_contact",
+        "first_rfp",
+        "first_matter",
+        "assessment",
+        "annual_review",
+        "contract_signed",
+        "issue_escalation",
+        "achievement",
+        "note",
+      ],
       user_type: ["inhouse", "external", "provider"],
       work_package_status: ["open", "in_progress", "done"],
     },
