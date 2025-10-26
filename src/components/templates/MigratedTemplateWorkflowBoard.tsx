@@ -631,7 +631,7 @@ export function MigratedTemplateWorkflowBoard({
           setEditingWorkPackage(null);
         }}
         workPackage={editingWorkPackage}
-        mode={externalMode ? 'external' : 'template'}
+        mode={externalMode ? 'external' : (mandateId ? 'mandate' : 'template')}
         onSave={handleWorkPackageDrawerSave}
         canEdit={!readOnly}
       />

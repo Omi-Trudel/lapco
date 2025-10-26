@@ -821,8 +821,8 @@ export function EnhancedWorkPackageDrawer({
                   </Card>
                 )}
 
-                {/* Indicative Amount Field - Only for external mode + aufwand pricing */}
-                {mode === 'external' && editedWorkPackage.pricing_type === "aufwand" && (
+                {/* Indicative Amount Field - For buyers (mandate/template) and bidders (external) */}
+                {(mode === 'external' || mode === 'mandate' || mode === 'template') && editedWorkPackage.pricing_type === "aufwand" && (
                   <Card className="shadow-card mt-4">
                     <CardHeader>
                       <div className="flex items-start gap-2">
@@ -832,8 +832,10 @@ export function EnhancedWorkPackageDrawer({
                         <HelpCircle className="h-4 w-4 text-muted-foreground mt-1" />
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
-                        Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. 
-                        Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.
+                        {mode === 'external' 
+                          ? 'Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.'
+                          : 'Sie können hier einen erwarteten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient zur internen Budgetplanung und wird nicht an externe Anbieter weitergegeben.'
+                        }
                       </p>
                     </CardHeader>
                     <CardContent>
@@ -844,19 +846,63 @@ export function EnhancedWorkPackageDrawer({
                           data-testid="indicative-amount"
                           data-field-name="indicative_amount"
                           data-field-type="currency"
-                          value={getCurrencyDisplayValue('indicative_amount')}
-                          onChange={(e) => handleCurrencyChange('indicative_amount', e.target.value)}
-                          onFocus={() => handleCurrencyFocus('indicative_amount')}
-                          onBlur={handleCurrencyBlur}
+                          value={isExternal ? getCurrencyDisplayValue('indicative_amount') : 
+                                (editedWorkPackage.pricing_details?.indicative_amount !== null && 
+                                 editedWorkPackage.pricing_details?.indicative_amount !== undefined 
+                                  ? formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount) 
+                                  : '')}
+                          onChange={(e) => {
+                            if (isExternal) {
+                              handleCurrencyChange('indicative_amount', e.target.value);
+                            } else {
+                              const numValue = parseGermanCurrency(e.target.value);
+                              if (numValue !== null && editedWorkPackage) {
+                                setEditedWorkPackage(prev => prev ? {
+                                  ...prev,
+                                  pricing_details: {
+                                    ...prev.pricing_details,
+                                    indicative_amount: numValue
+                                  }
+                                } : null);
+                              }
+                            }
+                          }}
+                          onFocus={() => isExternal && handleCurrencyFocus('indicative_amount')}
+                          onBlur={() => {
+                            if (isExternal) {
+                              handleCurrencyBlur();
+                            } else {
+                              const numValue = parseGermanCurrency(editedWorkPackage.pricing_details?.indicative_amount !== null && 
+                                editedWorkPackage.pricing_details?.indicative_amount !== undefined 
+                                 ? formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount) 
+                                 : '');
+                              if (numValue !== null && editedWorkPackage) {
+                                setEditedWorkPackage(prev => prev ? {
+                                  ...prev,
+                                  pricing_details: {
+                                    ...prev.pricing_details,
+                                    indicative_amount: numValue
+                                  }
+                                } : null);
+                              }
+                            }
+                          }}
                           className="text-right max-w-sm"
                           placeholder="z.B. 25.000,00"
                           disabled={!isPricingEditable}
                         />
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200 mt-3">
+                      <div className={`flex items-center gap-2 text-xs p-3 rounded-md border mt-3 ${
+                        mode === 'external' 
+                          ? 'text-amber-600 bg-amber-50 border-amber-200'
+                          : 'text-blue-600 bg-blue-50 border-blue-200'
+                      }`}>
                         <Clock className="h-4 w-4 flex-shrink-0" />
                         <span>
-                          Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.
+                          {mode === 'external'
+                            ? 'Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.'
+                            : 'Dieser Betrag dient der internen Budgetplanung und ist für externe Anbieter nicht sichtbar.'
+                          }
                         </span>
                       </div>
                     </CardContent>
