@@ -14,6 +14,8 @@ import { CategorySidebar } from '@/components/kyc/CategorySidebar';
 import { SearchFilterBar } from '@/components/kyc/SearchFilterBar';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { OrganizationGuard } from '@/components/shared/OrganizationGuard';
+import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 import type { KYCDocumentCategory, KYCDocumentFilters } from '@/types/kyc';
 
 export default function KYCPortal() {
@@ -58,18 +60,22 @@ export default function KYCPortal() {
 
   return (
     <OrganizationGuard>
-      <div className="flex min-h-screen bg-background">
-        {/* Category Sidebar */}
-        <div className="w-64 border-r bg-card">
-          <CategorySidebar
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            stats={stats}
-          />
-        </div>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 flex">
+            {/* Category Sidebar */}
+            <div className="w-64 border-r bg-card">
+              <CategorySidebar
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                stats={stats}
+              />
+            </div>
 
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col">
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col">
           {/* Header */}
           <div className="border-b bg-card">
             <div className="p-6">
@@ -166,6 +172,8 @@ export default function KYCPortal() {
               </div>
             )}
           </div>
+            </div>
+          </main>
         </div>
 
         {/* Upload Dialog */}
