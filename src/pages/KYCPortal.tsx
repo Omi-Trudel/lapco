@@ -58,16 +58,18 @@ export default function KYCPortal() {
 
   return (
     <OrganizationGuard>
-      <div className="flex h-screen bg-background">
-        {/* Sidebar */}
-        <CategorySidebar
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          stats={stats}
-        />
+      <div className="flex min-h-screen bg-background">
+        {/* Category Sidebar */}
+        <div className="w-64 border-r bg-card">
+          <CategorySidebar
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            stats={stats}
+          />
+        </div>
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col">
           {/* Header */}
           <div className="border-b bg-card">
             <div className="p-6">
