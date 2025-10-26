@@ -33,7 +33,7 @@ export const NAVIGATION_CATEGORIES: Record<CategoryKey, NavigationCategory> = {
   supplier_dev: {
     key: 'supplier_dev',
     title: 'Supplier Development',
-    subtitle: 'What other benefits can the service provider provide?',
+    subtitle: 'What other benefits can the service provider offer?',
     routes: ['/providers'],
     primaryRoute: '/providers'
   },
