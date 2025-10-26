@@ -33,6 +33,8 @@ export interface MandateWorkPackageRow {
   updated_at?: string;
   last_synced_at?: string;
   sync_version: number;
+  wip_total_billed?: number; // WIP tracking - cached total from timesheet_items
+  wip_last_updated_at?: string; // Last timesheet import date
 }
 
 export class MandateWorkPackageService {
