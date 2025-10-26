@@ -19,11 +19,16 @@ import { AnnualReviewsList } from '@/components/srm/AnnualReviewsList';
 import { SupplierRelationshipTab } from '@/components/srm/SupplierRelationshipTab';
 import { CreateAssessmentDialog } from '@/components/srm/CreateAssessmentDialog';
 import { CreateAnnualReviewDialog } from '@/components/srm/CreateAnnualReviewDialog';
+import { AssessmentDetailDialog } from '@/components/srm/AssessmentDetailDialog';
+import { AnnualReviewDetailDialog } from '@/components/srm/AnnualReviewDetailDialog';
+import { TimelineManagement } from '@/components/srm/TimelineManagement';
 
 export default function AnbieterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(null);
+  const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
 
   const { data: anbieter, isLoading, error } = useQuery({
     queryKey: ['anbieter', id],
@@ -133,6 +138,9 @@ export default function AnbieterDetails() {
                 <TabsContent value="performance">
                   <div className="space-y-6">
                     <PerformanceOverview anbieter_id={anbieter.id} />
+                    
+                    <TimelineManagement anbieter_id={anbieter.id} />
+                    
                     <Card>
                       <CardHeader>
                         <div className="flex items-center justify-between">
@@ -143,8 +151,7 @@ export default function AnbieterDetails() {
                       <CardContent>
                         <AnnualReviewsList 
                           anbieter_id={anbieter.id}
-                          onCreateReview={() => {}}
-                          onViewReview={(id) => console.log('View review', id)}
+                          onViewReview={(id) => setSelectedReviewId(id)}
                         />
                       </CardContent>
                     </Card>
@@ -162,13 +169,29 @@ export default function AnbieterDetails() {
                     <CardContent>
                       <AssessmentsList 
                         anbieter_id={anbieter.id}
-                        onCreateAssessment={() => {}}
-                        onViewAssessment={(id) => console.log('View assessment', id)}
+                        onViewAssessment={(id) => setSelectedAssessmentId(id)}
                       />
                     </CardContent>
                   </Card>
                 </TabsContent>
               </Tabs>
+
+              {/* Detail Dialogs */}
+              {selectedAssessmentId && (
+                <AssessmentDetailDialog
+                  assessmentId={selectedAssessmentId}
+                  open={!!selectedAssessmentId}
+                  onOpenChange={(open) => !open && setSelectedAssessmentId(null)}
+                />
+              )}
+              
+              {selectedReviewId && (
+                <AnnualReviewDetailDialog
+                  reviewId={selectedReviewId}
+                  open={!!selectedReviewId}
+                  onOpenChange={(open) => !open && setSelectedReviewId(null)}
+                />
+              )}
             </div>
           </main>
         </OrganizationGuard>

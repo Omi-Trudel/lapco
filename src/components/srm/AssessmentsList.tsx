@@ -10,8 +10,8 @@ import type { AssessmentStatus, AssessmentType } from '@/types/srm';
 
 interface AssessmentsListProps {
   anbieter_id: string;
-  onCreateAssessment: () => void;
-  onViewAssessment: (assessmentId: string) => void;
+  onCreateAssessment?: () => void;
+  onViewAssessment?: (assessmentId: string) => void;
 }
 
 const statusLabels: Record<AssessmentStatus, string> = {

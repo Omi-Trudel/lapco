@@ -9,8 +9,8 @@ import { de } from 'date-fns/locale';
 
 interface AnnualReviewsListProps {
   anbieter_id: string;
-  onCreateReview: () => void;
-  onViewReview: (reviewId: string) => void;
+  onCreateReview?: () => void;
+  onViewReview?: (reviewId: string) => void;
 }
 
 export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }: AnnualReviewsListProps) {
