@@ -1037,6 +1037,8 @@ export type Database = {
           status: string
           submitted_at: string | null
           updated_at: string
+          wip_last_updated_at: string | null
+          wip_total_billed: number | null
           work_package_id: string
         }
         Insert: {
@@ -1051,6 +1053,8 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           updated_at?: string
+          wip_last_updated_at?: string | null
+          wip_total_billed?: number | null
           work_package_id: string
         }
         Update: {
@@ -1065,6 +1069,8 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           updated_at?: string
+          wip_last_updated_at?: string | null
+          wip_total_billed?: number | null
           work_package_id?: string
         }
         Relationships: [
@@ -1666,6 +1672,8 @@ export type Database = {
           sync_version: number
           title: string
           updated_at: string
+          wip_last_updated_at: string | null
+          wip_total_billed: number | null
           work_package_id: string
         }
         Insert: {
@@ -1695,6 +1703,8 @@ export type Database = {
           sync_version?: number
           title: string
           updated_at?: string
+          wip_last_updated_at?: string | null
+          wip_total_billed?: number | null
           work_package_id: string
         }
         Update: {
@@ -1724,6 +1734,8 @@ export type Database = {
           sync_version?: number
           title?: string
           updated_at?: string
+          wip_last_updated_at?: string | null
+          wip_total_billed?: number | null
           work_package_id?: string
         }
         Relationships: []
@@ -3009,6 +3021,158 @@ export type Database = {
           },
         ]
       }
+      timesheet_import_batches: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          error_log: Json | null
+          id: string
+          import_date: string
+          imported_by: string | null
+          mandate_id: string
+          source_file_name: string | null
+          status: string
+          total_billing_amount: number
+          total_items: number
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          error_log?: Json | null
+          id?: string
+          import_date?: string
+          imported_by?: string | null
+          mandate_id: string
+          source_file_name?: string | null
+          status?: string
+          total_billing_amount?: number
+          total_items?: number
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          error_log?: Json | null
+          id?: string
+          import_date?: string
+          imported_by?: string | null
+          mandate_id?: string
+          source_file_name?: string | null
+          status?: string
+          total_billing_amount?: number
+          total_items?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timesheet_import_batches_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_import_batches_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timesheet_items: {
+        Row: {
+          anbieter_id: string
+          billing_amount: number
+          created_at: string
+          currency: string
+          entry_date: string
+          external_user_id: string | null
+          hourly_rate: number
+          hours_worked: number
+          id: string
+          import_batch_id: string | null
+          imported_at: string
+          imported_by: string | null
+          lawyer_name: string
+          mandate_id: string
+          narrative: string
+          seniority_level: string
+          timesheet_code: string
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          anbieter_id: string
+          billing_amount: number
+          created_at?: string
+          currency?: string
+          entry_date: string
+          external_user_id?: string | null
+          hourly_rate: number
+          hours_worked: number
+          id?: string
+          import_batch_id?: string | null
+          imported_at?: string
+          imported_by?: string | null
+          lawyer_name: string
+          mandate_id: string
+          narrative: string
+          seniority_level: string
+          timesheet_code: string
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          anbieter_id?: string
+          billing_amount?: number
+          created_at?: string
+          currency?: string
+          entry_date?: string
+          external_user_id?: string | null
+          hourly_rate?: number
+          hours_worked?: number
+          id?: string
+          import_batch_id?: string | null
+          imported_at?: string
+          imported_by?: string | null
+          lawyer_name?: string
+          mandate_id?: string
+          narrative?: string
+          seniority_level?: string
+          timesheet_code?: string
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_timesheet_import_batch"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "timesheet_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_items_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_items_external_user_id_fkey"
+            columns: ["external_user_id"]
+            isOneToOne: false
+            referencedRelation: "external_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_items_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unified_templates: {
         Row: {
           anbieter_id: string | null
@@ -3435,6 +3599,14 @@ export type Database = {
       update_bidder_connection: {
         Args: { _bidder_id: string; _is_connected?: boolean; _status: string }
         Returns: boolean
+      }
+      update_mandate_wip_totals: {
+        Args: { _mandate_id: string }
+        Returns: undefined
+      }
+      update_work_package_wip_total: {
+        Args: { _mandate_id: string; _work_package_id: string }
+        Returns: undefined
       }
       upsert_external_submission: {
         Args: {

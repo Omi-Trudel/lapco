@@ -4,6 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { 
   GripVertical, 
@@ -14,7 +15,8 @@ import {
   Circle, 
   Euro,
   Calendar,
-  User 
+  User,
+  HelpCircle
 } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
 import { getPricingTypeLabel, getPricingTypeColor } from '@/constants/pricingTypes';
@@ -241,6 +243,28 @@ export function UnifiedWorkPackageCard({
             </Badge>
           )}
         </div>
+
+        {/* Timesheet Code - Show for hourly billed work packages */}
+        {pricingType === 'aufwand' && workPackage.timesheet_code && (
+          <div className="flex items-center gap-2 mt-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge variant="outline" className="font-mono text-xs bg-primary/5 border-primary/20 hover:bg-primary/10 cursor-help">
+                    <span className="text-muted-foreground mr-1">Code:</span>
+                    <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-xs">
+                  <p className="text-xs">
+                    Kanzleien müssen diesen Code in ihren Timesheet-Einträgen verwenden, 
+                    damit die Stunden diesem Arbeitspaket zugeordnet werden können.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        )}
 
         {showScopeInfo && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">

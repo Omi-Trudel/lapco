@@ -95,6 +95,10 @@ export interface StandardWorkPackage {
   
   // Dynamic timesheet code (not stored, computed)
   timesheet_code?: string;
+  
+  // WIP Tracking (for hourly billed work packages)
+  wip_total_billed?: number | null; // Cached total from timesheet_items
+  wip_last_updated_at?: string | null; // Last timesheet import date
 }
 
 export interface StandardBucket {

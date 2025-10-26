@@ -175,7 +175,9 @@ export class MandateWorkPackageService {
       },
       external_comments: row.external_comments,
       created_at: row.created_at,
-      updated_at: row.updated_at
+      updated_at: row.updated_at,
+      wip_total_billed: row.wip_total_billed || undefined,
+      wip_last_updated_at: row.wip_last_updated_at || undefined
     };
   }
 

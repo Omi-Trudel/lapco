@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Circle, FileText, List, Euro, Loader2, Clock, User, HelpCircle } from "lucide-react";
+import { CheckCircle, Circle, FileText, List, Euro, Loader2, Clock, User, HelpCircle, TrendingUp, AlertTriangle } from "lucide-react";
 import { formatGermanCurrency, parseGermanCurrency } from '@/utils/currencyUtils';
 import { PRICING_TYPE_VALUES, PRICING_TYPE_LABELS } from '@/constants/pricingTypes';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
@@ -24,6 +24,9 @@ import { AutoExpandingTextarea } from '@/components/ui/auto-expanding-textarea';
 import { EnhancedQuestionEditor } from '@/components/shared/EnhancedQuestionEditor';
 import { EditableScopeSection } from '@/components/ui/editable-scope-section';
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
+import { TimesheetDetailModal } from '@/components/mandates/TimesheetDetailModal';
+import { format } from 'date-fns';
+import { de } from 'date-fns/locale';
 
 interface EnhancedWorkPackageDrawerProps {
   workPackage: StandardWorkPackage | null;
@@ -50,6 +53,7 @@ interface EnhancedWorkPackageDrawerProps {
   title?: string;
   buckets?: Array<{id: string; position: number; title: string; color: string}>;
   allWorkPackages?: StandardWorkPackage[];
+  mandateId?: string; // For WIP tracking
 }
 
 const feeModelOptions = [
@@ -80,7 +84,8 @@ export function EnhancedWorkPackageDrawer({
   saveButtonText = "Speichern",
   title,
   buckets,
-  allWorkPackages
+  allWorkPackages,
+  mandateId
 }: EnhancedWorkPackageDrawerProps) {
   const { toast } = useToast();
   
@@ -102,6 +107,9 @@ export function EnhancedWorkPackageDrawer({
   // Focus state for currency inputs
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [focusedValue, setFocusedValue] = useState<string>('');
+  
+  // Timesheet modal state
+  const [showTimesheetModal, setShowTimesheetModal] = useState(false);
 
   // Initialize work package data
   useEffect(() => {
@@ -909,6 +917,136 @@ export function EnhancedWorkPackageDrawer({
                   </Card>
                 )}
 
+                {/* WIP Tracking Section - Only for hourly billed work packages */}
+                {(mode === 'external' || mode === 'mandate' || mode === 'buyer') && 
+                 editedWorkPackage.pricing_type === "aufwand" && 
+                 (editedWorkPackage.wip_total_billed !== undefined || mode === 'mandate') && (
+                  <Card className="shadow-card mt-4 border-l-4 border-l-primary">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="h-5 w-5 text-primary" />
+                          <CardTitle className="text-base text-legal-gray">
+                            WIP - Tatsächlich abgerechnet
+                          </CardTitle>
+                        </div>
+                        {editedWorkPackage.wip_last_updated_at && (
+                          <Badge variant="outline" className="text-xs">
+                            Letzter Import: {format(new Date(editedWorkPackage.wip_last_updated_at), 'dd.MM.yyyy', { locale: de })}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Summe der tatsächlich abgerechneten Stunden aus Timesheet-Exporten.
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {/* WIP Total Display */}
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">€</span>
+                          <Input
+                            type="text"
+                            value={formatGermanCurrency(editedWorkPackage.wip_total_billed || 0)}
+                            className="text-right font-medium text-lg"
+                            disabled
+                            readOnly
+                          />
+                          {mandateId && workPackage?.id && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowTimesheetModal(true)}
+                              disabled={!editedWorkPackage.wip_total_billed || editedWorkPackage.wip_total_billed === 0}
+                            >
+                              Details
+                            </Button>
+                          )}
+                        </div>
+
+                        {/* Budget Comparison - Only if indicative amount exists */}
+                        {editedWorkPackage.pricing_details?.indicative_amount && 
+                         editedWorkPackage.pricing_details.indicative_amount > 0 && (
+                          <div className="border-t pt-4 mt-4">
+                            <div className="text-sm font-medium mb-3">Budget-Vergleich</div>
+                            <div className="grid grid-cols-2 gap-4 mb-3">
+                              <div className="space-y-1">
+                                <div className="text-xs text-muted-foreground">Indikativ (Budget)</div>
+                                <div className="text-base font-medium">
+                                  {formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount)}
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <div className="text-xs text-muted-foreground">WIP (Abgerechnet)</div>
+                                <div className="text-base font-medium">
+                                  {formatGermanCurrency(editedWorkPackage.wip_total_billed || 0)}
+                                </div>
+                              </div>
+                            </div>
+                            {(() => {
+                              const indicative = editedWorkPackage.pricing_details.indicative_amount;
+                              const wip = editedWorkPackage.wip_total_billed || 0;
+                              const difference = indicative - wip;
+                              const utilization = indicative > 0 ? Math.round((wip / indicative) * 100) : 0;
+                              
+                              let badgeVariant: "default" | "secondary" | "destructive" | "outline" = "outline";
+                              let badgeColor = "text-green-600 bg-green-50 border-green-200";
+                              let statusText = "Im Budget";
+                              
+                              if (utilization > 100) {
+                                badgeColor = "text-red-600 bg-red-50 border-red-200";
+                                statusText = "Über Budget";
+                              } else if (utilization > 80) {
+                                badgeColor = "text-amber-600 bg-amber-50 border-amber-200";
+                                statusText = "Budget-Warnung";
+                              }
+                              
+                              return (
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm">Auslastung: {utilization}%</span>
+                                    <Badge variant="outline" className={badgeColor}>
+                                      {statusText}
+                                    </Badge>
+                                  </div>
+                                  <div className="w-full bg-muted rounded-full h-2">
+                                    <div 
+                                      className={`h-2 rounded-full transition-all ${
+                                        utilization > 100 
+                                          ? 'bg-red-500' 
+                                          : utilization > 80 
+                                            ? 'bg-amber-500' 
+                                            : 'bg-green-500'
+                                      }`}
+                                      style={{ width: `${Math.min(utilization, 100)}%` }}
+                                    />
+                                  </div>
+                                  <div className={`text-sm font-medium ${
+                                    difference >= 0 ? 'text-green-600' : 'text-red-600'
+                                  }`}>
+                                    {difference >= 0 ? 'Verbleibend: ' : 'Überschreitung: '}
+                                    {formatGermanCurrency(Math.abs(difference))}
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        )}
+
+                        {/* Info Message if no WIP data yet */}
+                        {(!editedWorkPackage.wip_total_billed || editedWorkPackage.wip_total_billed === 0) && (
+                          <div className="flex items-start gap-2 text-xs p-3 rounded-md border bg-muted/50 text-muted-foreground">
+                            <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                            <span>
+                              Noch keine Timesheet-Daten importiert. WIP-Werte werden nach dem ersten Datenimport angezeigt.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
                 {editedWorkPackage.pricing_type === "festpreis" && (
                   <Card className="shadow-card">
                     <CardHeader>
@@ -1081,6 +1219,18 @@ export function EnhancedWorkPackageDrawer({
           )}
         </SheetFooter>
       </SheetContent>
+      
+      {/* Timesheet Detail Modal */}
+      {showTimesheetModal && mandateId && workPackage && (
+        <TimesheetDetailModal
+          open={showTimesheetModal}
+          onClose={() => setShowTimesheetModal(false)}
+          mandateId={mandateId}
+          workPackageId={workPackage.id}
+          workPackageTitle={workPackage.title}
+          timesheetCode={workPackage.timesheet_code || ''}
+        />
+      )}
     </Sheet>
   );
 }
