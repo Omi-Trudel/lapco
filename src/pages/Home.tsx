@@ -28,10 +28,10 @@ export default function Home() {
   };
   const processCategories: CategoryKey[] = ['sourcing', 'procurement', 'performance', 'supplier_dev', 'collaboration'];
   const utilityCategories: CategoryKey[] = ['administration', 'all'];
-  return <div className="flex h-screen w-full">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+  return <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex">
+        <Sidebar />
         <main className="flex-1 overflow-auto p-8 bg-gradient-to-br from-background to-secondary/10">
           <div className="max-w-7xl mx-auto space-y-8">
             {/* Hero Section */}
