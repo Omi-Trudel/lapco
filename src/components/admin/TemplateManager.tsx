@@ -313,10 +313,18 @@ const TemplateManager: React.FC = () => {
       if (error) throw error;
 
       toast.success('Vorlage gelöscht');
-      loadData();
-    } catch (error) {
+      await loadData();
+    } catch (error: any) {
       console.error('Error deleting template:', error);
-      toast.error('Fehler beim Löschen der Vorlage');
+      
+      // Show specific error messages based on error type
+      if (error.message?.includes('foreign key') || error.code === '23503') {
+        toast.error('Diese Vorlage kann nicht gelöscht werden, da sie als Quelle für andere Vorlagen verwendet wird.');
+      } else if (error.message?.includes('permission') || error.code === '42501') {
+        toast.error('Keine Berechtigung zum Löschen dieser Vorlage.');
+      } else {
+        toast.error(`Fehler beim Löschen der Vorlage: ${error.message || 'Unbekannter Fehler'}`);
+      }
     }
   };
 
