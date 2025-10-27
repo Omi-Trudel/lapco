@@ -152,13 +152,18 @@ export function Sidebar() {
     item => item.href !== "/home" && item.href !== "/"
   );
   
-  // Filter the filterable items based on active category
-  const filteredItems = filterableItems.filter(item => 
-    isRouteVisible(item.href, activeCategory)
-  );
-  
-  // Combine: always-visible first, then filtered items
-  const visibleItems = [...alwaysVisibleItems, ...filteredItems];
+  // When on HOME page, only show Home and Dashboard
+  let visibleItems: typeof navigationItems;
+  if (location.pathname === '/home') {
+    visibleItems = alwaysVisibleItems;
+  } else {
+    // Filter the filterable items based on active category
+    const filteredItems = filterableItems.filter(item => 
+      isRouteVisible(item.href, activeCategory)
+    );
+    // Combine: always-visible first, then filtered items
+    visibleItems = [...alwaysVisibleItems, ...filteredItems];
+  }
 
   return (
     <div className="flex h-full w-64 flex-col bg-gradient-subtle border-r">
