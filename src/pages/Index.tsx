@@ -75,15 +75,15 @@ const Index = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <KPICard
                 title="Budget"
-                value={isLoadingStats ? "..." : dashboardStats.formattedTotalAcceptedFixedFees}
+                value="€3,763k"
                 change="accepted proposals"
                 changeType="neutral"
                 icon={Euro}
               />
               <KPICard
                 title="Savings"
-                value={isSavingsLoading ? "..." : savingsStats.formattedTotalSavings}
-                change={savingsStats.savingsCount > 0 ? `${savingsStats.savingsCount} RFPs mit Einsparungen` : "Noch keine Einsparungen"}
+                value="€473k"
+                change="12 RFPs mit Einsparungen"
                 changeType="positive"
                 icon={TrendingUp}
               />
