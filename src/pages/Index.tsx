@@ -96,9 +96,6 @@ const Index = () => {
               <RFPQuickStart />
             </div>
 
-            {/* Active Mandates - Full Width */}
-            <ActiveMandates />
-
             {/* Main Content Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
@@ -108,6 +105,9 @@ const Index = () => {
                 {/* Quick Stats section removed */}
               </div>
             </div>
+
+            {/* Active Mandates - Full Width */}
+            <ActiveMandates />
           </div>
         </main>
       </div>
