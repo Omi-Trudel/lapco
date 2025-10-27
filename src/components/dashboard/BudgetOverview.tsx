@@ -4,30 +4,30 @@ import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, Euro } from "lucide-react";
 const budgetData = [{
   category: "M&A Beratung",
-  spent: 245000,
-  budget: 300000,
-  percentage: 82,
+  spent: 1200000,
+  budget: 1500000,
+  percentage: 80,
   trend: "up",
   trendValue: "+15%"
 }, {
   category: "Arbeitsrecht",
-  spent: 89000,
-  budget: 150000,
-  percentage: 59,
+  spent: 890000,
+  budget: 1100000,
+  percentage: 81,
   trend: "down",
   trendValue: "-8%"
 }, {
   category: "IP & Patente",
-  spent: 67000,
-  budget: 100000,
-  percentage: 67,
+  spent: 450000,
+  budget: 600000,
+  percentage: 75,
   trend: "up",
-  trendValue: "+22%"
+  trendValue: "+12%"
 }, {
   category: "Compliance",
-  spent: 34000,
-  budget: 80000,
-  percentage: 43,
+  spent: 223000,
+  budget: 563000,
+  percentage: 40,
   trend: "down",
   trendValue: "-5%"
 }];
@@ -36,7 +36,7 @@ export function BudgetOverview() {
   const totalBudget = budgetData.reduce((sum, item) => sum + item.budget, 0);
   return <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Einsparungen nach Rechtsgebieten</CardTitle>
+        <CardTitle className="text-legal-gray">Budget nach Rechtsgebieten</CardTitle>
         <Button variant="ghost" size="sm">
           Details
         </Button>
