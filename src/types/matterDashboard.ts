@@ -79,7 +79,9 @@ export interface RegionalData {
 }
 
 export interface BidderParticipationData {
-  matter_type: string;
-  invited: number;
-  submitted: number;
+  anbieter_name: string;
+  anbieter_id: string;
+  invitation_count: number;
+  submission_count: number;
+  acceptance_count: number;
 }

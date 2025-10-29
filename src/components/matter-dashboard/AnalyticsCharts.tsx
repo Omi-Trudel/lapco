@@ -6,7 +6,13 @@ interface AnalyticsChartsProps {
   data?: {
     matterTypeData?: Array<{ matter_type: string; budget: number; matter_count: number }>;
     regionalData?: Array<{ region: string; budget: number; wip: number; matter_count: number }>;
-    bidderParticipation?: Array<{ matter_type: string; invited: number; submitted: number }>;
+    bidderParticipation?: Array<{ 
+      anbieter_name: string; 
+      anbieter_id: string;
+      invitation_count: number; 
+      submission_count: number;
+      acceptance_count: number;
+    }>;
   };
   isLoading: boolean;
 }
@@ -86,23 +92,31 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
         </CardContent>
       </Card>
 
-      {/* Bidder Participation */}
+      {/* Bidder Participation by Law Firm */}
       <Card>
         <CardHeader>
           <CardTitle>Bieter-Beteiligung</CardTitle>
-          <CardDescription>Eingeladen vs. Eingereicht nach Mandatstyp</CardDescription>
+          <CardDescription>Einladungen und Einreichungen pro Kanzlei</CardDescription>
         </CardHeader>
         <CardContent>
           {data?.bidderParticipation && data.bidderParticipation.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={data.bidderParticipation}>
+              <BarChart 
+                data={data.bidderParticipation}
+                margin={{ top: 20, right: 30, left: 20, bottom: 80 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis 
-                  dataKey="matter_type" 
+                  dataKey="anbieter_name" 
+                  angle={-45}
+                  textAnchor="end"
+                  height={100}
+                  interval={0}
                   className="text-xs"
                   tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 />
                 <YAxis 
+                  label={{ value: 'Anzahl', angle: -90, position: 'insideLeft' }}
                   className="text-xs"
                   tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 />
@@ -112,10 +126,41 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
                     border: '1px solid hsl(var(--border))',
                     borderRadius: '6px'
                   }}
+                  formatter={(value: number, name: string) => {
+                    const labels: Record<string, string> = {
+                      invitation_count: 'Eingeladen',
+                      submission_count: 'Eingereicht',
+                      acceptance_count: 'Ausgewählt'
+                    };
+                    return [value, labels[name] || name];
+                  }}
                 />
-                <Legend />
-                <Bar dataKey="invited" fill="hsl(var(--primary))" name="Eingeladen" />
-                <Bar dataKey="submitted" fill="hsl(var(--accent))" name="Eingereicht" />
+                <Legend 
+                  wrapperStyle={{ paddingTop: '20px' }}
+                  formatter={(value: string) => {
+                    const labels: Record<string, string> = {
+                      invitation_count: 'Eingeladen',
+                      submission_count: 'Eingereicht',
+                      acceptance_count: 'Ausgewählt'
+                    };
+                    return labels[value] || value;
+                  }}
+                />
+                <Bar 
+                  dataKey="invitation_count" 
+                  fill="hsl(var(--primary))" 
+                  name="invitation_count"
+                />
+                <Bar 
+                  dataKey="submission_count" 
+                  fill="hsl(var(--chart-2))" 
+                  name="submission_count"
+                />
+                <Bar 
+                  dataKey="acceptance_count" 
+                  fill="hsl(var(--chart-3))" 
+                  name="acceptance_count"
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (

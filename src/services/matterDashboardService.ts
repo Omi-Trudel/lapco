@@ -79,7 +79,7 @@ export class MatterDashboardService {
     // Aggregate analytics data
     const matterTypeData = this.aggregateMatterTypeData(rows);
     const regionalData = this.aggregateRegionalData(rows);
-    const bidderParticipation = this.aggregateBidderParticipation(rows);
+    const bidderParticipation = this.aggregateBidderParticipationByLawFirm(matters);
 
     return {
       matters: rows,
@@ -314,21 +314,48 @@ export class MatterDashboardService {
     }));
   }
 
-  private static aggregateBidderParticipation(rows: MatterDashboardRow[]): BidderParticipationData[] {
-    const grouped = rows.reduce((acc, row) => {
-      if (!acc[row.matter_type]) {
-        acc[row.matter_type] = { invited: 0, submitted: 0 };
-      }
-      acc[row.matter_type].invited += row.total_invited;
-      acc[row.matter_type].submitted += row.total_submitted;
-      return acc;
-    }, {} as Record<string, { invited: number; submitted: number }>);
+  private static aggregateBidderParticipationByLawFirm(matters: any[]): BidderParticipationData[] {
+    const bidderMap = new Map<string, {
+      anbieter_name: string;
+      anbieter_id: string;
+      invitation_count: number;
+      submission_count: number;
+      acceptance_count: number;
+    }>();
 
-    return Object.entries(grouped).map(([matter_type, data]) => ({
-      matter_type,
-      invited: data.invited,
-      submitted: data.submitted
-    }));
+    matters.forEach(matter => {
+      const rfp = matter.rfps?.[0];
+      const invitations = rfp?.rfp_invitations || [];
+      
+      invitations.forEach((invitation: any) => {
+        const anbieter_id = invitation.anbieter_id;
+        const anbieter_name = invitation.anbieter?.name || 'Unbekannt';
+        
+        if (!bidderMap.has(anbieter_id)) {
+          bidderMap.set(anbieter_id, {
+            anbieter_name,
+            anbieter_id,
+            invitation_count: 0,
+            submission_count: 0,
+            acceptance_count: 0,
+          });
+        }
+        
+        const bidder = bidderMap.get(anbieter_id)!;
+        bidder.invitation_count += 1;
+        
+        if (invitation.status === 'submitted' || invitation.status === 'accepted') {
+          bidder.submission_count += 1;
+        }
+        
+        if (invitation.status === 'accepted') {
+          bidder.acceptance_count += 1;
+        }
+      });
+    });
+
+    return Array.from(bidderMap.values())
+      .sort((a, b) => b.invitation_count - a.invitation_count);
   }
 
   static formatPeriodLabel(filters: MatterDashboardFilters): string {
