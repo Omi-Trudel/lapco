@@ -286,8 +286,8 @@ export class MatterDashboardService {
       });
     }
     
-    // Fetch ALL matters with RFPs including step_data for deadline
-    const { data: matters, error } = await supabase
+    // Fetch matters with RFPs (apply mandate filter if selected)
+    let monthlyQuery = supabase
       .from('mandates')
       .select(`
         id,
@@ -300,6 +300,13 @@ export class MatterDashboardService {
       `)
       .eq('status', 'rfpd')
       .eq('organization_id', organizationId);
+    
+    // Apply mandate selection filter
+    if (filters.selectedMandateId) {
+      monthlyQuery = monthlyQuery.eq('id', filters.selectedMandateId);
+    }
+    
+    const { data: matters, error } = await monthlyQuery;
     
     if (error) throw error;
     
@@ -341,16 +348,9 @@ export class MatterDashboardService {
       matters?.forEach(matter => {
         const rfpDate = new Date(matter.rfps[0].created_at);
         
-        // Extract deadline from step_data
-        const stepData = matter.rfps[0].step_data as Record<string, any> | null;
-        const deadlineStr = stepData?.einreichungsfrist;
-        const deadline = deadlineStr ? new Date(deadlineStr) : null;
-        
-        // Check if mandate is active in this month
-        // Active if: RFP created before month end AND deadline after month start
-        const isActive = deadline && 
-                         rfpDate <= monthEnd && 
-                         deadline >= monthStart;
+        // A matter is active from RFP creation onwards (until archived)
+        // einreichungsfrist is just the bidding deadline, not the end of the matter
+        const isActive = rfpDate <= monthEnd;
         
         if (isActive) {
           // Add budget for this mandate (constant horizontal line)
