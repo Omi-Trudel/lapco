@@ -286,7 +286,7 @@ export class MatterDashboardService {
       });
     }
     
-    // Fetch matters with work packages in date range
+    // Fetch ALL matters with RFPs including step_data for deadline
     const { data: matters, error } = await supabase
       .from('mandates')
       .select(`
@@ -294,18 +294,21 @@ export class MatterDashboardService {
         created_at,
         rfps!inner (
           id,
-          created_at
+          created_at,
+          step_data
         )
       `)
       .eq('status', 'rfpd')
-      .eq('organization_id', organizationId)
-      .gte('rfps.created_at', startDate.toISOString())
-      .lte('rfps.created_at', endDate.toISOString());
+      .eq('organization_id', organizationId);
     
     if (error) throw error;
     
     // Fetch work packages for these matters
     const mandateIds = matters?.map(m => m.id) || [];
+    if (mandateIds.length === 0) {
+      return Array.from(monthsMap.values());
+    }
+    
     const workPackages = await this.fetchWorkPackages(mandateIds);
     
     // Create a map of work packages by mandate_id
@@ -317,41 +320,76 @@ export class MatterDashboardService {
       workPackagesByMandate.get(wp.mandate_id)!.push(wp);
     });
     
-    // Aggregate by month
-    matters?.forEach(matter => {
-      // Use RFP created_at date as the month bucket
-      const rfpDate = matter.rfps?.[0]?.created_at 
-        ? new Date(matter.rfps[0].created_at)
-        : new Date(matter.created_at);
-      
-      const monthKey = format(rfpDate, 'MMM yy', { locale: de });
-      
-      if (monthsMap.has(monthKey)) {
-        const monthData = monthsMap.get(monthKey)!;
-        
-        // Calculate budget for this matter
-        const matterWorkPackages = workPackagesByMandate.get(matter.id) || [];
-        const matterBudget = this.calculateTotalBudget(matterWorkPackages);
-        
-        // For now, WIP = 60% of budget (placeholder until actual WIP tracking)
-        monthData.budget += matterBudget;
-        monthData.wip += matterBudget * 0.6;
-        monthData.matter_count += 1;
-      }
-    });
+    // Fetch timesheet data for WIP calculation
+    const { data: timesheetData } = await supabase
+      .from('timesheet_items')
+      .select('mandate_id, entry_date, billing_amount')
+      .in('mandate_id', mandateIds)
+      .order('entry_date', { ascending: true });
     
-    // Convert to array in chronological order
-    const result: MonthlySpendData[] = [];
+    // Budget & WIP calculation for each month
     for (let i = -6; i <= 6; i++) {
       const monthDate = addMonths(currentDate, i);
+      const monthStart = startOfMonth(monthDate);
+      const monthEnd = endOfMonth(monthDate);
       const monthKey = format(monthDate, 'MMM yy', { locale: de });
+      
+      let monthBudget = 0;
+      let monthWIP = 0;
+      let activeMattersCount = 0;
+      
+      matters?.forEach(matter => {
+        const rfpDate = new Date(matter.rfps[0].created_at);
+        
+        // Extract deadline from step_data
+        const stepData = matter.rfps[0].step_data as Record<string, any> | null;
+        const deadlineStr = stepData?.einreichungsfrist;
+        const deadline = deadlineStr ? new Date(deadlineStr) : null;
+        
+        // Check if mandate is active in this month
+        // Active if: RFP created before month end AND deadline after month start
+        const isActive = deadline && 
+                         rfpDate <= monthEnd && 
+                         deadline >= monthStart;
+        
+        if (isActive) {
+          // Add budget for this mandate (constant horizontal line)
+          const matterWorkPackages = workPackagesByMandate.get(matter.id) || [];
+          const matterBudget = this.calculateTotalBudget(matterWorkPackages);
+          monthBudget += matterBudget;
+          activeMattersCount++;
+          
+          // Calculate cumulative WIP for this mandate up to month end
+          const matterTimesheets = timesheetData?.filter(
+            ts => ts.mandate_id === matter.id && 
+                  new Date(ts.entry_date) <= monthEnd
+          ) || [];
+          
+          const matterWIP = matterTimesheets.reduce(
+            (sum, ts) => sum + (ts.billing_amount || 0), 
+            0
+          );
+          
+          monthWIP += matterWIP;
+        }
+      });
+      
+      // Update month data
       const monthData = monthsMap.get(monthKey);
       if (monthData) {
-        result.push(monthData);
+        monthData.budget = monthBudget;
+        monthData.wip = monthWIP;
+        monthData.matter_count = activeMattersCount;
       }
     }
     
-    return result;
+    // Log warning if no timesheet data exists
+    if (!timesheetData || timesheetData.length === 0) {
+      console.warn('[Legal Spend Chart] Keine Timesheet-Daten gefunden. WIP = 0.');
+    }
+    
+    // Convert to array in chronological order
+    return Array.from(monthsMap.values());
   }
 
   private static aggregateMatterTypeData(rows: MatterDashboardRow[]): MatterTypeData[] {

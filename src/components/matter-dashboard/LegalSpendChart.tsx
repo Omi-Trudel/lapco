@@ -95,22 +95,22 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
                 fontSize: 12
               }}
             />
-            <Line 
-              type="monotone" 
-              dataKey="budget" 
-              stroke="hsl(var(--primary))" 
-              strokeWidth={2}
-              name="Budget"
-              dot={{ fill: 'hsl(var(--primary))' }}
-            />
-            <Line 
-              type="monotone" 
-              dataKey="wip" 
-              stroke="hsl(var(--accent))" 
-              strokeWidth={2}
-              name="WIP"
-              dot={{ fill: 'hsl(var(--accent))' }}
-            />
+          <Line 
+            type="monotone" 
+            dataKey="budget" 
+            stroke="hsl(var(--primary))" 
+            strokeWidth={3}
+            name="Budget"
+            dot={false}
+          />
+          <Line 
+            type="monotone" 
+            dataKey="wip" 
+            stroke="hsl(var(--accent))" 
+            strokeWidth={2}
+            name="WIP"
+            dot={{ fill: 'hsl(var(--accent))' }}
+          />
           </LineChart>
         </ResponsiveContainer>
       </CardContent>
