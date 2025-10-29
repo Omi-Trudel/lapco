@@ -41,6 +41,11 @@ export class MatterDashboardService {
       .eq('status', 'rfpd')
       .eq('organization_id', organizationId);
 
+    // Apply mandate selection filter
+    if (filters.selectedMandateId) {
+      query = query.eq('id', filters.selectedMandateId);
+    }
+
     // Apply time filters
     query = this.applyTimeFilters(query, filters);
 

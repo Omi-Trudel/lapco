@@ -1,6 +1,7 @@
 export type TimePeriodType = 'month' | 'quarter' | 'year' | 'custom' | 'all-time';
 
 export interface MatterDashboardFilters {
+  selectedMandateId: string | null;
   matterName: string;
   matterTypes: string[];
   regions: string[];

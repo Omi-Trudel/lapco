@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import type { MatterDashboardFilters } from '@/types/matterDashboard';
 import { format, startOfMonth, startOfYear, subYears } from 'date-fns';
+import { useRfpdMandates } from '@/hooks/useRfpdMandates';
 
 interface TimePeriodFilterPanelProps {
   filters: MatterDashboardFilters;
@@ -14,6 +15,8 @@ interface TimePeriodFilterPanelProps {
 }
 
 export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPanelProps) {
+  const { data: rfpdMandates, isLoading: loadingMandates } = useRfpdMandates();
+  
   const handleSelectCurrentMonth = () => {
     const month = format(startOfMonth(new Date()), 'yyyy-MM');
     onChange({ ...filters, timePeriodType: 'month', specificMonth: month });
@@ -31,6 +34,7 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
 
   const handleClearFilters = () => {
     onChange({
+      selectedMandateId: null,
       matterName: '',
       matterTypes: [],
       regions: [],
@@ -40,6 +44,7 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
   };
 
   const activeFilterCount = [
+    filters.selectedMandateId !== null,
     filters.matterName,
     filters.matterTypes.length > 0,
     filters.regions.length > 0,
@@ -63,8 +68,32 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* First Row - Search and Time Period */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* First Row - Matter Selection, Search and Time Period */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="space-y-2">
+            <Label>Mandat auswählen</Label>
+            <Select 
+              value={filters.selectedMandateId || 'all'}
+              onValueChange={(value) => onChange({
+                ...filters, 
+                selectedMandateId: value === 'all' ? null : value
+              })}
+              disabled={loadingMandates}
+            >
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="Alle Mandate" />
+              </SelectTrigger>
+              <SelectContent className="bg-background z-50">
+                <SelectItem value="all">Alle Mandate</SelectItem>
+                {rfpdMandates?.map((mandate) => (
+                  <SelectItem key={mandate.id} value={mandate.id}>
+                    {mandate.title} ({mandate.matter_type})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
           <div className="space-y-2">
             <Label>Mandat</Label>
             <Input 
@@ -80,10 +109,10 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
               value={filters.timePeriodType} 
               onValueChange={(value: any) => onChange({...filters, timePeriodType: value})}
             >
-              <SelectTrigger>
+              <SelectTrigger className="bg-background">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-background z-50">
                 <SelectItem value="all-time">Alle Zeiträume</SelectItem>
                 <SelectItem value="month">Monat</SelectItem>
                 <SelectItem value="quarter">Quartal</SelectItem>
@@ -123,10 +152,10 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
                 value={filters.specificQuarter || ''}
                 onValueChange={(value) => onChange({...filters, specificQuarter: value})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="bg-background">
                   <SelectValue placeholder="Quartal wählen" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background z-50">
                   <SelectItem value="2025-Q1">Q1 2025</SelectItem>
                   <SelectItem value="2025-Q2">Q2 2025</SelectItem>
                   <SelectItem value="2025-Q3">Q3 2025</SelectItem>

@@ -9,6 +9,7 @@ import type { MatterDashboardFilters } from '@/types/matterDashboard';
 
 export function MatterDashboard() {
   const [filters, setFilters] = useState<MatterDashboardFilters>({
+    selectedMandateId: null,
     matterName: '',
     matterTypes: [],
     regions: [],
