@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
 import type { MonthlySpendData } from '@/types/matterDashboard';
+import { format, subMonths, addMonths } from 'date-fns';
+import { de } from 'date-fns/locale';
 
 interface LegalSpendChartProps {
   monthlyData?: MonthlySpendData[];
@@ -44,11 +46,20 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
     return `€${value}`;
   };
 
+  // Calculate dynamic date labels for the chart
+  const currentDate = new Date();
+  const startMonth = format(subMonths(currentDate, 6), 'MMM yyyy', { locale: de });
+  const endMonth = format(addMonths(currentDate, 6), 'MMM yyyy', { locale: de });
+  const currentMonthLabel = format(currentDate, 'MMM yyyy', { locale: de });
+  const currentMonthKey = format(currentDate, 'MMM yy', { locale: de });
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Legal Spend im Zeitverlauf</CardTitle>
-        <CardDescription>Budget und WIP nach Monat</CardDescription>
+        <CardDescription>
+          Budget und WIP nach Monat ({startMonth} - {endMonth}) • Aktuell: {currentMonthLabel}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
@@ -73,6 +84,17 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
               }}
             />
             <Legend />
+            <ReferenceLine 
+              x={currentMonthKey} 
+              stroke="hsl(var(--muted-foreground))" 
+              strokeDasharray="3 3"
+              label={{ 
+                value: 'Heute', 
+                position: 'top',
+                fill: 'hsl(var(--muted-foreground))',
+                fontSize: 12
+              }}
+            />
             <Line 
               type="monotone" 
               dataKey="budget" 

@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, startOfQuarter, endOfQuarter, subMonths, subYears } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, startOfQuarter, endOfQuarter, subMonths, addMonths, subYears } from 'date-fns';
 import { de } from 'date-fns/locale';
 import type { 
   MatterDashboardFilters, 
@@ -267,22 +267,91 @@ export class MatterDashboardService {
     organizationId: string,
     filters: MatterDashboardFilters
   ): Promise<MonthlySpendData[]> {
-    // Generate monthly data for the last 12 months or filtered period
-    const months: MonthlySpendData[] = [];
-    const endDate = new Date();
-    const startDate = subMonths(endDate, 11);
-
-    for (let i = 0; i < 12; i++) {
-      const monthDate = subMonths(endDate, 11 - i);
-      months.push({
-        month: format(monthDate, 'MMM yy', { locale: de }),
+    // Calculate rolling 12-month period: 6 months before current + current + 6 months after
+    const currentDate = new Date();
+    const startDate = subMonths(currentDate, 6);
+    const endDate = addMonths(currentDate, 6);
+    
+    // Initialize 13 months with zero values
+    const monthsMap = new Map<string, MonthlySpendData>();
+    
+    for (let i = -6; i <= 6; i++) {
+      const monthDate = addMonths(currentDate, i);
+      const monthKey = format(monthDate, 'MMM yy', { locale: de });
+      monthsMap.set(monthKey, {
+        month: monthKey,
         budget: 0,
         wip: 0,
         matter_count: 0
       });
     }
-
-    return months;
+    
+    // Fetch matters with work packages in date range
+    const { data: matters, error } = await supabase
+      .from('mandates')
+      .select(`
+        id,
+        created_at,
+        rfps!inner (
+          id,
+          created_at
+        )
+      `)
+      .eq('status', 'rfpd')
+      .eq('organization_id', organizationId)
+      .gte('rfps.created_at', startDate.toISOString())
+      .lte('rfps.created_at', endDate.toISOString());
+    
+    if (error) throw error;
+    
+    // Fetch work packages for these matters
+    const mandateIds = matters?.map(m => m.id) || [];
+    const workPackages = await this.fetchWorkPackages(mandateIds);
+    
+    // Create a map of work packages by mandate_id
+    const workPackagesByMandate = new Map<string, any[]>();
+    workPackages.forEach(wp => {
+      if (!workPackagesByMandate.has(wp.mandate_id)) {
+        workPackagesByMandate.set(wp.mandate_id, []);
+      }
+      workPackagesByMandate.get(wp.mandate_id)!.push(wp);
+    });
+    
+    // Aggregate by month
+    matters?.forEach(matter => {
+      // Use RFP created_at date as the month bucket
+      const rfpDate = matter.rfps?.[0]?.created_at 
+        ? new Date(matter.rfps[0].created_at)
+        : new Date(matter.created_at);
+      
+      const monthKey = format(rfpDate, 'MMM yy', { locale: de });
+      
+      if (monthsMap.has(monthKey)) {
+        const monthData = monthsMap.get(monthKey)!;
+        
+        // Calculate budget for this matter
+        const matterWorkPackages = workPackagesByMandate.get(matter.id) || [];
+        const matterBudget = this.calculateTotalBudget(matterWorkPackages);
+        
+        // For now, WIP = 60% of budget (placeholder until actual WIP tracking)
+        monthData.budget += matterBudget;
+        monthData.wip += matterBudget * 0.6;
+        monthData.matter_count += 1;
+      }
+    });
+    
+    // Convert to array in chronological order
+    const result: MonthlySpendData[] = [];
+    for (let i = -6; i <= 6; i++) {
+      const monthDate = addMonths(currentDate, i);
+      const monthKey = format(monthDate, 'MMM yy', { locale: de });
+      const monthData = monthsMap.get(monthKey);
+      if (monthData) {
+        result.push(monthData);
+      }
+    }
+    
+    return result;
   }
 
   private static aggregateMatterTypeData(rows: MatterDashboardRow[]): MatterTypeData[] {
