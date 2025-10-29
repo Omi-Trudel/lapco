@@ -87,6 +87,16 @@ All colors MUST be HSL.
     --sidebar-border: 220 13% 91%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Chart Colors - Distinct, Accessible, Professional */
+    --chart-1: 217 91% 60%;     /* Professional Blue */
+    --chart-2: 142 76% 45%;     /* Success Green */
+    --chart-3: 38 92% 58%;      /* Warm Orange */
+    --chart-4: 271 76% 53%;     /* Purple */
+    --chart-5: 198 76% 45%;     /* Teal */
+    --chart-6: 345 82% 55%;     /* Rose/Pink */
+    --chart-7: 48 96% 53%;      /* Yellow */
+    --chart-8: 262 52% 47%;     /* Deep Purple */
   }
 
   .dark {
@@ -128,6 +138,16 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Chart Colors - Adjusted for Dark Mode */
+    --chart-1: 217 91% 65%;     /* Lighter Blue */
+    --chart-2: 142 70% 50%;     /* Lighter Green */
+    --chart-3: 38 92% 63%;      /* Lighter Orange */
+    --chart-4: 271 76% 58%;     /* Lighter Purple */
+    --chart-5: 198 76% 50%;     /* Lighter Teal */
+    --chart-6: 345 82% 60%;     /* Lighter Rose */
+    --chart-7: 48 96% 58%;      /* Lighter Yellow */
+    --chart-8: 262 52% 52%;     /* Lighter Deep Purple */
   }
 }
 

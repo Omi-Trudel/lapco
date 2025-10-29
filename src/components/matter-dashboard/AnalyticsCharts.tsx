@@ -18,12 +18,25 @@ interface AnalyticsChartsProps {
   isLoading: boolean;
 }
 
-const COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))'
+// Colors for Matter Type Pie Chart
+const MATTER_TYPE_COLORS = [
+  'hsl(var(--chart-1))',  // Blue
+  'hsl(var(--chart-2))',  // Green
+  'hsl(var(--chart-3))',  // Orange
+  'hsl(var(--chart-4))',  // Purple
+  'hsl(var(--chart-5))',  // Teal
+  'hsl(var(--chart-6))',  // Rose
+  'hsl(var(--chart-7))',  // Yellow
+  'hsl(var(--chart-8))'   // Deep Purple
+];
+
+// Colors for Pricing Type Pie Chart (semantic color mapping)
+const PRICING_TYPE_COLORS = [
+  'hsl(var(--chart-2))',  // Green - for "Festpreis" (stable)
+  'hsl(var(--chart-3))',  // Orange - for "Cap" (limited risk)
+  'hsl(var(--chart-1))',  // Blue - for "Aufwand" (standard)
+  'hsl(var(--chart-5))',  // Teal
+  'hsl(var(--chart-4))',  // Purple
 ];
 
 export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
@@ -89,9 +102,9 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
                     outerRadius={100}
                     label={(entry) => `${entry.matter_type}: ${formatCurrency(entry.budget)}`}
                   >
-                    {data.matterTypeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
+                  {data.matterTypeData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={MATTER_TYPE_COLORS[index % MATTER_TYPE_COLORS.length]} />
+                  ))}
                   </Pie>
                   <Tooltip formatter={(value: number) => formatCurrency(value)} />
                   <Legend />
@@ -124,9 +137,9 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
                     outerRadius={100}
                     label={(entry) => `${entry.pricing_type}: ${formatCurrency(entry.budget)}`}
                   >
-                    {data.pricingTypeData.map((entry, index) => (
-                      <Cell key={`cell-pricing-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
+                  {data.pricingTypeData.map((entry, index) => (
+                    <Cell key={`cell-pricing-${index}`} fill={PRICING_TYPE_COLORS[index % PRICING_TYPE_COLORS.length]} />
+                  ))}
                   </Pie>
                   <Tooltip formatter={(value: number) => formatCurrency(value)} />
                   <Legend />
