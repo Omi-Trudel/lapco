@@ -1,0 +1,400 @@
+import { supabase } from '@/integrations/supabase/client';
+import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, startOfQuarter, endOfQuarter, subMonths, subYears } from 'date-fns';
+import { de } from 'date-fns/locale';
+import type { 
+  MatterDashboardFilters, 
+  MatterDashboardRow, 
+  MatterDashboardKPIs,
+  MonthlySpendData,
+  MatterTypeData,
+  RegionalData,
+  BidderParticipationData
+} from '@/types/matterDashboard';
+
+export class MatterDashboardService {
+  static async fetchMatterDashboardData(
+    organizationId: string,
+    filters: MatterDashboardFilters
+  ) {
+    let query = supabase
+      .from('mandates')
+      .select(`
+        id,
+        title,
+        matter_type,
+        created_at,
+        rfps!inner (
+          id,
+          created_at,
+          step_data,
+          rfp_invitations (
+            id,
+            status,
+            accepted_at,
+            anbieter_id,
+            anbieter:anbieter_id (
+              name
+            )
+          )
+        )
+      `)
+      .eq('status', 'rfpd')
+      .eq('organization_id', organizationId);
+
+    // Apply time filters
+    query = this.applyTimeFilters(query, filters);
+
+    // Apply matter name filter
+    if (filters.matterName) {
+      query = query.ilike('title', `%${filters.matterName}%`);
+    }
+
+    // Apply matter type filter
+    if (filters.matterTypes.length > 0) {
+      query = query.in('matter_type', filters.matterTypes);
+    }
+
+    const { data: matters, error } = await query;
+
+    if (error) throw error;
+
+    // Fetch work package data for all matters
+    const mandateIds = matters?.map(m => m.id) || [];
+    const workPackages = await this.fetchWorkPackages(mandateIds);
+
+    // Transform to dashboard rows
+    const rows = this.transformToRows(matters, workPackages, filters);
+
+    // Calculate KPIs
+    const kpis = this.calculateKPIs(rows, filters);
+
+    // Fetch monthly spend data
+    const monthlySpend = await this.fetchMonthlySpendData(organizationId, filters);
+
+    // Aggregate analytics data
+    const matterTypeData = this.aggregateMatterTypeData(rows);
+    const regionalData = this.aggregateRegionalData(rows);
+    const bidderParticipation = this.aggregateBidderParticipation(rows);
+
+    return {
+      matters: rows,
+      kpis,
+      monthlySpend,
+      matterTypeData,
+      regionalData,
+      bidderParticipation
+    };
+  }
+
+  private static applyTimeFilters(query: any, filters: MatterDashboardFilters) {
+    const { timePeriodType, specificMonth, specificYear, specificQuarter, customDateFrom, customDateTo } = filters;
+    
+    if (timePeriodType === 'all-time') return query;
+    
+    if (timePeriodType === 'month' && specificMonth) {
+      const date = new Date(specificMonth + '-01');
+      const start = startOfMonth(date);
+      const end = endOfMonth(date);
+      
+      return query
+        .gte('rfps.created_at', start.toISOString())
+        .lte('rfps.created_at', end.toISOString());
+    }
+    
+    if (timePeriodType === 'year' && specificYear) {
+      const date = new Date(`${specificYear}-01-01`);
+      const start = startOfYear(date);
+      const end = endOfYear(date);
+      
+      return query
+        .gte('rfps.created_at', start.toISOString())
+        .lte('rfps.created_at', end.toISOString());
+    }
+
+    if (timePeriodType === 'quarter' && specificQuarter) {
+      // Format: "2025-Q1"
+      const [year, quarter] = specificQuarter.split('-Q');
+      const quarterNum = parseInt(quarter);
+      const date = new Date(`${year}-${(quarterNum - 1) * 3 + 1}-01`);
+      const start = startOfQuarter(date);
+      const end = endOfQuarter(date);
+      
+      return query
+        .gte('rfps.created_at', start.toISOString())
+        .lte('rfps.created_at', end.toISOString());
+    }
+    
+    if (timePeriodType === 'custom' && customDateFrom && customDateTo) {
+      return query
+        .gte('rfps.created_at', customDateFrom)
+        .lte('rfps.created_at', customDateTo);
+    }
+    
+    return query;
+  }
+
+  private static async fetchWorkPackages(mandateIds: string[]) {
+    if (mandateIds.length === 0) return [];
+
+    const { data, error } = await supabase
+      .from('mandate_work_packages')
+      .select('mandate_id, pricing_type, pricing_details')
+      .in('mandate_id', mandateIds);
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  private static transformToRows(matters: any[], workPackages: any[], filters: MatterDashboardFilters): MatterDashboardRow[] {
+    return matters.map(matter => {
+      const rfp = matter.rfps[0];
+      const invitations = rfp?.rfp_invitations || [];
+      const region = rfp?.step_data?.tracking?.region || 'Nicht angegeben';
+      const deadline = rfp?.step_data?.deadline || '';
+      
+      // Calculate days to deadline
+      const daysToDeadline = deadline 
+        ? Math.ceil((new Date(deadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+        : 0;
+
+      // Find selected bidder
+      const selectedInvitation = invitations.find((inv: any) => inv.status === 'accepted');
+      const selectedBidder = selectedInvitation?.anbieter?.name || null;
+
+      // Calculate budget from work packages
+      const matterWorkPackages = workPackages.filter(wp => wp.mandate_id === matter.id);
+      const totalBudget = this.calculateTotalBudget(matterWorkPackages);
+      const billingType = this.determineBillingType(matterWorkPackages);
+
+      // Priority calculation (based on deadline urgency and budget)
+      const priority = this.calculatePriority(daysToDeadline, totalBudget);
+
+      // Apply region filter
+      if (filters.regions.length > 0 && !filters.regions.includes(region)) {
+        return null;
+      }
+
+      // Apply priority filter
+      if (filters.priorities.length > 0 && !filters.priorities.includes(priority)) {
+        return null;
+      }
+
+      return {
+        mandate_id: matter.id,
+        mandate_title: matter.title,
+        matter_type: matter.matter_type || 'Nicht angegeben',
+        region,
+        rfp_sent_date: rfp?.created_at || '',
+        deadline,
+        days_to_deadline: daysToDeadline,
+        total_invited: invitations.length,
+        total_submitted: invitations.filter((inv: any) => inv.status === 'submitted' || inv.status === 'accepted').length,
+        selected_bidder: selectedBidder,
+        billing_type: billingType,
+        total_budget: totalBudget,
+        total_wip: 0, // TODO: Connect to timesheet data
+        budget_usage_percent: 0, // TODO: Calculate when WIP is available
+        priority
+      };
+    }).filter(Boolean) as MatterDashboardRow[];
+  }
+
+  private static calculateTotalBudget(workPackages: any[]): number {
+    return workPackages.reduce((total, wp) => {
+      const pricingDetails = wp.pricing_details || {};
+      
+      if (wp.pricing_type === 'Festpreis' && pricingDetails.amount) {
+        return total + parseFloat(pricingDetails.amount);
+      }
+      
+      if (wp.pricing_type === 'Cap' && pricingDetails.cap_amount) {
+        return total + parseFloat(pricingDetails.cap_amount);
+      }
+      
+      if (wp.pricing_type === 'Indikativer Gesamtpreis' && pricingDetails.estimated_total) {
+        return total + parseFloat(pricingDetails.estimated_total);
+      }
+      
+      return total;
+    }, 0);
+  }
+
+  private static determineBillingType(workPackages: any[]): string {
+    const types = new Set(workPackages.map(wp => wp.pricing_type));
+    
+    if (types.size === 0) return 'Nicht angegeben';
+    if (types.size === 1) return Array.from(types)[0];
+    return 'Mehrere';
+  }
+
+  private static calculatePriority(daysToDeadline: number, budget: number): 'high' | 'medium' | 'low' {
+    if (daysToDeadline < 7 || budget > 500000) return 'high';
+    if (daysToDeadline < 14 || budget > 250000) return 'medium';
+    return 'low';
+  }
+
+  private static calculateKPIs(rows: MatterDashboardRow[], filters: MatterDashboardFilters): MatterDashboardKPIs {
+    const totalMatters = rows.length;
+    const totalBudget = rows.reduce((sum, row) => sum + row.total_budget, 0);
+    const totalWip = rows.reduce((sum, row) => sum + row.total_wip, 0);
+    const totalBiddersInvited = rows.reduce((sum, row) => sum + row.total_invited, 0);
+    const totalBidsSubmitted = rows.reduce((sum, row) => sum + row.total_submitted, 0);
+
+    return {
+      total_matters: totalMatters,
+      total_budget: totalBudget,
+      total_wip: totalWip,
+      wip_budget_ratio: totalBudget > 0 ? (totalWip / totalBudget) * 100 : 0,
+      total_bidders_invited: totalBiddersInvited,
+      total_bids_submitted: totalBidsSubmitted,
+      period_label: this.formatPeriodLabel(filters)
+    };
+  }
+
+  private static async fetchMonthlySpendData(
+    organizationId: string,
+    filters: MatterDashboardFilters
+  ): Promise<MonthlySpendData[]> {
+    // Generate monthly data for the last 12 months or filtered period
+    const months: MonthlySpendData[] = [];
+    const endDate = new Date();
+    const startDate = subMonths(endDate, 11);
+
+    for (let i = 0; i < 12; i++) {
+      const monthDate = subMonths(endDate, 11 - i);
+      months.push({
+        month: format(monthDate, 'MMM yy', { locale: de }),
+        budget: 0,
+        wip: 0,
+        matter_count: 0
+      });
+    }
+
+    return months;
+  }
+
+  private static aggregateMatterTypeData(rows: MatterDashboardRow[]): MatterTypeData[] {
+    const grouped = rows.reduce((acc, row) => {
+      if (!acc[row.matter_type]) {
+        acc[row.matter_type] = { budget: 0, matter_count: 0 };
+      }
+      acc[row.matter_type].budget += row.total_budget;
+      acc[row.matter_type].matter_count += 1;
+      return acc;
+    }, {} as Record<string, { budget: number; matter_count: number }>);
+
+    return Object.entries(grouped).map(([matter_type, data]) => ({
+      matter_type,
+      budget: data.budget,
+      matter_count: data.matter_count
+    }));
+  }
+
+  private static aggregateRegionalData(rows: MatterDashboardRow[]): RegionalData[] {
+    const grouped = rows.reduce((acc, row) => {
+      if (!acc[row.region]) {
+        acc[row.region] = { budget: 0, wip: 0, matter_count: 0 };
+      }
+      acc[row.region].budget += row.total_budget;
+      acc[row.region].wip += row.total_wip;
+      acc[row.region].matter_count += 1;
+      return acc;
+    }, {} as Record<string, { budget: number; wip: number; matter_count: number }>);
+
+    return Object.entries(grouped).map(([region, data]) => ({
+      region,
+      budget: data.budget,
+      wip: data.wip,
+      matter_count: data.matter_count
+    }));
+  }
+
+  private static aggregateBidderParticipation(rows: MatterDashboardRow[]): BidderParticipationData[] {
+    const grouped = rows.reduce((acc, row) => {
+      if (!acc[row.matter_type]) {
+        acc[row.matter_type] = { invited: 0, submitted: 0 };
+      }
+      acc[row.matter_type].invited += row.total_invited;
+      acc[row.matter_type].submitted += row.total_submitted;
+      return acc;
+    }, {} as Record<string, { invited: number; submitted: number }>);
+
+    return Object.entries(grouped).map(([matter_type, data]) => ({
+      matter_type,
+      invited: data.invited,
+      submitted: data.submitted
+    }));
+  }
+
+  static formatPeriodLabel(filters: MatterDashboardFilters): string {
+    switch(filters.timePeriodType) {
+      case 'month':
+        return filters.specificMonth 
+          ? format(new Date(filters.specificMonth + '-01'), 'MMMM yyyy', { locale: de })
+          : 'Monat wählen';
+      case 'year':
+        return filters.specificYear || 'Jahr wählen';
+      case 'quarter':
+        return filters.specificQuarter || 'Quartal wählen';
+      case 'custom':
+        if (filters.customDateFrom && filters.customDateTo) {
+          return `${format(new Date(filters.customDateFrom), 'dd.MM.yyyy')} - ${format(new Date(filters.customDateTo), 'dd.MM.yyyy')}`;
+        }
+        return 'Zeitraum wählen';
+      case 'all-time':
+        return 'Alle Zeiträume';
+      default:
+        return '';
+    }
+  }
+
+  static exportToCSV(rows: MatterDashboardRow[], filters: MatterDashboardFilters) {
+    const headers = [
+      'Mandat',
+      'Mandatstyp',
+      'Region',
+      'RfP gesendet',
+      'Frist',
+      'Tage bis Frist',
+      'Bieter eingeladen',
+      'Angebote eingereicht',
+      'Ausgewählter Bieter',
+      'Abrechnungsart',
+      'Budget (€)',
+      'WIP (€)',
+      'Budget-Auslastung (%)',
+      'Priorität'
+    ];
+
+    const csvRows = rows.map(row => [
+      row.mandate_title,
+      row.matter_type,
+      row.region,
+      row.rfp_sent_date ? format(new Date(row.rfp_sent_date), 'dd.MM.yyyy') : '',
+      row.deadline ? format(new Date(row.deadline), 'dd.MM.yyyy') : '',
+      row.days_to_deadline.toString(),
+      row.total_invited.toString(),
+      row.total_submitted.toString(),
+      row.selected_bidder || '',
+      row.billing_type,
+      row.total_budget.toFixed(2),
+      row.total_wip.toFixed(2),
+      row.budget_usage_percent.toFixed(1),
+      row.priority
+    ]);
+
+    const csvContent = [
+      `Matter Dashboard Export - ${this.formatPeriodLabel(filters)}`,
+      headers.join(','),
+      ...csvRows.map(row => row.join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `matter-dashboard-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+}

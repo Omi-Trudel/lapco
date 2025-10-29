@@ -8,9 +8,11 @@ import { AnbieterCountCard } from "@/components/dashboard/AnbieterCountCard";
 import { RFPQuickStart } from "@/components/dashboard/RFPQuickStart";
 import { ActiveMandates } from "@/components/dashboard/ActiveMandates";
 import { BudgetOverview } from "@/components/dashboard/BudgetOverview";
+import { MatterDashboard } from "@/components/matter-dashboard/MatterDashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { useSavingsStats } from "@/hooks/useSavingsStats";
 import { 
@@ -62,45 +64,58 @@ const Index = () => {
       <div className="flex">
         <Sidebar />
         <main className="flex-1 p-6">
-          <div className="max-w-6xl mx-auto space-y-6">
-            {/* Header */}
-            <div>
-              <h1 className="text-3xl font-bold text-legal-gray">Dashboard</h1>
-              <p className="text-muted-foreground">
-                Überblick über Ihre Mandatsvergabe und laufende Projekte
-              </p>
-            </div>
+          <div className="max-w-7xl mx-auto space-y-6">
+            <Tabs defaultValue="global" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="global">Global Dashboard</TabsTrigger>
+                <TabsTrigger value="matter">Matter Dashboard</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="global" className="space-y-6">
+                {/* Header */}
+                <div>
+                  <h1 className="text-3xl font-bold text-legal-gray">Global Dashboard</h1>
+                  <p className="text-muted-foreground">
+                    Überblick über Ihre Mandatsvergabe und laufende Projekte
+                  </p>
+                </div>
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <KPICard
-                title="Budget"
-                value="€3,763k"
-                change="accepted proposals"
-                changeType="neutral"
-                icon={Euro}
-              />
-              <KPICard
-                title="Savings"
-                value="€473k"
-                change="12 RFPs mit Einsparungen"
-                changeType="positive"
-                icon={TrendingUp}
-              />
-              <ActiveRFPsCard />
-              <AnbieterCountCard />
-            </div>
+                {/* KPI Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <KPICard
+                    title="Budget"
+                    value="€3,763k"
+                    change="accepted proposals"
+                    changeType="neutral"
+                    icon={Euro}
+                  />
+                  <KPICard
+                    title="Savings"
+                    value="€473k"
+                    change="12 RFPs mit Einsparungen"
+                    changeType="positive"
+                    icon={TrendingUp}
+                  />
+                  <ActiveRFPsCard />
+                  <AnbieterCountCard />
+                </div>
 
-            {/* Quick Start Actions */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <RFPQuickStart />
-            </div>
+                {/* Quick Start Actions */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <RFPQuickStart />
+                </div>
 
-            {/* Budget Overview - Full Width */}
-            <BudgetOverview />
+                {/* Budget Overview - Full Width */}
+                <BudgetOverview />
 
-            {/* Active Mandates - Full Width */}
-            <ActiveMandates />
+                {/* Active Mandates - Full Width */}
+                <ActiveMandates />
+              </TabsContent>
+              
+              <TabsContent value="matter" className="space-y-6">
+                <MatterDashboard />
+              </TabsContent>
+            </Tabs>
           </div>
         </main>
       </div>
