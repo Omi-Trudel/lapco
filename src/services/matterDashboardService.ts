@@ -207,17 +207,21 @@ export class MatterDashboardService {
   private static calculateTotalBudget(workPackages: any[]): number {
     return workPackages.reduce((total, wp) => {
       const pricingDetails = wp.pricing_details || {};
+      const pricingType = (wp.pricing_type || '').toLowerCase();
       
-      if (wp.pricing_type === 'Festpreis' && pricingDetails.amount) {
-        return total + parseFloat(pricingDetails.amount);
+      // Festpreis: Sum all total_amount values
+      if (pricingType === 'festpreis' && pricingDetails.total_amount) {
+        return total + parseFloat(pricingDetails.total_amount);
       }
       
-      if (wp.pricing_type === 'Cap' && pricingDetails.cap_amount) {
+      // Cap: Sum all cap_amount values
+      if (pricingType === 'cap' && pricingDetails.cap_amount) {
         return total + parseFloat(pricingDetails.cap_amount);
       }
       
-      if (wp.pricing_type === 'Indikativer Gesamtpreis' && pricingDetails.estimated_total) {
-        return total + parseFloat(pricingDetails.estimated_total);
+      // Aufwand: Sum all indicative_amount values (indikativer Gesamtbetrag)
+      if (pricingType === 'aufwand' && pricingDetails.indicative_amount) {
+        return total + parseFloat(pricingDetails.indicative_amount);
       }
       
       return total;
