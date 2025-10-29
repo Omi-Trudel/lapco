@@ -85,3 +85,9 @@ export interface BidderParticipationData {
   submission_count: number;
   acceptance_count: number;
 }
+
+export interface PricingTypeData {
+  pricing_type: string;
+  budget: number;
+  work_package_count: number;
+}

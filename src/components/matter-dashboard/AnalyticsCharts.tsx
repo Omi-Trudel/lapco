@@ -6,6 +6,7 @@ interface AnalyticsChartsProps {
   data?: {
     matterTypeData?: Array<{ matter_type: string; budget: number; matter_count: number }>;
     regionalData?: Array<{ region: string; budget: number; wip: number; matter_count: number }>;
+    pricingTypeData?: Array<{ pricing_type: string; budget: number; work_package_count: number }>;
     bidderParticipation?: Array<{ 
       anbieter_name: string; 
       anbieter_id: string;
@@ -28,15 +29,25 @@ const COLORS = [
 export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Budget nach Mandatstyp</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-[300px]" />
-          </CardContent>
-        </Card>
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Budget nach Mandatstyp</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[300px]" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Budget nach Pricing Type</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[300px]" />
+            </CardContent>
+          </Card>
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Bieter-Beteiligung</CardTitle>
@@ -56,43 +67,81 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Budget by Matter Type */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Budget nach Mandatstyp</CardTitle>
-          <CardDescription>Verteilung des Gesamtbudgets</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {data?.matterTypeData && data.matterTypeData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={data.matterTypeData}
-                  dataKey="budget"
-                  nameKey="matter_type"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label={(entry) => `${entry.matter_type}: ${formatCurrency(entry.budget)}`}
-                >
-                  {data.matterTypeData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-              Keine Daten verfügbar
-            </div>
-          )}
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      {/* Top Row: Two Pie Charts Side by Side */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Budget by Matter Type */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Budget nach Mandatstyp</CardTitle>
+            <CardDescription>Verteilung des Gesamtbudgets</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {data?.matterTypeData && data.matterTypeData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={data.matterTypeData}
+                    dataKey="budget"
+                    nameKey="matter_type"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={100}
+                    label={(entry) => `${entry.matter_type}: ${formatCurrency(entry.budget)}`}
+                  >
+                    {data.matterTypeData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                Keine Daten verfügbar
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Bidder Participation by Law Firm */}
+        {/* Budget by Pricing Type */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Budget nach Pricing Type</CardTitle>
+            <CardDescription>Verteilung nach Abrechnungsmodell</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {data?.pricingTypeData && data.pricingTypeData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={data.pricingTypeData}
+                    dataKey="budget"
+                    nameKey="pricing_type"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={100}
+                    label={(entry) => `${entry.pricing_type}: ${formatCurrency(entry.budget)}`}
+                  >
+                    {data.pricingTypeData.map((entry, index) => (
+                      <Cell key={`cell-pricing-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                Keine Daten verfügbar
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Bottom Row: Bidder Participation (Full Width) */}
       <Card>
         <CardHeader>
           <CardTitle>Bieter-Beteiligung</CardTitle>

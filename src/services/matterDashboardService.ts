@@ -8,7 +8,8 @@ import type {
   MonthlySpendData,
   MatterTypeData,
   RegionalData,
-  BidderParticipationData
+  BidderParticipationData,
+  PricingTypeData
 } from '@/types/matterDashboard';
 
 export class MatterDashboardService {
@@ -80,6 +81,7 @@ export class MatterDashboardService {
     const matterTypeData = this.aggregateMatterTypeData(rows);
     const regionalData = this.aggregateRegionalData(rows);
     const bidderParticipation = this.aggregateBidderParticipationByLawFirm(matters);
+    const pricingTypeData = this.aggregatePricingTypeData(workPackages);
 
     return {
       matters: rows,
@@ -87,7 +89,8 @@ export class MatterDashboardService {
       monthlySpend,
       matterTypeData,
       regionalData,
-      bidderParticipation
+      bidderParticipation,
+      pricingTypeData
     };
   }
 
@@ -360,6 +363,49 @@ export class MatterDashboardService {
 
     return Array.from(bidderMap.values())
       .sort((a, b) => b.invitation_count - a.invitation_count);
+  }
+
+  private static aggregatePricingTypeData(workPackages: any[]): PricingTypeData[] {
+    const pricingMap = new Map<string, { budget: number; count: number }>();
+    
+    // Iterate through all work packages
+    workPackages.forEach(wp => {
+      const pricingType = (wp.pricing_type || 'nicht angegeben').toLowerCase();
+      const pricingDetails = wp.pricing_details || {};
+      
+      if (!pricingMap.has(pricingType)) {
+        pricingMap.set(pricingType, { budget: 0, count: 0 });
+      }
+      
+      const entry = pricingMap.get(pricingType)!;
+      entry.count += 1;
+      
+      // Calculate budget per pricing type (same logic as calculateTotalBudget)
+      if (pricingType === 'festpreis' && pricingDetails.total_amount) {
+        entry.budget += parseFloat(pricingDetails.total_amount);
+      } else if (pricingType === 'cap' && pricingDetails.cap_amount) {
+        entry.budget += parseFloat(pricingDetails.cap_amount);
+      } else if (pricingType === 'aufwand' && pricingDetails.indicative_amount) {
+        entry.budget += parseFloat(pricingDetails.indicative_amount);
+      }
+    });
+    
+    // Convert to array with German labels
+    const labelMap: Record<string, string> = {
+      'festpreis': 'Festpreis',
+      'cap': 'Cap',
+      'aufwand': 'Aufwand',
+      'nicht angegeben': 'Nicht angegeben'
+    };
+    
+    return Array.from(pricingMap.entries())
+      .map(([type, data]) => ({
+        pricing_type: labelMap[type] || type,
+        budget: data.budget,
+        work_package_count: data.count
+      }))
+      .filter(item => item.budget > 0) // Only show types with actual budget
+      .sort((a, b) => b.budget - a.budget); // Sort by budget descending
   }
 
   static formatPeriodLabel(filters: MatterDashboardFilters): string {
