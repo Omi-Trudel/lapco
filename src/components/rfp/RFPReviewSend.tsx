@@ -127,6 +127,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         rfpId: rfpId,
         baseUrl: window.location.origin,
         selectedProviders,
+        templateId: '122db296-d9d7-4cd7-8651-7798b6ebc8c8', // Explicit template ID for "Einladung RfP"
         // Optional: Name wird in der Edge Function mit Fallback versehen
         senderInfo: {
           name: data.currentUserName || undefined,
