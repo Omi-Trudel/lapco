@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StandardWorkPackage } from '@/types/workpackage';
 
 interface Activity {
@@ -90,6 +91,25 @@ export function SortableWorkPackageCard({
               <span>Out of Scope: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
             </div>
             
+            {/* Timesheet Code - Show for hourly billed work packages */}
+            {workPackage.pricing_type === 'aufwand' && workPackage.timesheet_code && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge variant="outline" className="font-mono text-xs bg-primary/5 border-primary/20">
+                      <span className="text-muted-foreground mr-1">Code:</span>
+                      <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-xs">
+                    <p className="text-xs">
+                      Timesheet-Code für stundenbasis-abgerechnete Arbeitspakete
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Aktivitäten: {done}/{total}</span>
               {workPackage.deadline && (
@@ -133,6 +153,14 @@ export function SortableWorkPackageCard({
           <span>In Scope: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
           <span>Out of Scope: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
         </div>
+        
+        {/* Timesheet Code */}
+        {workPackage.pricing_type === 'aufwand' && workPackage.timesheet_code && (
+          <Badge variant="outline" className="font-mono text-xs bg-primary/5 border-primary/20">
+            <span className="text-muted-foreground mr-1">Code:</span>
+            <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
+          </Badge>
+        )}
       </CardContent>
     </Card>
   );

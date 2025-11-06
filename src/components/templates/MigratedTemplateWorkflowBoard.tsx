@@ -25,6 +25,7 @@ import { ConflictResolutionDialog } from "@/components/shared/ConflictResolution
 
 // Use unified types
 import { StandardWorkPackage, StandardBucket, TemplateData } from "@/types/workpackage";
+import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 
 interface MigratedTemplateWorkflowBoardProps {
   templateId: string;
@@ -48,6 +49,26 @@ const defaultBucketColors = [
   "bg-pink-100 border-pink-200",
   "bg-indigo-100 border-indigo-200"
 ];
+
+/**
+ * Enriches work packages with dynamically calculated timesheet codes
+ */
+const enrichWorkPackagesWithTimesheetCodes = (
+  workPackages: StandardWorkPackage[],
+  buckets: StandardBucket[]
+): StandardWorkPackage[] => {
+  return workPackages.map(wp => {
+    // Only calculate for hourly-billed work packages
+    if (wp.pricing_type === 'aufwand') {
+      const timesheetCode = generateTimesheetCode(wp.id, buckets, workPackages);
+      return {
+        ...wp,
+        timesheet_code: timesheetCode
+      };
+    }
+    return wp;
+  });
+};
 
 export function MigratedTemplateWorkflowBoard({
   templateId,
@@ -84,8 +105,10 @@ export function MigratedTemplateWorkflowBoard({
     const loadWorkPackages = async () => {
       if (mandateId) {
         // Use enhanced service with automatic migration
-        const workPackages = await EnhancedMandateWorkPackageService.loadWorkPackages(mandateId);
-        setWorkPackages(workPackages);
+        const loadedWorkPackages = await EnhancedMandateWorkPackageService.loadWorkPackages(mandateId);
+        // Enrich with timesheet codes
+        const enrichedWorkPackages = enrichWorkPackagesWithTimesheetCodes(loadedWorkPackages, buckets);
+        setWorkPackages(enrichedWorkPackages);
       } else if (templateData?.workPackages?.length) {
         // Fallback to template data with proper array cloning
         const normalizedWPs = templateData.workPackages.map(wp => ({
@@ -104,11 +127,13 @@ export function MigratedTemplateWorkflowBoard({
             cap_amount: wp.pricing_details?.cap_amount || null
           }
         }));
-        setWorkPackages(normalizedWPs);
+        // Enrich with timesheet codes
+        const enrichedWorkPackages = enrichWorkPackagesWithTimesheetCodes(normalizedWPs, buckets);
+        setWorkPackages(enrichedWorkPackages);
       } else {
         // Default work package with fresh arrays
         const defaultBucketId = `bucket-${Date.now()}`;
-        setWorkPackages([{
+        const defaultWPs = [{
           id: `wp-${Date.now()}`,
           title: "Neues Arbeitspaket",
           description: "Beschreibung des Arbeitspakets",
@@ -127,7 +152,10 @@ export function MigratedTemplateWorkflowBoard({
             total_amount: null,
             cap_amount: null,
           }
-        }]);
+        }];
+        // Enrich with timesheet codes
+        const enrichedWorkPackages = enrichWorkPackagesWithTimesheetCodes(defaultWPs, buckets);
+        setWorkPackages(enrichedWorkPackages);
       }
     };
 
@@ -148,6 +176,11 @@ export function MigratedTemplateWorkflowBoard({
   useEffect(() => {
     setHasChanges(true);
   }, [buckets, workPackages]);
+
+  // Recalculate timesheet codes when buckets change
+  useEffect(() => {
+    setWorkPackages(prev => enrichWorkPackagesWithTimesheetCodes(prev, buckets));
+  }, [buckets.length]);
 
   const handleWorkPackageUpdate = (updatedWorkPackage: StandardWorkPackage) => {
     setWorkPackages(prev => prev.map(wp => 
