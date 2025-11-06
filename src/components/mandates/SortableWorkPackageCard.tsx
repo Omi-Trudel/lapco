@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StandardWorkPackage } from '@/types/workpackage';
+import { BudgetStatusBadge } from './BudgetStatusBadge';
 
 interface Activity {
   id: string;
@@ -110,6 +111,9 @@ export function SortableWorkPackageCard({
               </TooltipProvider>
             )}
             
+            {/* Budget Status Badge */}
+            <BudgetStatusBadge workPackage={workPackage} />
+            
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Aktivitäten: {done}/{total}</span>
               {workPackage.deadline && (
@@ -161,6 +165,9 @@ export function SortableWorkPackageCard({
             <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
           </Badge>
         )}
+        
+        {/* Budget Status Badge */}
+        <BudgetStatusBadge workPackage={workPackage} />
       </CardContent>
     </Card>
   );

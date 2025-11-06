@@ -9,7 +9,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Download, Edit } from "lucide-react";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
 import { WorkPackageService, Logger } from '@/services/workPackageService';
-import { TemplateData } from '@/types/workpackage';
+import { TemplateData, StandardWorkPackage } from '@/types/workpackage';
+import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
 
 export default function MandateBoard() {
   const { id } = useParams();
@@ -22,6 +23,7 @@ export default function MandateBoard() {
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
   const [matterTemplateId, setMatterTemplateId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
 
   useEffect(() => {
     document.title = "Template Board – Mandat";
@@ -59,6 +61,7 @@ export default function MandateBoard() {
       const templateData = await loadTemplateData(mandate);
       if (templateData) {
         setTemplateData(templateData);
+        setWorkPackages(templateData.workPackages || []);
         // Template data loaded successfully
       } else {
         // Create default empty template structure for fallback
@@ -66,6 +69,7 @@ export default function MandateBoard() {
           buckets: [],
           workPackages: []
         });
+        setWorkPackages([]);
         // No template found, using empty structure
       }
     } catch (error) {
@@ -290,6 +294,11 @@ export default function MandateBoard() {
                 </Button>
               </div>
             </div>
+
+            {/* Budget Overview */}
+            {workPackages.length > 0 && (
+              <BudgetOverviewCard workPackages={workPackages} />
+            )}
 
             {/* Template Workflow Board */}
             {templateData ? (
