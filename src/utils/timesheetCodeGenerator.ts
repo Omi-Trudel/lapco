@@ -14,16 +14,31 @@ export function generateTimesheetCode(
   buckets: StandardBucket[],
   workPackages: StandardWorkPackage[]
 ): string {
+  console.log('🔍 [TIMESHEET_GEN] Generating code for:', {
+    workPackageId,
+    bucketsCount: buckets.length,
+    workPackagesCount: workPackages.length
+  });
+
   // Find the work package
   const workPackage = workPackages.find(wp => wp.id === workPackageId);
-  if (!workPackage) return '';
+  if (!workPackage) {
+    console.log('🔍 [TIMESHEET_GEN] Work package not found');
+    return '';
+  }
 
   // Find the bucket/phase this work package belongs to
   const bucketId = workPackage.bucket_id || workPackage.phase_id;
-  if (!bucketId) return '';
+  if (!bucketId) {
+    console.log('🔍 [TIMESHEET_GEN] No bucket_id found for:', workPackage.title);
+    return '';
+  }
 
   const bucket = buckets.find(b => b.id === bucketId);
-  if (!bucket) return '';
+  if (!bucket) {
+    console.log('🔍 [TIMESHEET_GEN] Bucket not found:', bucketId);
+    return '';
+  }
 
   // Calculate phase number (buckets sorted by position from left to right)
   const sortedBuckets = [...buckets].sort((a, b) => a.position - b.position);
@@ -36,7 +51,9 @@ export function generateTimesheetCode(
   
   const wpNumber = workPackagesInPhase.findIndex(wp => wp.id === workPackageId) + 1;
 
-  return `${phaseNumber}.${wpNumber}`;
+  const code = `${phaseNumber}.${wpNumber}`;
+  console.log('🔍 [TIMESHEET_GEN] Generated code:', code, 'for', workPackage.title);
+  return code;
 }
 
 /**

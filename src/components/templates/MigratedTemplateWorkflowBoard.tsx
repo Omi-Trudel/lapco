@@ -100,14 +100,34 @@ export function MigratedTemplateWorkflowBoard({
 
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
 
+  // Synchronize buckets with templateData to prevent race conditions
+  useEffect(() => {
+    if (templateData?.buckets?.length) {
+      console.log('🔍 [TIMESHEET] Updating buckets from templateData:', templateData.buckets.length, 'buckets');
+      setBuckets(templateData.buckets);
+    }
+  }, [templateData?.buckets]);
+
   // Enhanced loading with migration support
   useEffect(() => {
     const loadWorkPackages = async () => {
+      // Wait for buckets to be initialized before enriching work packages
+      if (buckets.length === 0) {
+        console.log('🔍 [TIMESHEET] Waiting for buckets to be initialized');
+        return;
+      }
+
       if (mandateId) {
         // Use enhanced service with automatic migration
         const loadedWorkPackages = await EnhancedMandateWorkPackageService.loadWorkPackages(mandateId);
         // Enrich with timesheet codes
         const enrichedWorkPackages = enrichWorkPackagesWithTimesheetCodes(loadedWorkPackages, buckets);
+        console.log('🔍 [TIMESHEET] Enriched work packages:', enrichedWorkPackages.map(wp => ({
+          id: wp.id,
+          title: wp.title,
+          pricing_type: wp.pricing_type,
+          timesheet_code: wp.timesheet_code
+        })));
         setWorkPackages(enrichedWorkPackages);
       } else if (templateData?.workPackages?.length) {
         // Fallback to template data with proper array cloning
@@ -160,7 +180,7 @@ export function MigratedTemplateWorkflowBoard({
     };
 
     loadWorkPackages();
-  }, [mandateId, templateData]);
+  }, [mandateId, templateData, buckets.length]);
 
   const [hasChanges, setHasChanges] = useState(false);
   const [editingWorkPackage, setEditingWorkPackage] = useState<StandardWorkPackage | null>(null);
