@@ -9,13 +9,25 @@ interface BudgetOverviewCardProps {
 }
 
 export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
+  // Debug logging
+  const aufwandWPs = workPackages.filter(wp => wp.pricing_type === 'aufwand');
+  console.log('BudgetOverviewCard rendering', {
+    totalWorkPackages: workPackages.length,
+    aufwandWorkPackages: aufwandWPs.length,
+    withIndicativeAmount: aufwandWPs.filter(wp => wp.pricing_details?.indicative_amount).length,
+    withWIPData: aufwandWPs.filter(wp => typeof wp.wip_total_billed === 'number').length
+  });
+
   const stats = workPackages.reduce((acc, wp) => {
     if (wp.pricing_type === 'aufwand' && wp.pricing_details?.indicative_amount) {
-      acc.totalBudget += wp.pricing_details.indicative_amount;
-      acc.totalWIP += wp.wip_total_billed || 0;
+      const budget = wp.pricing_details.indicative_amount;
+      const wip = typeof wp.wip_total_billed === 'number' ? wp.wip_total_billed : 0;
+      
+      acc.totalBudget += budget;
+      acc.totalWIP += wip;
       acc.count += 1;
       
-      if ((wp.wip_total_billed || 0) > wp.pricing_details.indicative_amount) {
+      if (wip > budget) {
         acc.overBudgetCount += 1;
       }
     }

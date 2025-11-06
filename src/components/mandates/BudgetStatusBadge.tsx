@@ -15,7 +15,9 @@ export function BudgetStatusBadge({ workPackage }: BudgetStatusBadgeProps) {
   }
 
   const budget = workPackage.pricing_details?.indicative_amount || 0;
-  const wip = workPackage.wip_total_billed || 0;
+  const wip = typeof workPackage.wip_total_billed === 'number' 
+    ? workPackage.wip_total_billed 
+    : 0;
   
   if (budget === 0) {
     return (

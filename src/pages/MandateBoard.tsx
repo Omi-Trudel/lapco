@@ -25,6 +25,81 @@ export default function MandateBoard() {
   const [isLoading, setIsLoading] = useState(true);
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
 
+  /**
+   * Merges template work packages with WIP tracking data from mandate_work_packages
+   * @param templateWorkPackages - Work packages from matter_templates.phases
+   * @param mandateId - Current mandate ID
+   * @returns Work packages enriched with wip_total_billed and wip_last_updated_at
+   */
+  const mergeWorkPackagesWithWIP = async (
+    templateWorkPackages: StandardWorkPackage[],
+    mandateId: string
+  ): Promise<StandardWorkPackage[]> => {
+    // Fetch all mandate_work_packages for this mandate
+    const { data: dbWorkPackages, error } = await sb
+      .from('mandate_work_packages')
+      .select('work_package_id, wip_total_billed, wip_last_updated_at, pricing_details')
+      .eq('mandate_id', mandateId) as { 
+        data: Array<{
+          work_package_id: string;
+          wip_total_billed: number | null;
+          wip_last_updated_at: string | null;
+          pricing_details: any;
+        }> | null;
+        error: any;
+      };
+
+    if (error) {
+      Logger.error('Error fetching mandate work packages for WIP merge:', error);
+      // Return template data unchanged on error
+      return templateWorkPackages;
+    }
+
+    // Create lookup map: work_package_id -> WIP data
+    const wipLookup = new Map(
+      (dbWorkPackages || []).map(dbWP => [
+        dbWP.work_package_id,
+        {
+          wip_total_billed: dbWP.wip_total_billed || 0,
+          wip_last_updated_at: dbWP.wip_last_updated_at,
+          // Also merge indicative_amount from DB if it exists
+          indicative_amount: dbWP.pricing_details?.indicative_amount
+        }
+      ])
+    );
+
+    Logger.log('Merging WIP data', {
+      templateWPCount: templateWorkPackages.length,
+      dbWPCount: dbWorkPackages?.length || 0,
+      matchedCount: wipLookup.size
+    });
+
+    // Merge WIP data into template work packages
+    return templateWorkPackages.map(templateWP => {
+      const wipData = wipLookup.get(templateWP.id);
+      
+      if (!wipData) {
+        // No DB record yet - use defaults
+        return {
+          ...templateWP,
+          wip_total_billed: 0,
+          wip_last_updated_at: null
+        };
+      }
+
+      // Merge WIP data and indicative_amount from DB (DB takes precedence)
+      return {
+        ...templateWP,
+        wip_total_billed: wipData.wip_total_billed,
+        wip_last_updated_at: wipData.wip_last_updated_at,
+        pricing_details: {
+          ...templateWP.pricing_details,
+          indicative_amount: wipData.indicative_amount ?? templateWP.pricing_details?.indicative_amount
+        }
+      };
+    });
+  };
+
   useEffect(() => {
     document.title = "Template Board – Mandat";
   }, []);
@@ -60,9 +135,25 @@ export default function MandateBoard() {
       // Try to load template data for any matter type
       const templateData = await loadTemplateData(mandate);
       if (templateData) {
-        setTemplateData(templateData);
-        setWorkPackages(templateData.workPackages || []);
-        // Template data loaded successfully
+        // Merge template work packages with WIP tracking data from mandate_work_packages
+        const enrichedWorkPackages = await mergeWorkPackagesWithWIP(
+          templateData.workPackages || [],
+          mandate.id
+        );
+        
+        // Update template data with enriched work packages
+        const enrichedTemplateData: TemplateData = {
+          ...templateData,
+          workPackages: enrichedWorkPackages
+        };
+        
+        setTemplateData(enrichedTemplateData);
+        setWorkPackages(enrichedWorkPackages);
+        
+        Logger.log('Template data loaded and enriched with WIP data', {
+          workPackagesCount: enrichedWorkPackages.length,
+          withWIPData: enrichedWorkPackages.filter(wp => wp.wip_total_billed && wp.wip_total_billed > 0).length
+        });
       } else {
         // Create default empty template structure for fallback
         setTemplateData({
