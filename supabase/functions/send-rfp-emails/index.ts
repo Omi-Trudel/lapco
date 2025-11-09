@@ -214,10 +214,12 @@ const handler = async (req: Request): Promise<Response> => {
           '{sender_company}': senderInfo?.company || 'Unser Unternehmen',
         } as Record<string, string>;
 
-        // Replace standard placeholders
+        // Replace standard placeholders (case-insensitive)
         for (const [placeholder, value] of Object.entries(placeholders)) {
-          emailSubject = emailSubject.replace(new RegExp(placeholder, 'g'), value);
-          emailBody = emailBody.replace(new RegExp(placeholder, 'g'), value);
+          // Escape special regex characters and add case-insensitive flag
+          const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          emailSubject = emailSubject.replace(new RegExp(escapedPlaceholder, 'gi'), value);
+          emailBody = emailBody.replace(new RegExp(escapedPlaceholder, 'gi'), value);
         }
 
         // Build deep links if an invitation exists (or can be created)
@@ -289,13 +291,13 @@ const handler = async (req: Request): Promise<Response> => {
 
             console.log("Generated links for", provider.name, ":", { authLink, boardLink, externalDashboardLink });
 
-            // Allow templates to include placeholders if desired
-            emailSubject = emailSubject.replace(/\{auth_link\}/g, authLink);
-            emailBody = emailBody.replace(/\{auth_link\}/g, authLink);
-            emailSubject = emailSubject.replace(/\{board_link\}/g, boardLink);
-            emailBody = emailBody.replace(/\{board_link\}/g, boardLink);
-            emailSubject = emailSubject.replace(/\{external_dashboard_link\}/g, externalDashboardLink);
-            emailBody = emailBody.replace(/\{external_dashboard_link\}/g, externalDashboardLink);
+            // Allow templates to include placeholders if desired (case-insensitive)
+            emailSubject = emailSubject.replace(/\{auth_link\}/gi, authLink);
+            emailBody = emailBody.replace(/\{auth_link\}/gi, authLink);
+            emailSubject = emailSubject.replace(/\{board_link\}/gi, boardLink);
+            emailBody = emailBody.replace(/\{board_link\}/gi, boardLink);
+            emailSubject = emailSubject.replace(/\{external_dashboard_link\}/gi, externalDashboardLink);
+            emailBody = emailBody.replace(/\{external_dashboard_link\}/gi, externalDashboardLink);
 
             // Always append links to body to ensure visibility
             emailBody += `\n\n--- RFP Zugang ---\nPortal-Zugang: ${authLink}\nExternal Dashboard: ${externalDashboardLink}\nDirekt zum Kanban-Board: ${boardLink}`;
