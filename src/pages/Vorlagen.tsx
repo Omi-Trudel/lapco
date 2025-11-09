@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StandardBucket, StandardWorkPackage, TemplateData } from "@/types/workpackage";
+import { useOrganization } from "@/providers/OrganizationProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -57,6 +58,7 @@ export default function Vorlagen() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sb: any = supabase;
+  const { activeOrgId, loading: orgLoading } = useOrganization();
 
   const [matterTypes, setMatterTypes] = useState<MatterType[]>([]);
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
@@ -142,6 +144,15 @@ export default function Vorlagen() {
       return;
     }
 
+    if (!activeOrgId) {
+      toast({ 
+        title: "Fehler", 
+        description: "Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     try {
       // Create default phases based on matter type
       const defaultPhases = getDefaultTemplateStructure(newTemplate.matter_type);
@@ -154,7 +165,7 @@ export default function Vorlagen() {
           mandate_type: newTemplate.mandate_type,
           phases: defaultPhases,
           owner_id: user?.id,
-          organization_id: null // Will be set based on user's org
+          organization_id: activeOrgId
         });
 
       if (error) throw error;
