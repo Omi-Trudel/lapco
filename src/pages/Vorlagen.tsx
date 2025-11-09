@@ -144,6 +144,15 @@ export default function Vorlagen() {
       return;
     }
 
+    if (!newTemplate.matter_type.trim()) {
+      toast({ 
+        title: "Fehler", 
+        description: "Bitte wählen Sie ein Rechtsgebiet aus", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     if (!activeOrgId) {
       toast({ 
         title: "Fehler", 
@@ -163,6 +172,7 @@ export default function Vorlagen() {
           name: newTemplate.name,
           description: newTemplate.description || null,
           mandate_type: newTemplate.mandate_type,
+          matter_type: newTemplate.matter_type,
           phases: defaultPhases,
           owner_id: user?.id,
           organization_id: activeOrgId
