@@ -39,7 +39,7 @@ export default function ProposalComparison() {
   const rfpId = searchParams.get('rfpId');
   
   // Component state
-  const [selectedMetric, setSelectedMetric] = useState<MetricType>('comparison_value');
+  const [selectedMetric, setSelectedMetric] = useState<MetricType>('total_price');
   const [showRates, setShowRates] = useState(false);
   const [showWhatIf, setShowWhatIf] = useState(false);
   const [showExport, setShowExport] = useState(false);
@@ -306,8 +306,8 @@ export default function ProposalComparison() {
   };
 
   const metricLabels = {
-    comparison_value: 'Comparison Value',
-    total_price: 'Total Price', 
+    comparison_value: 'Comparison Value (nur Festpreis)',
+    total_price: 'TBV (Total Bid Value)', 
     normalized_estimate: 'Normalized Estimate',
     blended_rate: 'Blended Rate'
   };
