@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { StandardBucket, StandardWorkPackage } from "@/types/workpackage";
+import { StandardBucket, StandardWorkPackage, TemplateData } from "@/types/workpackage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -144,7 +144,7 @@ export default function Vorlagen() {
 
     try {
       // Create default phases based on matter type
-      const defaultPhases = getDefaultPhases(newTemplate.matter_type);
+      const defaultPhases = getDefaultTemplateStructure(newTemplate.matter_type);
       
       const { error } = await sb
         .from("personal_templates")
@@ -168,32 +168,58 @@ export default function Vorlagen() {
     }
   };
 
-  const getDefaultPhases = (matterType: string) => {
-    switch (matterType.toLowerCase()) {
-      case "m&a":
-        return [
-          { name: "preparation", position: 1, description: "Vorbereitung und Projektsetup" },
-          { name: "due_diligence", position: 2, description: "Due Diligence Prüfung" },
-          { name: "negotiation", position: 3, description: "Vertragsverhandlung" },
-          { name: "signing", position: 4, description: "Vertragsunterzeichnung" },
-          { name: "closing", position: 5, description: "Vollzug" },
-          { name: "post_closing", position: 6, description: "Nach-Vollzug" }
-        ];
-      case "contract":
-        return [
-          { name: "preparation", position: 1, description: "Vorbereitung" },
-          { name: "drafting", position: 2, description: "Vertragserstellung" },
-          { name: "review", position: 3, description: "Prüfung und Review" },
-          { name: "negotiation", position: 4, description: "Verhandlung" },
-          { name: "execution", position: 5, description: "Ausführung" }
-        ];
-      default:
-        return [
-          { name: "preparation", position: 1, description: "Vorbereitung" },
-          { name: "execution", position: 2, description: "Ausführung" },
-          { name: "completion", position: 3, description: "Abschluss" }
-        ];
-    }
+  const getDefaultTemplateStructure = (matterType: string): TemplateData => {
+    // Generate unique IDs with timestamp
+    const timestamp = Date.now();
+    const bucketId = `bucket-${timestamp}`;
+    const workPackageId = `wp-${timestamp}`;
+
+    // Create single default bucket (Phase)
+    const defaultBucket: StandardBucket = {
+      id: bucketId,
+      title: "Phase 1",
+      position: 0,
+      color: "bg-blue-100 border-blue-200"
+    };
+
+    // Create single default work package
+    const defaultWorkPackage: StandardWorkPackage = {
+      id: workPackageId,
+      title: "Work Package 1",
+      description: "Bitte beschreiben Sie das Arbeitspaket",
+      phase_id: bucketId,
+      bucket_id: bucketId,
+      position: 0,
+      status: "open",
+      owner_id: null,
+      owner: null,
+      deadline: null,
+      in_scope: [],
+      out_of_scope: [],
+      questions: [],
+      assumptions: "",
+      pricing_type: "aufwand",
+      currency: "EUR",
+      pricing_details: {
+        currency: "EUR",
+        hourly_rates: {
+          equity_partner: null,
+          partner: null,
+          counsel: null,
+          senior_associate: null,
+          associate: null,
+          junior_associate: null
+        },
+        total_amount: null,
+        cap_amount: null,
+        indicative_amount: null
+      }
+    };
+
+    return {
+      buckets: [defaultBucket],
+      workPackages: [defaultWorkPackage]
+    };
   };
 
   const filteredSystemTemplates = selectedMatterType === "all" 
