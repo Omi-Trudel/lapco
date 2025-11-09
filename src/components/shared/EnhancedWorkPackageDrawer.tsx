@@ -519,6 +519,40 @@ export function EnhancedWorkPackageDrawer({
     });
   };
 
+  // Hours handling for Cap pricing mode
+  const getHoursDisplayValue = (level: string): string => {
+    const fieldName = `hours_${level}`;
+    const value = localPricingData[fieldName];
+    
+    // Return empty string if undefined/null/0
+    if (value === undefined || value === null || value === 0 || value === '0') {
+      return '';
+    }
+    
+    return String(value);
+  };
+
+  const handleHoursChange = (level: string, value: string) => {
+    const fieldName = `hours_${level}`;
+    
+    // Allow empty string or valid numbers
+    if (value === '') {
+      setLocalPricingData(prev => ({
+        ...prev,
+        [fieldName]: ''
+      }));
+      return;
+    }
+    
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue) && numValue >= 0) {
+      setLocalPricingData(prev => ({
+        ...prev,
+        [fieldName]: value  // Store as string to preserve user input during typing
+      }));
+    }
+  };
+
   const displayTitle = title || editedWorkPackage.title;
   const isExternal = mode === 'external';
   const isReadOnly = mode === 'view-only' || !canEdit;
@@ -1128,6 +1162,11 @@ export function EnhancedWorkPackageDrawer({
                               placeholder="Stunden"
                               className="w-20"
                               min="0"
+                              step="0.5"
+                              data-field-name={`hours_${level.key}`}
+                              data-field-type="number"
+                              value={getHoursDisplayValue(level.key)}
+                              onChange={(e) => handleHoursChange(level.key, e.target.value)}
                               disabled={!isPricingEditable}
                             />
                             <span className="text-sm text-muted-foreground whitespace-nowrap">hrs @</span>
