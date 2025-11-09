@@ -13,6 +13,7 @@ interface Inconsistency {
   rfp_id: string;
   anbieter_id: string;
   anbieter_name: string;
+  mandate_title: string;
   work_package_id: string;
   work_package_title: string;
   pricing_type: string;
@@ -53,6 +54,28 @@ export function PricingInconsistencyRepair() {
         anbieterData?.map(a => [a.id, a.name]) || []
       );
 
+      // Fetch RFPs to get mandate_ids
+      const rfpIds = [...new Set(boards?.map(b => b.rfp_id).filter(Boolean))];
+      const { data: rfpsData } = await supabase
+        .from('rfps')
+        .select('id, mandate_id')
+        .in('id', rfpIds);
+
+      // Fetch mandates to get titles
+      const mandateIds = [...new Set(rfpsData?.map(r => r.mandate_id).filter(Boolean))];
+      const { data: mandatesData } = await supabase
+        .from('mandates')
+        .select('id, title')
+        .in('id', mandateIds);
+
+      // Create lookup maps
+      const rfpToMandateMap = new Map(
+        rfpsData?.map(r => [r.id, r.mandate_id]) || []
+      );
+      const mandateMap = new Map(
+        mandatesData?.map(m => [m.id, m.title]) || []
+      );
+
       const foundInconsistencies: Inconsistency[] = [];
 
       boards?.forEach((board: any) => {
@@ -87,11 +110,15 @@ export function PricingInconsistencyRepair() {
           }
 
           if (issue) {
+            const mandateId = rfpToMandateMap.get(board.rfp_id);
+            const mandateTitle = mandateId ? mandateMap.get(mandateId) : undefined;
+
             foundInconsistencies.push({
               board_id: board.id,
               rfp_id: board.rfp_id,
               anbieter_id: board.anbieter_id,
               anbieter_name: anbieterName,
+              mandate_title: mandateTitle || 'Unbekannt',
               work_package_id: wp.id,
               work_package_title: wp.title || 'Untitled',
               pricing_type: wp.pricing_type || 'N/A',
@@ -301,6 +328,7 @@ export function PricingInconsistencyRepair() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Anbieter</TableHead>
+                  <TableHead>Mandat</TableHead>
                   <TableHead>Work Package</TableHead>
                   <TableHead>pricing_type</TableHead>
                   <TableHead>pricing</TableHead>
@@ -312,6 +340,7 @@ export function PricingInconsistencyRepair() {
                 {inconsistencies.map((inc, idx) => (
                   <TableRow key={idx}>
                     <TableCell className="font-medium">{inc.anbieter_name}</TableCell>
+                    <TableCell className="text-sm">{inc.mandate_title}</TableCell>
                     <TableCell>{inc.work_package_title}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={getPricingTypeColor(inc.pricing_type)}>
