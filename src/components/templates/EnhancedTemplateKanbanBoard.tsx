@@ -20,10 +20,16 @@ import {
   useSensor,
   useSensors,
   closestCenter,
-  useDroppable,
-  useDraggable
+  useDroppable
 } from '@dnd-kit/core';
-import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle } from 'lucide-react';
+import { 
+  SortableContext,
+  verticalListSortingStrategy,
+  arrayMove,
+  useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Copy, Plus, Edit, Trash2, FileText, Building2, User, CheckCircle, GripVertical } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { UniversalWorkPackageDrawer } from '@/components/shared/UniversalWorkPackageDrawer';
@@ -45,6 +51,7 @@ interface Template {
   source_system_template_id?: string;
   source_company_template_id?: string;
   phases: any;
+  sort_order?: number;
   owner?: {
     display_name: string;
   } | null;
@@ -80,57 +87,66 @@ const DraggableTemplateCard = ({ template }: { template: Template }) => {
     listeners,
     setNodeRef,
     transform,
+    transition,
     isDragging,
-  } = useDraggable({
+  } = useSortable({
     id: template.id,
     data: { template },
     disabled: template.status_template === 'closed'
   });
 
-  const style = transform ? {
-    transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-  } : undefined;
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
 
   return (
     <div 
       ref={setNodeRef} 
-      style={style} 
-      {...(template.status_template === 'active' ? listeners : {})} 
-      {...(template.status_template === 'active' ? attributes : {})}
-      className={`${isDragging ? 'opacity-50' : ''} ${template.status_template === 'closed' ? 'cursor-not-allowed' : ''}`}
+      style={style}
+      className={`${isDragging ? 'opacity-50 z-50' : ''} ${template.status_template === 'closed' ? 'cursor-not-allowed' : ''}`}
     >
       <Card className={`mb-3 hover:shadow-md transition-shadow ${template.status_template === 'closed' ? 'opacity-60 cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}>
         <CardContent className="p-4">
-          <div className="flex justify-between items-start mb-2">
-            <h4 className="font-medium text-sm">{template.name}</h4>
-            <div className="flex gap-1 hidden">
-              <Badge variant="secondary" className="text-xs">
-                {template.status}
-              </Badge>
-              <Badge variant={template.status_template === 'active' ? 'default' : 'destructive'} className="text-xs">
-                {template.status_template}
-              </Badge>
+          <div className="flex items-start gap-2">
+            {template.status_template === 'active' && (
+              <div {...listeners} {...attributes} className="cursor-grab active:cursor-grabbing mt-1">
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+              </div>
+            )}
+            <div className="flex-1">
+              <div className="flex justify-between items-start mb-2">
+                <h4 className="font-medium text-sm">{template.name}</h4>
+                <div className="flex gap-1 hidden">
+                  <Badge variant="secondary" className="text-xs">
+                    {template.status}
+                  </Badge>
+                  <Badge variant={template.status_template === 'active' ? 'default' : 'destructive'} className="text-xs">
+                    {template.status_template}
+                  </Badge>
+                </div>
+              </div>
+              {template.description && (
+                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+                  {template.description}
+                </p>
+              )}
+              <div className="flex justify-between items-center mb-2">
+                <Badge variant="outline" className="text-xs">
+                  {template.matter_type}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  {new Date(template.created_at).toLocaleDateString()}
+                </span>
+              </div>
+              {(template.owner_name || template.owner?.display_name) && (
+                <div className="text-xs text-muted-foreground">
+                  <User className="h-3 w-3 inline mr-1" />
+                  Owner: {template.owner_name || template.owner?.display_name}
+                </div>
+              )}
             </div>
           </div>
-          {template.description && (
-            <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
-              {template.description}
-            </p>
-          )}
-          <div className="flex justify-between items-center mb-2">
-            <Badge variant="outline" className="text-xs">
-              {template.matter_type}
-            </Badge>
-            <span className="text-xs text-muted-foreground">
-              {new Date(template.created_at).toLocaleDateString()}
-            </span>
-          </div>
-          {(template.owner_name || template.owner?.display_name) && (
-            <div className="text-xs text-muted-foreground">
-              <User className="h-3 w-3 inline mr-1" />
-              Owner: {template.owner_name || template.owner?.display_name}
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>
@@ -196,6 +212,8 @@ const KanbanColumn = ({
     backgroundColor: isOver ? 'rgba(59, 130, 246, 0.1)' : undefined,
   };
 
+  const templateIds = templates.map(t => t.id);
+
   return (
     <div className="flex-1 min-h-[600px]" ref={setNodeRef} style={style}>
       <Card className="h-full">
@@ -220,17 +238,12 @@ const KanbanColumn = ({
           )}
         </CardHeader>
         <CardContent className="space-y-2 max-h-[500px] overflow-y-auto">
-          {templates.map((template) => (
-            <div key={template.id} className="group relative">
-              {(columnId === 'system' || columnId === 'company') ? (
+          <SortableContext items={templateIds} strategy={verticalListSortingStrategy}>
+            {templates.map((template) => (
+              <div key={template.id} className="group relative">
                 <div className={`relative ${selectedTemplateId === template.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
                   <DraggableTemplateCard template={template} />
                 </div>
-              ) : (
-                <div className={`relative ${selectedTemplateId === template.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
-                  <TemplateCard template={template} />
-                </div>
-              )}
               
               {mode === 'admin' && (onEdit || onDelete) && (
                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-background border rounded p-1 shadow-sm">
@@ -278,8 +291,9 @@ const KanbanColumn = ({
                   </Tooltip>
                 </TooltipProvider>
               )}
-            </div>
-          ))}
+              </div>
+            ))}
+          </SortableContext>
           {templates.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
               <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
@@ -369,7 +383,8 @@ export function EnhancedTemplateKanbanBoard({
           .from('system_templates')
           .select('*')
           .eq('status', 'active')
-          .order('name');
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true });
 
         setSystemTemplates((systemData || []).map(item => ({ 
           ...item, 
@@ -389,14 +404,16 @@ export function EnhancedTemplateKanbanBoard({
         .from('company_templates')
         .select('*')
         .eq('organization_id', userOrgId)
-        .order('name');
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
 
       const { data: personalData } = await supabase
         .from('personal_templates')
         .select('*')
         .eq('owner_id', user?.id)
         .eq('organization_id', userOrgId)
-        .order('name');
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
 
       const allUserIds = new Set<string>();
       companyData?.forEach(t => t.created_by && allUserIds.add(t.created_by));
@@ -459,12 +476,77 @@ export function EnhancedTemplateKanbanBoard({
     const sourceColumn = getTemplateColumn(active.id as string);
     const targetColumn = over.id as string;
 
+    // Case 1: Reordering within the same column
+    if (sourceColumn === targetColumn && sourceColumn !== 'system') {
+      await handleReorderWithinColumn(active.id as string, over.id as string, sourceColumn);
+      return;
+    }
+
+    // Case 2: Copying between columns
     if (sourceColumn === 'system' && targetColumn === 'company') {
       await duplicateSystemToCompany(draggedTemplate);
     } else if (sourceColumn === 'company' && targetColumn === 'personal') {
       await duplicateCompanyToPersonal(draggedTemplate);
     } else {
       toast.error('Diese Aktion ist nicht erlaubt');
+    }
+  };
+
+  const handleReorderWithinColumn = async (activeId: string, overId: string, column: string) => {
+    if (activeId === overId) return;
+
+    let templates: Template[];
+    let setTemplates: (templates: Template[]) => void;
+    let tableName: string;
+
+    // Determine which column we're working with
+    if (column === 'company') {
+      templates = [...companyTemplates];
+      setTemplates = setCompanyTemplates;
+      tableName = 'company_templates';
+    } else if (column === 'personal') {
+      templates = [...personalTemplates];
+      setTemplates = setPersonalTemplates;
+      tableName = 'personal_templates';
+    } else {
+      return; // Don't allow reordering system templates
+    }
+
+    // Find the indices
+    const oldIndex = templates.findIndex(t => t.id === activeId);
+    const newIndex = templates.findIndex(t => t.id === overId);
+
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    // Reorder the array
+    const reordered = arrayMove(templates, oldIndex, newIndex);
+
+    // Update local state immediately for smooth UX
+    setTemplates(reordered);
+
+    try {
+      // Update sort_order in database for all affected templates
+      const updates = reordered.map((template, index) => ({
+        id: template.id,
+        sort_order: index
+      }));
+
+      // Batch update all sort_order values
+      for (const update of updates) {
+        const { error } = await supabase
+          .from(tableName as any)
+          .update({ sort_order: update.sort_order })
+          .eq('id', update.id);
+
+        if (error) throw error;
+      }
+
+      toast.success('Reihenfolge erfolgreich aktualisiert');
+    } catch (error) {
+      console.error('Error updating sort order:', error);
+      toast.error('Fehler beim Aktualisieren der Reihenfolge');
+      // Reload templates to restore correct order
+      loadTemplates();
     }
   };
 
@@ -482,6 +564,9 @@ export function EnhancedTemplateKanbanBoard({
         return;
       }
 
+      const maxSortOrder = companyTemplates.reduce((max, t) => 
+        Math.max(max, t.sort_order || 0), 0);
+
       const newTemplate = {
         name: `${template.name} (Copy)`,
         description: template.description,
@@ -491,7 +576,8 @@ export function EnhancedTemplateKanbanBoard({
         organization_id: activeOrgId,
         created_by: user?.id,
         phases: template.phases,
-        source_system_template_id: template.id
+        source_system_template_id: template.id,
+        sort_order: maxSortOrder + 1
       };
 
       const { data, error } = await supabase
@@ -517,6 +603,9 @@ export function EnhancedTemplateKanbanBoard({
         return;
       }
 
+      const maxSortOrder = personalTemplates.reduce((max, t) => 
+        Math.max(max, t.sort_order || 0), 0);
+
       const newTemplate = {
         name: `${template.name} (Personal Copy)`,
         description: template.description,
@@ -526,7 +615,8 @@ export function EnhancedTemplateKanbanBoard({
         organization_id: activeOrgId,
         owner_id: user?.id,
         phases: template.phases,
-        source_company_template_id: template.id
+        source_company_template_id: template.id,
+        sort_order: maxSortOrder + 1
       };
 
       const { data, error } = await supabase

@@ -902,6 +902,7 @@ export type Database = {
           name: string
           organization_id: string | null
           phases: Json
+          sort_order: number | null
           source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
           status_template: string
@@ -917,6 +918,7 @@ export type Database = {
           name: string
           organization_id?: string | null
           phases?: Json
+          sort_order?: number | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
           status_template?: string
@@ -932,6 +934,7 @@ export type Database = {
           name?: string
           organization_id?: string | null
           phases?: Json
+          sort_order?: number | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
           status_template?: string
@@ -2332,6 +2335,7 @@ export type Database = {
           organization_id: string | null
           owner_id: string
           phases: Json
+          sort_order: number | null
           source_company_template_id: string | null
           source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
@@ -2347,6 +2351,7 @@ export type Database = {
           organization_id?: string | null
           owner_id: string
           phases?: Json
+          sort_order?: number | null
           source_company_template_id?: string | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
@@ -2362,6 +2367,7 @@ export type Database = {
           organization_id?: string | null
           owner_id?: string
           phases?: Json
+          sort_order?: number | null
           source_company_template_id?: string | null
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
@@ -3168,6 +3174,7 @@ export type Database = {
           name: string
           owner_id: string | null
           phases: Json
+          sort_order: number | null
           status: Database["public"]["Enums"]["template_status"] | null
           status_template: string
           updated_at: string
@@ -3180,6 +3187,7 @@ export type Database = {
           name: string
           owner_id?: string | null
           phases?: Json
+          sort_order?: number | null
           status?: Database["public"]["Enums"]["template_status"] | null
           status_template?: string
           updated_at?: string
@@ -3192,6 +3200,7 @@ export type Database = {
           name?: string
           owner_id?: string | null
           phases?: Json
+          sort_order?: number | null
           status?: Database["public"]["Enums"]["template_status"] | null
           status_template?: string
           updated_at?: string
