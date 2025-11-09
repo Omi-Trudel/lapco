@@ -671,9 +671,9 @@ export class ExcelStyleProposalService {
 
   /**
    * Calculate total proposal amount including:
-   * - Fixed price work packages
-   * - Cap amounts
-   * - Indicative totals from hourly rate work packages
+   * - Fixed price work packages (Festpreis)
+   * - Cap amounts (Cap)
+   * - Indicative totals from hourly rate work packages (Aufwand)
    */
   static calculateAnbieterTotal(
     externalSubmissions: any[],
@@ -681,6 +681,7 @@ export class ExcelStyleProposalService {
     workPackages: any[]
   ): number {
     let total = 0;
+    const debugLog: string[] = [];
     
     workPackages.forEach(wp => {
       const submission = externalSubmissions?.find(sub => 
@@ -691,60 +692,50 @@ export class ExcelStyleProposalService {
       if (!submission || submission.status === 'not_provided') return;
       
       const pricingData = (submission.pricing_data as any) || {};
-      const wpPricingType = wp.pricing_type || wp.pricing || 'festpreis';
+      // Trust the template's pricing_type
+      const pricingType = wp.pricing_type || wp.pricing || 'festpreis';
       
-      // 🔥 AUTO-DETECT: Check if submission has cap_amount even if pricing_type says 'aufwand'
-      let actualPricingType = wpPricingType;
-      if (pricingData.cap_amount && wpPricingType === 'aufwand') {
-        actualPricingType = 'cap';
-      }
-      
-      // 1. Cap-Pricing: Add cap_amount
-      if (actualPricingType === 'cap' && pricingData.cap_amount) {
-        const capAmount = parseFloat(pricingData.cap_amount);
-        if (!isNaN(capAmount)) {
-          total += capAmount;
-          console.log(`[Total Calc] WP ${wp.id} (Cap): +${capAmount}`);
-        }
-      }
-      // 2. Festpreis: Add fixed_fee
-      else if (actualPricingType === 'festpreis') {
-        const fixedFee = pricingData.fixed_price || 
-                         pricingData.total_amount || 
-                         pricingData.festpreis;
-        if (fixedFee) {
-          const amount = parseFloat(fixedFee);
-          if (!isNaN(amount)) {
-            total += amount;
-            console.log(`[Total Calc] WP ${wp.id} (Festpreis): +${amount}`);
+      // Sum based on pricing type
+      if (pricingType === 'festpreis') {
+        // Fixed price: single value
+        const amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
+        if (amount !== undefined && amount !== null) {
+          const numAmount = parseFloat(String(amount));
+          if (!isNaN(numAmount) && numAmount > 0) {
+            total += numAmount;
+            debugLog.push(`Festpreis ${wp.title}: +€${numAmount.toLocaleString('de-DE')}`);
           }
         }
-      }
-      // 3. Aufwand: Add indicative_amount or calculate from hours×rates
-      else if (actualPricingType === 'aufwand') {
-        let indicativeTotal = pricingData.indicative_amount || 
-                             pricingData.indikative_gesamtsumme ||
-                             pricingData.total_estimate ||
-                             pricingData.estimated_total;
-        
-        // If no pre-calculated indicative_amount, calculate from hours and rates
-        if (!indicativeTotal || indicativeTotal === 0) {
-          indicativeTotal = 0;
-          SENIORITY_LEVELS.forEach(level => {
-            const hours = parseFloat(pricingData[`hours_${level.key}`] || '0');
-            const rate = parseFloat(pricingData[`rate_${level.key}`] || '0');
-            indicativeTotal += hours * rate;
-          });
+      } else if (pricingType === 'cap') {
+        // Cap: use cap_amount
+        const capAmount = pricingData.cap_amount || pricingData.cap;
+        if (capAmount !== undefined && capAmount !== null) {
+          const numAmount = parseFloat(String(capAmount));
+          if (!isNaN(numAmount) && numAmount > 0) {
+            total += numAmount;
+            debugLog.push(`Cap ${wp.title}: +€${numAmount.toLocaleString('de-DE')}`);
+          }
         }
-        
-        if (indicativeTotal > 0) {
-          total += indicativeTotal;
-          console.log(`[Total Calc] WP ${wp.id} (Aufwand): +${indicativeTotal}`);
+      } else {
+        // Aufwand: use indicative_amount
+        const indicativeAmount = pricingData.indicative_amount || 
+                                pricingData.indikative_gesamtsumme ||
+                                pricingData.total_estimate ||
+                                pricingData.estimated_total;
+        if (indicativeAmount !== undefined && indicativeAmount !== null) {
+          const numAmount = parseFloat(String(indicativeAmount));
+          if (!isNaN(numAmount) && numAmount > 0) {
+            total += numAmount;
+            debugLog.push(`Aufwand ${wp.title}: +€${numAmount.toLocaleString('de-DE')}`);
+          }
         }
       }
     });
     
-    console.log(`[Total Calc] Anbieter ${anbieterId}: Total = ${total}`);
+    console.log(`[calculateAnbieterTotal] Anbieter ${anbieterId}:`);
+    debugLog.forEach(log => console.log(`  ${log}`));
+    console.log(`  TOTAL: €${total.toLocaleString('de-DE')}`);
+    
     return total;
   }
 
