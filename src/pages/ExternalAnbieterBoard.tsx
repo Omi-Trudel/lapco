@@ -195,8 +195,8 @@ export default function ExternalAnbieterBoard() {
       setAnbieterBoard(boardData);
       setRFPInfo({
         id: rfpId,
-        title: rfpData?.zusammenfassung || 'Unbekannte Ausschreibung',
-        deadline: (rfpData?.step_data as any)?.einreichungsfrist as string,
+        title: (rfpData?.step_data as any)?.summary?.title || rfpData?.zusammenfassung || 'Unbekannte Ausschreibung',
+        deadline: (rfpData?.step_data as any)?.deadline as string,
         organization_name: organizationName
       });
 
