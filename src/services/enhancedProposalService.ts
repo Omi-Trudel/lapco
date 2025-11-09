@@ -6,7 +6,77 @@ import { ErrorHandler } from '@/utils/errorHandler';
 import type { WorkPackageDetail, AnbieterSubmission, EnhancedRFPComparison } from '@/types/proposal';
 import { PricingDataBridge } from './PricingDataBridge';
 
+interface TransformedPhase {
+  id: string;
+  name: string;
+  position: number;
+  work_packages: any[];
+}
+
 export class EnhancedProposalService {
+  /**
+   * Calculate total proposal amount by summing all pricing values based on template pricing_type
+   * This matches the logic in excelStyleProposalService.ts
+   */
+  private static calculateAnbieterTotal(
+    externalSubmissions: any[],
+    anbieterId: string,
+    phases: TransformedPhase[]
+  ): number {
+    let total = 0;
+    
+    // Iterate through all work packages in all phases
+    for (const phase of phases) {
+      for (const wp of phase.work_packages) {
+        const submission = externalSubmissions?.find(sub => 
+          sub.rfp_invitations?.anbieter_id === anbieterId && 
+          sub.work_package_id === wp.id
+        );
+        
+        if (!submission || submission.status === 'not_provided') continue;
+        
+        const pricingData = (submission.pricing_data as any) || {};
+        // Trust the template's pricing_type
+        const pricingType = wp.pricing_type || wp.pricing || 'festpreis';
+        
+        // Sum based on pricing type
+        if (pricingType === 'festpreis') {
+          // Fixed price: single value
+          const amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
+          if (amount !== undefined && amount !== null) {
+            const numAmount = parseFloat(String(amount));
+            if (!isNaN(numAmount) && numAmount > 0) {
+              total += numAmount;
+            }
+          }
+        } else if (pricingType === 'cap') {
+          // Cap: use cap_amount
+          const capAmount = pricingData.cap_amount || pricingData.cap;
+          if (capAmount !== undefined && capAmount !== null) {
+            const numAmount = parseFloat(String(capAmount));
+            if (!isNaN(numAmount) && numAmount > 0) {
+              total += numAmount;
+            }
+          }
+        } else {
+          // Aufwand: use indicative_amount
+          const indicativeAmount = pricingData.indicative_amount || 
+                                  pricingData.indikative_gesamtsumme ||
+                                  pricingData.total_estimate ||
+                                  pricingData.estimated_total;
+          if (indicativeAmount !== undefined && indicativeAmount !== null) {
+            const numAmount = parseFloat(String(indicativeAmount));
+            if (!isNaN(numAmount) && numAmount > 0) {
+              total += numAmount;
+            }
+          }
+        }
+      }
+    }
+    
+    return total;
+  }
+
   /**
    * Get detailed RFP comparison data using matter template structure and anbieter board responses
    * Uses the matter template attached to the RFP mandate for left column structure
@@ -281,12 +351,18 @@ export class EnhancedProposalService {
       });
 
       const selectedAnbieter = invitations.map(inv => {
-        const board = anbieterBoards?.find(b => b.anbieter_id === inv.anbieter_id);
+        // Calculate total dynamically from submissions instead of using stale database value
+        const total = this.calculateAnbieterTotal(
+          externalSubmissions,
+          inv.anbieter_id,
+          transformedPhases
+        );
+        
         return {
           id: inv.anbieter.id,
           name: inv.anbieter.name,
           logo_url: inv.anbieter.logo_url,
-          total_festpreis_amount: board?.total_festpreis_amount || 0
+          total_festpreis_amount: total
         };
       });
 
