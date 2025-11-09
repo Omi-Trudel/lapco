@@ -483,8 +483,8 @@ export default function ProposalComparison() {
             <DeltaBar 
               proposals={sortedProposals}
               metrics={metrics}
-              selectedMetric={selectedMetric}
-              metricLabel={metricLabels[selectedMetric]}
+              selectedMetric="total_price"
+              metricLabel="Gesamtangebotspreis"
             />
 
                 {/* Main Content */}
