@@ -23,8 +23,10 @@ import {
   Settings,
   Edit,
   Trash2,
-  Copy
+  Copy,
+  AlertCircle
 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
 
 interface MatterType {
@@ -58,7 +60,9 @@ export default function Vorlagen() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sb: any = supabase;
-  const { activeOrgId, loading: orgLoading } = useOrganization();
+  const { activeOrgId, loading: orgLoading, organizations } = useOrganization();
+  
+  const activeOrg = organizations.find(org => org.org_id === activeOrgId);
 
   const [matterTypes, setMatterTypes] = useState<MatterType[]>([]);
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
@@ -154,8 +158,8 @@ export default function Vorlagen() {
 
     if (!activeOrgId) {
       toast({ 
-        title: "Fehler", 
-        description: "Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.", 
+        title: "Keine Organisation", 
+        description: "Bitte wählen Sie zuerst eine Organisation über den Switcher in der Kopfzeile aus.", 
         variant: "destructive" 
       });
       return;
@@ -253,7 +257,26 @@ export default function Vorlagen() {
     ? personalTemplates 
     : personalTemplates.filter(t => t.matter_type === selectedMatterType);
 
-  if (loading || !user) return null;
+  if (loading || orgLoading || !user) return null;
+
+  if (!activeOrgId && !orgLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 p-6">
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation über den Schalter oben rechts aus.
+              </AlertDescription>
+            </Alert>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -265,9 +288,16 @@ export default function Vorlagen() {
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-3xl font-bold text-legal-gray">Vorlagen</h1>
-                <p className="text-muted-foreground">Verwalten Sie Ihre Mandatsvorlagen nach Rechtsgebieten</p>
+                <p className="text-muted-foreground">
+                  Verwalten Sie Ihre Mandatsvorlagen nach Rechtsgebieten
+                  {activeOrg && (
+                    <Badge variant="outline" className="ml-2">
+                      Organisation: {activeOrg.org_name}
+                    </Badge>
+                  )}
+                </p>
               </div>
-              <Button onClick={() => setIsCreating(true)}>
+              <Button onClick={() => setIsCreating(true)} disabled={!activeOrgId}>
                 <Plus className="h-4 w-4 mr-2" />
                 Neue Vorlage
               </Button>
