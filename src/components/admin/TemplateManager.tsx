@@ -164,7 +164,7 @@ const TemplateManager: React.FC = () => {
         description: newTemplate.description,
         matter_type: newTemplate.matter_type,
         phases: defaultPhases,
-        status_template: 'draft'
+        status_template: 'active'
       };
 
       // Add specific fields based on template type
