@@ -265,17 +265,8 @@ export class ExcelStyleProposalService {
             actualPricingType = 'cap';
           }
           
-          // 🔥 AUTO-DETECT: Check if submissions have cap_amount even if pricing_type says 'aufwand'
-          const hasCapInSubmissions = externalSubmissions?.some(sub => {
-            if (sub.work_package_id !== wp.id) return false;
-            const pricingData = (sub.pricing_data as any) || {};
-            return pricingData.cap_amount !== undefined && pricingData.cap_amount !== null && pricingData.cap_amount > 0;
-          });
-
-          if (hasCapInSubmissions && workPackagePricingType === 'aufwand') {
-            console.warn(`[ExcelStyleProposalService] WP "${wp.title}" (${wp.id}) has cap_amount in submissions but pricing_type is '${workPackagePricingType}'. Auto-correcting to 'cap'.`);
-            actualPricingType = 'cap';
-          }
+          // Trust the template's pricing_type as the single source of truth
+          // No auto-detection needed - the template defines the pricing structure
           
           // Work Package row (Level 1) - Matrix approach: show for ALL anbieter with submissions
           const wpId = wp.id;
@@ -310,16 +301,33 @@ export class ExcelStyleProposalService {
                   ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(key)
                 );
                 
+                // Generate pricing summary based on template pricing_type
                 let pricingSummary = '';
-                if (hasFixedPrice) {
-                  const amount = pricingData.fixed_price || pricingData.total_amount || pricingData.festpreis;
-                  pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
-                } else if (hasHourlyRates) {
-                  pricingSummary = 'Aufwand (Stundensätze)';
-                } else if (pricingData.cap_amount !== undefined) {
-                  pricingSummary = `Cap: €${Number(pricingData.cap_amount).toLocaleString('de-DE')}`;
+                if (actualPricingType === 'festpreis') {
+                  // Fixed price: single value
+                  const amount = pricingData.fixed_price || pricingData.festpreis || pricingData.total_amount;
+                  if (amount !== undefined && amount !== null) {
+                    pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
+                  } else {
+                    pricingSummary = 'Festpreis: nicht angegeben';
+                  }
+                } else if (actualPricingType === 'cap') {
+                  // Cap: hourly rates up to a cap amount
+                  const capAmount = pricingData.cap_amount || pricingData.cap;
+                  if (capAmount !== undefined && capAmount !== null) {
+                    pricingSummary = `Cap: €${Number(capAmount).toLocaleString('de-DE')}`;
+                  } else {
+                    pricingSummary = 'Cap: nicht angegeben';
+                  }
                 } else {
-                  pricingSummary = 'nicht angegeben';
+                  // Aufwand: hourly rates with optional indicative total
+                  if (pricingData.indicative_amount !== undefined && pricingData.indicative_amount !== null) {
+                    pricingSummary = `Aufwand: ~€${Number(pricingData.indicative_amount).toLocaleString('de-DE')}`;
+                  } else if (Object.keys(pricingData).some(key => key.includes('rate') || key.includes('stundensatz'))) {
+                    pricingSummary = 'Aufwand (Stundensätze)';
+                  } else {
+                    pricingSummary = 'nicht angegeben';
+                  }
                 }
                 
                 return {
