@@ -526,6 +526,17 @@ export function EnhancedWorkPackageDrawer({
   // For external bidders, pricing fields should always be editable
   const isPricingEditable = isExternal || !isReadOnly;
 
+  // 🔍 DEBUGGING: Log drawer state for question editor mode calculation
+  console.log('🔍 [ENHANCED_DRAWER] Drawer state calculated:', {
+    workPackageId: workPackage?.id,
+    mode,
+    canEdit,
+    isExternal,
+    isReadOnly,
+    questionEditorMode: mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view'),
+    questionEditorDisabled: isReadOnly
+  });
+
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <SheetContent className="w-[700px] sm:max-w-[700px] overflow-y-auto">
@@ -685,19 +696,33 @@ export function EnhancedWorkPackageDrawer({
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                     <EnhancedQuestionEditor
-                       questions={editedWorkPackage?.questions || []}
-                       onQuestionsChange={(questions) => {
-                         console.log('🔍 [ENHANCED_DRAWER] Questions structure changed:', questions);
-                         setEditedWorkPackage(prev => 
-                           prev ? { ...prev, questions } : null
-                         );
-                       }}
-                       mode={mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view')}
-                       answers={mode === 'external' ? localAnswers : undefined}
-                       onAnswerChange={mode === 'external' ? handleQuestionChange : undefined}
-                       disabled={isReadOnly}
-                     />
+                     {(() => {
+                       const calculatedMode = mode === 'external' ? 'answer' : (canEdit ? 'edit' : 'view');
+                       console.log('🔍 [ENHANCED_DRAWER] Rendering EnhancedQuestionEditor with:', {
+                         workPackageId: editedWorkPackage?.id,
+                         mode,
+                         canEdit,
+                         isReadOnly,
+                         calculatedMode,
+                         disabled: isReadOnly,
+                         questionsCount: editedWorkPackage?.questions?.length || 0
+                       });
+                       return (
+                         <EnhancedQuestionEditor
+                           questions={editedWorkPackage?.questions || []}
+                           onQuestionsChange={(questions) => {
+                             console.log('🔍 [ENHANCED_DRAWER] Questions structure changed:', questions);
+                             setEditedWorkPackage(prev => 
+                               prev ? { ...prev, questions } : null
+                             );
+                           }}
+                           mode={calculatedMode}
+                           answers={mode === 'external' ? localAnswers : undefined}
+                           onAnswerChange={mode === 'external' ? handleQuestionChange : undefined}
+                           disabled={isReadOnly}
+                         />
+                       );
+                     })()}
                   </CardContent>
                 </Card>
               </TabsContent>

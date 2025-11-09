@@ -189,7 +189,17 @@ export function EnhancedQuestionEditor({
     return renderEditMode(question, index);
   };
 
-  const renderEditMode = (question: Question, index: number) => (
+  const renderEditMode = (question: Question, index: number) => {
+    console.log('🔍 [EnhancedQuestionEditor.renderEditMode] Rendering question in edit mode:', {
+      questionId: question.id,
+      questionType: question.type,
+      hasOptions: !!question.options,
+      optionsCount: question.options?.length,
+      disabled,
+      mode
+    });
+    
+    return (
     <Card key={question.id} className="p-4 border">
       <div className="space-y-3">
         <div className="flex gap-2 items-start">
@@ -284,7 +294,14 @@ export function EnhancedQuestionEditor({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => addOption(question.id)}
+              onClick={() => {
+                console.log('🔍 [EnhancedQuestionEditor] Add Option button clicked:', {
+                  questionId: question.id,
+                  currentOptions: question.options,
+                  disabled
+                });
+                addOption(question.id);
+              }}
               disabled={disabled}
               className="w-full"
             >
@@ -295,7 +312,8 @@ export function EnhancedQuestionEditor({
         )}
       </div>
     </Card>
-  );
+    );
+  };
 
   const renderAnswerMode = (question: Question, index: number) => (
     <div key={question.id} className="space-y-2">
