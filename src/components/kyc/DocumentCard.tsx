@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Download, ExternalLink, MoreVertical, Star, Clock, Eye } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { Download, ExternalLink, MoreVertical, Star, Clock, Eye, CalendarIcon, AlertTriangle } from 'lucide-react';
+import { formatDistanceToNow, format, isBefore, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { KYCDocument, KYCDocumentCategory } from '@/types/kyc';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type { KYCDocument, KYCDocumentCategory, KYCVisibilityLevel } from '@/types/kyc';
+import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS, VISIBILITY_LABELS, LANGUAGE_LABELS } from '@/types/kyc';
 import { KYCPortalService } from '@/services/kycPortalService';
 import { useToast } from '@/hooks/use-toast';
@@ -44,6 +49,11 @@ const FILE_ICONS: Record<string, string> = {
 export function DocumentCard({ document, viewMode, onUpdate }: DocumentCardProps) {
   const { toast } = useToast();
   const [isUpdatingCategory, setIsUpdatingCategory] = useState(false);
+  const [isUpdatingMandatory, setIsUpdatingMandatory] = useState(false);
+  const [isUpdatingAcknowledgment, setIsUpdatingAcknowledgment] = useState(false);
+  const [isUpdatingExpiry, setIsUpdatingExpiry] = useState(false);
+  const [isUpdatingVisibility, setIsUpdatingVisibility] = useState(false);
+  const [expiryDateOpen, setExpiryDateOpen] = useState(false);
   
   const fileIcon = FILE_ICONS[document.mime_type || ''] || '📎';
   const categoryLabel = CATEGORY_LABELS[document.category];
@@ -91,6 +101,125 @@ export function DocumentCard({ document, viewMode, onUpdate }: DocumentCardProps
     } finally {
       setIsUpdatingCategory(false);
     }
+  };
+
+  const handleMandatoryToggle = async (checked: boolean) => {
+    setIsUpdatingMandatory(true);
+    try {
+      await KYCPortalService.updateDocument(document.id, {
+        is_mandatory: checked
+      });
+      
+      toast({
+        title: 'Pflichtdokument aktualisiert',
+        description: checked 
+          ? 'Dokument ist nun ein Pflichtdokument' 
+          : 'Pflichtdokument-Status entfernt'
+      });
+      
+      onUpdate();
+    } catch (error) {
+      console.error('Error updating mandatory status:', error);
+      toast({
+        title: 'Fehler',
+        description: 'Pflichtdokument-Status konnte nicht aktualisiert werden',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUpdatingMandatory(false);
+    }
+  };
+
+  const handleAcknowledgmentToggle = async (checked: boolean) => {
+    setIsUpdatingAcknowledgment(true);
+    try {
+      await KYCPortalService.updateDocument(document.id, {
+        requires_acknowledgment: checked
+      });
+      
+      toast({
+        title: 'Kenntnisnahme aktualisiert',
+        description: checked 
+          ? 'Kenntnisnahme ist nun erforderlich' 
+          : 'Kenntnisnahme nicht mehr erforderlich'
+      });
+      
+      onUpdate();
+    } catch (error) {
+      console.error('Error updating acknowledgment:', error);
+      toast({
+        title: 'Fehler',
+        description: 'Kenntnisnahme-Einstellung konnte nicht aktualisiert werden',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUpdatingAcknowledgment(false);
+    }
+  };
+
+  const handleExpiryDateChange = async (date: Date | undefined) => {
+    setIsUpdatingExpiry(true);
+    try {
+      await KYCPortalService.updateDocument(document.id, {
+        expiry_date: date ? date.toISOString() : undefined
+      });
+      
+      toast({
+        title: 'Gültigkeitsdatum aktualisiert',
+        description: date 
+          ? `Gültig bis ${format(date, 'dd.MM.yyyy', { locale: de })}` 
+          : 'Ablaufdatum entfernt'
+      });
+      
+      setExpiryDateOpen(false);
+      onUpdate();
+    } catch (error) {
+      console.error('Error updating expiry date:', error);
+      toast({
+        title: 'Fehler',
+        description: 'Ablaufdatum konnte nicht aktualisiert werden',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUpdatingExpiry(false);
+    }
+  };
+
+  const handleVisibilityChange = async (newVisibility: KYCVisibilityLevel) => {
+    setIsUpdatingVisibility(true);
+    try {
+      await KYCPortalService.updateDocument(document.id, {
+        visibility_level: newVisibility
+      });
+      
+      toast({
+        title: 'Sichtbarkeit aktualisiert',
+        description: `Sichtbar für: ${VISIBILITY_LABELS[newVisibility]}`
+      });
+      
+      onUpdate();
+    } catch (error) {
+      console.error('Error updating visibility:', error);
+      toast({
+        title: 'Fehler',
+        description: 'Sichtbarkeit konnte nicht aktualisiert werden',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUpdatingVisibility(false);
+    }
+  };
+
+  const isExpiringSoon = () => {
+    if (!document.expiry_date) return false;
+    const expiryDate = new Date(document.expiry_date);
+    const thirtyDaysFromNow = addDays(new Date(), 30);
+    return isBefore(expiryDate, thirtyDaysFromNow) && !isBefore(expiryDate, new Date());
+  };
+
+  const isExpired = () => {
+    if (!document.expiry_date) return false;
+    return isBefore(new Date(document.expiry_date), new Date());
   };
 
   const formatFileSize = (bytes?: number) => {
@@ -144,6 +273,100 @@ export function DocumentCard({ document, viewMode, onUpdate }: DocumentCardProps
                     locale: de
                   })}
                 </span>
+              </div>
+
+              {/* Document Attributes Section */}
+              <div className="mt-3 pt-3 border-t grid grid-cols-2 gap-3">
+                {/* Pflichtdokument Toggle */}
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id={`mandatory-${document.id}`}
+                    checked={document.is_mandatory}
+                    onCheckedChange={handleMandatoryToggle}
+                    disabled={isUpdatingMandatory}
+                  />
+                  <Label 
+                    htmlFor={`mandatory-${document.id}`} 
+                    className="text-xs cursor-pointer"
+                  >
+                    Pflichtdokument
+                  </Label>
+                </div>
+
+                {/* Kenntnisnahme Toggle */}
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id={`ack-${document.id}`}
+                    checked={document.requires_acknowledgment}
+                    onCheckedChange={handleAcknowledgmentToggle}
+                    disabled={isUpdatingAcknowledgment}
+                  />
+                  <Label 
+                    htmlFor={`ack-${document.id}`} 
+                    className="text-xs cursor-pointer"
+                  >
+                    Kenntnisnahme erforderlich
+                  </Label>
+                </div>
+
+                {/* Gültig bis DatePicker */}
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs text-muted-foreground">Gültig bis:</Label>
+                  <Popover open={expiryDateOpen} onOpenChange={setExpiryDateOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className={cn(
+                          "h-7 text-xs justify-start",
+                          !document.expiry_date && "text-muted-foreground",
+                          isExpired() && "border-red-500 text-red-500",
+                          isExpiringSoon() && "border-yellow-500 text-yellow-600"
+                        )}
+                        disabled={isUpdatingExpiry}
+                      >
+                        <CalendarIcon className="mr-1 h-3 w-3" />
+                        {document.expiry_date 
+                          ? format(new Date(document.expiry_date), 'dd.MM.yyyy', { locale: de })
+                          : 'Kein Datum'
+                        }
+                        {isExpiringSoon() && (
+                          <AlertTriangle className="ml-1 h-3 w-3 text-yellow-600" />
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-background" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={document.expiry_date ? new Date(document.expiry_date) : undefined}
+                        onSelect={handleExpiryDateChange}
+                        initialFocus
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Sichtbarkeit Dropdown */}
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs text-muted-foreground">Sichtbarkeit:</Label>
+                  <Select
+                    value={document.visibility_level}
+                    onValueChange={handleVisibilityChange}
+                    disabled={isUpdatingVisibility}
+                  >
+                    <SelectTrigger className="h-7 text-xs w-[180px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-background border border-border z-[100]">
+                      {Object.entries(VISIBILITY_LABELS).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 
@@ -247,6 +470,101 @@ export function DocumentCard({ document, viewMode, onUpdate }: DocumentCardProps
             <Badge variant="secondary" className="text-xs">
               v{document.version_number}
             </Badge>
+          </div>
+        </div>
+
+        {/* Document Attributes Section */}
+        <div className="space-y-3 mb-3 pt-3 border-t">
+          {/* Pflichtdokument + Kenntnisnahme */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Switch
+                id={`mandatory-grid-${document.id}`}
+                checked={document.is_mandatory}
+                onCheckedChange={handleMandatoryToggle}
+                disabled={isUpdatingMandatory}
+              />
+              <Label 
+                htmlFor={`mandatory-grid-${document.id}`} 
+                className="text-xs cursor-pointer"
+              >
+                Pflichtdokument
+              </Label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Switch
+                id={`ack-grid-${document.id}`}
+                checked={document.requires_acknowledgment}
+                onCheckedChange={handleAcknowledgmentToggle}
+                disabled={isUpdatingAcknowledgment}
+              />
+              <Label 
+                htmlFor={`ack-grid-${document.id}`} 
+                className="text-xs cursor-pointer"
+              >
+                Kenntnisnahme erforderlich
+              </Label>
+            </div>
+          </div>
+
+          {/* Gültig bis DatePicker */}
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Gültig bis:</Label>
+            <Popover open={expiryDateOpen} onOpenChange={setExpiryDateOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={cn(
+                    "w-full h-8 text-xs justify-start",
+                    !document.expiry_date && "text-muted-foreground",
+                    isExpired() && "border-red-500 text-red-500",
+                    isExpiringSoon() && "border-yellow-500 text-yellow-600"
+                  )}
+                  disabled={isUpdatingExpiry}
+                >
+                  <CalendarIcon className="mr-2 h-3 w-3" />
+                  {document.expiry_date 
+                    ? format(new Date(document.expiry_date), 'dd.MM.yyyy', { locale: de })
+                    : 'Kein Ablaufdatum'
+                  }
+                  {isExpiringSoon() && (
+                    <AlertTriangle className="ml-auto h-3 w-3 text-yellow-600" />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-background" align="start">
+                <Calendar
+                  mode="single"
+                  selected={document.expiry_date ? new Date(document.expiry_date) : undefined}
+                  onSelect={handleExpiryDateChange}
+                  initialFocus
+                  className="pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          {/* Sichtbarkeit Dropdown */}
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Sichtbarkeit:</Label>
+            <Select
+              value={document.visibility_level}
+              onValueChange={handleVisibilityChange}
+              disabled={isUpdatingVisibility}
+            >
+              <SelectTrigger className="w-full h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-background border border-border z-[100]">
+                {Object.entries(VISIBILITY_LABELS).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
