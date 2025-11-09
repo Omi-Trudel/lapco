@@ -25,10 +25,11 @@ import { useOrganizationUsers } from "@/hooks/useOrganizationUsers";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, Edit, Lock, AlertCircle, RefreshCw, Archive, ArchiveRestore } from "lucide-react";
+import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, ChevronUp, Edit, Lock, AlertCircle, RefreshCw, Archive, ArchiveRestore } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MandateSkeletonLoader } from "@/components/shared/MandateSkeletonLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Mandate } from '@/types';
 import type { AccessManagementFormData } from '@/types/mandate';
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -120,6 +121,7 @@ export default function Mandates() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
+  const [archivedExpanded, setArchivedExpanded] = useState(false);
 
   // Organization users and mandate members hooks
   const {
@@ -818,14 +820,14 @@ export default function Mandates() {
             {/* Show "Open" Mandates Section if any exist */}
             {!mandatesLoading && openMandates && openMandates.length > 0 && <section className="space-y-4 mb-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold text-legal-gray">Offen</h2>
+                  <h2 className="text-xl font-semibold text-legal-gray">Open Matters (not yet rfp'd)</h2>
                   <span className="text-sm text-muted-foreground">{openMandates.length} Mandate</span>
                 </div>
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Diese Mandate haben den Status "Offen" und werden normalerweise nicht im Dashboard angezeigt. 
-                    Sie können sie bearbeiten und den Status auf "Aktiv" setzen.
+                    Diese Mandate wurden erstellt, aber noch nicht als RFP versendet. 
+                    Sie können das Kanban-Board bearbeiten und dann einen RFP erstellen.
                   </AlertDescription>
                 </Alert>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -875,7 +877,7 @@ export default function Mandates() {
 
             {!mandatesLoading && !mandatesError && <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-legal-gray">Aktiv</h2>
+                <h2 className="text-xl font-semibold text-legal-gray">Active Mandates (Bidder zugewiesen)</h2>
                 <span className="text-sm text-muted-foreground">{activeMandates.length} Mandate</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -942,7 +944,7 @@ export default function Mandates() {
 
             <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-legal-gray">Vergebene Mandate</h2>
+                <h2 className="text-xl font-semibold text-legal-gray">RfX in progress</h2>
                 <span className="text-sm text-muted-foreground">{rfpdMandates.length} Mandate</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -956,7 +958,7 @@ export default function Mandates() {
                                Vertraulich
                              </Badge>}
                          </div>
-                         <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">RFP'd</Badge>
+                         <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">RfX in Progress</Badge>
                        </div>
                       {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                       
@@ -1001,63 +1003,79 @@ export default function Mandates() {
 
             <Separator />
 
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-legal-gray">Archiv</h2>
-                <span className="text-sm text-muted-foreground">{archivedMandates.length} Mandate</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {archivedMandates.map(m => <Card key={m.id} className="shadow-card">
-                    <CardContent className="p-4 space-y-3">
-                       <div className="flex items-center justify-between">
-                         <div className="flex items-center gap-2">
-                           <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                           {m.confidential && <Badge variant="secondary" className="text-xs">
-                               <Lock className="h-3 w-3 mr-1" />
-                               Vertraulich
-                             </Badge>}
-                         </div>
-                         <Badge variant="outline" className="text-xs">Archiviert</Badge>
-                       </div>
-                      {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
-                      
-                      {/* Owner and Matter Type fields */}
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <User className="h-3 w-3" />
-                          <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Briefcase className="h-3 w-3" />
-                          <span>Type: {m.matter_type || getMatterType(m.title)}</span>
-                        </div>
-                      </div>
-                         <div className="flex flex-wrap gap-1.5">
-                           <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                             <ExternalLink className="h-3 w-3 mr-1" /> Kanban
-                           </Button>
-                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                             <Edit className="h-3 w-3 mr-1" /> Bearbeiten
-                           </Button>
-                           <Button size="sm" variant="professional" className="h-7 px-2 text-xs" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
-                             RFP erstellen
-                           </Button>
-                           <Button size="sm" variant="secondary" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "active")}>
-                             Wiederherstellen
-                           </Button>
-                           {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                               <Trash2 className="h-3 w-3 mr-1" /> Löschen
-                             </Button>}
-                         </div>
-                    </CardContent>
-                  </Card>)}
-                {archivedMandates.length === 0 && <Card className="shadow-card">
-                    <CardContent className="p-6 text-center text-muted-foreground">
-                      Keine archivierten Mandate.
-                    </CardContent>
-                  </Card>}
-              </div>
-            </section>
+            <Collapsible open={archivedExpanded} onOpenChange={setArchivedExpanded}>
+              <section className="space-y-4">
+                <CollapsibleTrigger asChild>
+                  <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xl font-semibold text-legal-gray">Archiv</h2>
+                      <span className="text-sm text-muted-foreground">{archivedMandates.length} Mandate</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {archivedExpanded ? (
+                        <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                      )}
+                    </div>
+                  </div>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    {archivedMandates.map(m => <Card key={m.id} className="shadow-card">
+                        <CardContent className="p-4 space-y-3">
+                           <div className="flex items-center justify-between">
+                             <div className="flex items-center gap-2">
+                               <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                               {m.confidential && <Badge variant="secondary" className="text-xs">
+                                   <Lock className="h-3 w-3 mr-1" />
+                                   Vertraulich
+                                 </Badge>}
+                             </div>
+                             <Badge variant="outline" className="text-xs">Archiviert</Badge>
+                           </div>
+                          {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                          
+                          {/* Owner and Matter Type fields */}
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-1">
+                              <User className="h-3 w-3" />
+                              <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Briefcase className="h-3 w-3" />
+                              <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                            </div>
+                          </div>
+                             <div className="flex flex-wrap gap-1.5">
+                               <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
+                                 <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                               </Button>
+                               <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
+                                 <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                               </Button>
+                               <Button size="sm" variant="professional" className="h-7 px-2 text-xs" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
+                                 RFP erstellen
+                               </Button>
+                               <Button size="sm" variant="secondary" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "active")}>
+                                 Wiederherstellen
+                               </Button>
+                               {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
+                                   <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                                 </Button>}
+                             </div>
+                        </CardContent>
+                      </Card>)}
+                    {archivedMandates.length === 0 && <Card className="shadow-card col-span-2">
+                        <CardContent className="p-6 text-center text-muted-foreground">
+                          Keine archivierten Mandate.
+                        </CardContent>
+                      </Card>}
+                  </div>
+                </CollapsibleContent>
+              </section>
+            </Collapsible>
           </div>
         </main>
       </div>

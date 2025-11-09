@@ -31,6 +31,7 @@ export interface AnbieterSubmission {
 
 export interface EnhancedRFPComparison {
   rfp_id: string;
+  mandate_id: string;
   mandate_title: string;
   matter_type: string;
   phases: Array<{

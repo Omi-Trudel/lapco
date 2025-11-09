@@ -292,6 +292,7 @@ export class EnhancedProposalService {
 
       const comparison: EnhancedRFPComparison = {
         rfp_id: rfpId,
+        mandate_id: rfpData.mandate_id,
         mandate_title: rfpData.mandates.title,
         matter_type: rfpData.mandates.matter_type || '',
         phases: transformedPhases,
@@ -355,6 +356,7 @@ export class EnhancedProposalService {
   static getDemoRFPComparisonData(): Promise<ApiResponse<EnhancedRFPComparison>> {
     const demoData: EnhancedRFPComparison = {
       rfp_id: 'demo',
+      mandate_id: 'demo-mandate',
       mandate_title: 'Demo M&A Transaction - Strategic Acquisition',
       matter_type: 'M&A Transaction',
       phases: [

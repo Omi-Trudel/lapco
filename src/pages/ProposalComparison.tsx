@@ -19,10 +19,12 @@ import { ExportDialog } from '@/components/proposals/ExportDialog';
 import { RFPSelector } from '@/components/proposals/RFPSelector';
 import { useToast } from '@/hooks/use-toast';
 import { EnhancedProposalService } from '@/services/enhancedProposalService';
+import { supabase } from '@/integrations/supabase/client';
 import type { EnhancedRFPComparison } from '@/types/proposal';
 import { proposalData } from '@/data/proposalFixtures';
 import { calculateMetrics } from '@/lib/proposalCalculations';
-import { Download, Eye, EyeOff, Brain, Calculator, Filter, ArrowLeft, MessageSquare, Target } from 'lucide-react';
+import { Download, Eye, EyeOff, Brain, Calculator, Filter, ArrowLeft, MessageSquare, Target, Award } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 type MetricType = 'comparison_value' | 'total_price' | 'normalized_estimate' | 'blended_rate';
 
@@ -40,6 +42,8 @@ export default function ProposalComparison() {
   const [showWhatIf, setShowWhatIf] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [shortlistedProposals, setShortlistedProposals] = useState<string[]>([]);
+  const [selectedWinner, setSelectedWinner] = useState<any | null>(null);
+  const [showAwardDialog, setShowAwardDialog] = useState(false);
   
   // Real data state
   const [proposalComparison, setProposalComparison] = useState<EnhancedRFPComparison | null>(null);
@@ -226,6 +230,49 @@ export default function ProposalComparison() {
     });
   };
 
+  const handleAwardMandate = async (proposal: any) => {
+    if (!proposalComparison?.mandate_id) {
+      toast({
+        title: 'Fehler',
+        description: 'Mandate ID nicht gefunden.',
+        variant: 'destructive'
+      });
+      return;
+    }
+    
+    setSelectedWinner(proposal);
+    setShowAwardDialog(true);
+  };
+
+  const confirmAwardMandate = async () => {
+    if (!selectedWinner || !proposalComparison?.mandate_id) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('mandates')
+        .update({ status: 'active' })
+        .eq('id', proposalComparison.mandate_id)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      
+      toast({
+        title: 'Mandat vergeben',
+        description: `${selectedWinner.firm} wurde das Mandat zugewiesen. Status: Active.`
+      });
+      setShowAwardDialog(false);
+      navigate('/mandates');
+    } catch (error: any) {
+      console.error('Error awarding mandate:', error);
+      toast({
+        title: 'Fehler',
+        description: error.message || 'Mandat konnte nicht vergeben werden.',
+        variant: 'destructive'
+      });
+    }
+  };
+
   const handleBackToRFPs = () => {
     navigate('/rfps');
   };
@@ -325,6 +372,20 @@ export default function ProposalComparison() {
                 >
                   <Download className="h-4 w-4" />
                   Export
+                </Button>
+
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    if (sortedProposals.length > 0) {
+                      handleAwardMandate(sortedProposals[0]);
+                    }
+                  }}
+                  disabled={!proposalComparison || sortedProposals.length === 0}
+                >
+                  <Award className="h-4 w-4 mr-2" />
+                  Mandat vergeben
                 </Button>
               </div>
             </div>
@@ -481,6 +542,25 @@ export default function ProposalComparison() {
         phases={proposalData.phases}
         metrics={metrics}
       />
+
+      <AlertDialog open={showAwardDialog} onOpenChange={setShowAwardDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mandat vergeben</AlertDialogTitle>
+            <AlertDialogDescription>
+              Möchten Sie das Mandat an <strong>{selectedWinner?.firm}</strong> vergeben?
+              <br /><br />
+              Das Mandat erhält den Status <strong>"Active"</strong> und wird in der entsprechenden Sektion auf der Mandates-Seite angezeigt.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmAwardMandate}>
+              Mandat vergeben
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
