@@ -54,26 +54,22 @@ export function PricingInconsistencyRepair() {
         anbieterData?.map(a => [a.id, a.name]) || []
       );
 
-      // Fetch RFPs to get mandate_ids
+      // Fetch RFPs to get mandate titles from step_data
       const rfpIds = [...new Set(boards?.map(b => b.rfp_id).filter(Boolean))];
       const { data: rfpsData } = await supabase
         .from('rfps')
-        .select('id, mandate_id')
+        .select('id, step_data')
         .in('id', rfpIds);
 
-      // Fetch mandates to get titles
-      const mandateIds = [...new Set(rfpsData?.map(r => r.mandate_id).filter(Boolean))];
-      const { data: mandatesData } = await supabase
-        .from('mandates')
-        .select('id, title')
-        .in('id', mandateIds);
-
-      // Create lookup maps
-      const rfpToMandateMap = new Map(
-        rfpsData?.map(r => [r.id, r.mandate_id]) || []
-      );
-      const mandateMap = new Map(
-        mandatesData?.map(m => [m.id, m.title]) || []
+      // Create direct lookup map from rfp_id to mandate title
+      const rfpTitleMap = new Map(
+        rfpsData?.map(r => {
+          const stepData = r.step_data as any;
+          return [
+            r.id, 
+            stepData?.selectedMandate?.title || 'Unbekannt'
+          ];
+        }) || []
       );
 
       const foundInconsistencies: Inconsistency[] = [];
@@ -110,8 +106,7 @@ export function PricingInconsistencyRepair() {
           }
 
           if (issue) {
-            const mandateId = rfpToMandateMap.get(board.rfp_id);
-            const mandateTitle = mandateId ? mandateMap.get(mandateId) : undefined;
+            const mandateTitle = rfpTitleMap.get(board.rfp_id) || 'Unbekannt';
 
             foundInconsistencies.push({
               board_id: board.id,
