@@ -1,0 +1,45 @@
+/**
+ * Maps technical matter_type codes to user-friendly display names
+ */
+
+// Static mapping based on current matter_types table
+const MATTER_TYPE_DISPLAY_NAMES: Record<string, string> = {
+  'ma': 'M&A',
+  'litigation': 'Streitbeilegung',
+  'contract': 'Vertragsrecht',
+  'compliance': 'Compliance',
+  'employment': 'Arbeitsrecht',
+  'corporate': 'Gesellschaftsrecht',
+  'real_estate': 'Immobilienrecht',
+  'tax': 'Steuerrecht',
+  'ip': 'Intellectual Property',
+  'general': 'Allgemeines Recht',
+  'panel': 'Panel'
+};
+
+/**
+ * Converts a matter_type code to its display name
+ * @param matterTypeCode - Technical code like 'ma', 'litigation'
+ * @returns User-friendly display name like 'M&A', 'Streitbeilegung'
+ */
+export function getMatterTypeDisplayName(matterTypeCode: string | null | undefined): string {
+  if (!matterTypeCode) return 'Nicht definiert';
+  return MATTER_TYPE_DISPLAY_NAMES[matterTypeCode] || matterTypeCode;
+}
+
+/**
+ * For use with React Query - fetches matter_name from matter_types table
+ * This is for dynamic loading if needed in the future
+ */
+export async function fetchMatterTypeDisplayName(
+  supabase: any, 
+  matterTypeCode: string
+): Promise<string> {
+  const { data } = await supabase
+    .from('matter_types')
+    .select('matter_name')
+    .eq('matter_type', matterTypeCode)
+    .single();
+  
+  return data?.matter_name || matterTypeCode;
+}

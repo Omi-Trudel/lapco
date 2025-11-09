@@ -25,6 +25,7 @@ import { EnhancedProposalService } from '@/services/enhancedProposalService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ExcelStyleTableData, TableRow as ServiceTableRow } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface ExcelStyleComparisonTableProps {
   rfpId: string | null;
@@ -440,7 +441,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-2xl">{tableData.mandate_title}</CardTitle>
-              <p className="text-muted-foreground">{tableData.matter_type} | {tableData.anbieter_columns.length} Anbieter ausgewählt</p>
+              <p className="text-muted-foreground">{getMatterTypeDisplayName(tableData.matter_type)} | {tableData.anbieter_columns.length} Anbieter ausgewählt</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm">

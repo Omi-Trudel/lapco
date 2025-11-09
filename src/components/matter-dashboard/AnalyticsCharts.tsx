@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface AnalyticsChartsProps {
   data?: {
@@ -100,7 +101,7 @@ export function AnalyticsCharts({ data, isLoading }: AnalyticsChartsProps) {
                     cx="50%"
                     cy="50%"
                     outerRadius={100}
-                    label={(entry) => `${entry.matter_type}: ${formatCurrency(entry.budget)}`}
+                    label={(entry) => `${getMatterTypeDisplayName(entry.matter_type)}: ${formatCurrency(entry.budget)}`}
                   >
                   {data.matterTypeData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={MATTER_TYPE_COLORS[index % MATTER_TYPE_COLORS.length]} />

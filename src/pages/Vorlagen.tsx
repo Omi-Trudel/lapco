@@ -24,6 +24,7 @@ import {
   Trash2,
   Copy
 } from "lucide-react";
+import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
 
 interface MatterType {
   id: string;
@@ -270,7 +271,7 @@ export default function Vorlagen() {
                                 <IconComponent className="h-8 w-8 text-primary" />
                                 <div>
                                   <h3 className="font-semibold">{matter.matter_name}</h3>
-                                  <p className="text-sm text-muted-foreground">{matter.matter_type}</p>
+                                  <p className="text-sm text-muted-foreground">{getMatterTypeDisplayName(matter.matter_type)}</p>
                                   {matter.matter_description && (
                                     <p className="text-xs text-muted-foreground mt-1">{matter.matter_description}</p>
                                   )}

@@ -16,6 +16,7 @@ import { TemplateKanbanBoard } from "@/components/templates/TemplateKanbanBoard"
 import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
 import { useProviderContext } from "@/providers/ProviderContextProvider";
+import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
 
 const templates = [
   {
@@ -524,7 +525,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 </div>
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">Matter Type</Label>
-                  <p className="text-sm">{selectedMandate.matter_type || "Nicht definiert"}</p>
+                  <p className="text-sm">{getMatterTypeDisplayName(selectedMandate.matter_type)}</p>
                 </div>
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">Status</Label>

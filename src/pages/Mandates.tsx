@@ -34,6 +34,7 @@ import type { AccessManagementFormData } from '@/types/mandate';
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { cn } from "@/lib/utils";
+import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
 const defaultPhases = [{
   name: "preparation",
   position: 1
@@ -849,7 +850,7 @@ export default function Mandates() {
                           </div>
                           <div className="flex items-center gap-1">
                             <Briefcase className="h-3 w-3" />
-                            <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                            <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
                           </div>
                         </div>
                         
@@ -898,10 +899,10 @@ export default function Mandates() {
                            <User className="h-3 w-3" />
                            <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
                          </div>
-                         <div className="flex items-center gap-1">
-                           <Briefcase className="h-3 w-3" />
-                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
-                         </div>
+                          <div className="flex items-center gap-1">
+                            <Briefcase className="h-3 w-3" />
+                            <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
+                          </div>
                          <div className="flex items-center gap-1">
                            <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
                          </div>
@@ -965,10 +966,10 @@ export default function Mandates() {
                            <User className="h-3 w-3" />
                            <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
                          </div>
-                         <div className="flex items-center gap-1">
-                           <Briefcase className="h-3 w-3" />
-                           <span>Type: {m.matter_type || getMatterType(m.title)}</span>
-                         </div>
+                          <div className="flex items-center gap-1">
+                            <Briefcase className="h-3 w-3" />
+                            <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
+                          </div>
                          <div className="flex items-center gap-1">
                            <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
                          </div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
 
 interface RateCardData {
   anbieter_id: string;
@@ -141,7 +142,7 @@ export const RateCardsTable = ({ data }: RateCardsTableProps) => {
           {sortedData.map((row, index) => (
             <TableRow key={`${row.anbieter_id}-${row.matter_type}-${row.jurisdiction}-${row.seniority_level}-${index}`}>
               <TableCell className="font-medium">{row.anbieter_name}</TableCell>
-              <TableCell>{row.matter_type}</TableCell>
+              <TableCell>{getMatterTypeDisplayName(row.matter_type)}</TableCell>
               <TableCell>{row.jurisdiction}</TableCell>
               <TableCell>{row.seniority_level}</TableCell>
               <TableCell className="text-right font-mono">

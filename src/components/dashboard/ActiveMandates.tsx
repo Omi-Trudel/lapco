@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ExternalLink, Archive, Trash2, User, Briefcase, FolderKanban, MoreHorizontal } from "lucide-react";
 import { BidsSubmittedCards } from "@/components/shared/BidsSubmittedCards";
 import type { Mandate } from '@/types';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 // Helper function to determine matter type based on title
 const getMatterType = (title: string): string => {
@@ -146,7 +147,7 @@ export function ActiveMandates() {
                   id: mandate.id,
                   title: mandate.title,
                   description: mandate.description,
-                  matter_type: mandate.matter_type || getMatterType(mandate.title)
+                  matter_type: getMatterTypeDisplayName(mandate.matter_type) || getMatterType(mandate.title)
                 },
                 invitation_stats: {
                   invited_count: 3, // Mock data - replace with real stats

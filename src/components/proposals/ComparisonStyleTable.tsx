@@ -23,6 +23,7 @@ import {
 import { EnhancedProposalService } from '@/services/enhancedProposalService';
 import type { EnhancedRFPComparison } from '@/types/proposal';
 import { useToast } from '@/hooks/use-toast';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface ComparisonStyleTableProps {
   rfpId: string | null;
@@ -143,7 +144,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-2xl">{comparisonData.mandate_title}</CardTitle>
-              <p className="text-muted-foreground">{comparisonData.matter_type} | {selected_anbieter.length} Anbieter ausgewählt</p>
+              <p className="text-muted-foreground">{getMatterTypeDisplayName(comparisonData.matter_type)} | {selected_anbieter.length} Anbieter ausgewählt</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowRateMatrix(!showRateMatrix)}>

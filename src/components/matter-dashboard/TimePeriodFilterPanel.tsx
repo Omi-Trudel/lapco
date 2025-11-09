@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import type { MatterDashboardFilters } from '@/types/matterDashboard';
 import { format, startOfMonth, startOfYear, subYears } from 'date-fns';
 import { useRfpdMandates } from '@/hooks/useRfpdMandates';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface TimePeriodFilterPanelProps {
   filters: MatterDashboardFilters;
@@ -87,7 +88,7 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
                 <SelectItem value="all">Alle Mandate</SelectItem>
                 {rfpdMandates?.map((mandate) => (
                   <SelectItem key={mandate.id} value={mandate.id}>
-                    {mandate.title} ({mandate.matter_type})
+                    {mandate.title} ({getMatterTypeDisplayName(mandate.matter_type)})
                   </SelectItem>
                 ))}
               </SelectContent>

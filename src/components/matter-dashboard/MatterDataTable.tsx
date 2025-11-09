@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import type { MatterDashboardRow, MatterDashboardFilters } from '@/types/matterDashboard';
 import { MatterDashboardService } from '@/services/matterDashboardService';
+import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface MatterDataTableProps {
   rows: MatterDashboardRow[];
@@ -173,7 +174,7 @@ export function MatterDataTable({ rows, isLoading, filters }: MatterDataTablePro
                 <TableRow key={row.mandate_id}>
                   <TableCell className="font-medium">{row.mandate_title}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{row.matter_type}</Badge>
+                    <Badge variant="outline">{getMatterTypeDisplayName(row.matter_type)}</Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{row.region}</TableCell>
                   <TableCell>
