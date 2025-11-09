@@ -109,20 +109,18 @@ export class QuestionTypeValidator {
         console.warn('🔍 [QuestionTypeValidator] Multiple choice question missing options, adding defaults');
         fixed.options = ['Option 1', 'Option 2'];
       } else {
-        // PRESERVE existing options, filter and clean them
+        // PRESERVE ALL options including empty ones during editing
+        // Users need empty options to fill them out!
         fixed.options = question.options
-          .filter((opt: any) => typeof opt === 'string' && opt.trim())
-          .map((opt: string) => opt.trim());
+          .filter((opt: any) => typeof opt === 'string')  // Only filter non-strings, keep empty strings
+          .map((opt: string) => opt);  // Don't trim yet - preserve user input exactly
         
-        console.log('🔍 [QuestionTypeValidator] Preserved existing options:', fixed.options);
+        console.log('🔍 [QuestionTypeValidator] Preserved ALL options (including empty):', fixed.options);
         
-        // Ensure at least two options
+        // Only ensure at least one option exists (can be empty)
         if (fixed.options.length === 0) {
-          fixed.options = ['Option 1', 'Option 2'];
-          console.warn('🔍 [QuestionTypeValidator] All options were empty, adding defaults');
-        } else if (fixed.options.length === 1) {
-          fixed.options.push('Option 2');
-          console.warn('🔍 [QuestionTypeValidator] Only one option found, adding second default');
+          fixed.options = [''];
+          console.warn('🔍 [QuestionTypeValidator] No options found, adding empty option for editing');
         }
       }
     }
