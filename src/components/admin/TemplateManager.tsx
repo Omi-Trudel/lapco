@@ -9,11 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, FileText, CheckCircle, GripVertical } from 'lucide-react';
+import { Plus, Edit, Trash2, Copy, Eye, Building2, User, Briefcase, FileText, CheckCircle, GripVertical, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useOrganization } from '@/providers/OrganizationProvider';
 
 // Types
 interface MatterType {
@@ -40,6 +42,9 @@ interface Template {
 
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
+  const { activeOrgId, loading: orgLoading, organizations } = useOrganization();
+  const activeOrg = organizations.find(org => org.org_id === activeOrgId);
+  
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
@@ -152,6 +157,12 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleCreateTemplate = async () => {
+    // Validate organization for company and personal templates
+    if ((newTemplate.template_type === 'company' || newTemplate.template_type === 'personal') && !activeOrgId) {
+      toast.error('Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.');
+      return;
+    }
+
     try {
       const defaultPhases = getDefaultPhases(newTemplate.matter_type);
       const table = `${newTemplate.template_type}_templates`;
@@ -167,28 +178,13 @@ const TemplateManager: React.FC = () => {
       // Add specific fields based on template type
       if (newTemplate.template_type === 'company') {
         // Company templates need organization_id
-        const { data: orgData } = await supabase
-          .from('organization_users')
-          .select('organization_id')
-          .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-          .single();
-        
-        if (orgData) {
-          (templateData as any).organization_id = orgData.organization_id;
-        }
+        (templateData as any).organization_id = activeOrgId;
       } else if (newTemplate.template_type === 'personal') {
         // Personal templates need owner_id and organization_id
         const { data: userData } = await supabase.auth.getUser();
-        const { data: orgData } = await supabase
-          .from('organization_users')
-          .select('organization_id')
-          .eq('user_id', userData.user?.id)
-          .single();
         
         (templateData as any).owner_id = userData.user?.id;
-        if (orgData) {
-          (templateData as any).organization_id = orgData.organization_id;
-        }
+        (templateData as any).organization_id = activeOrgId;
       }
 
       const { error } = await supabase
@@ -265,27 +261,12 @@ const TemplateManager: React.FC = () => {
 
       // Add ownership fields
       if (targetType === 'company') {
-        const { data: orgData } = await supabase
-          .from('organization_users')
-          .select('organization_id')
-          .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-          .single();
-        
-        if (orgData) {
-          (templateData as any).organization_id = orgData.organization_id;
-        }
+        (templateData as any).organization_id = activeOrgId;
       } else if (targetType === 'personal') {
         const { data: userData } = await supabase.auth.getUser();
-        const { data: orgData } = await supabase
-          .from('organization_users')
-          .select('organization_id')
-          .eq('user_id', userData.user?.id)
-          .single();
         
         (templateData as any).owner_id = userData.user?.id;
-        if (orgData) {
-          (templateData as any).organization_id = orgData.organization_id;
-        }
+        (templateData as any).organization_id = activeOrgId;
       }
 
       const { error } = await supabase
@@ -331,11 +312,6 @@ const TemplateManager: React.FC = () => {
   const handleCopyPersonalTemplate = async (template: Template) => {
     try {
       const { data: userData } = await supabase.auth.getUser();
-      const { data: orgData } = await supabase
-        .from('organization_users')
-        .select('organization_id')
-        .eq('user_id', userData.user?.id)
-        .single();
 
       // Generate unique name with suffix
       const existingNames = personalTemplates
@@ -357,7 +333,7 @@ const TemplateManager: React.FC = () => {
         phases: template.phases,
         status_template: 'active',
         owner_id: userData.user?.id,
-        organization_id: orgData?.organization_id
+        organization_id: activeOrgId
       };
 
       const { error } = await supabase
@@ -594,11 +570,22 @@ const TemplateManager: React.FC = () => {
     );
   };
 
-  if (isLoading) {
+  if (isLoading || orgLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
+    );
+  }
+
+  if (!activeOrgId && !orgLoading) {
+    return (
+      <Alert variant="destructive" className="m-6">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation über den Schalter oben rechts aus.
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -610,12 +597,17 @@ const TemplateManager: React.FC = () => {
           <h2 className="text-2xl font-bold text-legal-gray">Vorlagen-Verwaltung</h2>
           <p className="text-muted-foreground">
             Verwalten Sie System-, Unternehmens- und persönliche Vorlagen im M&A-Stil
+            {activeOrg && (
+              <Badge variant="outline" className="ml-2">
+                Organisation: {activeOrg.org_name}
+              </Badge>
+            )}
           </p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
+            <Button className="flex items-center gap-2" disabled={!activeOrgId}>
               <Plus className="h-4 w-4" />
               Neue Vorlage
             </Button>
