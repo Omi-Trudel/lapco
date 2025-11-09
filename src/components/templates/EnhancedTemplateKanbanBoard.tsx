@@ -437,11 +437,13 @@ export function EnhancedTemplateKanbanBoard({
       setCompanyTemplates((companyData || []).map(item => ({ 
         ...item, 
         phases: item.phases || [],
+        status_template: item.status_template || 'active',
         owner_name: item.created_by ? userProfiles[item.created_by] || 'Unbekannt' : undefined
       })));
       setPersonalTemplates((personalData || []).map(item => ({ 
         ...item, 
         phases: item.phases || [],
+        status_template: item.status_template || 'active',
         owner_name: item.owner_id ? userProfiles[item.owner_id] || 'Unbekannt' : undefined
       })));
     } catch (error) {
