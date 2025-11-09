@@ -37,23 +37,27 @@ export function PricingInconsistencyRepair() {
       // Fetch all anbieter_rfp_boards with board_data
       const { data: boards, error: boardsError } = await supabase
         .from('anbieter_rfp_boards')
-        .select(`
-          id,
-          rfp_id,
-          anbieter_id,
-          board_data,
-          anbieter (
-            name
-          )
-        `);
+        .select('id, rfp_id, anbieter_id, board_data');
 
       if (boardsError) throw boardsError;
+
+      // Fetch anbieter names separately
+      const anbieterIds = [...new Set(boards?.map(b => b.anbieter_id).filter(Boolean))];
+      const { data: anbieterData } = await supabase
+        .from('anbieter')
+        .select('id, name')
+        .in('id', anbieterIds);
+
+      // Create anbieter lookup map
+      const anbieterMap = new Map(
+        anbieterData?.map(a => [a.id, a.name]) || []
+      );
 
       const foundInconsistencies: Inconsistency[] = [];
 
       boards?.forEach((board: any) => {
         const workPackages = board.board_data?.work_packages || [];
-        const anbieterName = board.anbieter?.name || 'Unknown';
+        const anbieterName = anbieterMap.get(board.anbieter_id) || 'Unknown';
 
         workPackages.forEach((wp: any) => {
           const pricingType = wp.pricing_type?.toLowerCase();
