@@ -125,8 +125,7 @@ export function RFPProgressTracker({
         {finalSubmissions === totalPackages && (
           <div className="bg-green-50 border border-green-200 rounded-lg p-3">
             <p className="text-sm text-green-800">
-              <strong>Excellent!</strong> All work packages are completed. 
-              You can now submit your complete proposal.
+              <strong>Excellent!</strong> You have submitted your proposal. Good Luck!
             </p>
           </div>
         )}
