@@ -205,144 +205,85 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       let boardData;
 
-      if (mandateData.template_id) {
-        // CRITICAL FIX: First try matter_templates which is the correct source
-        let templateData = null;
+      // CRITICAL FIX: Query mandate_work_packages for buyer's customizations
+      // This is the ONLY correct source for RFP data - it contains all customizations
+      console.log('🔧 [RFP Board Generation] Fetching customized mandate work packages for mandate:', rfpData.mandate_id);
+      
+      const { data: mandateWorkPackages, error: wpError } = await supabase
+        .from('mandate_work_packages')
+        .select('*')
+        .eq('mandate_id', rfpData.mandate_id)
+        .order('position');
+
+      if (wpError) {
+        console.error('❌ [RFP Board Generation] Error fetching mandate work packages:', wpError);
+        throw wpError;
+      }
+
+      if (mandateWorkPackages && mandateWorkPackages.length > 0) {
+        console.log(`✅ [RFP Board Generation] Found ${mandateWorkPackages.length} customized work packages`);
         
-        // Look for matter template with the mandate's template ID
+        // Build phases map from bucket_id
+        const phaseMap = new Map();
+        const workPackagesArray: any[] = [];
         
-        // Try matter_templates first (this is the correct primary source)
-        const { data: matterTemplate, error: matterError } = await supabase
-          .from('matter_templates')
-          .select('phases')
-          .eq('id', mandateData.template_id)
-          .single();
+        mandateWorkPackages.forEach((wp, index) => {
+          // Build phases/buckets map
+          if (wp.bucket_id && !phaseMap.has(wp.bucket_id)) {
+            phaseMap.set(wp.bucket_id, {
+              id: wp.bucket_id,
+              name: wp.bucket_id,
+              position: phaseMap.size,
+              color: getPhaseColor(wp.bucket_id),
+              title: wp.bucket_id
+            });
+          }
           
-        if (!matterError && matterTemplate) {
-          templateData = matterTemplate;
-          // Successfully found matter template
-        } else {
-          // Matter template not found, trying fallback templates
-          
-          // Fallback to system templates
-          const { data: systemTemplate, error: sysError } = await supabase
-            .from('system_templates')
-            .select('phases')
-            .eq('id', mandateData.template_id)
-            .single();
+          // Map work package with ALL buyer customizations
+          workPackagesArray.push({
+            id: wp.work_package_id,
+            title: wp.title,
+            description: wp.description || '',
+            bucket_id: wp.bucket_id,
+            phase_id: wp.phase_id,
+            position: wp.position || index,
+            status: wp.status || 'open',
             
-          if (!sysError && systemTemplate) {
-            templateData = systemTemplate;
-            // Successfully found system template fallback
-          } else {
-            // Try company templates
-            const { data: companyTemplate, error: compError } = await supabase
-              .from('company_templates')
-              .select('phases')
-              .eq('id', mandateData.template_id)
-              .single();
-              
-            if (!compError && companyTemplate) {
-              templateData = companyTemplate;
-              // Successfully found company template fallback
-            } else {
-              // Try personal templates
-              const { data: personalTemplate, error: persError } = await supabase
-                .from('personal_templates')
-                .select('phases')
-                .eq('id', mandateData.template_id)
-                .single();
-                
-              if (!persError && personalTemplate) {
-                templateData = personalTemplate;
-                // Successfully found personal template fallback
-              }
-            }
-          }
-        }
-
-        if (templateData?.phases) {
-          // ENHANCED: Ensure complete template data copying with better structure handling
-          // Process template phases structure
-          
-          // Handle both modern bucket/workPackages structure and legacy phases structure
-          let phases, workPackages;
-          
-          if (templateData.phases.buckets && templateData.phases.workPackages) {
-            // Modern structure: {buckets: [...], workPackages: [...]}
-            phases = templateData.phases.buckets || [];
-            workPackages = templateData.phases.workPackages || [];
-          } else if (Array.isArray(templateData.phases)) {
-            // Legacy structure: [{id, name, workPackages: [...]}]
-            phases = templateData.phases;
-            workPackages = templateData.phases.flatMap((phase: any) => 
-              (phase.workPackages || phase.work_packages || []).map((wp: any) => ({
-                ...wp,
-                phase_id: phase.id,
-                phase_name: phase.name
-              }))
-            );
-          } else {
-            // Handle other structures
-            phases = [];
-            workPackages = [];
-          }
-
-          boardData = {
-            phases: phases.map((phase: any, index: number) => ({
-              id: phase.id || `phase-${index}`,
-              name: phase.name || phase.title,
-              position: phase.position || index,
-              color: getPhaseColor(phase.name || phase.title),
-              title: phase.title || phase.name,
-              description: phase.description,
-              assumptions: phase.assumptions,
-              in_scope: phase.in_scope || [],
-              out_scope: phase.out_scope || []
-            })),
-            work_packages: workPackages.map((wp: any, wpIndex: number) => {
-              // Generate valid UUID for work packages without one
-              let workPackageId = wp.id;
-              if (!workPackageId || workPackageId.startsWith('wp-')) {
-                // Convert wp-prefix ID to valid UUID by removing prefix and generating if needed
-                const baseId = workPackageId?.replace('wp-', '') || '';
-                workPackageId = (baseId.length === 36 && baseId.includes('-')) ? baseId : crypto.randomUUID();
-              }
-              
-              return {
-                id: workPackageId,
-                original_template_id: wp.id, // Preserve original template ID for reference
-                title: wp.title,
-                description: wp.description || wp.desc,
-                phase_id: wp.phase_id,
-                phase_name: wp.phase_name,
-                pricing_type: wp.pricing_type || wp.fee_model || wp.pricing,
-                pricing_details: wp.pricing_details,
-                total_amount: wp.total_amount,
-                cap_amount: wp.cap_amount,
-                in_scope: wp.in_scope || [],
-                out_of_scope: wp.out_of_scope || [],
-                annahme: wp.annahme || wp.assumptions,
-                deadline: wp.deadline,
-                status: wp.status || 'open',
-                pricing: wp.pricing || wp.fee_model || 'Aufwand',
-                currency: wp.currency,
-                external_comments: wp.external_comments,
-                owner_id: wp.owner_id,
-                // Preserve all original fields for complete fidelity
-                ...wp
-              };
-            })
-          };
-          
-          // Board data generated successfully
-        } else {
-          console.warn('Template not found, falling back to mandate structure');
-          // Fallback to mandate structure
-          boardData = await getMandateStructure(rfpData.mandate_id);
-        }
+            // CRITICAL: Preserve ALL buyer customizations
+            in_scope: wp.in_scope || [],
+            out_of_scope: wp.out_of_scope || [],
+            assumptions: wp.assumptions || '',
+            questions: wp.questions || [], // ← KEY FIELD for questionnaire
+            
+            // Pricing data from buyer's customization
+            pricing_type: wp.pricing_type || 'aufwand',
+            pricing_details: wp.pricing_details || {},
+            pricing: wp.pricing || wp.fee_model,
+            currency: wp.currency || 'EUR',
+            fee_model: wp.fee_model,
+            
+            // Additional fields
+            owner_id: wp.owner_id,
+            deadline: wp.deadline,
+            external_comments: wp.external_comments,
+            
+            // Preserve original mandate work package ID for traceability
+            mandate_work_package_id: wp.id
+          });
+        });
+        
+        boardData = {
+          phases: Array.from(phaseMap.values()),
+          work_packages: workPackagesArray
+        };
+        
+        console.log('✅ [RFP Board Generation] Board data built from customized mandate work packages');
+        console.log(`   - Phases: ${boardData.phases.length}`);
+        console.log(`   - Work Packages: ${boardData.work_packages.length}`);
+        
       } else {
-        // No template, use mandate structure directly
+        // Fallback ONLY if no mandate work packages exist (rare edge case)
+        console.warn('⚠️ [RFP Board Generation] No mandate work packages found, falling back to legacy getMandateStructure');
         boardData = await getMandateStructure(rfpData.mandate_id);
       }
 
