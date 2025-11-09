@@ -36,6 +36,7 @@ import LawFirmSearch from "./pages/LawFirmSearch";
 import LawFirmProfile from "./pages/LawFirmProfile";
 import LawyerProfile from "./pages/LawyerProfile";
 import LawFirmDashboard from "./pages/LawFirmDashboard";
+import SunshineRepairAdmin from "./pages/SunshineRepairAdmin";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 import { OrganizationProvider } from "./providers/OrganizationProvider";
@@ -55,6 +56,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/org-admin" element={<OrganizationAdmin />} />
+            <Route path="/sunshine-repair" element={<SunshineRepairAdmin />} />
             <Route path="/rfps" element={<RFPs />} />
             <Route path="/rfp" element={<RFPCreation />} />
             <Route path="/rfp-creation" element={<RFPCreation />} />
