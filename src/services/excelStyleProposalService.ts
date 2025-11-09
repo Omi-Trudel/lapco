@@ -473,6 +473,46 @@ export class ExcelStyleProposalService {
             rows.push(fixedPriceRow);
           }
 
+          // Cap Amount item (Level 3) - Only show for Cap pricing type
+          if (actualPricingType === 'cap') {
+            const capRow: TableRow = {
+              id: `${pricingId}_cap`,
+              type: 'pricing_item',
+              level: 3,
+              parent_id: pricingId,
+              title: 'Cap',
+              expandable: false,
+              anbieter_data: anbieterColumns.map(anbieter => {
+                const externalSubmission = externalSubmissions?.find(sub => 
+                  sub.rfp_invitations?.anbieter_id === anbieter.id && 
+                  sub.work_package_id === wp.id
+                );
+
+                let capAmount = null;
+                let rate = '';
+
+                // Cap amount extraction - only from external submissions
+                if (externalSubmission && (externalSubmission.status === 'final' || externalSubmission.status === 'draft' || externalSubmission.status === 'submitted')) {
+                  const pricingData = (externalSubmission.pricing_data as any) || {};
+                  capAmount = pricingData.cap_amount || pricingData.cap;
+                }
+
+                if (capAmount !== null && capAmount !== undefined) {
+                  rate = `€${Number(capAmount).toLocaleString('de-DE')}`;
+                }
+
+                const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
+                return {
+                  capAmount: capAmount,
+                  rate: rate,
+                  status: invitation?.status === 'submitted' ? 'submitted' as const : 
+                         invitation?.status ? 'draft' as const : 'not_provided' as const
+                };
+              })
+            };
+            rows.push(capRow);
+          }
+
           // Hourly rates items (Level 3) - Use standardized 11-level seniority structure
           const roles = SENIORITY_LEVELS.map(level => level.label);
           roles.forEach(role => {

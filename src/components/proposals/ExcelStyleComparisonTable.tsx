@@ -265,8 +265,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       case 'pricing_item':
         // Determine what type of pricing item this is based on row title
         const isFixedPrice = row.title === 'Festpreis';
+        const isCapAmount = row.title === 'Cap';
         const isIndicativeTotal = row.title === 'Indikative Gesamtsumme';
-        const isHourlyRate = !isFixedPrice && !isIndicativeTotal;
+        const isHourlyRate = !isFixedPrice && !isCapAmount && !isIndicativeTotal;
         
         return (
           <div className="font-medium text-sm">
@@ -274,6 +275,16 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
             {isFixedPrice && cellData.fixedPrice !== null && cellData.fixedPrice !== undefined && (
               <>
                 {formatCurrency(cellData.fixedPrice)}
+                {anbieter.overall_status === 'draft' && (
+                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                )}
+              </>
+            )}
+            
+            {/* Cap Amount Display */}
+            {isCapAmount && cellData.capAmount !== null && cellData.capAmount !== undefined && (
+              <>
+                {formatCurrency(cellData.capAmount)}
                 {anbieter.overall_status === 'draft' && (
                   <span className="ml-1 text-xs text-warning">(Entwurf)</span>
                 )}
@@ -318,6 +329,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
             
             {/* Fallback: No data provided */}
             {isFixedPrice && (cellData.fixedPrice === null || cellData.fixedPrice === undefined) && (
+              <span className="text-muted-foreground italic">Nicht angegeben</span>
+            )}
+            {isCapAmount && (cellData.capAmount === null || cellData.capAmount === undefined) && (
               <span className="text-muted-foreground italic">Nicht angegeben</span>
             )}
             {isHourlyRate && (cellData.hourlyRate === null || cellData.hourlyRate === undefined) && (

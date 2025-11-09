@@ -63,6 +63,7 @@ export interface TableRow {
     fixedPrice?: number;      // For Festpreis rows
     hourlyRate?: number;      // For hourly rate rows
     estimatedTotal?: number;  // For Indikative Gesamtsumme rows
+    capAmount?: number;       // For Cap rows
     rate?: string;
     status?: 'submitted' | 'draft' | 'not_provided';
     pricing_summary?: string;
