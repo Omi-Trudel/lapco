@@ -256,8 +256,16 @@ export class ExcelStyleProposalService {
           // Extract pricing type from work package
           const workPackagePricingType = wp.pricing_type || wp.pricing || 'festpreis';
           
-          // 🔥 AUTO-DETECT: Check if submissions have cap_amount even if pricing_type says 'aufwand'
+          // 🔥 CONSISTENCY CHECK: Ensure pricing and fee_model match pricing_type
           let actualPricingType = workPackagePricingType;
+          
+          // Check if there's inconsistency between pricing_type and pricing/fee_model
+          if (wp.pricing_type === 'cap' && (wp.pricing === 'Aufwand' || wp.fee_model === 'Aufwand')) {
+            console.warn(`[ExcelStyleProposalService] WP "${wp.title}" has pricing_type='cap' but pricing/fee_model='Aufwand'. Correcting display.`);
+            actualPricingType = 'cap';
+          }
+          
+          // 🔥 AUTO-DETECT: Check if submissions have cap_amount even if pricing_type says 'aufwand'
           const hasCapInSubmissions = externalSubmissions?.some(sub => {
             if (sub.work_package_id !== wp.id) return false;
             const pricingData = (sub.pricing_data as any) || {};
