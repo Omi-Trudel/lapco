@@ -383,7 +383,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           mandate_id: mandateId,
           name: selectedTemplate.name,
           description: selectedTemplate.description,
-          mandate_type: selectedTemplate.mandate_type,
+          matter_type: selectedTemplate.matter_type,
           phases: selectedTemplate.phases || [],
           source_template_id: selectedTemplate.id,
           source_template_type: selectedTemplate.template_type || 'company',

@@ -308,7 +308,7 @@ export default function Mandates() {
         name: sourceTemplate.name,
         description: sourceTemplate.description,
         phases: sourceTemplate.phases,
-        mandate_type: sourceTemplate.matter_type || sourceTemplate.mandate_type,
+        matter_type: sourceTemplate.matter_type,
         organization_id: activeOrgId,
         created_by: user!.id,
         source_template_id: sourceTemplate.id,

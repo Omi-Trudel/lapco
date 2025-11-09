@@ -1999,7 +1999,7 @@ export type Database = {
           description: string | null
           id: string
           mandate_id: string
-          mandate_type: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           phases: Json
@@ -2013,7 +2013,7 @@ export type Database = {
           description?: string | null
           id?: string
           mandate_id: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type: string
           name: string
           organization_id: string
           phases?: Json
@@ -2027,7 +2027,7 @@ export type Database = {
           description?: string | null
           id?: string
           mandate_id?: string
-          mandate_type?: Database["public"]["Enums"]["mandate_type"] | null
+          matter_type?: string
           name?: string
           organization_id?: string
           phases?: Json
