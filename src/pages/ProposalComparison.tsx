@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ export default function ProposalComparison() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // URL parameters
   const rfpId = searchParams.get('rfpId');
@@ -248,6 +250,7 @@ export default function ProposalComparison() {
     if (!selectedWinner || !proposalComparison?.mandate_id) return;
     
     try {
+      // Attempt to update mandate status with improved error detection
       const { data, error } = await supabase
         .from('mandates')
         .update({ status: 'active' })
@@ -255,19 +258,44 @@ export default function ProposalComparison() {
         .select()
         .single();
       
-      if (error) throw error;
+      // Check for RLS permission errors
+      if (error) {
+        console.error('Supabase update error:', error);
+        
+        // Specific handling for permission errors
+        if (error.code === 'PGRST301' || error.message.includes('row-level security')) {
+          throw new Error('Berechtigung fehlt: Sie sind nicht Owner oder Admin dieser Organisation.');
+        }
+        
+        throw error;
+      }
       
+      // Check if update actually happened
+      if (!data) {
+        throw new Error('Mandat konnte nicht aktualisiert werden. Update wurde blockiert (RLS Policy).');
+      }
+      
+      // Success feedback
       toast({
-        title: 'Mandat vergeben',
+        title: 'Mandat vergeben ✓',
         description: `${selectedWinner.firm} wurde das Mandat zugewiesen. Status: Active.`
       });
+      
       setShowAwardDialog(false);
+      
+      // Invalidate queries to refresh data
+      await queryClient.invalidateQueries({ queryKey: ['mandates'] });
+      await queryClient.invalidateQueries({ queryKey: ['proposal-comparison'] });
+      
+      // Navigate to mandates page
       navigate('/mandates');
+      
     } catch (error: any) {
       console.error('Error awarding mandate:', error);
+      
       toast({
-        title: 'Fehler',
-        description: error.message || 'Mandat konnte nicht vergeben werden.',
+        title: 'Fehler beim Vergeben',
+        description: error.message || 'Das Mandat konnte nicht vergeben werden. Bitte überprüfen Sie Ihre Berechtigungen.',
         variant: 'destructive'
       });
     }
