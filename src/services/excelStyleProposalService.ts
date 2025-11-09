@@ -256,6 +256,19 @@ export class ExcelStyleProposalService {
           // Extract pricing type from work package
           const workPackagePricingType = wp.pricing_type || wp.pricing || 'festpreis';
           
+          // 🔥 AUTO-DETECT: Check if submissions have cap_amount even if pricing_type says 'aufwand'
+          let actualPricingType = workPackagePricingType;
+          const hasCapInSubmissions = externalSubmissions?.some(sub => {
+            if (sub.work_package_id !== wp.id) return false;
+            const pricingData = (sub.pricing_data as any) || {};
+            return pricingData.cap_amount !== undefined && pricingData.cap_amount !== null && pricingData.cap_amount > 0;
+          });
+
+          if (hasCapInSubmissions && workPackagePricingType === 'aufwand') {
+            console.warn(`[ExcelStyleProposalService] WP "${wp.title}" (${wp.id}) has cap_amount in submissions but pricing_type is '${workPackagePricingType}'. Auto-correcting to 'cap'.`);
+            actualPricingType = 'cap';
+          }
+          
           // Work Package row (Level 1) - Matrix approach: show for ALL anbieter with submissions
           const wpId = wp.id;
           const workPackageRow: TableRow = {
@@ -413,7 +426,7 @@ export class ExcelStyleProposalService {
           rows.push(pricingRow);
 
           // Fixed Price item (Level 3) - Only show for non-Aufwand pricing types
-          if (workPackagePricingType !== 'aufwand') {
+          if (actualPricingType !== 'aufwand') {
             const fixedPriceRow: TableRow = {
               id: `${pricingId}_fixed`,
               type: 'pricing_item',
@@ -531,7 +544,7 @@ export class ExcelStyleProposalService {
           });
 
           // Indicative Amount item (Level 3) - Only show for Aufwand pricing types
-          if (workPackagePricingType === 'aufwand') {
+          if (actualPricingType === 'aufwand') {
             const indicativeAmountRow: TableRow = {
               id: `${pricingId}_indicative_amount`,
               type: 'pricing_item',
@@ -624,8 +637,14 @@ export class ExcelStyleProposalService {
       const pricingData = (submission.pricing_data as any) || {};
       const wpPricingType = wp.pricing_type || wp.pricing || 'festpreis';
       
+      // 🔥 AUTO-DETECT: Check if submission has cap_amount even if pricing_type says 'aufwand'
+      let actualPricingType = wpPricingType;
+      if (pricingData.cap_amount && wpPricingType === 'aufwand') {
+        actualPricingType = 'cap';
+      }
+      
       // 1. Cap-Pricing: Add cap_amount
-      if (wpPricingType === 'cap' && pricingData.cap_amount) {
+      if (actualPricingType === 'cap' && pricingData.cap_amount) {
         const capAmount = parseFloat(pricingData.cap_amount);
         if (!isNaN(capAmount)) {
           total += capAmount;
@@ -633,7 +652,7 @@ export class ExcelStyleProposalService {
         }
       }
       // 2. Festpreis: Add fixed_fee
-      else if (wpPricingType === 'festpreis') {
+      else if (actualPricingType === 'festpreis') {
         const fixedFee = pricingData.fixed_price || 
                          pricingData.total_amount || 
                          pricingData.festpreis;
@@ -646,7 +665,7 @@ export class ExcelStyleProposalService {
         }
       }
       // 3. Aufwand: Add indicative_amount or calculate from hours×rates
-      else if (wpPricingType === 'aufwand') {
+      else if (actualPricingType === 'aufwand') {
         let indicativeTotal = pricingData.indicative_amount || 
                              pricingData.indikative_gesamtsumme ||
                              pricingData.total_estimate ||
