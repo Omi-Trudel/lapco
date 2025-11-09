@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.55.0";
 import { Resend } from "npm:resend@2.0.0";
+import { format, parseISO } from "npm:date-fns@3.6.0";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -36,6 +37,26 @@ function generateAccessToken(bytes = 32): string {
   for (const b of arr) binary += String.fromCharCode(b);
   const base64 = btoa(binary);
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/,'');
+}
+
+/**
+ * Formatiert ein ISO-Datum in deutsches Format: dd.mm.yyyy, hh:mm
+ * @param isoDate ISO-String oder undefined
+ * @returns Formatiertes Datum oder Fallback-Text
+ */
+function formatDeadline(isoDate?: string): string {
+  if (!isoDate) {
+    return 'Wird noch bekannt gegeben';
+  }
+  
+  try {
+    const date = parseISO(isoDate);
+    // Format: dd.mm.yyyy, hh:mm (z.B. 15.03.2025, 14:30)
+    return format(date, 'dd.MM.yyyy, HH:mm');
+  } catch (error) {
+    console.error('Error formatting deadline:', error);
+    return isoDate; // Fallback: Zeige Original-Datum
+  }
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -207,7 +228,7 @@ const handler = async (req: Request): Promise<Response> => {
           '{contact_email}': contactEmail,
           '{rfp_title}': rfpData.title,
           '{rfp_description}': rfpData.description,
-          '{deadline}': rfpData.deadline || 'Wird noch bekannt gegeben',
+          '{deadline}': formatDeadline(rfpData.deadline),
           '{project_value}': rfpData.project_value || 'Nicht angegeben',
           '{matter_type}': rfpData.matter_type || 'Allgemein',
           '{sender_name}': senderInfo?.name || 'Ihr Ansprechpartner',
