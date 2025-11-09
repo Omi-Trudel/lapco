@@ -474,11 +474,27 @@ export function EnhancedTemplateKanbanBoard({
     }
 
     const sourceColumn = getTemplateColumn(active.id as string);
-    const targetColumn = over.id as string;
+    
+    // Determine if we're dropping on a template or a column
+    const overIsTemplate = [...systemTemplates, ...companyTemplates, ...personalTemplates]
+      .some(t => t.id === over.id);
+    
+    let targetColumn: string;
+    
+    if (overIsTemplate) {
+      // Dropping on a template - get the template's column
+      targetColumn = getTemplateColumn(over.id as string);
+    } else {
+      // Dropping on a column droppable area
+      targetColumn = over.id as string;
+    }
 
     // Case 1: Reordering within the same column
     if (sourceColumn === targetColumn && sourceColumn !== 'system') {
-      await handleReorderWithinColumn(active.id as string, over.id as string, sourceColumn);
+      if (overIsTemplate) {
+        // Only reorder if we're dropping on another template
+        await handleReorderWithinColumn(active.id as string, over.id as string, sourceColumn);
+      }
       return;
     }
 
