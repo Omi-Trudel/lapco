@@ -900,7 +900,7 @@ export type Database = {
           is_favorite: boolean | null
           matter_type: string
           name: string
-          organization_id: string
+          organization_id: string | null
           phases: Json
           source_system_template_id: string | null
           status: Database["public"]["Enums"]["template_status"] | null
@@ -915,7 +915,7 @@ export type Database = {
           is_favorite?: boolean | null
           matter_type: string
           name: string
-          organization_id: string
+          organization_id?: string | null
           phases?: Json
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
@@ -930,7 +930,7 @@ export type Database = {
           is_favorite?: boolean | null
           matter_type?: string
           name?: string
-          organization_id?: string
+          organization_id?: string | null
           phases?: Json
           source_system_template_id?: string | null
           status?: Database["public"]["Enums"]["template_status"] | null
@@ -2329,7 +2329,7 @@ export type Database = {
           id: string
           matter_type: string
           name: string
-          organization_id: string
+          organization_id: string | null
           owner_id: string
           phases: Json
           source_company_template_id: string | null
@@ -2344,7 +2344,7 @@ export type Database = {
           id?: string
           matter_type: string
           name: string
-          organization_id: string
+          organization_id?: string | null
           owner_id: string
           phases?: Json
           source_company_template_id?: string | null
@@ -2359,7 +2359,7 @@ export type Database = {
           id?: string
           matter_type?: string
           name?: string
-          organization_id?: string
+          organization_id?: string | null
           owner_id?: string
           phases?: Json
           source_company_template_id?: string | null

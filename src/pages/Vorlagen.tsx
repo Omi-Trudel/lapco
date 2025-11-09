@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StandardBucket, StandardWorkPackage, TemplateData } from "@/types/workpackage";
-import { useOrganization } from "@/providers/OrganizationProvider";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,9 +60,6 @@ export default function Vorlagen() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sb: any = supabase;
-  const { activeOrgId, loading: orgLoading, organizations } = useOrganization();
-  
-  const activeOrg = organizations.find(org => org.org_id === activeOrgId);
 
   const [matterTypes, setMatterTypes] = useState<MatterType[]>([]);
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
@@ -156,15 +153,6 @@ export default function Vorlagen() {
       return;
     }
 
-    if (!activeOrgId) {
-      toast({ 
-        title: "Keine Organisation", 
-        description: "Bitte wählen Sie zuerst eine Organisation über den Switcher in der Kopfzeile aus.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-
     try {
       // Create default phases based on matter type
       const defaultPhases = getDefaultTemplateStructure(newTemplate.matter_type);
@@ -176,8 +164,7 @@ export default function Vorlagen() {
           description: newTemplate.description || null,
           matter_type: newTemplate.matter_type,
           phases: defaultPhases,
-          owner_id: user?.id,
-          organization_id: activeOrgId
+          owner_id: user?.id
         });
 
       if (error) throw error;
@@ -257,26 +244,7 @@ export default function Vorlagen() {
     ? personalTemplates 
     : personalTemplates.filter(t => t.matter_type === selectedMatterType);
 
-  if (loading || orgLoading || !user) return null;
-
-  if (!activeOrgId && !orgLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="flex">
-          <Sidebar />
-          <main className="flex-1 p-6">
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation über den Schalter oben rechts aus.
-              </AlertDescription>
-            </Alert>
-          </main>
-        </div>
-      </div>
-    );
-  }
+  if (loading || !user) return null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -290,14 +258,9 @@ export default function Vorlagen() {
                 <h1 className="text-3xl font-bold text-legal-gray">Vorlagen</h1>
                 <p className="text-muted-foreground">
                   Verwalten Sie Ihre Mandatsvorlagen nach Rechtsgebieten
-                  {activeOrg && (
-                    <Badge variant="outline" className="ml-2">
-                      Organisation: {activeOrg.org_name}
-                    </Badge>
-                  )}
                 </p>
               </div>
-              <Button onClick={() => setIsCreating(true)} disabled={!activeOrgId}>
+              <Button onClick={() => setIsCreating(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Neue Vorlage
               </Button>

@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useOrganization } from '@/providers/OrganizationProvider';
+
 
 // Types
 interface MatterType {
@@ -42,8 +42,6 @@ interface Template {
 
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
-  const { activeOrgId, loading: orgLoading, organizations } = useOrganization();
-  const activeOrg = organizations.find(org => org.org_id === activeOrgId);
   
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
@@ -157,12 +155,6 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleCreateTemplate = async () => {
-    // Validate organization for company and personal templates
-    if ((newTemplate.template_type === 'company' || newTemplate.template_type === 'personal') && !activeOrgId) {
-      toast.error('Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation aus.');
-      return;
-    }
-
     try {
       const defaultPhases = getDefaultPhases(newTemplate.matter_type);
       const table = `${newTemplate.template_type}_templates`;
@@ -177,14 +169,11 @@ const TemplateManager: React.FC = () => {
 
       // Add specific fields based on template type
       if (newTemplate.template_type === 'company') {
-        // Company templates need organization_id
-        (templateData as any).organization_id = activeOrgId;
-      } else if (newTemplate.template_type === 'personal') {
-        // Personal templates need owner_id and organization_id
         const { data: userData } = await supabase.auth.getUser();
-        
+        (templateData as any).created_by = userData.user?.id;
+      } else if (newTemplate.template_type === 'personal') {
+        const { data: userData } = await supabase.auth.getUser();
         (templateData as any).owner_id = userData.user?.id;
-        (templateData as any).organization_id = activeOrgId;
       }
 
       const { error } = await supabase
@@ -260,13 +249,9 @@ const TemplateManager: React.FC = () => {
       }
 
       // Add ownership fields
-      if (targetType === 'company') {
-        (templateData as any).organization_id = activeOrgId;
-      } else if (targetType === 'personal') {
+      if (targetType === 'personal') {
         const { data: userData } = await supabase.auth.getUser();
-        
         (templateData as any).owner_id = userData.user?.id;
-        (templateData as any).organization_id = activeOrgId;
       }
 
       const { error } = await supabase
@@ -332,8 +317,7 @@ const TemplateManager: React.FC = () => {
         matter_type: template.matter_type as any,
         phases: template.phases,
         status_template: 'active',
-        owner_id: userData.user?.id,
-        organization_id: activeOrgId
+        owner_id: userData.user?.id
       };
 
       const { error } = await supabase
@@ -570,22 +554,11 @@ const TemplateManager: React.FC = () => {
     );
   };
 
-  if (isLoading || orgLoading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
-    );
-  }
-
-  if (!activeOrgId && !orgLoading) {
-    return (
-      <Alert variant="destructive" className="m-6">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          Keine Organisation ausgewählt. Bitte wählen Sie eine Organisation über den Schalter oben rechts aus.
-        </AlertDescription>
-      </Alert>
     );
   }
 
@@ -597,17 +570,12 @@ const TemplateManager: React.FC = () => {
           <h2 className="text-2xl font-bold text-legal-gray">Vorlagen-Verwaltung</h2>
           <p className="text-muted-foreground">
             Verwalten Sie System-, Unternehmens- und persönliche Vorlagen im M&A-Stil
-            {activeOrg && (
-              <Badge variant="outline" className="ml-2">
-                Organisation: {activeOrg.org_name}
-              </Badge>
-            )}
           </p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="flex items-center gap-2" disabled={!activeOrgId}>
+            <Button className="flex items-center gap-2">
               <Plus className="h-4 w-4" />
               Neue Vorlage
             </Button>
