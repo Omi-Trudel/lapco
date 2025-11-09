@@ -185,13 +185,16 @@ export class ExcelStyleProposalService {
         anbieterColumns = invitations
           .filter(invitation => anbietersWithSubmissions.has(invitation.anbieter_id))
           .map(invitation => {
-            const board = anbieterBoards?.find(b => b.anbieter_id === invitation.anbieter_id);
             return {
               id: invitation.anbieter_id,
               name: invitation.anbieter?.name || 'Anbieter',
               logo_url: invitation.anbieter?.logo_url,
               overall_status: invitation.status === 'submitted' ? 'submitted' : 'draft',
-              total_festpreis_amount: board?.total_festpreis_amount || 0
+              total_festpreis_amount: this.calculateAnbieterTotal(
+                externalSubmissions, 
+                invitation.anbieter_id, 
+                workPackages
+              )
             };
           });
       } else {
@@ -202,13 +205,16 @@ export class ExcelStyleProposalService {
             filters: { id: { in: uniqueIds } }
           });
           anbieterColumns = (anbieterList || uniqueIds.map(id => ({ id, name: 'Anbieter', logo_url: null }))).map((a: any) => {
-            const board = anbieterBoards?.find(b => b.anbieter_id === a.id);
             return {
               id: a.id,
               name: a.name,
               logo_url: a.logo_url,
               overall_status: 'draft',
-              total_festpreis_amount: board?.total_festpreis_amount || 0
+              total_festpreis_amount: this.calculateAnbieterTotal(
+                externalSubmissions, 
+                a.id, 
+                workPackages
+              )
             };
           });
         }
@@ -592,6 +598,79 @@ export class ExcelStyleProposalService {
       console.error('[ExcelStyleProposalService] Error:', error);
       return { data: null, error: error instanceof Error ? error.message : 'Unknown error occurred' };
     }
+  }
+
+  /**
+   * Calculate total proposal amount including:
+   * - Fixed price work packages
+   * - Cap amounts
+   * - Indicative totals from hourly rate work packages
+   */
+  static calculateAnbieterTotal(
+    externalSubmissions: any[],
+    anbieterId: string,
+    workPackages: any[]
+  ): number {
+    let total = 0;
+    
+    workPackages.forEach(wp => {
+      const submission = externalSubmissions?.find(sub => 
+        sub.rfp_invitations?.anbieter_id === anbieterId && 
+        sub.work_package_id === wp.id
+      );
+      
+      if (!submission || submission.status === 'not_provided') return;
+      
+      const pricingData = (submission.pricing_data as any) || {};
+      const wpPricingType = wp.pricing_type || wp.pricing || 'festpreis';
+      
+      // 1. Cap-Pricing: Add cap_amount
+      if (wpPricingType === 'cap' && pricingData.cap_amount) {
+        const capAmount = parseFloat(pricingData.cap_amount);
+        if (!isNaN(capAmount)) {
+          total += capAmount;
+          console.log(`[Total Calc] WP ${wp.id} (Cap): +${capAmount}`);
+        }
+      }
+      // 2. Festpreis: Add fixed_fee
+      else if (wpPricingType === 'festpreis') {
+        const fixedFee = pricingData.fixed_price || 
+                         pricingData.total_amount || 
+                         pricingData.festpreis;
+        if (fixedFee) {
+          const amount = parseFloat(fixedFee);
+          if (!isNaN(amount)) {
+            total += amount;
+            console.log(`[Total Calc] WP ${wp.id} (Festpreis): +${amount}`);
+          }
+        }
+      }
+      // 3. Aufwand: Add indicative_amount or calculate from hours×rates
+      else if (wpPricingType === 'aufwand') {
+        let indicativeTotal = pricingData.indicative_amount || 
+                             pricingData.indikative_gesamtsumme ||
+                             pricingData.total_estimate ||
+                             pricingData.estimated_total;
+        
+        // If no pre-calculated indicative_amount, calculate from hours and rates
+        if (!indicativeTotal || indicativeTotal === 0) {
+          indicativeTotal = 0;
+          SENIORITY_LEVELS.forEach(level => {
+            const hours = parseFloat(pricingData[`hours_${level.key}`] || '0');
+            const rate = parseFloat(pricingData[`rate_${level.key}`] || '0');
+            indicativeTotal += hours * rate;
+          });
+        }
+        
+        if (indicativeTotal > 0) {
+          total += indicativeTotal;
+          console.log(`[Total Calc] WP ${wp.id} (Aufwand): +${indicativeTotal}`);
+        }
+      }
+    });
+    
+    console.log(`[Total Calc] Anbieter ${anbieterId}: Total = ${total}`);
+    return total;
   }
 
   // Question discovery from external submissions only
