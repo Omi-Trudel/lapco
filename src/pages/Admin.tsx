@@ -7,6 +7,7 @@ import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
 import { SizeCategoriesAdmin } from "@/components/admin/SizeCategoriesAdmin";
 import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
+import { PricingInconsistencyRepair } from "@/components/admin/PricingInconsistencyRepair";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
@@ -455,7 +456,7 @@ export default function Admin() {
             </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-8">
+              <TabsList className="grid w-full grid-cols-9">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
@@ -464,6 +465,7 @@ export default function Admin() {
                 <TabsTrigger value="templates">Vorlagen</TabsTrigger>
                 <TabsTrigger value="email">E-Mail</TabsTrigger>
                 <TabsTrigger value="rate-cards">Rate Cards</TabsTrigger>
+                <TabsTrigger value="pricing-repair">Pricing Repair</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -733,6 +735,10 @@ export default function Admin() {
                     </div>
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              <TabsContent value="pricing-repair">
+                <PricingInconsistencyRepair />
               </TabsContent>
             </Tabs>
           </div>
