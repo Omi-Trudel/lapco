@@ -553,6 +553,16 @@ export function EnhancedWorkPackageDrawer({
     }
   };
 
+  const calculateCapIndicativeAmount = (): number => {
+    let total = 0;
+    seniorityLevels.forEach(level => {
+      const hours = parseFloat(localPricingData[`hours_${level.key}`] || '0');
+      const rate = parseFloat(localPricingData[`rate_${level.key}`] || '0');
+      total += hours * rate;
+    });
+    return total;
+  };
+
   const displayTitle = title || editedWorkPackage.title;
   const isExternal = mode === 'external';
   const isReadOnly = mode === 'view-only' || !canEdit;
@@ -1232,6 +1242,14 @@ export function EnhancedWorkPackageDrawer({
                         <p className="text-xs text-muted-foreground mt-2">
                           Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
                         </p>
+                        <div className="text-xs text-muted-foreground mt-2">
+                          Indikative Summe: {formatGermanCurrency(calculateCapIndicativeAmount())}
+                          {calculateCapIndicativeAmount() > parseFloat(localPricingData.cap_amount || '0') && (
+                            <span className="text-amber-600 ml-2">
+                              ⚠️ Überschreitet Cap-Betrag
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
