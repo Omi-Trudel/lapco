@@ -38,7 +38,7 @@ interface Template {
   id: string;
   name: string;
   description: string | null;
-  mandate_type: string;
+  matter_type: string;
   phases: { buckets: StandardBucket[]; workPackages: StandardWorkPackage[]; };
   status: string;
   created_at: string;
@@ -71,7 +71,6 @@ export default function Vorlagen() {
   const [newTemplate, setNewTemplate] = useState({
     name: "",
     description: "",
-    mandate_type: "contract" as const,
     matter_type: ""
   });
 
@@ -171,7 +170,6 @@ export default function Vorlagen() {
         .insert({
           name: newTemplate.name,
           description: newTemplate.description || null,
-          mandate_type: newTemplate.mandate_type,
           matter_type: newTemplate.matter_type,
           phases: defaultPhases,
           owner_id: user?.id,
@@ -182,7 +180,7 @@ export default function Vorlagen() {
 
       toast({ title: "Erfolg", description: "Vorlage wurde erstellt" });
       setIsCreating(false);
-      setNewTemplate({ name: "", description: "", mandate_type: "contract", matter_type: "" });
+      setNewTemplate({ name: "", description: "", matter_type: "" });
       loadData();
     } catch (error: any) {
       toast({ title: "Fehler", description: error.message, variant: "destructive" });
@@ -245,15 +243,15 @@ export default function Vorlagen() {
 
   const filteredSystemTemplates = selectedMatterType === "all" 
     ? systemTemplates 
-    : systemTemplates.filter(t => t.mandate_type === selectedMatterType);
+    : systemTemplates.filter(t => t.matter_type === selectedMatterType);
 
   const filteredCompanyTemplates = selectedMatterType === "all" 
     ? companyTemplates 
-    : companyTemplates.filter(t => t.mandate_type === selectedMatterType);
+    : companyTemplates.filter(t => t.matter_type === selectedMatterType);
 
   const filteredPersonalTemplates = selectedMatterType === "all" 
     ? personalTemplates 
-    : personalTemplates.filter(t => t.mandate_type === selectedMatterType);
+    : personalTemplates.filter(t => t.matter_type === selectedMatterType);
 
   if (loading || !user) return null;
 
@@ -432,34 +430,23 @@ export default function Vorlagen() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="mandate_type">Mandatstyp</Label>
-                      <Select 
-                        value={newTemplate.mandate_type} 
-                        onValueChange={(value: any) => setNewTemplate(prev => ({ ...prev, mandate_type: value }))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="contract">Vertrag</SelectItem>
-                          <SelectItem value="litigation">Prozessführung</SelectItem>
-                          <SelectItem value="compliance">Compliance</SelectItem>
-                          <SelectItem value="ma">M&A</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="matter_type">Rechtsgebiet</Label>
-                      <Input
-                        id="matter_type"
-                        value={newTemplate.matter_type}
-                        onChange={(e) => setNewTemplate(prev => ({ ...prev, matter_type: e.target.value }))}
-                        placeholder="z.B. M&A, Verträge"
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="matter_type">Rechtsgebiet</Label>
+                    <Select 
+                      value={newTemplate.matter_type} 
+                      onValueChange={(value) => setNewTemplate(prev => ({ ...prev, matter_type: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Rechtsgebiet auswählen" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {matterTypes.map((matterType) => (
+                          <SelectItem key={matterType.id} value={matterType.matter_type}>
+                            {matterType.matter_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="flex justify-end gap-2 pt-4">
@@ -507,7 +494,7 @@ function TemplateCard({ template, type }: { template: Template; type: string }) 
           </div>
           
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Typ: {template.mandate_type}</span>
+            <span>Typ: {getMatterTypeDisplayName(template.matter_type)}</span>
             <span>{template.phases?.buckets?.length || 0} Phasen</span>
           </div>
 
