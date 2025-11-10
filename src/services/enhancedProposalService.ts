@@ -390,7 +390,7 @@ export class EnhancedProposalService {
   }
 
   /**
-   * Accept a proposal for an RFP
+   * Accept a proposal for an RFP - Updates mandate status to 'active' and marks proposal as accepted
    */
   static async acceptProposal(rfpId: string, anbieterId: string): Promise<ApiResponse<void>> {
     try {
@@ -399,18 +399,21 @@ export class EnhancedProposalService {
         return { data: null, error: "Invalid RFP ID or Anbieter ID" };
       }
 
-      // Update the invitation to mark it as accepted
-      const { error } = await supabase
-        .from('rfp_invitations')
-        .update({
-          accepted_at: new Date().toISOString(),
-          accepted_by: (await supabase.auth.getUser()).data.user?.id
-        })
-        .eq('rfp_id', rfpId)
-        .eq('anbieter_id', anbieterId);
+      // Call the secure database function that handles all status updates
+      const { data, error } = await supabase.rpc('accept_rfp_proposal', {
+        _rfp_id: rfpId,
+        _anbieter_id: anbieterId
+      });
 
       if (error) {
-        throw error;
+        console.error('RPC error:', error);
+        throw new Error(error.message || 'Fehler beim Akzeptieren des Angebots');
+      }
+
+      // Check if the function returned an error (type cast for JSONB return)
+      const result = data as { success: boolean; error?: string } | null;
+      if (result && !result.success) {
+        throw new Error(result.error || 'Fehler beim Akzeptieren des Angebots');
       }
 
       return { data: null, error: null };
@@ -419,8 +422,8 @@ export class EnhancedProposalService {
         data: null, 
         error: ErrorHandler.handle(error, {
           showToast: false,
-          title: "Fehler beim Akzeptieren des Angebots",
-          description: "Das Angebot konnte nicht akzeptiert werden."
+          title: "Fehler beim Akzeptieren",
+          description: error.message || "Das Angebot konnte nicht akzeptiert werden."
         }).message 
       };
     }

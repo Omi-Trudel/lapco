@@ -3606,6 +3606,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_rfp_proposal: {
+        Args: { _anbieter_id: string; _rfp_id: string; _user_id?: string }
+        Returns: Json
+      }
       add_mandate_member: {
         Args: {
           _mandate_id: string

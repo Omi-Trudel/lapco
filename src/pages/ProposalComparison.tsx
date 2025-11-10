@@ -247,32 +247,17 @@ export default function ProposalComparison() {
   };
 
   const confirmAwardMandate = async () => {
-    if (!selectedWinner || !proposalComparison?.mandate_id) return;
+    if (!selectedWinner || !proposalComparison?.rfp_id) return;
     
     try {
-      // Attempt to update mandate status with improved error detection
-      const { data, error } = await supabase
-        .from('mandates')
-        .update({ status: 'active' })
-        .eq('id', proposalComparison.mandate_id)
-        .select()
-        .single();
+      // Use the centralized acceptProposal service that handles all status updates
+      const { error } = await EnhancedProposalService.acceptProposal(
+        proposalComparison.rfp_id,
+        selectedWinner.id
+      );
       
-      // Check for RLS permission errors
       if (error) {
-        console.error('Supabase update error:', error);
-        
-        // Specific handling for permission errors
-        if (error.code === 'PGRST301' || error.message.includes('row-level security')) {
-          throw new Error('Berechtigung fehlt: Sie sind nicht Owner oder Admin dieser Organisation.');
-        }
-        
-        throw error;
-      }
-      
-      // Check if update actually happened
-      if (!data) {
-        throw new Error('Mandat konnte nicht aktualisiert werden. Update wurde blockiert (RLS Policy).');
+        throw new Error(error);
       }
       
       // Success feedback
@@ -295,7 +280,7 @@ export default function ProposalComparison() {
       
       toast({
         title: 'Fehler beim Vergeben',
-        description: error.message || 'Das Mandat konnte nicht vergeben werden. Bitte überprüfen Sie Ihre Berechtigungen.',
+        description: error.message || 'Das Mandat konnte nicht vergeben werden.',
         variant: 'destructive'
       });
     }
