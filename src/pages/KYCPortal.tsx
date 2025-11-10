@@ -66,7 +66,7 @@ export default function KYCPortal() {
           <Sidebar />
           <main className="flex-1 flex">
             {/* Category Sidebar */}
-            <div className="w-64 border-r bg-card">
+            <div className="border-r bg-card">
               <CategorySidebar
                 selectedCategory={selectedCategory}
                 onSelectCategory={setSelectedCategory}
