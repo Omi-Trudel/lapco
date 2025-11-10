@@ -2,16 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useOrganization } from '@/providers/OrganizationProvider';
 
-export function useRfpdMandates() {
+export function useActiveMandates() {
   const { activeOrgId } = useOrganization();
 
   return useQuery({
-    queryKey: ['rfpd-mandates', activeOrgId],
+    queryKey: ['active-mandates', activeOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('mandates')
         .select('id, title, matter_type, created_at')
-        .eq('status', 'rfpd')
+        .eq('status', 'active')
         .eq('organization_id', activeOrgId)
         .order('created_at', { ascending: false });
 

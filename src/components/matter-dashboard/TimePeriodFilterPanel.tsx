@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import type { MatterDashboardFilters } from '@/types/matterDashboard';
 import { format, startOfMonth, startOfYear, subYears } from 'date-fns';
-import { useRfpdMandates } from '@/hooks/useRfpdMandates';
+import { useActiveMandates } from '@/hooks/useActiveMandates';
 import { getMatterTypeDisplayName } from '@/utils/matterTypeMapper';
 
 interface TimePeriodFilterPanelProps {
@@ -16,7 +16,7 @@ interface TimePeriodFilterPanelProps {
 }
 
 export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPanelProps) {
-  const { data: rfpdMandates, isLoading: loadingMandates } = useRfpdMandates();
+  const { data: activeMandates, isLoading: loadingMandates } = useActiveMandates();
   
   const handleSelectCurrentMonth = () => {
     const month = format(startOfMonth(new Date()), 'yyyy-MM');
@@ -86,7 +86,7 @@ export function TimePeriodFilterPanel({ filters, onChange }: TimePeriodFilterPan
               </SelectTrigger>
               <SelectContent className="bg-background z-50">
                 <SelectItem value="all">Alle Mandate</SelectItem>
-                {rfpdMandates?.map((mandate) => (
+                {activeMandates?.map((mandate) => (
                   <SelectItem key={mandate.id} value={mandate.id}>
                     {mandate.title} ({getMatterTypeDisplayName(mandate.matter_type)})
                   </SelectItem>
