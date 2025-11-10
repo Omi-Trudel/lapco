@@ -14,7 +14,8 @@ import {
   Send,
   ExternalLink,
   MessageCircle,
-  Scale
+  Scale,
+  FileCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -81,6 +82,11 @@ const navigationItems = [
     title: "KYC Portal",
     icon: Building2,
     href: "/kyc-portal",
+  },
+  {
+    title: "Invoices",
+    icon: FileCheck,
+    href: "/invoices",
   },
   {
     title: "Admin Panel",

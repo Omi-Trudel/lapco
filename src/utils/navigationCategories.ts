@@ -27,7 +27,7 @@ export const NAVIGATION_CATEGORIES: Record<CategoryKey, NavigationCategory> = {
     key: 'performance',
     title: 'Performance Management',
     subtitle: 'Does my service provider meet set KPIs?',
-    routes: ['/mandates', '/providers', '/kyc-portal'],
+    routes: ['/mandates', '/providers', '/kyc-portal', '/invoices'],
     primaryRoute: '/mandates'
   },
   supplier_dev: {

@@ -1093,6 +1093,186 @@ export type Database = {
           },
         ]
       }
+      invoice_line_items: {
+        Row: {
+          billing_period: string | null
+          created_at: string
+          hourly_rate: number | null
+          hours_worked: number | null
+          id: string
+          invoice_id: string
+          lawyer_name: string | null
+          line_amount: number
+          line_type: string
+          narrative: string | null
+          rejection_reason: string | null
+          reviewer_comments: string | null
+          seniority_level: string | null
+          status: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          updated_at: string
+        }
+        Insert: {
+          billing_period?: string | null
+          created_at?: string
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id: string
+          lawyer_name?: string | null
+          line_amount: number
+          line_type: string
+          narrative?: string | null
+          rejection_reason?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status?: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          updated_at?: string
+        }
+        Update: {
+          billing_period?: string | null
+          created_at?: string
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id?: string
+          lawyer_name?: string | null
+          line_amount?: number
+          line_type?: string
+          narrative?: string | null
+          rejection_reason?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status?: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_line_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_rejection_reasons: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          reason_code: string
+          reason_label: string
+          requires_detailed_comment: boolean
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          reason_code: string
+          reason_label: string
+          requires_detailed_comment?: boolean
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          reason_code?: string
+          reason_label?: string
+          requires_detailed_comment?: boolean
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          anbieter_id: string
+          created_at: string
+          currency: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          mandate_id: string
+          parent_invoice_id: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_comments: string | null
+          status: Database["public"]["Enums"]["invoice_status"]
+          submitted_at: string | null
+          submitted_by: string | null
+          total_amount: number
+          updated_at: string
+          version_number: number
+        }
+        Insert: {
+          anbieter_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_date: string
+          invoice_number: string
+          mandate_id: string
+          parent_invoice_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_comments?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
+          total_amount?: number
+          updated_at?: string
+          version_number?: number
+        }
+        Update: {
+          anbieter_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_date?: string
+          invoice_number?: string
+          mandate_id?: string
+          parent_invoice_id?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_comments?: string | null
+          status?: Database["public"]["Enums"]["invoice_status"]
+          submitted_at?: string | null
+          submitted_by?: string | null
+          total_amount?: number
+          updated_at?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_anbieter_id_fkey"
+            columns: ["anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_parent_invoice_id_fkey"
+            columns: ["parent_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kyc_document_acknowledgments: {
         Row: {
           acknowledged_at: string | null
@@ -3908,6 +4088,11 @@ export type Database = {
         | "Lettland"
         | "Litauen"
       event_visibility: "internal" | "shared_with_supplier"
+      invoice_status:
+        | "pending_review"
+        | "approved"
+        | "rejected"
+        | "corrections_required"
       kpi_period_type: "quarterly" | "annual" | "ytd"
       kyc_document_category:
         | "company_information"
@@ -3918,6 +4103,7 @@ export type Database = {
         | "technology_tools"
         | "historical_precedents"
       kyc_visibility_level: "all_firms" | "preferred_only" | "specific_firms"
+      line_item_status: "pending" | "approved" | "rejected"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
@@ -4157,6 +4343,12 @@ export const Constants = {
         "Litauen",
       ],
       event_visibility: ["internal", "shared_with_supplier"],
+      invoice_status: [
+        "pending_review",
+        "approved",
+        "rejected",
+        "corrections_required",
+      ],
       kpi_period_type: ["quarterly", "annual", "ytd"],
       kyc_document_category: [
         "company_information",
@@ -4168,6 +4360,7 @@ export const Constants = {
         "historical_precedents",
       ],
       kyc_visibility_level: ["all_firms", "preferred_only", "specific_firms"],
+      line_item_status: ["pending", "approved", "rejected"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [

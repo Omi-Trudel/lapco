@@ -37,6 +37,7 @@ import LawFirmProfile from "./pages/LawFirmProfile";
 import LawyerProfile from "./pages/LawyerProfile";
 import LawFirmDashboard from "./pages/LawFirmDashboard";
 import SunshineRepairAdmin from "./pages/SunshineRepairAdmin";
+import InvoiceManagement from "./pages/InvoiceManagement";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 import { OrganizationProvider } from "./providers/OrganizationProvider";
@@ -74,6 +75,7 @@ const App = () => (
             <Route path="/rate-cards" element={<RateCards />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/kyc-portal" element={<KYCPortal />} />
+            <Route path="/invoices" element={<InvoiceManagement />} />
             
             {/* Law Firm Profiles routes */}
             <Route path="/kanzleiprofile" element={<LawFirmProfiles />} />
