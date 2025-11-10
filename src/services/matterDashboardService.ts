@@ -33,6 +33,7 @@ export class MatterDashboardService {
             status,
             accepted_at,
             anbieter_id,
+            ttl_fixed_cap,
             anbieter:anbieter_id (
               name
             )
@@ -170,9 +171,11 @@ export class MatterDashboardService {
       const selectedInvitation = invitations.find((inv: any) => inv.status === 'accepted');
       const selectedBidder = selectedInvitation?.anbieter?.name || null;
 
-      // Calculate budget from work packages
+      // Get TBV (Total Bid Value) from accepted invitation
+      const totalBudget = selectedInvitation?.ttl_fixed_cap || 0;
+      
+      // Calculate billing type from work packages
       const matterWorkPackages = workPackages.filter(wp => wp.mandate_id === matter.id);
-      const totalBudget = this.calculateTotalBudget(matterWorkPackages);
       const billingType = this.determineBillingType(matterWorkPackages);
 
       // Priority calculation (based on deadline urgency and budget)
@@ -296,7 +299,12 @@ export class MatterDashboardService {
         rfps!rfps_mandate_id_fkey!inner (
           id,
           created_at,
-          step_data
+          step_data,
+          rfp_invitations (
+            ttl_fixed_cap,
+            status,
+            accepted_at
+          )
         )
       `)
       .eq('status', 'active')
