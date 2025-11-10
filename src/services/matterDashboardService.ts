@@ -363,9 +363,10 @@ export class MatterDashboardService {
         const isActive = rfpDate <= monthEnd;
         
         if (isActive) {
-          // Add budget for this mandate (constant horizontal line)
-          const matterWorkPackages = workPackagesByMandate.get(matter.id) || [];
-          const matterBudget = this.calculateTotalBudget(matterWorkPackages);
+          // Add budget (TBV) for this mandate (constant horizontal line)
+          const rfpInvitations = matter.rfps[0]?.rfp_invitations || [];
+          const selectedInvitation = rfpInvitations.find((inv: any) => inv.status === 'accepted');
+          const matterBudget = selectedInvitation?.ttl_fixed_cap || 0;
           monthBudget += matterBudget;
           activeMattersCount++;
           
