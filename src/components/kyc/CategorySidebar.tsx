@@ -27,7 +27,7 @@ export function CategorySidebar({
   stats
 }: CategorySidebarProps) {
   return (
-    <div className="w-64 border-r bg-card">
+    <div className="w-80 border-r bg-card">
       <ScrollArea className="h-full">
         <div className="p-4">
           <h3 className="font-semibold mb-4 text-foreground">Kategorien</h3>
