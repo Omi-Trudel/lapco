@@ -39,7 +39,8 @@ export class MatterDashboardService {
           )
         )
       `)
-      .eq('status', 'rfpd')
+      .eq('status', 'active')
+      .eq('is_proposal_template', false)
       .eq('organization_id', organizationId);
 
     // Apply mandate selection filter
@@ -298,7 +299,8 @@ export class MatterDashboardService {
           step_data
         )
       `)
-      .eq('status', 'rfpd')
+      .eq('status', 'active')
+      .eq('is_proposal_template', false)
       .eq('organization_id', organizationId);
     
     // Apply mandate selection filter
