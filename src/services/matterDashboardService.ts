@@ -24,7 +24,7 @@ export class MatterDashboardService {
         title,
         matter_type,
         created_at,
-        rfps!inner (
+        rfps!rfps_mandate_id_fkey!inner (
           id,
           created_at,
           step_data,
@@ -293,7 +293,7 @@ export class MatterDashboardService {
       .select(`
         id,
         created_at,
-        rfps!inner (
+        rfps!rfps_mandate_id_fkey!inner (
           id,
           created_at,
           step_data
