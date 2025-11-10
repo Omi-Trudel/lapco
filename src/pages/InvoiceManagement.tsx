@@ -1,15 +1,44 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Filter } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { InvoiceUploadDialog } from "@/components/invoices/InvoiceUploadDialog";
+import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
+import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
+import { useInvoices } from "@/hooks/useInvoices";
+import type { InvoiceWithDetails } from "@/types/invoice";
 
 export default function InvoiceManagement() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithDetails | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // MVP: Mock mandate ID - in production, get from mandate selector
+  const mockMandateId = "00000000-0000-0000-0000-000000000000";
+  const { data: invoices = [], isLoading } = useInvoices(mockMandateId);
 
   // MVP: Check if user is authorized (at@legal-operations.com)
   const isAuthorized = true; // TODO: Implement actual authorization check
+
+  // Filter invoices
+  const filteredInvoices = invoices.filter((invoice) => {
+    const matchesStatus = statusFilter === "all" || invoice.status === statusFilter;
+    const matchesSearch =
+      searchQuery === "" ||
+      invoice.invoice_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      invoice.anbieter?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
 
   if (!isAuthorized) {
     return (
@@ -53,12 +82,43 @@ export default function InvoiceManagement() {
               </Button>
             </div>
 
-            {/* Placeholder for invoice list */}
-            <div className="border rounded-lg p-12 text-center">
-              <p className="text-muted-foreground">
-                No invoices yet. Upload a CSV file to get started.
-              </p>
+            {/* Filters */}
+            <div className="flex items-center gap-4">
+              <div className="flex-1">
+                <Input
+                  placeholder="Search by invoice number or anbieter..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[200px]">
+                  <Filter className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="pending_review">Pending Review</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                  <SelectItem value="corrections_required">
+                    Corrections Required
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+
+            {/* Invoice List */}
+            {isLoading ? (
+              <div className="border rounded-lg p-12 text-center">
+                <p className="text-muted-foreground">Loading invoices...</p>
+              </div>
+            ) : (
+              <InvoiceListTable
+                invoices={filteredInvoices}
+                onSelectInvoice={setSelectedInvoice}
+              />
+            )}
           </div>
         </main>
       </div>
@@ -68,8 +128,13 @@ export default function InvoiceManagement() {
         onOpenChange={setUploadDialogOpen}
         onSuccess={(invoiceId) => {
           console.log("Invoice uploaded:", invoiceId);
-          // TODO: Refresh invoice list
         }}
+      />
+
+      <InvoiceReviewDialog
+        invoice={selectedInvoice}
+        open={selectedInvoice !== null}
+        onOpenChange={(open) => !open && setSelectedInvoice(null)}
       />
     </div>
   );
