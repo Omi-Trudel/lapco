@@ -1930,48 +1930,67 @@ export type Database = {
       }
       mandates: {
         Row: {
+          active_copy_of: string | null
           confidential: boolean
           created_at: string
           description: string | null
+          frozen_at: string | null
           id: string
+          is_proposal_template: boolean | null
           matter_type: string | null
           organization_id: string | null
           owner_id: string
           rfp_status: string | null
+          source_rfp_id: string | null
           status: Database["public"]["Enums"]["mandate_status"]
           template_id: string | null
           title: string
           updated_at: string
         }
         Insert: {
+          active_copy_of?: string | null
           confidential?: boolean
           created_at?: string
           description?: string | null
+          frozen_at?: string | null
           id?: string
+          is_proposal_template?: boolean | null
           matter_type?: string | null
           organization_id?: string | null
           owner_id: string
           rfp_status?: string | null
+          source_rfp_id?: string | null
           status?: Database["public"]["Enums"]["mandate_status"]
           template_id?: string | null
           title: string
           updated_at?: string
         }
         Update: {
+          active_copy_of?: string | null
           confidential?: boolean
           created_at?: string
           description?: string | null
+          frozen_at?: string | null
           id?: string
+          is_proposal_template?: boolean | null
           matter_type?: string | null
           organization_id?: string | null
           owner_id?: string
           rfp_status?: string | null
+          source_rfp_id?: string | null
           status?: Database["public"]["Enums"]["mandate_status"]
           template_id?: string | null
           title?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "mandates_active_copy_of_fkey"
+            columns: ["active_copy_of"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "mandates_organization_id_fkey"
             columns: ["organization_id"]
@@ -1985,6 +2004,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "mandates_source_rfp_id_fkey"
+            columns: ["source_rfp_id"]
+            isOneToOne: false
+            referencedRelation: "rfps"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "mandates_template_id_fkey"
@@ -3607,7 +3633,7 @@ export type Database = {
     }
     Functions: {
       accept_rfp_proposal: {
-        Args: { _anbieter_id: string; _rfp_id: string; _user_id?: string }
+        Args: { _accepted_by?: string; _anbieter_id: string; _rfp_id: string }
         Returns: Json
       }
       add_mandate_member: {

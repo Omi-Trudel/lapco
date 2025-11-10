@@ -15,7 +15,11 @@ export class MandateService {
     // Load mandates for user in organization
     
     // Filter by organization only - user will see all mandates in their org
-    const filters: any = {};
+    // IMPORTANT: Exclude proposal templates (frozen baseline proposals)
+    const filters: any = {
+      is_proposal_template: false // Only show active/working mandates, not frozen proposal templates
+    };
+    
     if (organizationId) {
       filters.organization_id = organizationId;
     } else {

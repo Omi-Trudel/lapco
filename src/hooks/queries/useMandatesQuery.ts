@@ -70,6 +70,7 @@ export function useMandatesQuery() {
   });
 
   // Enhanced status filtering to include 'open' mandates in a separate category
+  // NOTE: Proposal templates (is_proposal_template = true) are already filtered out in MandateService
   const { activeMandates, rfpdMandates, archivedMandates, openMandates } = useMemo(() => ({
     activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
     rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
