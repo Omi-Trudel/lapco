@@ -10,10 +10,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
+import { InvoiceAnalysisCard } from "./InvoiceAnalysisCard";
 import type { InvoiceLineItem, InvoiceRejectionReason } from "@/types/invoice";
 
 interface LineItemReviewRowProps {
-  lineItem: InvoiceLineItem;
+  lineItem: InvoiceLineItem & {
+    analysis?: any; // Add analysis data
+  };
   rejectionReasons: InvoiceRejectionReason[];
   onReview: (
     lineItemId: string,
@@ -172,6 +175,13 @@ export function LineItemReviewRow({
           </div>
         )}
       </div>
+
+      {/* AI Analysis Card */}
+      {lineItem.analysis && (
+        <div className="mt-3">
+          <InvoiceAnalysisCard analysis={lineItem.analysis} />
+        </div>
+      )}
 
       {isReviewing && action === "reject" && (
         <div className="space-y-3 pt-3 border-t">

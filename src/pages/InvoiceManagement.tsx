@@ -16,6 +16,7 @@ import {
 import { InvoiceUploadDialog } from "@/components/invoices/InvoiceUploadDialog";
 import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
 import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
+import { InvoiceAnalysisDialog } from "@/components/invoices/InvoiceAnalysisDialog";
 import { useInvoices } from "@/hooks/useInvoices";
 import type { InvoiceWithDetails } from "@/types/invoice";
 import { importTimesheetTestData } from "@/services/timesheetTestDataGenerator";
@@ -23,6 +24,7 @@ import { importTimesheetTestData } from "@/services/timesheetTestDataGenerator";
 export default function InvoiceManagement() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithDetails | null>(null);
+  const [analysisInvoice, setAnalysisInvoice] = useState<InvoiceWithDetails | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [mandateFilter, setMandateFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -174,6 +176,7 @@ export default function InvoiceManagement() {
               <InvoiceListTable
                 invoices={filteredInvoices}
                 onSelectInvoice={setSelectedInvoice}
+                onViewAnalysis={setAnalysisInvoice}
               />
             )}
           </div>
@@ -192,6 +195,13 @@ export default function InvoiceManagement() {
         invoice={selectedInvoice}
         open={selectedInvoice !== null}
         onOpenChange={(open) => !open && setSelectedInvoice(null)}
+      />
+
+      <InvoiceAnalysisDialog
+        invoiceId={analysisInvoice?.id || null}
+        invoiceNumber={analysisInvoice?.invoice_number}
+        open={analysisInvoice !== null}
+        onOpenChange={(open) => !open && setAnalysisInvoice(null)}
       />
     </div>
   );

@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 import { LineItemReviewRow } from "./LineItemReviewRow";
 import { useInvoiceById, useRejectionReasons, useReviewLineItem, useUpdateInvoiceStatus } from "@/hooks/useInvoices";
+import { useInvoiceAnalysis } from "@/hooks/useInvoiceAnalysis";
 import type { InvoiceWithDetails } from "@/types/invoice";
 
 interface InvoiceReviewDialogProps {
@@ -28,10 +29,16 @@ export function InvoiceReviewDialog({
 }: InvoiceReviewDialogProps) {
   const { data: invoice } = useInvoiceById(initialInvoice?.id);
   const { data: rejectionReasons = [] } = useRejectionReasons();
+  const { data: analysisData = [] } = useInvoiceAnalysis(initialInvoice?.id);
   const reviewLineItem = useReviewLineItem();
   const updateInvoiceStatus = useUpdateInvoiceStatus();
 
   const currentInvoice = invoice || initialInvoice;
+
+  // Map analysis data to line items
+  const analysisMap = new Map(
+    analysisData.map((analysis: any) => [analysis.line_item_id, analysis])
+  );
 
   const handleReviewLineItem = async (
     lineItemId: string,
@@ -211,7 +218,10 @@ export function InvoiceReviewDialog({
                 {lineItems.map((lineItem) => (
                   <LineItemReviewRow
                     key={lineItem.id}
-                    lineItem={lineItem}
+                    lineItem={{
+                      ...lineItem,
+                      analysis: analysisMap.get(lineItem.id)
+                    }}
                     rejectionReasons={rejectionReasons}
                     onReview={handleReviewLineItem}
                     disabled={isReviewed}

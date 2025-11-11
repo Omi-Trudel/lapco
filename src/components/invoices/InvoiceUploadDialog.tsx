@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Upload, FileText, AlertCircle, CheckCircle } from "lucide-react";
+import { Upload, FileText, AlertCircle, CheckCircle, Brain } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,9 @@ import { InvoiceService } from "@/services/invoiceService";
 import type { InvoiceSubmissionResult } from "@/types/invoice";
 import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import { useProvidersQuery } from "@/hooks/queries/useProvidersQuery";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 interface InvoiceUploadDialogProps {
   open: boolean;
@@ -38,6 +41,9 @@ export function InvoiceUploadDialog({
   const [result, setResult] = useState<InvoiceSubmissionResult | null>(null);
   const [selectedMandateId, setSelectedMandateId] = useState<string>("");
   const [selectedAnbieterId, setSelectedAnbieterId] = useState<string>("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const { toast } = useToast();
 
   // Fetch active mandates and providers
   const { activeMandates = [] } = useMandatesQuery();
@@ -65,13 +71,9 @@ export function InvoiceUploadDialog({
       );
       setResult(uploadResult);
 
+      // Don't auto-close - let user trigger AI analysis
       if (uploadResult.success && uploadResult.invoiceId) {
-        setTimeout(() => {
-          onSuccess?.(uploadResult.invoiceId!);
-          onOpenChange(false);
-          setFile(null);
-          setResult(null);
-        }, 2000);
+        // Keep dialog open for analysis
       }
     } catch (error) {
       setResult({
@@ -83,12 +85,51 @@ export function InvoiceUploadDialog({
     }
   };
 
+  const handleAnalyze = async () => {
+    if (!result?.invoiceId) return;
+
+    setAnalyzing(true);
+    setAnalysisResult(null);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-invoice', {
+        body: { invoiceId: result.invoiceId }
+      });
+
+      if (error) throw error;
+
+      setAnalysisResult(data);
+      
+      toast({
+        title: "Analysis Complete",
+        description: `${data.summary.autoApproved} auto-approved, ${data.summary.needsReview} need review, ${data.summary.autoRejected} auto-rejected`,
+      });
+
+      // Close dialog after successful analysis
+      setTimeout(() => {
+        onSuccess?.(result.invoiceId!);
+        handleClose();
+      }, 2000);
+    } catch (error: any) {
+      console.error('Analysis failed:', error);
+      toast({
+        title: "Analysis Failed",
+        description: error.message || "Failed to analyze invoice",
+        variant: "destructive"
+      });
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const handleClose = () => {
     onOpenChange(false);
     setFile(null);
     setResult(null);
     setSelectedMandateId("");
     setSelectedAnbieterId("");
+    setAnalyzing(false);
+    setAnalysisResult(null);
   };
 
   const selectedMandate = activeMandates.find((m) => m.id === selectedMandateId);
@@ -228,6 +269,51 @@ export function InvoiceUploadDialog({
             </Alert>
           )}
 
+          {/* Analysis Progress */}
+          {analyzing && (
+            <Alert className="border-primary">
+              <Brain className="h-4 w-4" />
+              <AlertDescription>
+                <div className="flex items-center gap-3">
+                  <LoadingSpinner size="sm" />
+                  <div>
+                    <p className="font-medium">Analyzing invoice with AI...</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Running rule-based checks and AI analysis (narrative quality, scope authorization, anomaly detection)
+                    </p>
+                  </div>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Analysis Results */}
+          {analysisResult && (
+            <Alert className="border-green-500">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <AlertDescription>
+                <p className="font-medium">Analysis Complete</p>
+                <div className="grid grid-cols-3 gap-2 mt-2 text-sm">
+                  <div>
+                    <span className="text-green-600 font-medium">{analysisResult.summary.autoApproved}</span>
+                    <span className="text-muted-foreground"> auto-approved</span>
+                  </div>
+                  <div>
+                    <span className="text-yellow-600 font-medium">{analysisResult.summary.needsReview}</span>
+                    <span className="text-muted-foreground"> need review</span>
+                  </div>
+                  <div>
+                    <span className="text-red-600 font-medium">{analysisResult.summary.autoRejected}</span>
+                    <span className="text-muted-foreground"> auto-rejected</span>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Auto-approval rate: {analysisResult.summary.autoApprovalRate}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* CSV format info */}
           <div className="bg-muted p-3 rounded-lg text-xs space-y-1">
             <p className="font-medium">Required CSV columns:</p>
@@ -246,15 +332,41 @@ export function InvoiceUploadDialog({
 
           {/* Actions */}
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={handleClose} disabled={uploading}>
-              Cancel
+            <Button variant="outline" onClick={handleClose} disabled={uploading || analyzing}>
+              {result?.success && !analyzing ? "Close" : "Cancel"}
             </Button>
-            <Button 
-              onClick={handleUpload} 
-              disabled={!file || !selectedMandateId || !selectedAnbieterId || uploading}
-            >
-              {uploading ? "Uploading..." : "Upload Invoice"}
-            </Button>
+            
+            {!result?.success ? (
+              <Button 
+                onClick={handleUpload} 
+                disabled={!file || !selectedMandateId || !selectedAnbieterId || uploading}
+              >
+                {uploading ? "Uploading..." : "Upload Invoice"}
+              </Button>
+            ) : (
+              <Button 
+                onClick={handleAnalyze} 
+                disabled={analyzing || !!analysisResult}
+                className="gap-2"
+              >
+                {analyzing ? (
+                  <>
+                    <LoadingSpinner size="sm" />
+                    Analyzing...
+                  </>
+                ) : analysisResult ? (
+                  <>
+                    <CheckCircle className="h-4 w-4" />
+                    Analysis Complete
+                  </>
+                ) : (
+                  <>
+                    <Brain className="h-4 w-4" />
+                    Analyze with AI
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

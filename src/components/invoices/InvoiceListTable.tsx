@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { Eye, ChevronRight } from "lucide-react";
+import { Eye, ChevronRight, Brain } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -16,11 +16,13 @@ import type { InvoiceWithDetails } from "@/types/invoice";
 interface InvoiceListTableProps {
   invoices: InvoiceWithDetails[];
   onSelectInvoice: (invoice: InvoiceWithDetails) => void;
+  onViewAnalysis?: (invoice: InvoiceWithDetails) => void;
 }
 
 export function InvoiceListTable({
   invoices,
   onSelectInvoice,
+  onViewAnalysis,
 }: InvoiceListTableProps) {
   if (invoices.length === 0) {
     return (
@@ -86,15 +88,30 @@ export function InvoiceListTable({
                 <InvoiceStatusBadge status={invoice.status} />
               </TableCell>
               <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onSelectInvoice(invoice)}
-                >
-                  <Eye className="h-4 w-4 mr-1" />
-                  Review
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
+                <div className="flex items-center justify-end gap-2">
+                  {onViewAnalysis && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewAnalysis(invoice);
+                      }}
+                    >
+                      <Brain className="h-4 w-4 mr-1" />
+                      Analysis
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onSelectInvoice(invoice)}
+                  >
+                    <Eye className="h-4 w-4 mr-1" />
+                    Review
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
