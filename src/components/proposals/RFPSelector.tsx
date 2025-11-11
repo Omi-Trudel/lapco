@@ -43,7 +43,7 @@ export const RFPSelector: React.FC<RFPSelectorProps> = ({
           id,
           created_at,
           status,
-          mandates!inner (
+          mandates!rfps_mandate_id_fkey!inner (
             title,
             matter_type
           ),
