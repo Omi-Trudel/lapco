@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Plus, Filter } from "lucide-react";
+import { Plus, Filter, TestTube } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -16,12 +17,14 @@ import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
 import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
 import { useInvoices } from "@/hooks/useInvoices";
 import type { InvoiceWithDetails } from "@/types/invoice";
+import { importTimesheetTestData } from "@/services/timesheetTestDataGenerator";
 
 export default function InvoiceManagement() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithDetails | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
 
   // MVP: Mock mandate ID - in production, get from mandate selector
   const mockMandateId = "00000000-0000-0000-0000-000000000000";
@@ -29,6 +32,29 @@ export default function InvoiceManagement() {
 
   // MVP: Check if user is authorized (at@legal-operations.com)
   const isAuthorized = true; // TODO: Implement actual authorization check
+
+  const handleGenerateTestData = async () => {
+    setIsGenerating(true);
+    try {
+      toast.info('Generating 300 test timesheet items for Project Exit...');
+      
+      const result = await importTimesheetTestData(
+        'a45c1cca-b705-4e42-a448-4a75be5f5493', // Project Exit mandate_id
+        '550e8400-e29b-41d4-a716-446655440003'  // Big Law anbieter_id
+      );
+      
+      if (result.success) {
+        toast.success(`Successfully imported 300 timesheet items! Batch ID: ${result.batchId}`);
+      } else {
+        toast.error(`Import failed: ${result.error}`);
+      }
+    } catch (error) {
+      console.error('Failed to generate test data:', error);
+      toast.error('Failed to generate test data');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   // Filter invoices
   const filteredInvoices = invoices.filter((invoice) => {
@@ -76,10 +102,20 @@ export default function InvoiceManagement() {
                   Review and approve external counsel invoices
                 </p>
               </div>
-              <Button onClick={() => setUploadDialogOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Upload Invoice
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={handleGenerateTestData}
+                  disabled={isGenerating}
+                >
+                  <TestTube className="h-4 w-4 mr-2" />
+                  {isGenerating ? 'Generating...' : 'Generate Test Data'}
+                </Button>
+                <Button onClick={() => setUploadDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Upload Invoice
+                </Button>
+              </div>
             </div>
 
             {/* Filters */}
