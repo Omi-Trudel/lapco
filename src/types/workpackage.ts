@@ -93,8 +93,8 @@ export interface StandardWorkPackage {
   created_at?: string;
   updated_at?: string;
   
-  // Dynamic timesheet code (not stored, computed)
-  timesheet_code?: string;
+  // Timesheet code for WIP tracking
+  timesheet_code?: string; // Format: {PhaseNumber}.{WorkPackageNumber} - Stored in DB for import mapping
   
   // WIP Tracking (for hourly billed work packages)
   wip_total_billed?: number | null; // Cached total from timesheet_items

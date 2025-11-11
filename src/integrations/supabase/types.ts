@@ -2038,6 +2038,7 @@ export type Database = {
           questions: Json
           status: string
           sync_version: number
+          timesheet_code: string | null
           title: string
           updated_at: string
           wip_last_updated_at: string | null
@@ -2069,6 +2070,7 @@ export type Database = {
           questions?: Json
           status?: string
           sync_version?: number
+          timesheet_code?: string | null
           title: string
           updated_at?: string
           wip_last_updated_at?: string | null
@@ -2100,6 +2102,7 @@ export type Database = {
           questions?: Json
           status?: string
           sync_version?: number
+          timesheet_code?: string | null
           title?: string
           updated_at?: string
           wip_last_updated_at?: string | null

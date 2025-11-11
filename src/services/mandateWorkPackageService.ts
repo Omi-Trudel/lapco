@@ -6,6 +6,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { WorkPackageService } from './workPackageService';
+import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 
 export interface MandateWorkPackageRow {
   id: string;
@@ -35,6 +36,7 @@ export interface MandateWorkPackageRow {
   sync_version: number;
   wip_total_billed?: number; // WIP tracking - cached total from timesheet_items
   wip_last_updated_at?: string; // Last timesheet import date
+  timesheet_code?: string; // Format: {PhaseNumber}.{WorkPackageNumber}
 }
 
 export class MandateWorkPackageService {
@@ -88,7 +90,20 @@ export class MandateWorkPackageService {
     workPackage: StandardWorkPackage
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      const row = this.standardWorkPackageToRow(mandateId, workPackage);
+      // Load template to get buckets and work packages for timesheet code calculation
+      const { data: template } = await supabase
+        .from('matter_templates')
+        .select('phases')
+        .eq('mandate_id', mandateId)
+        .maybeSingle();
+
+      let timesheetCode: string | undefined;
+      if (template?.phases) {
+        const { buckets, workPackages } = WorkPackageService.parseTemplateData(template.phases);
+        timesheetCode = generateTimesheetCode(workPackage.id, buckets, workPackages);
+      }
+
+      const row = this.standardWorkPackageToRow(mandateId, workPackage, timesheetCode);
       
       const { error } = await supabase
         .from('mandate_work_packages')
@@ -179,7 +194,8 @@ export class MandateWorkPackageService {
       created_at: row.created_at,
       updated_at: row.updated_at,
       wip_total_billed: row.wip_total_billed || undefined,
-      wip_last_updated_at: row.wip_last_updated_at || undefined
+      wip_last_updated_at: row.wip_last_updated_at || undefined,
+      timesheet_code: row.timesheet_code
     };
   }
 
@@ -188,7 +204,8 @@ export class MandateWorkPackageService {
    */
   private static standardWorkPackageToRow(
     mandateId: string, 
-    wp: StandardWorkPackage
+    wp: StandardWorkPackage,
+    timesheetCode?: string
   ): Omit<MandateWorkPackageRow, 'id' | 'created_at' | 'updated_at' | 'last_synced_at'> {
     return {
       mandate_id: mandateId,
@@ -218,6 +235,7 @@ export class MandateWorkPackageService {
       currency: wp.currency,
       pricing_details: wp.pricing_details,
       external_comments: wp.external_comments,
+      timesheet_code: timesheetCode || wp.timesheet_code,
       sync_version: Date.now() // Simple versioning
     };
   }
