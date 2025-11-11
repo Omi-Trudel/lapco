@@ -1093,6 +1093,118 @@ export type Database = {
           },
         ]
       }
+      invoice_line_item_analysis: {
+        Row: {
+          actual_rate: number | null
+          ai_reasoning: string | null
+          analyzed_at: string | null
+          analyzed_by: string | null
+          anomaly_description: string | null
+          anomaly_detected: boolean | null
+          authorization_reasoning: string | null
+          authorization_status: string | null
+          billing_period_violation: boolean | null
+          created_at: string | null
+          duplicate_of_line_item_id: string | null
+          exceeds_rate_cap: boolean | null
+          excessive_hours: boolean | null
+          has_duplicate: boolean | null
+          hours_threshold: number | null
+          id: string
+          invoice_id: string
+          line_item_id: string
+          missing_required_fields: string[] | null
+          narrative_issues: string[] | null
+          narrative_quality_score: number | null
+          rate_cap_amount: number | null
+          recommended_action: string | null
+          risk_score: number | null
+          suggested_work_package_code: string | null
+          updated_at: string | null
+          work_package_mismatch_reason: string | null
+        }
+        Insert: {
+          actual_rate?: number | null
+          ai_reasoning?: string | null
+          analyzed_at?: string | null
+          analyzed_by?: string | null
+          anomaly_description?: string | null
+          anomaly_detected?: boolean | null
+          authorization_reasoning?: string | null
+          authorization_status?: string | null
+          billing_period_violation?: boolean | null
+          created_at?: string | null
+          duplicate_of_line_item_id?: string | null
+          exceeds_rate_cap?: boolean | null
+          excessive_hours?: boolean | null
+          has_duplicate?: boolean | null
+          hours_threshold?: number | null
+          id?: string
+          invoice_id: string
+          line_item_id: string
+          missing_required_fields?: string[] | null
+          narrative_issues?: string[] | null
+          narrative_quality_score?: number | null
+          rate_cap_amount?: number | null
+          recommended_action?: string | null
+          risk_score?: number | null
+          suggested_work_package_code?: string | null
+          updated_at?: string | null
+          work_package_mismatch_reason?: string | null
+        }
+        Update: {
+          actual_rate?: number | null
+          ai_reasoning?: string | null
+          analyzed_at?: string | null
+          analyzed_by?: string | null
+          anomaly_description?: string | null
+          anomaly_detected?: boolean | null
+          authorization_reasoning?: string | null
+          authorization_status?: string | null
+          billing_period_violation?: boolean | null
+          created_at?: string | null
+          duplicate_of_line_item_id?: string | null
+          exceeds_rate_cap?: boolean | null
+          excessive_hours?: boolean | null
+          has_duplicate?: boolean | null
+          hours_threshold?: number | null
+          id?: string
+          invoice_id?: string
+          line_item_id?: string
+          missing_required_fields?: string[] | null
+          narrative_issues?: string[] | null
+          narrative_quality_score?: number | null
+          rate_cap_amount?: number | null
+          recommended_action?: string | null
+          risk_score?: number | null
+          suggested_work_package_code?: string | null
+          updated_at?: string | null
+          work_package_mismatch_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_line_item_analysis_duplicate_of_line_item_id_fkey"
+            columns: ["duplicate_of_line_item_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_line_item_analysis_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_line_item_analysis_line_item_id_fkey"
+            columns: ["line_item_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_line_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_line_items: {
         Row: {
           billing_period: string | null
