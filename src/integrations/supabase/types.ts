@@ -1096,7 +1096,9 @@ export type Database = {
       invoice_line_item_analysis: {
         Row: {
           actual_rate: number | null
+          ai_confidence: number | null
           ai_reasoning: string | null
+          allocation_reasoning: string | null
           analyzed_at: string | null
           analyzed_by: string | null
           anomaly_description: string | null
@@ -1119,13 +1121,16 @@ export type Database = {
           rate_cap_amount: number | null
           recommended_action: string | null
           risk_score: number | null
+          suggested_work_package: string | null
           suggested_work_package_code: string | null
           updated_at: string | null
           work_package_mismatch_reason: string | null
         }
         Insert: {
           actual_rate?: number | null
+          ai_confidence?: number | null
           ai_reasoning?: string | null
+          allocation_reasoning?: string | null
           analyzed_at?: string | null
           analyzed_by?: string | null
           anomaly_description?: string | null
@@ -1148,13 +1153,16 @@ export type Database = {
           rate_cap_amount?: number | null
           recommended_action?: string | null
           risk_score?: number | null
+          suggested_work_package?: string | null
           suggested_work_package_code?: string | null
           updated_at?: string | null
           work_package_mismatch_reason?: string | null
         }
         Update: {
           actual_rate?: number | null
+          ai_confidence?: number | null
           ai_reasoning?: string | null
+          allocation_reasoning?: string | null
           analyzed_at?: string | null
           analyzed_by?: string | null
           anomaly_description?: string | null
@@ -1177,6 +1185,7 @@ export type Database = {
           rate_cap_amount?: number | null
           recommended_action?: string | null
           risk_score?: number | null
+          suggested_work_package?: string | null
           suggested_work_package_code?: string | null
           updated_at?: string | null
           work_package_mismatch_reason?: string | null

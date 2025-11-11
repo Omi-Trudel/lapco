@@ -23,6 +23,18 @@ interface RuleCheckResult {
   recommended_action: 'auto_approve' | 'review' | 'auto_reject';
 }
 
+interface AIAnalysisResult {
+  narrative_quality_score?: number;
+  narrative_issues?: string[];
+  authorization_status?: 'AUTHORIZED' | 'NOT_AUTHORIZED' | 'UNCLEAR';
+  authorization_reasoning?: string;
+  suggested_work_package?: string;
+  allocation_reasoning?: string;
+  anomaly_detected?: boolean;
+  anomaly_description?: string;
+  ai_confidence?: number;
+}
+
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -71,6 +83,47 @@ Deno.serve(async (req) => {
 
     console.log(`Loaded ${rateCards.size} rate cards`);
 
+    // Fetch work packages for scope validation
+    const { data: workPackages, error: wpError } = await supabase
+      .from('mandate_work_packages')
+      .select('id, timesheet_code, title, description, in_scope, out_of_scope')
+      .eq('mandate_id', invoice.mandate_id);
+
+    if (wpError) {
+      console.error('Error fetching work packages:', wpError);
+    }
+
+    console.log(`Loaded ${workPackages?.length || 0} work packages`);
+
+    // Get Lovable AI key
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+
+    if (!lovableApiKey) {
+      console.warn('LOVABLE_API_KEY not configured - skipping AI analysis');
+    }
+
+    // Run AI analyzers in parallel (Phase 2: AI Integration)
+    let narrativeResults = new Map();
+    let authorizationResults = new Map();
+    let allocationResults = new Map();
+    let anomalyResults = new Map();
+
+    if (lovableApiKey && workPackages && invoice.line_items.length > 0) {
+      console.log('Starting AI analysis...');
+      try {
+        [narrativeResults, authorizationResults, allocationResults, anomalyResults] = await Promise.all([
+          analyzeNarrativeQuality(invoice.line_items, lovableApiKey),
+          checkScopeAuthorization(invoice.line_items, workPackages, lovableApiKey),
+          validateWorkPackageAllocation(invoice.line_items, workPackages, lovableApiKey),
+          detectAnomalies(invoice.line_items, lovableApiKey)
+        ]);
+        console.log('AI analysis complete');
+      } catch (error) {
+        console.error('AI analysis failed:', error);
+        // Continue with rule-based analysis only
+      }
+    }
+
     // Analyze each line item
     const analysisResults = [];
     let autoApproved = 0;
@@ -80,12 +133,44 @@ Deno.serve(async (req) => {
     for (const lineItem of invoice.line_items) {
       console.log(`Analyzing line item ${lineItem.id}`);
 
-      const analysis = await analyzeLineItem(
+      // Run rule-based checks
+      const ruleChecks = await analyzeLineItem(
         lineItem,
         invoice.line_items,
         rateCards,
         invoice.mandate?.created_at
       );
+
+      // Get AI analysis results
+      const narrativeAnalysis = narrativeResults.get(lineItem.id) || {};
+      const authAnalysis = authorizationResults.get(lineItem.id) || {};
+      const allocationAnalysis = allocationResults.get(lineItem.id) || {};
+      const anomalyAnalysis = anomalyResults.get(lineItem.id) || {};
+
+      // Combine AI results
+      const aiAnalysis: AIAnalysisResult = {
+        narrative_quality_score: narrativeAnalysis.quality_score || null,
+        narrative_issues: narrativeAnalysis.issues || [],
+        authorization_status: authAnalysis.status || null,
+        authorization_reasoning: authAnalysis.reasoning || null,
+        suggested_work_package: allocationAnalysis.suggested_code || null,
+        allocation_reasoning: allocationAnalysis.reasoning || null,
+        anomaly_detected: anomalyAnalysis.is_anomaly || false,
+        anomaly_description: anomalyAnalysis.description || null,
+        ai_confidence: narrativeAnalysis.confidence || null
+      };
+
+      // Calculate enhanced risk score
+      const riskAssessment = calculateEnhancedRiskScore(ruleChecks, aiAnalysis);
+
+      // Combine all results
+      const completeAnalysis = {
+        ...ruleChecks,
+        ...aiAnalysis,
+        risk_score: riskAssessment.risk_score,
+        recommended_action: riskAssessment.recommended_action,
+        ai_reasoning: riskAssessment.ai_reasoning
+      };
 
       // Save analysis to database
       const { error: saveError } = await supabase
@@ -93,18 +178,18 @@ Deno.serve(async (req) => {
         .insert({
           line_item_id: lineItem.id,
           invoice_id: invoiceId,
-          ...analysis
+          ...completeAnalysis
         });
 
       if (saveError) {
         console.error('Error saving analysis:', saveError);
       }
 
-      analysisResults.push({ lineItemId: lineItem.id, ...analysis });
+      analysisResults.push({ lineItemId: lineItem.id, ...completeAnalysis });
 
       // Count by action
-      if (analysis.recommended_action === 'auto_approve') autoApproved++;
-      else if (analysis.recommended_action === 'review') needsReview++;
+      if (completeAnalysis.recommended_action === 'auto_approve') autoApproved++;
+      else if (completeAnalysis.recommended_action === 'review') needsReview++;
       else autoRejected++;
     }
 
@@ -347,4 +432,400 @@ function calculateRiskScore(checks: RuleCheckResult): {
   }
 
   return { risk_score: score, recommended_action };
+}
+
+/**
+ * Enhanced risk scoring with AI integration (Phase 2)
+ */
+function calculateEnhancedRiskScore(
+  ruleChecks: RuleCheckResult,
+  aiAnalysis: AIAnalysisResult
+): {
+  risk_score: number;
+  recommended_action: 'auto_approve' | 'review' | 'auto_reject';
+  ai_reasoning: string;
+} {
+  let score = 0;
+  const reasons: string[] = [];
+
+  // Rule-based scoring (30% weight)
+  if (ruleChecks.has_duplicate) {
+    score += 40;
+    reasons.push('Duplicate entry detected');
+  }
+  if (ruleChecks.exceeds_rate_cap) {
+    score += 30;
+    reasons.push(`Rate exceeds cap by €${(ruleChecks.actual_rate || 0) - (ruleChecks.rate_cap_amount || 0)}`);
+  }
+  if (ruleChecks.billing_period_violation) {
+    score += 25;
+    reasons.push('Work date outside mandate period');
+  }
+  if (ruleChecks.excessive_hours) {
+    score += 20;
+    reasons.push(`Excessive hours (${ruleChecks.hours_threshold}h threshold)`);
+  }
+  if (ruleChecks.missing_required_fields.length > 0) {
+    score += ruleChecks.missing_required_fields.length * 10;
+    reasons.push(`Missing fields: ${ruleChecks.missing_required_fields.join(', ')}`);
+  }
+
+  // AI-based scoring (40% weight)
+  if (aiAnalysis.narrative_quality_score) {
+    if (aiAnalysis.narrative_quality_score <= 4) {
+      score += 25;
+      reasons.push(`Poor narrative quality (${aiAnalysis.narrative_quality_score}/10)`);
+    } else if (aiAnalysis.narrative_quality_score <= 6) {
+      score += 10;
+      reasons.push(`Below-average narrative quality (${aiAnalysis.narrative_quality_score}/10)`);
+    }
+  }
+
+  if (aiAnalysis.authorization_status === 'NOT_AUTHORIZED') {
+    score += 35;
+    reasons.push('Work not authorized by scope');
+  } else if (aiAnalysis.authorization_status === 'UNCLEAR') {
+    score += 15;
+    reasons.push('Authorization unclear');
+  }
+
+  if (aiAnalysis.suggested_work_package) {
+    score += 15;
+    reasons.push(`Wrong allocation - should be ${aiAnalysis.suggested_work_package}`);
+  }
+
+  if (aiAnalysis.anomaly_detected) {
+    score += 20;
+    reasons.push(`Anomaly: ${aiAnalysis.anomaly_description || 'Unknown'}`);
+  }
+
+  // Historical comparison (30% weight) - placeholder for future enhancement
+  // TODO: Compare against historical averages for this lawyer/work type
+
+  score = Math.min(score, 100);
+
+  // Determine action based on enhanced score
+  let recommended_action: 'auto_approve' | 'review' | 'auto_reject';
+  if (score === 0) {
+    recommended_action = 'auto_approve';
+  } else if (score < 30) {
+    recommended_action = 'review';
+  } else if (score < 70) {
+    recommended_action = 'review';
+  } else {
+    recommended_action = 'auto_reject';
+  }
+
+  return {
+    risk_score: score,
+    recommended_action,
+    ai_reasoning: reasons.length > 0 ? reasons.join(' | ') : 'No issues detected'
+  };
+}
+
+/**
+ * AI Analyzer: Narrative Quality (Phase 2)
+ */
+async function analyzeNarrativeQuality(
+  lineItems: any[],
+  lovableApiKey: string
+): Promise<Map<string, any>> {
+  const results = new Map();
+
+  // Process in batches of 10 items
+  for (let i = 0; i < lineItems.length; i += 10) {
+    const batch = lineItems.slice(i, i + 10);
+
+    const prompt = `You are an expert legal invoice reviewer. Analyze these ${batch.length} invoice line item narratives for quality.
+
+LINE ITEMS:
+${batch.map((item, idx) => `
+${idx + 1}. ID: ${item.id}
+   Hours: ${item.hours_worked || 0}h at €${item.hourly_rate || 0}
+   Lawyer: ${item.lawyer_name || 'Unknown'} (${item.seniority_level || 'Unknown'})
+   Narrative: "${item.narrative || 'No narrative'}"
+`).join('\n')}
+
+For EACH line item, evaluate:
+1. **Specificity**: Does it describe specific work performed?
+2. **Clarity**: Clear what was done and why?
+3. **Completeness**: Justifies the hours billed?
+4. **Professional**: Meets legal billing standards?
+
+FLAG THESE ISSUES:
+- Vague terms: "various", "general", "miscellaneous", "routine"
+- Missing details: no mention of what was reviewed/drafted/analyzed
+- Copy-paste text: very similar to other entries
+- Insufficient detail: 5h for "phone call", 8h for "email"
+- Passive voice without specifics: "matter was reviewed"
+
+Respond with a JSON object with this structure:
+{
+  "items": [
+    {
+      "quality_score": 1-10,
+      "issues": ["issue1", "issue2"],
+      "confidence": 0.0-1.0
+    }
+  ]
+}`;
+
+    try {
+      const data = await callLovableAIWithRetry(lovableApiKey, prompt);
+      const content = data.choices[0].message.content;
+      const parsed = JSON.parse(content);
+
+      // Map results back to line item IDs
+      batch.forEach((item, idx) => {
+        results.set(item.id, parsed.items?.[idx] || {});
+      });
+    } catch (error) {
+      console.error('Error in narrative quality analysis:', error);
+      // Set empty results for this batch
+      batch.forEach(item => results.set(item.id, {}));
+    }
+  }
+
+  return results;
+}
+
+/**
+ * AI Analyzer: Scope Authorization (Phase 2)
+ */
+async function checkScopeAuthorization(
+  lineItems: any[],
+  workPackages: any[],
+  lovableApiKey: string
+): Promise<Map<string, any>> {
+  const results = new Map();
+
+  for (let i = 0; i < lineItems.length; i += 10) {
+    const batch = lineItems.slice(i, i + 10);
+
+    const prompt = `You are a legal project manager. Check if these line items match approved work scopes.
+
+APPROVED WORK PACKAGES:
+${workPackages.map(wp => `
+- ${wp.timesheet_code}: ${wp.title}
+  Description: ${wp.description || 'No description'}
+  IN SCOPE: ${JSON.stringify(wp.in_scope || [])}
+  OUT OF SCOPE: ${JSON.stringify(wp.out_of_scope || [])}
+`).join('\n')}
+
+LINE ITEMS TO CHECK:
+${batch.map((item, idx) => `
+${idx + 1}. ID: ${item.id}
+   Code: ${item.timesheet_code || 'None'}
+   Narrative: "${item.narrative || 'No narrative'}"
+`).join('\n')}
+
+For each item, determine:
+- Is the work described AUTHORIZED by the work package scope?
+- If not authorized, is it explicitly OUT OF SCOPE?
+- If unclear, explain why
+
+Respond with JSON:
+{
+  "items": [
+    {
+      "status": "AUTHORIZED" | "NOT_AUTHORIZED" | "UNCLEAR",
+      "reasoning": "explanation"
+    }
+  ]
+}`;
+
+    try {
+      const data = await callLovableAIWithRetry(lovableApiKey, prompt);
+      const content = data.choices[0].message.content;
+      const parsed = JSON.parse(content);
+
+      batch.forEach((item, idx) => {
+        results.set(item.id, parsed.items?.[idx] || {});
+      });
+    } catch (error) {
+      console.error('Error in scope authorization check:', error);
+      batch.forEach(item => results.set(item.id, {}));
+    }
+  }
+
+  return results;
+}
+
+/**
+ * AI Analyzer: Work Package Allocation (Phase 2)
+ */
+async function validateWorkPackageAllocation(
+  lineItems: any[],
+  workPackages: any[],
+  lovableApiKey: string
+): Promise<Map<string, any>> {
+  const results = new Map();
+
+  for (let i = 0; i < lineItems.length; i += 10) {
+    const batch = lineItems.slice(i, i + 10);
+
+    const prompt = `You are a legal timesheet auditor. Verify timesheet codes match work descriptions.
+
+AVAILABLE WORK PACKAGES:
+${workPackages.map(wp => `- ${wp.timesheet_code}: ${wp.title} - ${wp.description || 'No description'}`).join('\n')}
+
+LINE ITEMS:
+${batch.map((item, idx) => `
+${idx + 1}. ID: ${item.id}
+   Assigned Code: ${item.timesheet_code || 'None'}
+   Work: "${item.narrative || 'No narrative'}"
+`).join('\n')}
+
+For each item:
+- Is the timesheet code CORRECT for the work described?
+- If wrong, which code SHOULD it be?
+- Explain your reasoning
+
+Respond with JSON:
+{
+  "items": [
+    {
+      "is_correct": true/false,
+      "suggested_code": "CODE" or null,
+      "reasoning": "explanation"
+    }
+  ]
+}`;
+
+    try {
+      const data = await callLovableAIWithRetry(lovableApiKey, prompt);
+      const content = data.choices[0].message.content;
+      const parsed = JSON.parse(content);
+
+      batch.forEach((item, idx) => {
+        results.set(item.id, parsed.items?.[idx] || {});
+      });
+    } catch (error) {
+      console.error('Error in work package allocation validation:', error);
+      batch.forEach(item => results.set(item.id, {}));
+    }
+  }
+
+  return results;
+}
+
+/**
+ * AI Analyzer: Anomaly Detection (Phase 2)
+ */
+async function detectAnomalies(
+  lineItems: any[],
+  lovableApiKey: string
+): Promise<Map<string, any>> {
+  const results = new Map();
+
+  // Calculate averages for context
+  const avgHours = lineItems.reduce((sum, i) => sum + (i.hours_worked || 0), 0) / lineItems.length;
+  const avgRate = lineItems.reduce((sum, i) => sum + (i.hourly_rate || 0), 0) / lineItems.length;
+
+  for (let i = 0; i < lineItems.length; i += 10) {
+    const batch = lineItems.slice(i, i + 10);
+
+    const prompt = `You are a legal billing anomaly detector. Flag unusual patterns.
+
+CONTEXT:
+- Average hours per entry: ${avgHours.toFixed(1)}h
+- Average rate: €${avgRate.toFixed(0)}
+
+LINE ITEMS:
+${batch.map((item, idx) => `
+${idx + 1}. ID: ${item.id}
+   ${item.hours_worked || 0}h × €${item.hourly_rate || 0} = €${item.line_amount || 0}
+   ${item.seniority_level || 'Unknown'} - ${item.lawyer_name || 'Unknown'}
+   Work: "${item.narrative || 'No narrative'}"
+`).join('\n')}
+
+FLAG ANOMALIES:
+- Excessive hours for simple tasks (>4h for email/call)
+- Too few hours for complex tasks (<2h for "drafted agreement")
+- Rate mismatch with seniority (junior at partner rate)
+- Duplicate work by different lawyers
+- Seniority mismatch with task complexity
+
+For each item, respond: NORMAL or ANOMALY with explanation.
+
+Respond with JSON:
+{
+  "items": [
+    {
+      "is_anomaly": true/false,
+      "description": "explanation if anomaly"
+    }
+  ]
+}`;
+
+    try {
+      const data = await callLovableAIWithRetry(lovableApiKey, prompt);
+      const content = data.choices[0].message.content;
+      const parsed = JSON.parse(content);
+
+      batch.forEach((item, idx) => {
+        results.set(item.id, parsed.items?.[idx] || {});
+      });
+    } catch (error) {
+      console.error('Error in anomaly detection:', error);
+      batch.forEach(item => results.set(item.id, {}));
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Call Lovable AI with retry logic for rate limiting
+ */
+async function callLovableAIWithRetry(
+  apiKey: string,
+  prompt: string,
+  maxRetries = 3
+): Promise<any> {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            { role: 'system', content: 'You are a legal invoice analysis expert. Always respond with valid JSON only.' },
+            { role: 'user', content: prompt }
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.3
+        }),
+      });
+
+      if (response.status === 429) {
+        console.warn(`Rate limited, attempt ${attempt}/${maxRetries}`);
+        await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
+        continue;
+      }
+
+      if (response.status === 402) {
+        console.error('Lovable AI credits exhausted');
+        throw new Error('PAYMENT_REQUIRED: Add credits to continue AI analysis');
+      }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('AI API error:', response.status, errorText);
+        throw new Error(`AI API error: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (attempt === maxRetries) throw error;
+      console.warn(`Attempt ${attempt} failed, retrying...`, error);
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+
+  throw new Error('Max retries exceeded');
 }
