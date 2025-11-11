@@ -95,7 +95,7 @@ export class EnhancedProposalService {
           select: `
             id,
             mandate_id,
-            mandates!inner (
+            mandates!rfps_mandate_id_fkey!inner (
               id,
               title,
               matter_type,
