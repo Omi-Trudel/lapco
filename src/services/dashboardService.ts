@@ -44,7 +44,7 @@ export class DashboardService {
           id,
           user_id,
           mandate_id,
-          mandates!inner(
+          mandates!rfps_mandate_id_fkey!inner(
             id,
             organization_id
           )

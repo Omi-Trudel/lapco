@@ -87,7 +87,7 @@ export class ProposalService {
             mandate_id,
             status,
             step_data,
-            mandates!inner (
+            mandates!rfps_mandate_id_fkey!inner (
               id,
               title,
               matter_type
@@ -232,7 +232,7 @@ export class ProposalService {
           current_step,
           created_at,
           updated_at,
-          mandates!inner (
+          mandates!rfps_mandate_id_fkey!inner (
             id,
             title,
             description,

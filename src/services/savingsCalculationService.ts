@@ -19,7 +19,7 @@ export class SavingsCalculationService {
         .select(`
           id,
           savings_fixed_caps,
-          mandates!inner(
+          mandates!rfps_mandate_id_fkey!inner(
             id,
             organization_id
           )
