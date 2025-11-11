@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Plus, Filter, TestTube } from "lucide-react";
+import { Plus, Filter, TestTube, Building2 } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
 import {
   Select,
   SelectContent,
@@ -23,12 +24,17 @@ export default function InvoiceManagement() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithDetails | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [mandateFilter, setMandateFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // MVP: Mock mandate ID - in production, get from mandate selector
-  const mockMandateId = "00000000-0000-0000-0000-000000000000";
-  const { data: invoices = [], isLoading } = useInvoices(mockMandateId);
+  // Fetch all invoices (no mandate filter by default)
+  const { data: invoices = [], isLoading } = useInvoices(
+    mandateFilter === "all" ? undefined : mandateFilter
+  );
+  
+  // Fetch mandates for filter dropdown
+  const { mandates } = useMandatesQuery();
 
   // MVP: Check if user is authorized (at@legal-operations.com)
   const isAuthorized = true; // TODO: Implement actual authorization check
@@ -62,7 +68,8 @@ export default function InvoiceManagement() {
     const matchesSearch =
       searchQuery === "" ||
       invoice.invoice_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      invoice.anbieter?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+      invoice.anbieter?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      invoice.mandate?.title?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesStatus && matchesSearch;
   });
 
@@ -122,11 +129,25 @@ export default function InvoiceManagement() {
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <Input
-                  placeholder="Search by invoice number or anbieter..."
+                  placeholder="Search by invoice number, mandate, or anbieter..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+              <Select value={mandateFilter} onValueChange={setMandateFilter}>
+                <SelectTrigger className="w-[250px]">
+                  <Building2 className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="All Mandates" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Mandates</SelectItem>
+                  {mandates.map((mandate) => (
+                    <SelectItem key={mandate.id} value={mandate.id}>
+                      {mandate.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-[200px]">
                   <Filter className="h-4 w-4 mr-2" />

@@ -7,12 +7,10 @@ export function useInvoices(mandateId?: string) {
   return useQuery({
     queryKey: ["invoices", mandateId],
     queryFn: async () => {
-      if (!mandateId) return [];
-      const { data, error } = await InvoiceService.getInvoicesForMandate(mandateId);
+      const { data, error } = await InvoiceService.getInvoices(mandateId);
       if (error) throw error;
       return data || [];
     },
-    enabled: !!mandateId,
   });
 }
 

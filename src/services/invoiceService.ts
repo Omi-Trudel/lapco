@@ -217,12 +217,12 @@ export class InvoiceService {
   }
 
   /**
-   * Get all invoices for a mandate
+   * Get all invoices (optionally filtered by mandate)
    */
-  static async getInvoicesForMandate(
-    mandateId: string
+  static async getInvoices(
+    mandateId?: string
   ): Promise<{ data: InvoiceWithDetails[] | null; error: any }> {
-    const { data: invoices, error } = await supabase
+    let query = supabase
       .from("invoices")
       .select(
         `
@@ -232,14 +232,30 @@ export class InvoiceService {
         line_items:invoice_line_items(*)
       `
       )
-      .eq("mandate_id", mandateId)
       .order("submitted_at", { ascending: false });
+
+    // Apply mandate filter if provided
+    if (mandateId) {
+      query = query.eq("mandate_id", mandateId);
+    }
+
+    const { data: invoices, error } = await query;
 
     if (error) {
       return { data: null, error };
     }
 
     return { data: invoices as any, error: null };
+  }
+
+  /**
+   * @deprecated Use getInvoices() instead
+   * Get all invoices for a mandate
+   */
+  static async getInvoicesForMandate(
+    mandateId: string
+  ): Promise<{ data: InvoiceWithDetails[] | null; error: any }> {
+    return this.getInvoices(mandateId);
   }
 
   /**
