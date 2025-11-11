@@ -17,7 +17,9 @@ export class InvoiceService {
    * Parse CSV file and import invoice data
    */
   static async importInvoiceFromCSV(
-    file: File
+    file: File,
+    mandateId: string,
+    anbieterId: string
   ): Promise<InvoiceSubmissionResult> {
     try {
       const text = await file.text();
@@ -39,11 +41,15 @@ export class InvoiceService {
         };
       }
 
-      // Group rows by invoice (same invoice_number, mandate_id, anbieter_id)
+      // Group rows by invoice (same invoice_number)
       const invoiceData = this.groupCSVRowsByInvoice(rows);
 
-      // Create invoice and line items
-      const result = await this.createInvoiceFromCSV(invoiceData);
+      // Create invoice and line items with provided mandate and anbieter IDs
+      const result = await this.createInvoiceFromCSV(
+        invoiceData,
+        mandateId,
+        anbieterId
+      );
 
       return result;
     } catch (error) {
@@ -87,8 +93,6 @@ export class InvoiceService {
   private static validateCSVStructure(row: CSVInvoiceRow): string[] {
     const errors: string[] = [];
     const requiredFields = [
-      "mandate_id",
-      "Anbieter_id",
       "invoice_number",
       "invoice_date",
       "timesheet_code",
@@ -111,8 +115,8 @@ export class InvoiceService {
     invoice: CSVInvoiceRow;
     lineItems: CSVInvoiceRow[];
   } {
-    // For now, assume all rows belong to same invoice
-    // In future, can group by invoice_number + mandate_id + anbieter_id
+    // Assume all rows belong to same invoice
+    // Mandate and Anbieter IDs are provided separately
     return {
       invoice: rows[0],
       lineItems: rows,
@@ -122,10 +126,14 @@ export class InvoiceService {
   /**
    * Create invoice and line items from CSV data
    */
-  private static async createInvoiceFromCSV(data: {
-    invoice: CSVInvoiceRow;
-    lineItems: CSVInvoiceRow[];
-  }): Promise<InvoiceSubmissionResult> {
+  private static async createInvoiceFromCSV(
+    data: {
+      invoice: CSVInvoiceRow;
+      lineItems: CSVInvoiceRow[];
+    },
+    mandateId: string,
+    anbieterId: string
+  ): Promise<InvoiceSubmissionResult> {
     const { invoice: invoiceRow, lineItems } = data;
 
     // Calculate total amount
@@ -141,13 +149,13 @@ export class InvoiceService {
       return { success: false, errors: ["User not authenticated"] };
     }
 
-    // Create invoice
+    // Create invoice using provided mandate and anbieter IDs
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
       .insert({
         invoice_number: invoiceRow.invoice_number,
-        mandate_id: invoiceRow.mandate_id,
-        anbieter_id: invoiceRow.Anbieter_id,
+        mandate_id: mandateId,
+        anbieter_id: anbieterId,
         invoice_date: invoiceRow.invoice_date,
         currency: invoiceRow.currency || "EUR",
         total_amount: totalAmount,

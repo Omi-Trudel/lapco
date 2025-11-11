@@ -9,8 +9,18 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { InvoiceService } from "@/services/invoiceService";
 import type { InvoiceSubmissionResult } from "@/types/invoice";
+import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
+import { useProvidersQuery } from "@/hooks/queries/useProvidersQuery";
 
 interface InvoiceUploadDialogProps {
   open: boolean;
@@ -26,6 +36,12 @@ export function InvoiceUploadDialog({
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<InvoiceSubmissionResult | null>(null);
+  const [selectedMandateId, setSelectedMandateId] = useState<string>("");
+  const [selectedAnbieterId, setSelectedAnbieterId] = useState<string>("");
+
+  // Fetch active mandates and providers
+  const { activeMandates = [] } = useMandatesQuery();
+  const { filteredProviders = [] } = useProvidersQuery();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -36,13 +52,17 @@ export function InvoiceUploadDialog({
   };
 
   const handleUpload = async () => {
-    if (!file) return;
+    if (!file || !selectedMandateId || !selectedAnbieterId) return;
 
     setUploading(true);
     setResult(null);
 
     try {
-      const uploadResult = await InvoiceService.importInvoiceFromCSV(file);
+      const uploadResult = await InvoiceService.importInvoiceFromCSV(
+        file,
+        selectedMandateId,
+        selectedAnbieterId
+      );
       setResult(uploadResult);
 
       if (uploadResult.success && uploadResult.invoiceId) {
@@ -67,7 +87,12 @@ export function InvoiceUploadDialog({
     onOpenChange(false);
     setFile(null);
     setResult(null);
+    setSelectedMandateId("");
+    setSelectedAnbieterId("");
   };
+
+  const selectedMandate = activeMandates.find((m) => m.id === selectedMandateId);
+  const selectedAnbieter = filteredProviders.find((p) => p.id === selectedAnbieterId);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -81,6 +106,59 @@ export function InvoiceUploadDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Matter Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="mandate-select">Matter *</Label>
+            <Select
+              value={selectedMandateId}
+              onValueChange={setSelectedMandateId}
+              disabled={uploading}
+            >
+              <SelectTrigger id="mandate-select">
+                <SelectValue placeholder="Select active matter..." />
+              </SelectTrigger>
+              <SelectContent>
+                {activeMandates.map((mandate) => (
+                  <SelectItem key={mandate.id} value={mandate.id}>
+                    {mandate.title}
+                    {mandate.matter_type && ` - ${mandate.matter_type}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedMandate && (
+              <p className="text-xs text-muted-foreground">
+                Selected: {selectedMandate.title}
+              </p>
+            )}
+          </div>
+
+          {/* Law Firm Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="anbieter-select">Law Firm *</Label>
+            <Select
+              value={selectedAnbieterId}
+              onValueChange={setSelectedAnbieterId}
+              disabled={uploading}
+            >
+              <SelectTrigger id="anbieter-select">
+                <SelectValue placeholder="Select law firm..." />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredProviders.map((provider) => (
+                  <SelectItem key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedAnbieter && (
+              <p className="text-xs text-muted-foreground">
+                Selected: {selectedAnbieter.name}
+              </p>
+            )}
+          </div>
+
           {/* File upload area */}
           <div className="border-2 border-dashed rounded-lg p-6 text-center">
             <input
@@ -154,13 +232,15 @@ export function InvoiceUploadDialog({
           <div className="bg-muted p-3 rounded-lg text-xs space-y-1">
             <p className="font-medium">Required CSV columns:</p>
             <p className="text-muted-foreground">
-              mandate_id, Anbieter_id, invoice_number, invoice_date, currency,
-              timesheet_code, line_amount
+              invoice_number, invoice_date, currency, timesheet_code, line_amount
             </p>
             <p className="font-medium mt-2">Optional columns:</p>
             <p className="text-muted-foreground">
               narrative, hours_worked, hourly_rate, lawyer_name,
               seniority_level, billing_period
+            </p>
+            <p className="text-xs text-green-600 mt-2 font-medium">
+              ✓ Matter and Law Firm are selected above (no need in CSV)
             </p>
           </div>
 
@@ -169,7 +249,10 @@ export function InvoiceUploadDialog({
             <Button variant="outline" onClick={handleClose} disabled={uploading}>
               Cancel
             </Button>
-            <Button onClick={handleUpload} disabled={!file || uploading}>
+            <Button 
+              onClick={handleUpload} 
+              disabled={!file || !selectedMandateId || !selectedAnbieterId || uploading}
+            >
               {uploading ? "Uploading..." : "Upload Invoice"}
             </Button>
           </div>

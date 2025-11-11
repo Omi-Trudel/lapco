@@ -69,11 +69,9 @@ export interface InvoiceWithDetails extends Invoice {
 }
 
 export interface CSVInvoiceRow {
-  mandate_id: string;
-  Anbieter_id: string;
   invoice_number: string;
   invoice_date: string;
-  currency: string;
+  currency?: string;
   timesheet_code: string;
   line_amount: string;
   // Aufwand/Cap fields
@@ -84,6 +82,9 @@ export interface CSVInvoiceRow {
   seniority_level?: string;
   // Fixed Fee fields
   billing_period?: string;
+  // Legacy fields (no longer required, kept for backwards compatibility)
+  mandate_id?: string;
+  Anbieter_id?: string;
 }
 
 export interface InvoiceReviewAction {
