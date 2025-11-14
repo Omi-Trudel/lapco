@@ -45,6 +45,7 @@ export function InvoiceListTable({
         <TableHeader>
           <TableRow>
             <TableHead>Invoice Number</TableHead>
+            <TableHead>Version</TableHead>
             <TableHead>Mandate</TableHead>
             <TableHead>Anbieter</TableHead>
             <TableHead>Date</TableHead>
@@ -60,11 +61,11 @@ export function InvoiceListTable({
             <TableRow key={invoice.id} className="cursor-pointer hover:bg-muted/50">
               <TableCell className="font-medium">
                 {invoice.invoice_number}
-                {invoice.version_number > 1 && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    v{invoice.version_number}
-                  </span>
-                )}
+              </TableCell>
+              <TableCell>
+                <span className="text-sm font-medium">
+                  v{invoice.version_number}
+                </span>
               </TableCell>
               <TableCell>{invoice.mandate?.title || "—"}</TableCell>
               <TableCell>{invoice.anbieter?.name || "—"}</TableCell>
