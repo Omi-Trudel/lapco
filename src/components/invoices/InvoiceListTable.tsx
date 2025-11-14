@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { GitCompare, Eye, ChevronRight, Brain } from "lucide-react";
+import { GitCompare, Eye, ChevronRight, Brain, Trash2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 import { AllocationStatusCell } from "./AllocationStatusCell";
+import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
 import type { InvoiceWithDetails } from "@/types/invoice";
 
 interface InvoiceListTableProps {
@@ -19,6 +20,7 @@ interface InvoiceListTableProps {
   onSelectInvoice: (invoice: InvoiceWithDetails) => void;
   onViewAnalysis?: (invoice: InvoiceWithDetails) => void;
   onViewComparison?: (invoice: InvoiceWithDetails) => void;
+  onDeleteInvoice?: (invoiceId: string) => void;
 }
 
 export function InvoiceListTable({
@@ -26,7 +28,9 @@ export function InvoiceListTable({
   onSelectInvoice,
   onViewAnalysis,
   onViewComparison,
+  onDeleteInvoice,
 }: InvoiceListTableProps) {
+  const [deleteInvoiceId, setDeleteInvoiceId] = useState<string | null>(null);
   if (invoices.length === 0) {
     return (
       <div className="border rounded-lg p-12 text-center">
@@ -134,12 +138,38 @@ export function InvoiceListTable({
                     Review
                     <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteInvoiceId(invoice.id);
+                    }}
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    title="Delete invoice"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
+
+      <DeleteConfirmationDialog
+        open={deleteInvoiceId !== null}
+        onOpenChange={(open) => !open && setDeleteInvoiceId(null)}
+        onConfirm={() => {
+          if (deleteInvoiceId && onDeleteInvoice) {
+            onDeleteInvoice(deleteInvoiceId);
+            setDeleteInvoiceId(null);
+          }
+        }}
+        title="Delete Invoice?"
+        description="This will permanently delete the invoice and all associated line items and allocations. This action cannot be undone."
+        confirmText="Delete Invoice"
+      />
     </div>
   );
 }

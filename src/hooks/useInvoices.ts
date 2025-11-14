@@ -119,3 +119,37 @@ export function useUpdateInvoiceStatus() {
     },
   });
 }
+
+export function useDeleteInvoice() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (invoiceId: string) => {
+      return InvoiceService.deleteInvoice(invoiceId);
+    },
+    onSuccess: (result, invoiceId) => {
+      if (result.success) {
+        queryClient.invalidateQueries({ queryKey: ["invoices"] });
+        queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
+        toast({
+          title: "Invoice deleted",
+          description: "The invoice and all related data have been permanently deleted.",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to delete invoice",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete invoice",
+        variant: "destructive",
+      });
+    },
+  });
+}

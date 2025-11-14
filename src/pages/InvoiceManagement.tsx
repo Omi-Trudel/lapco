@@ -18,7 +18,7 @@ import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
 import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
 import { InvoiceAnalysisDialog } from "@/components/invoices/InvoiceAnalysisDialog";
 import { InvoiceComparisonDialog } from "@/components/invoices/InvoiceComparisonDialog";
-import { useInvoices } from "@/hooks/useInvoices";
+import { useInvoices, useDeleteInvoice } from "@/hooks/useInvoices";
 import type { InvoiceWithDetails } from "@/types/invoice";
 import { importTimesheetTestData } from "@/services/timesheetTestDataGenerator";
 
@@ -39,6 +39,9 @@ export default function InvoiceManagement() {
   
   // Fetch mandates for filter dropdown
   const { mandates } = useMandatesQuery();
+
+  // Delete invoice mutation
+  const deleteInvoiceMutation = useDeleteInvoice();
 
   // MVP: Check if user is authorized (at@legal-operations.com)
   const isAuthorized = true; // TODO: Implement actual authorization check
@@ -64,6 +67,10 @@ export default function InvoiceManagement() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleDeleteInvoice = async (invoiceId: string) => {
+    await deleteInvoiceMutation.mutateAsync(invoiceId);
   };
 
   // Filter invoices
@@ -180,6 +187,7 @@ export default function InvoiceManagement() {
                 onSelectInvoice={setSelectedInvoice}
                 onViewAnalysis={setAnalysisInvoice}
                 onViewComparison={setComparisonInvoice}
+                onDeleteInvoice={handleDeleteInvoice}
               />
             )}
           </div>
