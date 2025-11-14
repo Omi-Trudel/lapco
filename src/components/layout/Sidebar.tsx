@@ -84,6 +84,11 @@ const navigationItems = [
     href: "/invoices",
   },
   {
+    title: "Budget",
+    icon: BarChart3,
+    href: "/budget",
+  },
+  {
     title: "Admin Panel",
     icon: Shield,
     href: "/admin",
