@@ -9,6 +9,7 @@ import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { PricingInconsistencyRepair } from "@/components/admin/PricingInconsistencyRepair";
 import { TimesheetTestDataGenerator } from "@/components/admin/TimesheetTestDataGenerator";
+import { InvoiceComparisonDiagnostics } from "@/components/admin/InvoiceComparisonDiagnostics";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
@@ -457,7 +458,7 @@ export default function Admin() {
             </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-10">
+              <TabsList className="grid w-full grid-cols-11">
                 <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
@@ -468,6 +469,7 @@ export default function Admin() {
                 <TabsTrigger value="rate-cards">Rate Cards</TabsTrigger>
                 <TabsTrigger value="pricing-repair">Pricing Repair</TabsTrigger>
                 <TabsTrigger value="test-data">Test Data</TabsTrigger>
+                <TabsTrigger value="invoice-diagnostics">Invoice Diagnostics</TabsTrigger>
               </TabsList>
 
               <TabsContent value="providers" className="space-y-6">
@@ -745,6 +747,10 @@ export default function Admin() {
 
               <TabsContent value="test-data">
                 <TimesheetTestDataGenerator />
+              </TabsContent>
+
+              <TabsContent value="invoice-diagnostics">
+                <InvoiceComparisonDiagnostics />
               </TabsContent>
             </Tabs>
           </div>
