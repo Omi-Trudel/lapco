@@ -171,7 +171,7 @@ export class InvoiceService {
       };
     }
 
-    // Create line items
+    // Create timesheet line items
     const lineItemsToInsert = lineItems.map((item) => {
       const lineType: LineType = item.billing_period
         ? "fixed_fee"
@@ -192,11 +192,12 @@ export class InvoiceService {
         lawyer_name: item.lawyer_name,
         seniority_level: item.seniority_level,
         billing_period: item.billing_period,
+        status: 'pending' as const,
       };
     });
 
     const { error: lineItemsError } = await supabase
-      .from("invoice_line_items")
+      .from("timesheet_line_items")
       .insert(lineItemsToInsert);
 
     if (lineItemsError) {
@@ -229,7 +230,7 @@ export class InvoiceService {
         *,
         mandate:mandates(id, title),
         anbieter(id, name),
-        line_items:invoice_line_items(*)
+        line_items:timesheet_line_items(*)
       `
       )
       .order("submitted_at", { ascending: false });
@@ -284,7 +285,7 @@ export class InvoiceService {
     comments?: string
   ): Promise<{ success: boolean; error?: any }> {
     const { error } = await supabase
-      .from("invoice_line_items")
+      .from("timesheet_line_items")
       .update({
         status: action === "approve" ? "approved" : "rejected",
         rejection_reason: rejectionReason,
@@ -343,7 +344,7 @@ export class InvoiceService {
         *,
         mandate:mandates(id, title),
         anbieter(id, name),
-        line_items:invoice_line_items(*)
+        line_items:timesheet_line_items(*)
       `
       )
       .eq("id", invoiceId)
