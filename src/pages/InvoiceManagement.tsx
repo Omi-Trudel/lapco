@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { InvoiceUploadDialog } from "@/components/invoices/InvoiceUploadDialog";
+import { InvoiceUploadDialogNew } from "@/components/invoices/InvoiceUploadDialogNew";
 import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
 import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
 import { InvoiceAnalysisDialog } from "@/components/invoices/InvoiceAnalysisDialog";
@@ -194,12 +194,11 @@ export default function InvoiceManagement() {
         </main>
       </div>
 
-      <InvoiceUploadDialog
+      <InvoiceUploadDialogNew
         open={uploadDialogOpen}
         onOpenChange={setUploadDialogOpen}
-        onSuccess={(invoiceId) => {
-          console.log("Invoice uploaded:", invoiceId);
-        }}
+        mandateId={mandateFilter === "all" ? undefined : mandateFilter}
+        anbieterId="550e8400-e29b-41d4-a716-446655440003"
       />
 
       <InvoiceReviewDialog
