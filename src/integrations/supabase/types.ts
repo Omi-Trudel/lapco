@@ -1061,6 +1061,41 @@ export type Database = {
           },
         ]
       }
+      budget_alert_history: {
+        Row: {
+          alert_level: string
+          allocation_id: string
+          created_at: string
+          id: string
+          sent_at: string
+          utilization_at_alert: number
+        }
+        Insert: {
+          alert_level: string
+          allocation_id: string
+          created_at?: string
+          id?: string
+          sent_at?: string
+          utilization_at_alert: number
+        }
+        Update: {
+          alert_level?: string
+          allocation_id?: string
+          created_at?: string
+          id?: string
+          sent_at?: string
+          utilization_at_alert?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_alert_history_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_allocations: {
         Row: {
           allocated_amount: number

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Euro, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Plus, Euro, TrendingUp, AlertTriangle, Download, CheckCircle } from 'lucide-react';
 import { BudgetSelector } from '@/components/budget/BudgetSelector';
 import { BudgetOverviewCards } from '@/components/budget/BudgetOverviewCards';
 import { BudgetAlertBanner } from '@/components/budget/BudgetAlertBanner';
@@ -11,6 +11,9 @@ import { BudgetBurnRateChart } from '@/components/budget/BudgetBurnRateChart';
 import { BudgetForecastPanel } from '@/components/budget/BudgetForecastPanel';
 import { CreateBudgetDialog } from '@/components/budget/CreateBudgetDialog';
 import { CreateAllocationDialog } from '@/components/budget/CreateAllocationDialog';
+import { BudgetApprovalQueue } from '@/components/budget/BudgetApprovalQueue';
+import { BudgetYearComparison } from '@/components/budget/BudgetYearComparison';
+import { BudgetExportDialog } from '@/components/budget/BudgetExportDialog';
 import { useBudget } from '@/hooks/useBudget';
 import { useBudgetAllocations } from '@/hooks/useBudgetAllocations';
 import { useBudgetSummary } from '@/hooks/useBudgetSummary';
@@ -22,6 +25,7 @@ export default function Budget() {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [createBudgetOpen, setCreateBudgetOpen] = useState(false);
   const [createAllocationOpen, setCreateAllocationOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
   const { data: budgets, isLoading: budgetsLoading, refetch: refetchBudgets } = useBudget(selectedYear);
   const selectedBudget = budgets?.[0];
@@ -91,6 +95,10 @@ export default function Budget() {
         </div>
         <div className="flex items-center gap-4">
           <BudgetSelector value={selectedYear} onChange={setSelectedYear} />
+          <Button onClick={() => setExportDialogOpen(true)} variant="outline">
+            <Download className="mr-2 h-4 w-4" />
+            Exportieren
+          </Button>
           <Button onClick={() => setCreateBudgetOpen(true)} variant="outline">
             <Plus className="mr-2 h-4 w-4" />
             Neues Budget
@@ -113,6 +121,10 @@ export default function Budget() {
           <TabsTrigger value="analytics">
             <AlertTriangle className="mr-2 h-4 w-4" />
             Analysen
+          </TabsTrigger>
+          <TabsTrigger value="approvals">
+            <CheckCircle className="mr-2 h-4 w-4" />
+            Genehmigungen
           </TabsTrigger>
         </TabsList>
 
@@ -161,6 +173,7 @@ export default function Budget() {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
+          <BudgetYearComparison currentYear={selectedYear} />
           <div className="grid gap-6 lg:grid-cols-2">
             <BudgetBurnRateChart />
             {summary && (
@@ -172,6 +185,10 @@ export default function Budget() {
             )}
           </div>
         </TabsContent>
+
+        <TabsContent value="approvals" className="space-y-6">
+          <BudgetApprovalQueue />
+        </TabsContent>
       </Tabs>
 
       <CreateBudgetDialog
@@ -181,12 +198,20 @@ export default function Budget() {
       />
 
       {selectedBudget && (
-        <CreateAllocationDialog
-          open={createAllocationOpen}
-          onOpenChange={setCreateAllocationOpen}
-          budgetId={selectedBudget.id}
-          onSuccess={handleAllocationCreated}
-        />
+        <>
+          <CreateAllocationDialog
+            open={createAllocationOpen}
+            onOpenChange={setCreateAllocationOpen}
+            budgetId={selectedBudget.id}
+            onSuccess={handleAllocationCreated}
+          />
+          <BudgetExportDialog
+            open={exportDialogOpen}
+            onOpenChange={setExportDialogOpen}
+            budget={selectedBudget}
+            allocations={allocations}
+          />
+        </>
       )}
     </div>
   );
