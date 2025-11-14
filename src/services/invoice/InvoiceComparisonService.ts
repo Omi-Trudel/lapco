@@ -79,7 +79,7 @@ export class InvoiceComparisonService {
       .from('timesheet_line_items')
       .select('*')
       .eq('invoice_id', invoiceId)
-      .eq('version', currentVer);
+      .eq('version_number', currentVer);
 
     if (currentError) {
       throw new Error(`Error fetching current items: ${currentError.message}`);
@@ -91,7 +91,7 @@ export class InvoiceComparisonService {
       .from('timesheet_line_items_history')
       .select('*')
       .eq('invoice_id', invoiceId)
-      .eq('version', prevVer);
+      .eq('version_number', prevVer);
 
     if (prevError) {
       console.error('Error fetching previous items:', prevError);
