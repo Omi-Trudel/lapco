@@ -356,17 +356,32 @@ export class InvoiceImportService {
   }
 
   /**
-   * Find existing invoice by invoice number
+   * Extract core invoice number (everything before the last version sequence)
+   * Example: "INV2025-001" → "INV2025"
+   *          "INV-2025-PROJECT-002" → "INV-2025-PROJECT"
+   */
+  private static extractCoreInvoiceNumber(fullInvoiceNumber: string): string {
+    // Remove the last sequence of digits (with optional separator)
+    return fullInvoiceNumber.replace(/-\d+$/, '');
+  }
+
+  /**
+   * Find existing invoice by core invoice number (pattern match for versioning)
+   * This allows INV2025-001, INV2025-002 to be recognized as versions of same invoice
    */
   private static async findExistingInvoice(
     invoiceNumber: string,
     mandateId: string,
     anbieterId: string
   ): Promise<Invoice | null> {
+    // Extract core invoice number for pattern matching
+    const coreInvoiceNumber = this.extractCoreInvoiceNumber(invoiceNumber);
+    
+    // Find the latest version of this invoice using pattern match
     const { data } = await supabase
       .from("invoices")
       .select("*")
-      .eq("invoice_number", invoiceNumber)
+      .like("invoice_number", `${coreInvoiceNumber}-%`)
       .eq("mandate_id", mandateId)
       .eq("anbieter_id", anbieterId)
       .order("version_number", { ascending: false })
