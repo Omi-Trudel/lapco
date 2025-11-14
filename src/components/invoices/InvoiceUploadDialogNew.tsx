@@ -3,26 +3,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, FileSpreadsheet, AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { useInvoiceImport } from "@/hooks/useInvoiceImport";
+import { useMandatesQuery } from "@/hooks/queries/useMandatesQuery";
+import { useProvidersQuery } from "@/hooks/queries/useProvidersQuery";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 
 interface InvoiceUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mandateId?: string;
-  anbieterId?: string;
 }
 
 export function InvoiceUploadDialogNew({
   open,
   onOpenChange,
-  mandateId,
-  anbieterId,
 }: InvoiceUploadDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedMandateId, setSelectedMandateId] = useState<string>("");
+  const [selectedAnbieterId, setSelectedAnbieterId] = useState<string>("");
+  
   const importMutation = useInvoiceImport();
+  const { activeMandates = [] } = useMandatesQuery();
+  const { filteredProviders = [] } = useProvidersQuery();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -35,18 +39,20 @@ export function InvoiceUploadDialogNew({
   };
 
   const handleUpload = async () => {
-    if (!selectedFile || !mandateId || !anbieterId) {
+    if (!selectedFile || !selectedMandateId || !selectedAnbieterId) {
       return;
     }
 
     const result = await importMutation.mutateAsync({
       file: selectedFile,
-      mandateId,
-      anbieterId,
+      mandateId: selectedMandateId,
+      anbieterId: selectedAnbieterId,
     });
 
     if (result.success) {
       setSelectedFile(null);
+      setSelectedMandateId("");
+      setSelectedAnbieterId("");
       onOpenChange(false);
     }
   };
@@ -147,6 +153,46 @@ export function InvoiceUploadDialogNew({
           )}
 
           <div className="space-y-2">
+            <Label htmlFor="mandate-select">Matter *</Label>
+            <Select
+              value={selectedMandateId}
+              onValueChange={setSelectedMandateId}
+              disabled={importMutation.isPending}
+            >
+              <SelectTrigger id="mandate-select">
+                <SelectValue placeholder="Select active matter..." />
+              </SelectTrigger>
+              <SelectContent>
+                {activeMandates.map((mandate) => (
+                  <SelectItem key={mandate.id} value={mandate.id}>
+                    {mandate.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="anbieter-select">Law Firm *</Label>
+            <Select
+              value={selectedAnbieterId}
+              onValueChange={setSelectedAnbieterId}
+              disabled={importMutation.isPending}
+            >
+              <SelectTrigger id="anbieter-select">
+                <SelectValue placeholder="Select law firm..." />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredProviders.map((provider) => (
+                  <SelectItem key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="csv-file">Select CSV File</Label>
             <div className="flex items-center gap-2">
               <Input
@@ -182,7 +228,7 @@ export function InvoiceUploadDialogNew({
             </Button>
             <Button
               onClick={handleUpload}
-              disabled={!selectedFile || importMutation.isPending || !mandateId || !anbieterId}
+              disabled={!selectedFile || importMutation.isPending || !selectedMandateId || !selectedAnbieterId}
             >
               {importMutation.isPending ? (
                 <>
