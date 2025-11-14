@@ -14,7 +14,7 @@ import crypto from "crypto-js";
 const csvRowSchema = z.object({
   invoice_number: z.string().trim().min(1, "Invoice number is required").max(100),
   invoice_date: z.string().trim().min(1, "Invoice date is required"),
-  line_item_id: z.string().trim().min(1, "Line item ID is required").max(100),
+  line_item_id: z.string().trim().max(100).optional(),
   timesheet_code: z.string().trim().min(1, "Timesheet code is required").max(50),
   line_amount: z.string().trim().min(1, "Line amount is required"),
   entry_date: z.string().trim().optional(),
@@ -313,7 +313,7 @@ export class InvoiceImportService {
         : "cap";
 
       const lineData = {
-        line_item_id: row.line_item_id,
+        line_item_id: row.line_item_id || this.generateLineItemId(row),
         timesheet_code: row.timesheet_code,
         line_type: lineType,
         line_amount: parseFloat(row.line_amount),
@@ -336,11 +336,25 @@ export class InvoiceImportService {
   }
 
   /**
+   * Generate a composite line_item_id from timesheet fields
+   * This allows matching line items across versions even without original IDs
+   */
+  private static generateLineItemId(row: any): string {
+    const parts = [
+      row.timesheet_code || 'UNKNOWN',
+      row.entry_date || new Date().toISOString().split('T')[0],
+      (row.lawyer_name || 'UNKNOWN').replace(/\s+/g, '_')
+    ];
+    
+    return parts.join('_').substring(0, 100); // Ensure max length
+  }
+
+  /**
    * Generate SHA-256 hash of line item data for change detection
+   * Excludes line_item_id since it's generated, not source data
    */
   private static generateLineHash(lineData: any): string {
     const hashableData = {
-      line_item_id: lineData.line_item_id,
       timesheet_code: lineData.timesheet_code,
       line_type: lineData.line_type,
       line_amount: lineData.line_amount,

@@ -79,8 +79,9 @@ export function InvoiceUploadDialogNew({
               <div className="space-y-1 text-sm">
                 <p className="font-medium">Required CSV columns:</p>
                 <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
-                  <li>invoice_number, invoice_date, line_item_id</li>
-                  <li>timesheet_code, line_amount, entry_date</li>
+                  <li>invoice_number, invoice_date, timesheet_code</li>
+                  <li>line_amount, entry_date</li>
+                  <li>Optional: line_item_id (auto-generated if not provided)</li>
                   <li>Optional: hours_worked, hourly_rate, lawyer_name, narrative</li>
                 </ul>
                 <p className="mt-2 text-muted-foreground">
