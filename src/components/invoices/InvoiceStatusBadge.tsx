@@ -9,6 +9,11 @@ interface InvoiceStatusBadgeProps {
 
 export function InvoiceStatusBadge({ status, className }: InvoiceStatusBadgeProps) {
   const config = {
+    draft: {
+      label: "Draft",
+      icon: Clock,
+      className: "bg-gray-500/10 text-gray-600 border-gray-500/20",
+    },
     pending_review: {
       label: "Pending Review",
       icon: Clock,
@@ -36,7 +41,11 @@ export function InvoiceStatusBadge({ status, className }: InvoiceStatusBadgeProp
     },
   };
 
-  const statusConfig = config[status];
+  const statusConfig = config[status] || {
+    label: status || "Unknown",
+    icon: AlertCircle,
+    className: "bg-gray-500/10 text-gray-600 border-gray-500/20",
+  };
   const Icon = statusConfig.icon;
 
   return (
