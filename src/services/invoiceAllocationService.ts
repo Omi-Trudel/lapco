@@ -80,10 +80,9 @@ export class InvoiceAllocationService {
   static async getAllocationStatus(invoiceId: string): Promise<AllocationStatus> {
     try {
       const { data, error } = await supabase
-        .from('invoice_allocations')
+        .from('invoice_work_package_allocations')
         .select('*')
-        .eq('invoice_id', invoiceId)
-        .eq('status', 'active');
+        .eq('invoice_id', invoiceId);
 
       if (error) {
         console.error('Error fetching allocation status:', error);
@@ -120,7 +119,7 @@ export class InvoiceAllocationService {
   static async getAllocatedWorkPackages(invoiceId: string) {
     try {
       const { data, error } = await supabase
-        .from('invoice_allocations')
+        .from('invoice_work_package_allocations')
         .select(`
           *,
           mandate_work_packages!inner(
@@ -129,8 +128,7 @@ export class InvoiceAllocationService {
             timesheet_code
           )
         `)
-        .eq('invoice_id', invoiceId)
-        .eq('status', 'active');
+        .eq('invoice_id', invoiceId);
 
       if (error) {
         console.error('Error fetching allocated work packages:', error);
