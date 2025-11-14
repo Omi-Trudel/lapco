@@ -17,6 +17,7 @@ import { InvoiceUploadDialog } from "@/components/invoices/InvoiceUploadDialog";
 import { InvoiceListTable } from "@/components/invoices/InvoiceListTable";
 import { InvoiceReviewDialog } from "@/components/invoices/InvoiceReviewDialog";
 import { InvoiceAnalysisDialog } from "@/components/invoices/InvoiceAnalysisDialog";
+import { InvoiceComparisonDialog } from "@/components/invoices/InvoiceComparisonDialog";
 import { useInvoices } from "@/hooks/useInvoices";
 import type { InvoiceWithDetails } from "@/types/invoice";
 import { importTimesheetTestData } from "@/services/timesheetTestDataGenerator";
@@ -25,6 +26,7 @@ export default function InvoiceManagement() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceWithDetails | null>(null);
   const [analysisInvoice, setAnalysisInvoice] = useState<InvoiceWithDetails | null>(null);
+  const [comparisonInvoice, setComparisonInvoice] = useState<InvoiceWithDetails | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [mandateFilter, setMandateFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -177,6 +179,7 @@ export default function InvoiceManagement() {
                 invoices={filteredInvoices}
                 onSelectInvoice={setSelectedInvoice}
                 onViewAnalysis={setAnalysisInvoice}
+                onViewComparison={setComparisonInvoice}
               />
             )}
           </div>
@@ -202,6 +205,14 @@ export default function InvoiceManagement() {
         invoiceNumber={analysisInvoice?.invoice_number}
         open={analysisInvoice !== null}
         onOpenChange={(open) => !open && setAnalysisInvoice(null)}
+      />
+
+      <InvoiceComparisonDialog
+        invoiceId={comparisonInvoice?.id || null}
+        invoiceNumber={comparisonInvoice?.invoice_number}
+        currentVersion={comparisonInvoice?.version_number}
+        open={comparisonInvoice !== null}
+        onOpenChange={(open) => !open && setComparisonInvoice(null)}
       />
     </div>
   );
