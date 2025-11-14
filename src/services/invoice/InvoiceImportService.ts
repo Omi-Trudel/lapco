@@ -595,7 +595,40 @@ export class InvoiceImportService {
         throw new Error('Failed to verify history archival. Invoice version may not be properly tracked.');
       }
 
+      // Verify archival count matches expected count
+      if (archivedData.length !== existingLineItems.length) {
+        throw new Error(
+          `History archival verification failed. ` +
+          `Expected ${existingLineItems.length} items, got ${archivedData.length}. ` +
+          `This may indicate RLS policy issues.`
+        );
+      }
+
       console.log(`[InvoiceImportService] Successfully archived ${archivedData.length} line items to history`);
+
+      // Delete old line items from current table after successful archival
+      const { error: deleteError } = await supabase
+        .from('timesheet_line_items')
+        .delete()
+        .eq('invoice_id', existingInvoice.id);
+
+      if (deleteError) {
+        console.error('[InvoiceImportService] Failed to delete old line items:', deleteError);
+        throw new Error(`Failed to clean up old version: ${deleteError.message}`);
+      }
+
+      console.log(`[InvoiceImportService] Deleted ${existingLineItems.length} old line items from current table`);
+
+      // Update old invoice status to 'superseded'
+      const { error: statusError } = await supabase
+        .from('invoices')
+        .update({ status: 'superseded' as any })
+        .eq('id', existingInvoice.id);
+
+      if (statusError) {
+        console.warn('[InvoiceImportService] Failed to update old invoice status:', statusError);
+        // Don't throw - this is not critical
+      }
     }
 
     // Calculate total for new version

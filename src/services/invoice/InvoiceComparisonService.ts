@@ -102,6 +102,23 @@ export class InvoiceComparisonService {
       console.error('Error fetching previous items:', prevError);
     }
 
+    // Check if history is missing for non-v1 comparisons
+    if (!previousItems || previousItems.length === 0) {
+      console.warn(`[InvoiceComparison] No history found for version ${prevVer}`);
+      
+      // If this is v1, there's no previous version - all items are "added"
+      if (prevVer === 1 || currentVer === 1) {
+        console.log('[InvoiceComparison] Comparing v1 to nothing - all items marked as ADDED');
+      } else {
+        // This is a problem - we're comparing v2+ but have no history
+        throw new Error(
+          `Cannot compare versions: History for version ${prevVer} is missing. ` +
+          `This indicates the previous version was not properly archived. ` +
+          `Please delete existing invoices and re-upload version ${prevVer} first, then version ${prevVer + 1}.`
+        );
+      }
+    }
+
     // Perform comparison
     const changes = this.detectChanges(
       (currentItems || []) as any[],
