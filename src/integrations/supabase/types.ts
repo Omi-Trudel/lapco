@@ -4468,6 +4468,7 @@ export type Database = {
         }
         Returns: string
       }
+      is_legal_ops_admin: { Args: never; Returns: boolean }
       is_member_of_mandate: {
         Args: { _mandate_id: string; _user_id: string }
         Returns: boolean
