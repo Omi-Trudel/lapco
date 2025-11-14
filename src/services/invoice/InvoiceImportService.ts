@@ -690,7 +690,7 @@ export class InvoiceImportService {
       lawyer_name: item.lawyer_name,
       seniority_level: item.seniority_level,
       billing_period: item.billing_period,
-      status: "resubmitted",
+      status: "pending",
       version_number: newVersion,
       line_hash: item.line_hash,
     }));
