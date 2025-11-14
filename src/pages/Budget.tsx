@@ -19,6 +19,8 @@ import { useBudgetAllocations } from '@/hooks/useBudgetAllocations';
 import { useBudgetSummary } from '@/hooks/useBudgetSummary';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Header } from '@/components/layout/Header';
+import { Sidebar } from '@/components/layout/Sidebar';
 
 export default function Budget() {
   const currentYear = new Date().getFullYear();
@@ -46,12 +48,20 @@ export default function Budget() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto space-y-6 py-6">
-        <Skeleton className="h-12 w-64" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-32" />
-          ))}
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 overflow-auto p-8">
+            <div className="container mx-auto space-y-6 py-6">
+              <Skeleton className="h-12 w-64" />
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {[...Array(4)].map((_, i) => (
+                  <Skeleton key={i} className="h-32" />
+                ))}
+              </div>
+            </div>
+          </main>
         </div>
       </div>
     );
@@ -59,39 +69,52 @@ export default function Budget() {
 
   if (!selectedBudget) {
     return (
-      <div className="container mx-auto py-12">
-        <Card>
-          <CardHeader className="text-center">
-            <Euro className="mx-auto h-12 w-12 text-muted-foreground" />
-            <CardTitle>Kein Budget vorhanden</CardTitle>
-            <CardDescription>
-              Erstellen Sie ein Jahresbudget für {selectedYear}, um zu beginnen.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex justify-center">
-            <Button onClick={() => setCreateBudgetOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Jahresbudget erstellen
-            </Button>
-          </CardContent>
-        </Card>
-        <CreateBudgetDialog
-          open={createBudgetOpen}
-          onOpenChange={setCreateBudgetOpen}
-          onSuccess={handleBudgetCreated}
-        />
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 overflow-auto p-8">
+            <div className="container mx-auto py-12">
+              <Card>
+                <CardHeader className="text-center">
+                  <Euro className="mx-auto h-12 w-12 text-muted-foreground" />
+                  <CardTitle>Kein Budget vorhanden</CardTitle>
+                  <CardDescription>
+                    Erstellen Sie ein Jahresbudget für {selectedYear}, um zu beginnen.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-center">
+                  <Button onClick={() => setCreateBudgetOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Jahresbudget erstellen
+                  </Button>
+                </CardContent>
+              </Card>
+              <CreateBudgetDialog
+                open={createBudgetOpen}
+                onOpenChange={setCreateBudgetOpen}
+                onSuccess={handleBudgetCreated}
+              />
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto space-y-6 py-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Budget Management</h1>
-          <p className="text-muted-foreground">
-            Verwalten Sie Ihr Jahresbudget und Allokationen
-          </p>
+    <div className="flex h-screen bg-background">
+      <Sidebar />
+      <div className="flex-1 flex flex-col">
+        <Header />
+        <main className="flex-1 overflow-auto p-8">
+          <div className="container mx-auto space-y-6 py-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">Budget Management</h1>
+                <p className="text-muted-foreground">
+                  Verwalten Sie Ihr Jahresbudget und Allokationen
+                </p>
         </div>
         <div className="flex items-center gap-4">
           <BudgetSelector value={selectedYear} onChange={setSelectedYear} />
@@ -213,6 +236,9 @@ export default function Budget() {
           />
         </>
       )}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
