@@ -19,6 +19,13 @@ interface RuleCheckResult {
   billing_period_violation: boolean;
   excessive_hours: boolean;
   hours_threshold?: number;
+  out_of_hours_work: boolean;
+  out_of_hours_details?: string;
+  rounded_duration: boolean;
+  rounded_value?: number;
+  high_rate_detected: boolean;
+  rate_percentile?: number;
+  average_rate?: number;
   risk_score: number;
   recommended_action: 'auto_approve' | 'review' | 'auto_reject';
 }
@@ -271,6 +278,9 @@ async function analyzeLineItem(
     missing_required_fields: [],
     billing_period_violation: false,
     excessive_hours: false,
+    out_of_hours_work: false,
+    rounded_duration: false,
+    high_rate_detected: false,
     risk_score: 0,
     recommended_action: 'auto_approve'
   };
@@ -294,6 +304,18 @@ async function analyzeLineItem(
   // Check excessive hours
   const excessiveHoursCheck = checkExcessiveHours(lineItem, allLineItems);
   Object.assign(checks, excessiveHoursCheck);
+
+  // Check out-of-hours work
+  const outOfHoursCheck = checkOutOfHoursWork(lineItem);
+  Object.assign(checks, outOfHoursCheck);
+
+  // Check rounded durations
+  const roundedDurationCheck = checkRoundedDuration(lineItem);
+  Object.assign(checks, roundedDurationCheck);
+
+  // Check high rates
+  const highRateCheck = checkHighRate(lineItem, allLineItems);
+  Object.assign(checks, highRateCheck);
 
   // Calculate risk score
   const riskAssessment = calculateRiskScore(checks);
@@ -406,19 +428,128 @@ function checkExcessiveHours(lineItem: any, allLineItems: any[]): Partial<RuleCh
   return { excessive_hours: false };
 }
 
+function checkOutOfHoursWork(lineItem: any): Partial<RuleCheckResult> {
+  if (!lineItem.entry_date) {
+    return { out_of_hours_work: false };
+  }
+
+  const entryDate = new Date(lineItem.entry_date);
+  const dayOfWeek = entryDate.getDay();
+  const hour = entryDate.getHours();
+
+  const issues: string[] = [];
+
+  // Check for weekend work (Saturday = 6, Sunday = 0)
+  if (dayOfWeek === 0 || dayOfWeek === 6) {
+    issues.push('weekend');
+  }
+
+  // Check for late night/early morning work (before 6 AM or after 10 PM)
+  if (hour < 6 || hour >= 22) {
+    issues.push('late-hours');
+  }
+
+  if (issues.length > 0) {
+    return {
+      out_of_hours_work: true,
+      out_of_hours_details: issues.join(', ')
+    };
+  }
+
+  return { out_of_hours_work: false };
+}
+
+function checkRoundedDuration(lineItem: any): Partial<RuleCheckResult> {
+  if (lineItem.line_type !== 'aufwand' || !lineItem.hours_worked) {
+    return { rounded_duration: false };
+  }
+
+  const hours = lineItem.hours_worked;
+  
+  // Check if it's a perfectly round number (whole number)
+  const isWholeNumber = hours % 1 === 0;
+  
+  // Check if it's a suspiciously common rounded value
+  const suspiciousRounds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0];
+  const isSuspicious = suspiciousRounds.includes(hours);
+
+  if (isWholeNumber && isSuspicious) {
+    return {
+      rounded_duration: true,
+      rounded_value: hours
+    };
+  }
+
+  return { rounded_duration: false };
+}
+
+function checkHighRate(lineItem: any, allLineItems: any[]): Partial<RuleCheckResult> {
+  if (lineItem.line_type !== 'aufwand' || !lineItem.hourly_rate || !lineItem.seniority_level) {
+    return { high_rate_detected: false };
+  }
+
+  // Get all rates for the same seniority level
+  const similarRates = allLineItems
+    .filter((item: any) => 
+      item.line_type === 'aufwand' &&
+      item.seniority_level === lineItem.seniority_level &&
+      item.hourly_rate !== null &&
+      item.hourly_rate !== undefined
+    )
+    .map((item: any) => item.hourly_rate as number);
+
+  if (similarRates.length < 3) {
+    // Not enough data to determine outliers
+    return { high_rate_detected: false };
+  }
+
+  // Calculate average and standard deviation
+  const average = similarRates.reduce((sum: number, rate: number) => sum + rate, 0) / similarRates.length;
+  const variance = similarRates.reduce((sum: number, rate: number) => sum + Math.pow(rate - average, 2), 0) / similarRates.length;
+  const stdDev = Math.sqrt(variance);
+
+  // Check if this rate is more than 1.5 standard deviations above average
+  const zScore = (lineItem.hourly_rate - average) / stdDev;
+  
+  if (zScore > 1.5) {
+    // Calculate percentile
+    const sortedRates = [...similarRates].sort((a, b) => a - b);
+    const percentileIndex = sortedRates.findIndex(rate => rate >= lineItem.hourly_rate);
+    const percentile = percentileIndex >= 0 
+      ? Math.round((percentileIndex / sortedRates.length) * 100)
+      : 100;
+
+    return {
+      high_rate_detected: true,
+      rate_percentile: percentile,
+      average_rate: Math.round(average * 100) / 100
+    };
+  }
+
+  return { high_rate_detected: false };
+}
+
 function calculateRiskScore(checks: RuleCheckResult): {
   risk_score: number;
   recommended_action: 'auto_approve' | 'review' | 'auto_reject';
 } {
   let score = 0;
 
+  // Hard violations (high weight)
   if (checks.has_duplicate) score += 40;
   if (checks.exceeds_rate_cap) score += 30;
   if (checks.billing_period_violation) score += 25;
+
+  // Medium violations
   if (checks.excessive_hours) score += 20;
+  if (checks.high_rate_detected) score += 15;
   if (checks.missing_required_fields.length > 0) {
     score += checks.missing_required_fields.length * 10;
   }
+
+  // Low violations
+  if (checks.out_of_hours_work) score += 10;
+  if (checks.rounded_duration) score += 5;
 
   score = Math.min(score, 100);
 
@@ -623,13 +754,15 @@ For each item, determine:
 - Is the work described AUTHORIZED by the work package scope?
 - If not authorized, is it explicitly OUT OF SCOPE?
 - If unclear, explain why
+- Provide a confidence score (0.0-1.0) for your assessment
 
 Respond with JSON:
 {
   "items": [
     {
       "status": "AUTHORIZED" | "NOT_AUTHORIZED" | "UNCLEAR",
-      "reasoning": "explanation"
+      "reasoning": "explanation",
+      "confidence": 0.0-1.0
     }
   ]
 }`;
@@ -680,6 +813,7 @@ For each item:
 - Is the timesheet code CORRECT for the work described?
 - If wrong, which code SHOULD it be?
 - Explain your reasoning
+- Provide a confidence score (0.0-1.0) for your assessment
 
 Respond with JSON:
 {
@@ -687,7 +821,8 @@ Respond with JSON:
     {
       "is_correct": true/false,
       "suggested_code": "CODE" or null,
-      "reasoning": "explanation"
+      "reasoning": "explanation",
+      "confidence": 0.0-1.0
     }
   ]
 }`;
@@ -745,15 +880,21 @@ FLAG ANOMALIES:
 - Rate mismatch with seniority (junior at partner rate)
 - Duplicate work by different lawyers
 - Seniority mismatch with task complexity
+- Rounded durations (exactly 8.0, 10.0 hours)
+- Out-of-hours work patterns (weekends, late nights)
 
-For each item, respond: NORMAL or ANOMALY with explanation.
+For each item:
+- Determine if NORMAL or ANOMALY
+- If anomaly, provide detailed explanation
+- Provide a confidence score (0.0-1.0) for your assessment
 
 Respond with JSON:
 {
   "items": [
     {
       "is_anomaly": true/false,
-      "description": "explanation if anomaly"
+      "description": "explanation if anomaly",
+      "confidence": 0.0-1.0
     }
   ]
 }`;

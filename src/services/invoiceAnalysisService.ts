@@ -11,6 +11,13 @@ interface RuleCheckResult {
   billing_period_violation: boolean;
   excessive_hours: boolean;
   hours_threshold?: number;
+  out_of_hours_work: boolean;
+  out_of_hours_details?: string;
+  rounded_duration: boolean;
+  rounded_value?: number;
+  high_rate_detected: boolean;
+  rate_percentile?: number;
+  average_rate?: number;
   risk_score: number;
   recommended_action: 'auto_approve' | 'review' | 'auto_reject';
 }
@@ -33,6 +40,9 @@ export class InvoiceAnalysisService {
       missing_required_fields: [],
       billing_period_violation: false,
       excessive_hours: false,
+      out_of_hours_work: false,
+      rounded_duration: false,
+      high_rate_detected: false,
       risk_score: 0,
       recommended_action: 'auto_approve'
     };
@@ -43,9 +53,12 @@ export class InvoiceAnalysisService {
     const requiredFieldsCheck = this.checkRequiredFields(lineItem);
     const billingPeriodCheck = this.checkBillingPeriod(lineItem, mandateStartDate, mandateEndDate);
     const excessiveHoursCheck = this.checkExcessiveHours(lineItem, allLineItems);
+    const outOfHoursCheck = this.checkOutOfHoursWork(lineItem);
+    const roundedDurationCheck = this.checkRoundedDuration(lineItem);
+    const highRateCheck = this.checkHighRate(lineItem, allLineItems);
 
     // Combine results
-    Object.assign(checks, duplicateCheck, rateCapCheck, requiredFieldsCheck, billingPeriodCheck, excessiveHoursCheck);
+    Object.assign(checks, duplicateCheck, rateCapCheck, requiredFieldsCheck, billingPeriodCheck, excessiveHoursCheck, outOfHoursCheck, roundedDurationCheck, highRateCheck);
 
     // Calculate risk score and recommendation
     const riskAssessment = this.calculateRiskScore(checks);
@@ -227,6 +240,119 @@ export class InvoiceAnalysisService {
   }
 
   /**
+   * Check for out-of-hours work (weekends, holidays, late nights)
+   */
+  private static checkOutOfHoursWork(lineItem: InvoiceLineItem): Partial<RuleCheckResult> {
+    if (!lineItem.entry_date) {
+      return { out_of_hours_work: false };
+    }
+
+    const entryDate = new Date(lineItem.entry_date);
+    const dayOfWeek = entryDate.getDay();
+    const hour = entryDate.getHours();
+
+    const issues: string[] = [];
+
+    // Check for weekend work (Saturday = 6, Sunday = 0)
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      issues.push('weekend');
+    }
+
+    // Check for late night/early morning work (before 6 AM or after 10 PM)
+    if (hour < 6 || hour >= 22) {
+      issues.push('late-hours');
+    }
+
+    if (issues.length > 0) {
+      return {
+        out_of_hours_work: true,
+        out_of_hours_details: issues.join(', ')
+      };
+    }
+
+    return { out_of_hours_work: false };
+  }
+
+  /**
+   * Check for suspiciously rounded durations
+   */
+  private static checkRoundedDuration(lineItem: InvoiceLineItem): Partial<RuleCheckResult> {
+    if (lineItem.line_type !== 'aufwand' || !lineItem.hours_worked) {
+      return { rounded_duration: false };
+    }
+
+    const hours = lineItem.hours_worked;
+    
+    // Check if it's a perfectly round number (whole number)
+    const isWholeNumber = hours % 1 === 0;
+    
+    // Check if it's a suspiciously common rounded value
+    const suspiciousRounds = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0];
+    const isSuspicious = suspiciousRounds.includes(hours);
+
+    if (isWholeNumber && isSuspicious) {
+      return {
+        rounded_duration: true,
+        rounded_value: hours
+      };
+    }
+
+    return { rounded_duration: false };
+  }
+
+  /**
+   * Check for rates significantly higher than average
+   */
+  private static checkHighRate(
+    lineItem: InvoiceLineItem,
+    allLineItems: InvoiceLineItem[]
+  ): Partial<RuleCheckResult> {
+    if (lineItem.line_type !== 'aufwand' || !lineItem.hourly_rate || !lineItem.seniority_level) {
+      return { high_rate_detected: false };
+    }
+
+    // Get all rates for the same seniority level
+    const similarRates = allLineItems
+      .filter(item => 
+        item.line_type === 'aufwand' &&
+        item.seniority_level === lineItem.seniority_level &&
+        item.hourly_rate !== null &&
+        item.hourly_rate !== undefined
+      )
+      .map(item => item.hourly_rate as number);
+
+    if (similarRates.length < 3) {
+      // Not enough data to determine outliers
+      return { high_rate_detected: false };
+    }
+
+    // Calculate average and standard deviation
+    const average = similarRates.reduce((sum, rate) => sum + rate, 0) / similarRates.length;
+    const variance = similarRates.reduce((sum, rate) => sum + Math.pow(rate - average, 2), 0) / similarRates.length;
+    const stdDev = Math.sqrt(variance);
+
+    // Check if this rate is more than 1.5 standard deviations above average
+    const zScore = (lineItem.hourly_rate - average) / stdDev;
+    
+    if (zScore > 1.5) {
+      // Calculate percentile
+      const sortedRates = [...similarRates].sort((a, b) => a - b);
+      const percentileIndex = sortedRates.findIndex(rate => rate >= lineItem.hourly_rate);
+      const percentile = percentileIndex >= 0 
+        ? Math.round((percentileIndex / sortedRates.length) * 100)
+        : 100;
+
+      return {
+        high_rate_detected: true,
+        rate_percentile: percentile,
+        average_rate: Math.round(average * 100) / 100
+      };
+    }
+
+    return { high_rate_detected: false };
+  }
+
+  /**
    * Calculate overall risk score (0-100) and recommended action
    */
   private static calculateRiskScore(checks: RuleCheckResult): {
@@ -242,9 +368,14 @@ export class InvoiceAnalysisService {
 
     // Medium violations
     if (checks.excessive_hours) score += 20;
+    if (checks.high_rate_detected) score += 15;
     if (checks.missing_required_fields.length > 0) {
       score += checks.missing_required_fields.length * 10;
     }
+
+    // Low violations
+    if (checks.out_of_hours_work) score += 10;
+    if (checks.rounded_duration) score += 5;
 
     // Cap at 100
     score = Math.min(score, 100);
