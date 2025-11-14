@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
+import { AllocationStatusCell } from "./AllocationStatusCell";
 import type { InvoiceWithDetails } from "@/types/invoice";
 
 interface InvoiceListTableProps {
@@ -44,6 +45,7 @@ export function InvoiceListTable({
             <TableHead className="text-right">Total Amount</TableHead>
             <TableHead>Line Items</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Allocation</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -86,6 +88,12 @@ export function InvoiceListTable({
               </TableCell>
               <TableCell>
                 <InvoiceStatusBadge status={invoice.status} />
+              </TableCell>
+              <TableCell>
+                <AllocationStatusCell 
+                  invoiceId={invoice.id} 
+                  invoiceStatus={invoice.status}
+                />
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
