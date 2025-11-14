@@ -296,6 +296,56 @@ export type Database = {
         }
         Relationships: []
       }
+      annual_budgets: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          fiscal_year: number
+          id: string
+          notes: string | null
+          organization_id: string
+          status: string
+          total_budget: number
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by: string
+          fiscal_year: number
+          id?: string
+          notes?: string | null
+          organization_id: string
+          status?: string
+          total_budget?: number
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          fiscal_year?: number
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string
+          total_budget?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "annual_budgets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       annual_review_meetings: {
         Row: {
           action_items: Json | null
@@ -937,6 +987,228 @@ export type Database = {
             columns: ["bidder_id"]
             isOneToOne: false
             referencedRelation: "bidders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_adjustments: {
+        Row: {
+          adjustment_type: string
+          amount: number
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          budget_allocation_id: string
+          created_at: string
+          id: string
+          reason: string
+          rejection_reason: string | null
+          requested_by: string
+          transfer_from_allocation_id: string | null
+          transfer_to_allocation_id: string | null
+        }
+        Insert: {
+          adjustment_type: string
+          amount: number
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          budget_allocation_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          rejection_reason?: string | null
+          requested_by: string
+          transfer_from_allocation_id?: string | null
+          transfer_to_allocation_id?: string | null
+        }
+        Update: {
+          adjustment_type?: string
+          amount?: number
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          budget_allocation_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          rejection_reason?: string | null
+          requested_by?: string
+          transfer_from_allocation_id?: string | null
+          transfer_to_allocation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_adjustments_budget_allocation_id_fkey"
+            columns: ["budget_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_adjustments_transfer_from_allocation_id_fkey"
+            columns: ["transfer_from_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_adjustments_transfer_to_allocation_id_fkey"
+            columns: ["transfer_to_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_allocations: {
+        Row: {
+          allocated_amount: number
+          allocation_key: string
+          allocation_type: string
+          annual_budget_id: string
+          consumed_amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          reserved_amount: number
+          updated_at: string
+        }
+        Insert: {
+          allocated_amount?: number
+          allocation_key: string
+          allocation_type: string
+          annual_budget_id: string
+          consumed_amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          reserved_amount?: number
+          updated_at?: string
+        }
+        Update: {
+          allocated_amount?: number
+          allocation_key?: string
+          allocation_type?: string
+          annual_budget_id?: string
+          consumed_amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          reserved_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_allocations_annual_budget_id_fkey"
+            columns: ["annual_budget_id"]
+            isOneToOne: false
+            referencedRelation: "annual_budgets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_commitments: {
+        Row: {
+          budget_allocation_id: string
+          commitment_amount: number
+          commitment_date: string
+          consumed_amount: number
+          created_at: string
+          id: string
+          mandate_id: string
+          rfp_invitation_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          budget_allocation_id: string
+          commitment_amount?: number
+          commitment_date?: string
+          consumed_amount?: number
+          created_at?: string
+          id?: string
+          mandate_id: string
+          rfp_invitation_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          budget_allocation_id?: string
+          commitment_amount?: number
+          commitment_date?: string
+          consumed_amount?: number
+          created_at?: string
+          id?: string
+          mandate_id?: string
+          rfp_invitation_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_commitments_budget_allocation_id_fkey"
+            columns: ["budget_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_commitments_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_commitments_rfp_invitation_id_fkey"
+            columns: ["rfp_invitation_id"]
+            isOneToOne: false
+            referencedRelation: "rfp_invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_forecasts: {
+        Row: {
+          budget_allocation_id: string
+          calculation_method: string
+          confidence_level: number | null
+          created_at: string
+          created_by: string
+          forecast_date: string
+          forecasted_consumption: number
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          budget_allocation_id: string
+          calculation_method: string
+          confidence_level?: number | null
+          created_at?: string
+          created_by: string
+          forecast_date: string
+          forecasted_consumption: number
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          budget_allocation_id?: string
+          calculation_method?: string
+          confidence_level?: number | null
+          created_at?: string
+          created_by?: string
+          forecast_date?: string
+          forecasted_consumption?: number
+          id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_forecasts_budget_allocation_id_fkey"
+            columns: ["budget_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "budget_allocations"
             referencedColumns: ["id"]
           },
         ]
@@ -4351,6 +4623,10 @@ export type Database = {
         Args: { _rfp_id: string }
         Returns: number
       }
+      calculate_available_budget: {
+        Args: { allocation_id: string }
+        Returns: number
+      }
       calculate_festpreis_total: {
         Args: { _anbieter_id: string; _board_data: Json; _rfp_id: string }
         Returns: number
@@ -4488,6 +4764,10 @@ export type Database = {
         Returns: Json
       }
       parse_de_number: { Args: { txt: string }; Returns: number }
+      refresh_allocation_amounts: {
+        Args: { allocation_id: string }
+        Returns: undefined
+      }
       refresh_board_total_simple: {
         Args: { _anbieter_id: string; _rfp_id: string }
         Returns: undefined
