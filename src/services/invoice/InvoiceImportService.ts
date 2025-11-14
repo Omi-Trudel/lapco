@@ -497,6 +497,7 @@ export class InvoiceImportService {
 
   /**
    * Process invoice resubmission with version tracking
+   * Creates a NEW invoice record for each version instead of updating
    */
   private static async processResubmission(
     existingInvoice: Invoice,
@@ -521,19 +522,19 @@ export class InvoiceImportService {
 
     const newVersion = existingInvoice.version_number + 1;
 
-    // Get existing line items
+    // Get existing line items for archival
     const { data: existingLineItems } = await (supabase as any)
       .from("timesheet_line_items")
       .select("*")
       .eq("invoice_id", existingInvoice.id);
 
-    // Archive existing line items to history
+    // Archive existing line items to history (keep old version intact)
     if (existingLineItems && existingLineItems.length > 0) {
       const historyItems = existingLineItems.map((item: any) => ({
         original_line_item_id: item.id,
         invoice_id: item.invoice_id,
         line_item_id: item.line_item_id,
-        version_number: item.version_number || 1,
+        version_number: item.version_number || existingInvoice.version_number,
         timesheet_code: item.timesheet_code,
         line_type: item.line_type,
         line_amount: item.line_amount,
@@ -556,21 +557,19 @@ export class InvoiceImportService {
       await (supabase as any).from("timesheet_line_items_history").insert(historyItems);
     }
 
-    // Delete existing line items
-    await (supabase as any)
-      .from("timesheet_line_items")
-      .delete()
-      .eq("invoice_id", existingInvoice.id);
-
-    // Update invoice
+    // Calculate total for new version
     const totalAmount = invoiceData.lineItems.reduce(
       (sum, item) => sum + item.line_amount,
       0
     );
 
-    const { error: updateError } = await supabase
+    // Create NEW invoice record for this version (instead of updating)
+    const { data: newInvoice, error: createError } = await supabase
       .from("invoices")
-      .update({
+      .insert({
+        invoice_number: invoiceData.header.invoice_number,
+        mandate_id: existingInvoice.mandate_id, // Keep same mandate
+        anbieter_id: existingInvoice.anbieter_id, // Keep same anbieter
         invoice_date: invoiceData.header.invoice_date,
         currency: invoiceData.header.currency,
         total_amount: totalAmount,
@@ -584,9 +583,10 @@ export class InvoiceImportService {
         submitted_by: user.id,
         submitted_at: new Date().toISOString(),
       } as any)
-      .eq("id", existingInvoice.id);
+      .select()
+      .single();
 
-    if (updateError) {
+    if (createError || !newInvoice) {
       return {
         success: false,
         isResubmission: true,
@@ -596,15 +596,15 @@ export class InvoiceImportService {
           {
             row: 0,
             field: "invoice",
-            message: updateError.message || "Failed to update invoice",
+            message: createError?.message || "Failed to create new invoice version",
           },
         ],
       };
     }
 
-    // Insert new line items
+    // Insert new line items for the NEW invoice version
     const lineItemsToInsert = invoiceData.lineItems.map((item) => ({
-      invoice_id: existingInvoice.id,
+      invoice_id: newInvoice.id, // Link to NEW invoice record
       line_item_id: item.line_item_id,
       timesheet_code: item.timesheet_code,
       line_type: item.line_type,
@@ -657,7 +657,7 @@ export class InvoiceImportService {
     return {
       success: true,
       isResubmission: true,
-      invoiceId: existingInvoice.id,
+      invoiceId: newInvoice.id, // Return NEW invoice ID
       previousVersion: existingInvoice.version_number,
       newVersion,
       lineItemsProcessed: invoiceData.lineItems.length,
