@@ -86,11 +86,16 @@ export class InvoiceComparisonService {
     }
 
     // Get previous version line items from history
+    // CRITICAL: Use parent_invoice_id to find archived items from the original invoice
     const prevVer = previousVersion || (currentVer - 1);
+    const historyInvoiceId = invoice.parent_invoice_id || invoiceId;
+    
+    console.log(`[InvoiceComparison] Looking for history items: invoice_id=${historyInvoiceId}, version=${prevVer}`);
+    
     const { data: previousItems, error: prevError } = await (supabase as any)
       .from('timesheet_line_items_history')
       .select('*')
-      .eq('invoice_id', invoiceId)
+      .eq('invoice_id', historyInvoiceId)
       .eq('version_number', prevVer);
 
     if (prevError) {
