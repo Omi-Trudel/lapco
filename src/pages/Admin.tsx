@@ -2,13 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
-import { SpecializationsAdmin } from "@/components/admin/SpecializationsAdmin";
 import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
-import { SizeCategoriesAdmin } from "@/components/admin/SizeCategoriesAdmin";
 import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
-import { PricingInconsistencyRepair } from "@/components/admin/PricingInconsistencyRepair";
-import { TimesheetTestDataGenerator } from "@/components/admin/TimesheetTestDataGenerator";
 import { InvoiceComparisonDiagnostics } from "@/components/admin/InvoiceComparisonDiagnostics";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -26,19 +22,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertCircle, Building2, Star, BarChart3, Plus, Trash2, Edit } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-
-interface Provider {
-  id: string;
-  name: string;
-  description: string | null;
-  logo_url: string | null;
-  specialties: any; // JSON array from database
-  size_desc: string | null;
-  mandate_count: number;
-  afa_rate: number;
-  ansprechpartner?: string | null;
-  created_at: string;
-}
 
 interface Rating {
   id: string;
@@ -66,23 +49,9 @@ export default function Admin() {
   const [isRepairing, setIsRepairing] = useState(false);
   const [isSubmittingD2, setIsSubmittingD2] = useState(false);
   const { toast } = useToast();
-  const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
-  const [availableSizes, setAvailableSizes] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
-
-  // Form states
-  const [newProvider, setNewProvider] = useState({
-    name: '',
-    description: '',
-    logo_url: '',
-    specialties: '',
-    size_desc: '',
-    mandate_count: 0,
-    afa_rate: 0,
-    ansprechpartner: ''
-  });
 
   const [newBenchmark, setNewBenchmark] = useState({
     category: '',
@@ -124,12 +93,6 @@ export default function Admin() {
   const loadData = async () => {
     setLoadingData(true);
     try {
-      // Load providers
-      const { data: providersData } = await supabase
-        .from('anbieter')
-        .select('*')
-        .order('created_at', { ascending: false });
-
       // Load ratings with provider names
       const { data: ratingsData } = await supabase
         .from('bewertungen')
@@ -145,18 +108,8 @@ export default function Admin() {
         .select('*')
         .order('created_at', { ascending: false });
 
-      // Load unique size descriptions
-      const { data: sizeData } = await supabase
-        .from('anbieter')
-        .select('size_desc')
-        .not('size_desc', 'is', null);
-
-      const uniqueSizes = [...new Set(sizeData?.map(item => item.size_desc).filter(Boolean))].sort();
-
-      setProviders(providersData || []);
       setRatings(ratingsData || []);
       setBenchmarks(benchmarksData || []);
-      setAvailableSizes(uniqueSizes);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -166,48 +119,6 @@ export default function Admin() {
       });
     } finally {
       setLoadingData(false);
-    }
-  };
-
-  const handleCreateProvider = async () => {
-    try {
-      const { error } = await supabase
-        .from('anbieter')
-        .insert({
-          name: newProvider.name,
-          description: newProvider.description || null,
-          logo_url: newProvider.logo_url || null,
-          specialties: newProvider.specialties.split(',').map(s => s.trim()).filter(s => s),
-          size_desc: newProvider.size_desc || null,
-          mandate_count: newProvider.mandate_count,
-          afa_rate: newProvider.afa_rate,
-          ansprechpartner: newProvider.ansprechpartner || null
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Erfolg",
-        description: "Anbieter erfolgreich erstellt",
-      });
-      setNewProvider({
-        name: '',
-        description: '',
-        logo_url: '',
-        specialties: '',
-        size_desc: '',
-        mandate_count: 0,
-        afa_rate: 0,
-        ansprechpartner: ''
-      });
-      loadData();
-    } catch (error) {
-      console.error('Error creating provider:', error);
-      toast({
-        title: "Fehler",
-        description: "Fehler beim Erstellen des Anbieters",
-        variant: "destructive",
-      });
     }
   };
 
@@ -239,30 +150,6 @@ export default function Admin() {
         title: "Fehler",
         description: "Fehler beim Erstellen des Benchmarks", 
         variant: "destructive",
-      });
-    }
-  };
-
-  const handleDeleteProvider = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('anbieter')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      toast({
-        title: "Erfolg",
-        description: "Anbieter gelöscht",
-      });
-      loadData();
-    } catch (error) {
-      console.error('Error deleting provider:', error);
-      toast({
-        title: "Fehler",
-        description: "Fehler beim Löschen des Anbieters",
-        variant: "destructive", 
       });
     }
   };
@@ -457,161 +344,14 @@ export default function Admin() {
               </CardContent>
             </Card>
 
-            <Tabs defaultValue={searchParams.get('tab') || "providers"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-11">
-                <TabsTrigger value="providers">Anbieter ({providers.length})</TabsTrigger>
+            <Tabs defaultValue={searchParams.get('tab') || "criteria"} className="space-y-6">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
                 <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
-                <TabsTrigger value="specializations">Spezialisierungen</TabsTrigger>
-                <TabsTrigger value="size-categories">Größenkategorien</TabsTrigger>
                 <TabsTrigger value="templates">Vorlagen</TabsTrigger>
                 <TabsTrigger value="email">E-Mail</TabsTrigger>
-                <TabsTrigger value="rate-cards">Rate Cards</TabsTrigger>
-                <TabsTrigger value="pricing-repair">Pricing Repair</TabsTrigger>
-                <TabsTrigger value="test-data">Test Data</TabsTrigger>
                 <TabsTrigger value="invoice-diagnostics">Invoice Diagnostics</TabsTrigger>
               </TabsList>
-
-              <TabsContent value="providers" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Plus className="h-5 w-5" />
-                      Neuen Anbieter hinzufügen
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="name">Name *</Label>
-                        <Input
-                          id="name"
-                          value={newProvider.name}
-                          onChange={(e) => setNewProvider({...newProvider, name: e.target.value})}
-                          placeholder="Kanzleiname"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="logo_url">Logo URL</Label>
-                        <Input
-                          id="logo_url"
-                          value={newProvider.logo_url}
-                          onChange={(e) => setNewProvider({...newProvider, logo_url: e.target.value})}
-                          placeholder="https://..."
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="specialties">Spezialisierungen (kommagetrennt)</Label>
-                        <Input
-                          id="specialties"
-                          value={newProvider.specialties}
-                          onChange={(e) => setNewProvider({...newProvider, specialties: e.target.value})}
-                          placeholder="M&A, Arbeitsrecht, Compliance"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="size_desc">Größe</Label>
-                        <Select
-                          value={newProvider.size_desc}
-                          onValueChange={(value) => setNewProvider({...newProvider, size_desc: value})}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Größe auswählen" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableSizes.map((size) => (
-                              <SelectItem key={size} value={size}>
-                                {size}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
-                        <Label htmlFor="mandate_count">Mandatierungen</Label>
-                        <Input
-                          id="mandate_count"
-                          type="number"
-                          value={newProvider.mandate_count}
-                          onChange={(e) => setNewProvider({...newProvider, mandate_count: parseInt(e.target.value) || 0})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="afa_rate">AFA Rate</Label>
-                        <Input
-                          id="afa_rate"
-                          type="number"
-                          step="0.01"
-                          value={newProvider.afa_rate}
-                          onChange={(e) => setNewProvider({...newProvider, afa_rate: parseFloat(e.target.value) || 0})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="ansprechpartner">Ansprechpartner</Label>
-                        <Input
-                          id="ansprechpartner"
-                          value={newProvider.ansprechpartner}
-                          onChange={(e) => setNewProvider({...newProvider, ansprechpartner: e.target.value})}
-                          placeholder="Name des Ansprechpartners"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <Label htmlFor="description">Beschreibung</Label>
-                      <Textarea
-                        id="description"
-                        value={newProvider.description}
-                        onChange={(e) => setNewProvider({...newProvider, description: e.target.value})}
-                        placeholder="Beschreibung der Kanzlei..."
-                      />
-                    </div>
-                    <Button onClick={handleCreateProvider} disabled={!newProvider.name}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Anbieter erstellen
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                <div className="grid gap-4">
-                  {providers.map((provider) => (
-                    <Card key={provider.id}>
-                      <CardHeader>
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <CardTitle className="flex items-center gap-2">
-                              <Building2 className="h-5 w-5" />
-                              {provider.name}
-                            </CardTitle>
-                            <CardDescription>{provider.description}</CardDescription>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDeleteProvider(provider.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap gap-2">
-                            {(Array.isArray(provider.specialties) ? provider.specialties : []).map((specialty, index) => (
-                              <Badge key={index} variant="secondary">{specialty}</Badge>
-                            ))}
-                          </div>
-                          <div className="flex gap-4 text-sm text-muted-foreground">
-                            <span>Größe: {provider.size_desc || 'Nicht angegeben'}</span>
-                            <span>Mandatierungen: {provider.mandate_count}</span>
-                            <span>AFA Rate: {provider.afa_rate}</span>
-                            {provider.ansprechpartner && <span>Ansprechpartner: {provider.ansprechpartner}</span>}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </TabsContent>
 
               <TabsContent value="criteria" className="space-y-6">
                 <CriteriaAdmin />
@@ -626,41 +366,40 @@ export default function Admin() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <Label htmlFor="benchmark-category">Kategorie *</Label>
-                        <Input
-                          id="benchmark-category"
-                          value={newBenchmark.category}
-                          onChange={(e) => setNewBenchmark({...newBenchmark, category: e.target.value})}
-                          placeholder="z.B. M&A, Arbeitsrecht"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="average-stars">Durchschnittliche Sterne</Label>
-                        <Input
-                          id="average-stars"
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          max="5"
-                          value={newBenchmark.average_stars}
-                          onChange={(e) => setNewBenchmark({...newBenchmark, average_stars: parseFloat(e.target.value) || 0})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="peer-group-avg">Peer Group Durchschnitt</Label>
-                        <Input
-                          id="peer-group-avg"
-                          type="number"
-                          step="0.1"
-                          value={newBenchmark.peer_group_avg}
-                          onChange={(e) => setNewBenchmark({...newBenchmark, peer_group_avg: parseFloat(e.target.value) || 0})}
-                        />
-                      </div>
+                    <div>
+                      <Label htmlFor="benchmark-category">Kategorie</Label>
+                      <Input
+                        id="benchmark-category"
+                        value={newBenchmark.category}
+                        onChange={(e) => setNewBenchmark({...newBenchmark, category: e.target.value})}
+                        placeholder="z.B. Fachkompetenz"
+                      />
                     </div>
-                    <Button onClick={handleCreateBenchmark} disabled={!newBenchmark.category}>
-                      <Plus className="h-4 w-4 mr-2" />
+                    <div>
+                      <Label htmlFor="benchmark-stars">Durchschnittliche Sterne</Label>
+                      <Input
+                        id="benchmark-stars"
+                        type="number"
+                        min="0"
+                        max="5"
+                        step="0.1"
+                        value={newBenchmark.average_stars}
+                        onChange={(e) => setNewBenchmark({...newBenchmark, average_stars: parseFloat(e.target.value)})}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="benchmark-peer">Peer Group Durchschnitt</Label>
+                      <Input
+                        id="benchmark-peer"
+                        type="number"
+                        min="0"
+                        max="5"
+                        step="0.1"
+                        value={newBenchmark.peer_group_avg}
+                        onChange={(e) => setNewBenchmark({...newBenchmark, peer_group_avg: parseFloat(e.target.value)})}
+                      />
+                    </div>
+                    <Button onClick={handleCreateBenchmark} className="w-full">
                       Benchmark erstellen
                     </Button>
                   </CardContent>
@@ -670,25 +409,25 @@ export default function Admin() {
                   {benchmarks.map((benchmark) => (
                     <Card key={benchmark.id}>
                       <CardContent className="pt-6">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              <BarChart3 className="h-4 w-4" />
-                              <span className="font-medium">{benchmark.category}</span>
-                            </div>
-                            <div className="flex gap-4 text-sm text-muted-foreground">
-                              <span>Ø Sterne: {benchmark.average_stars}</span>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="font-semibold">{benchmark.category}</h3>
+                            <div className="flex items-center gap-4 mt-2">
+                              <Badge variant="outline" className="flex items-center gap-1">
+                                <Star className="h-3 w-3" />
+                                Ø {benchmark.average_stars.toFixed(1)}
+                              </Badge>
                               {benchmark.peer_group_avg && (
-                                <span>Peer Group: {benchmark.peer_group_avg}</span>
+                                <Badge variant="secondary" className="flex items-center gap-1">
+                                  <BarChart3 className="h-3 w-3" />
+                                  Peer: {benchmark.peer_group_avg.toFixed(1)}
+                                </Badge>
                               )}
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(benchmark.created_at).toLocaleDateString('de-DE')}
-                            </p>
                           </div>
                           <Button
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon"
                             onClick={() => handleDeleteBenchmark(benchmark.id)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -700,53 +439,12 @@ export default function Admin() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="specializations" className="space-y-6">
-                <SpecializationsAdmin />
-              </TabsContent>
-
-              <TabsContent value="size-categories" className="space-y-6">
-                <SizeCategoriesAdmin />
-              </TabsContent>
-
               <TabsContent value="templates" className="space-y-6">
                 <TemplateManager />
               </TabsContent>
 
               <TabsContent value="email" className="space-y-6">
                 <EmailTemplateAdmin />
-              </TabsContent>
-
-              <TabsContent value="rate-cards" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Rate Cards Verwaltung</CardTitle>
-                    <CardDescription>
-                      Verwaltung der Stundensätze für alle Anbieter
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <p className="text-sm text-muted-foreground">
-                        Rate Cards werden automatisch über die Anbieter-Detail-Seiten verwaltet. 
-                        Hier können Sie eine Übersicht aller Rate Cards einsehen.
-                      </p>
-                      <Button 
-                        onClick={() => navigate('/rate-cards')}
-                        className="w-full md:w-auto"
-                      >
-                        Rate Cards Übersicht öffnen
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="pricing-repair">
-                <PricingInconsistencyRepair />
-              </TabsContent>
-
-              <TabsContent value="test-data">
-                <TimesheetTestDataGenerator />
               </TabsContent>
 
               <TabsContent value="invoice-diagnostics">
