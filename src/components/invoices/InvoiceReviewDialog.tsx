@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { X, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { X, CheckCircle2, XCircle, AlertCircle, Link2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -9,12 +9,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 import { LineItemReviewRow } from "./LineItemReviewRow";
 import { useInvoiceById, useRejectionReasons, useReviewLineItem, useUpdateInvoiceStatus } from "@/hooks/useInvoices";
 import { useInvoiceAnalysis } from "@/hooks/useInvoiceAnalysis";
 import type { InvoiceWithDetails } from "@/types/invoice";
+import { useAllocateInvoice, useAllocationStatus } from "@/hooks/useInvoiceAllocation";
 
 interface InvoiceReviewDialogProps {
   invoice: InvoiceWithDetails | null;
@@ -32,6 +33,8 @@ export function InvoiceReviewDialog({
   const { data: analysisData = [] } = useInvoiceAnalysis(initialInvoice?.id);
   const reviewLineItem = useReviewLineItem();
   const updateInvoiceStatus = useUpdateInvoiceStatus();
+  const allocateInvoiceMutation = useAllocateInvoice();
+  const { data: allocationStatus } = useAllocationStatus(initialInvoice?.id);
 
   const currentInvoice = invoice || initialInvoice;
 
@@ -52,6 +55,12 @@ export function InvoiceReviewDialog({
       rejectionReason,
       comments,
     });
+  };
+
+  const handleAllocateToWorkPackages = async () => {
+    if (!currentInvoice?.id) return;
+    
+    await allocateInvoiceMutation.mutateAsync(currentInvoice.id);
   };
 
   const handleFinalizeReview = async () => {
@@ -207,6 +216,42 @@ export function InvoiceReviewDialog({
                   <p className="mt-2 text-sm">{currentInvoice.reviewer_comments}</p>
                 )}
               </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Allocation Status - Show for approved invoices */}
+          {currentInvoice.status === 'approved' && allocationStatus && (
+            <Alert className={allocationStatus.isAllocated ? "border-success bg-success/10" : "border-warning bg-warning/10"}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {allocationStatus.isAllocated ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 text-success" />
+                      <AlertTitle className="mb-0">Allocated to Work Packages</AlertTitle>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="h-4 w-4 text-warning" />
+                      <AlertTitle className="mb-0">Not Yet Allocated</AlertTitle>
+                    </>
+                  )}
+                </div>
+                {!allocationStatus.isAllocated && (
+                  <Button
+                    size="sm"
+                    onClick={handleAllocateToWorkPackages}
+                    disabled={allocateInvoiceMutation.isPending}
+                  >
+                    {allocateInvoiceMutation.isPending ? "Allocating..." : "Allocate to Work Packages"}
+                  </Button>
+                )}
+              </div>
+              {allocationStatus.isAllocated && (
+                <AlertDescription className="mt-2">
+                  {allocationStatus.allocatedCount} line items allocated totaling €{allocationStatus.totalAmount.toLocaleString('de-DE', { minimumFractionDigits: 2 })}
+                  {allocationStatus.allocatedAt && ` on ${format(new Date(allocationStatus.allocatedAt), "dd MMM yyyy")}`}
+                </AlertDescription>
+              )}
             </Alert>
           )}
 
