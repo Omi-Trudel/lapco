@@ -141,11 +141,13 @@ export class InvoiceImportService {
 
       // Step 6: Process invoice (create new or update existing)
       if (existingInvoice) {
+        // Auto-detect: Use the mandate/anbieter from the existing invoice
+        // This ensures all versions are linked to the same context
         return await this.processResubmission(
           existingInvoice,
           invoiceData,
-          mandateId,
-          anbieterId
+          existingInvoice.mandate_id,
+          existingInvoice.anbieter_id
         );
       } else {
         return await this.processNewInvoice(
@@ -367,6 +369,7 @@ export class InvoiceImportService {
 
   /**
    * Find existing invoice by core invoice number (pattern match for versioning)
+   * Auto-detects versions across all mandates/anbieters by invoice number alone
    * This allows INV2025-001, INV2025-002 to be recognized as versions of same invoice
    */
   private static async findExistingInvoice(
@@ -377,13 +380,12 @@ export class InvoiceImportService {
     // Extract core invoice number for pattern matching
     const coreInvoiceNumber = this.extractCoreInvoiceNumber(invoiceNumber);
     
-    // Find the latest version of this invoice using pattern match
+    // Find the latest version of this invoice by number pattern ONLY
+    // This allows auto-detection even if user selects different mandate/anbieter
     const { data } = await supabase
       .from("invoices")
       .select("*")
       .like("invoice_number", `${coreInvoiceNumber}-%`)
-      .eq("mandate_id", mandateId)
-      .eq("anbieter_id", anbieterId)
       .order("version_number", { ascending: false })
       .limit(1)
       .maybeSingle();
