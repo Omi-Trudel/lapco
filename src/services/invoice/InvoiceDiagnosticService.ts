@@ -37,18 +37,22 @@ export class InvoiceDiagnosticService {
    */
   static async checkHistoryIntegrity(invoiceId: string): Promise<DiagnosticResult> {
     try {
-      // Get current invoice version
+      // Get current invoice version and parent_invoice_id
       const { data: invoice, error: invoiceError } = await supabase
         .from('invoices')
-        .select('invoice_number, version_number')
+        .select('invoice_number, version_number, parent_invoice_id')
         .eq('id', invoiceId)
         .single();
 
       if (invoiceError) throw invoiceError;
 
       const currentVersion = invoice.version_number;
+      // CRITICAL: Use parent_invoice_id to find archived items from original invoice
+      const historyInvoiceId = invoice.parent_invoice_id || invoiceId;
       const details: any[] = [];
       let issueCount = 0;
+
+      console.log(`[InvoiceDiagnostic] Checking history: current_invoice=${invoiceId}, history_invoice=${historyInvoiceId}, version=${currentVersion}`);
 
       // Check if previous versions exist in history
       if (currentVersion > 1) {
@@ -56,7 +60,7 @@ export class InvoiceDiagnosticService {
           const { data: historyRecords, error: historyError } = await supabase
             .from('timesheet_line_items_history')
             .select('id')
-            .eq('invoice_id', invoiceId)
+            .eq('invoice_id', historyInvoiceId)
             .eq('version_number', v);
 
           if (historyError) throw historyError;
