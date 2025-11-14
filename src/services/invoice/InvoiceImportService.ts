@@ -438,7 +438,7 @@ export class InvoiceImportService {
         purchasing_number: invoiceData.header.purchasing_number,
         billing_period_from: invoiceData.header.billing_period_from,
         billing_period_to: invoiceData.header.billing_period_to,
-        status: "draft" as any,
+        status: "pending_review" as any,
         version_number: 1,
         submitted_by: user.id,
       } as any)
@@ -651,7 +651,7 @@ export class InvoiceImportService {
         purchasing_number: invoiceData.header.purchasing_number,
         billing_period_from: invoiceData.header.billing_period_from,
         billing_period_to: invoiceData.header.billing_period_to,
-        status: "draft" as any,
+        status: "pending_review" as any,
         version_number: newVersion,
         parent_invoice_id: existingInvoice.parent_invoice_id || existingInvoice.id,
         submitted_by: user.id,
