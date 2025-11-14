@@ -44,11 +44,6 @@ const navigationItems = [
     href: "/rfp",
   },
   {
-    title: "RfPs",
-    icon: Send,
-    href: "/rfps",
-  },
-  {
     title: "Anbieter",
     icon: Building2,
     href: "/providers",
