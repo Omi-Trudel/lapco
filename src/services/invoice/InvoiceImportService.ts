@@ -358,8 +358,8 @@ export class InvoiceImportService {
   }
 
   /**
-   * Find existing invoice by exact invoice number match
-   * Auto-detects versions across all mandates/anbieters by invoice number alone
+   * Find existing invoice by exact invoice number match within same mandate/anbieter context
+   * RLS-compatible: Filters by mandate_id and anbieter_id to pass RLS policies
    * This allows re-uploading the same invoice number to create new versions
    */
   private static async findExistingInvoice(
@@ -367,12 +367,14 @@ export class InvoiceImportService {
     mandateId: string,
     anbieterId: string
   ): Promise<Invoice | null> {
-    // Find the latest version of this EXACT invoice number
-    // Search across all mandates/anbieters for auto-detection
+    // Find the latest version of this invoice number within the same context
+    // Must filter by mandate_id and anbieter_id for RLS compatibility
     const { data } = await supabase
       .from("invoices")
       .select("*")
       .eq("invoice_number", invoiceNumber)
+      .eq("mandate_id", mandateId)
+      .eq("anbieter_id", anbieterId)
       .order("version_number", { ascending: false })
       .limit(1)
       .maybeSingle();
