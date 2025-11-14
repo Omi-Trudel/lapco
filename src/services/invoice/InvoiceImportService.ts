@@ -570,7 +570,32 @@ export class InvoiceImportService {
         ai_predicted_reasons: item.ai_predicted_reasons,
       }));
 
-      await (supabase as any).from("timesheet_line_items_history").insert(historyItems);
+      const { data: archivedData, error: archiveError } = await (supabase as any)
+        .from("timesheet_line_items_history")
+        .insert(historyItems)
+        .select();
+
+      if (archiveError) {
+        console.error('[InvoiceImportService] CRITICAL: Failed to archive line items:', archiveError);
+        
+        // Check if it's an RLS error
+        if (archiveError.message?.includes('row-level security') || archiveError.code === '42501') {
+          throw new Error(
+            'Permission denied: Cannot archive invoice history. ' +
+            'Missing RLS policies on timesheet_line_items_history table. ' +
+            'Please contact system administrator.'
+          );
+        }
+        
+        throw new Error(`Failed to archive old version: ${archiveError.message}`);
+      }
+
+      if (!archivedData || archivedData.length === 0) {
+        console.warn('[InvoiceImportService] WARNING: Archive insert returned no data');
+        throw new Error('Failed to verify history archival. Invoice version may not be properly tracked.');
+      }
+
+      console.log(`[InvoiceImportService] Successfully archived ${archivedData.length} line items to history`);
     }
 
     // Calculate total for new version
