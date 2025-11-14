@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { Eye, ChevronRight, Brain } from "lucide-react";
+import { GitCompare, Eye, ChevronRight, Brain } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -18,12 +18,14 @@ interface InvoiceListTableProps {
   invoices: InvoiceWithDetails[];
   onSelectInvoice: (invoice: InvoiceWithDetails) => void;
   onViewAnalysis?: (invoice: InvoiceWithDetails) => void;
+  onViewComparison?: (invoice: InvoiceWithDetails) => void;
 }
 
 export function InvoiceListTable({
   invoices,
   onSelectInvoice,
   onViewAnalysis,
+  onViewComparison,
 }: InvoiceListTableProps) {
   if (invoices.length === 0) {
     return (
@@ -97,6 +99,19 @@ export function InvoiceListTable({
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
+                  {invoice.version_number > 1 && onViewComparison && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewComparison(invoice);
+                      }}
+                    >
+                      <GitCompare className="h-4 w-4 mr-1" />
+                      Compare
+                    </Button>
+                  )}
                   {onViewAnalysis && (
                     <Button
                       variant="outline"
