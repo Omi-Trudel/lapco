@@ -3,6 +3,57 @@ import type { CreateAllocationParams } from '@/types/budget';
 
 export class BudgetCommitmentService {
   /**
+   * Automatically allocate budget for a mandate (called after RFP acceptance)
+   * This is now handled by the database function, but we keep this for manual allocation
+   */
+  static async autoAllocateForMandate(
+    mandateId: string,
+    tbvAmount: number
+  ): Promise<{ success: boolean; message: string; commitmentId?: string }> {
+    try {
+      // Get mandate details
+      const { data: mandate, error: mandateError } = await supabase
+        .from('mandates')
+        .select('organization_id, matter_type, source_rfp_id')
+        .eq('id', mandateId)
+        .single();
+
+      if (mandateError || !mandate) {
+        throw new Error('Mandate not found');
+      }
+
+      // Get RFP invitation ID
+      const { data: invitation } = await supabase
+        .from('rfp_invitations')
+        .select('id')
+        .eq('rfp_id', mandate.source_rfp_id)
+        .eq('status', 'awarded')
+        .maybeSingle();
+
+      // Call the database function (using any type as function is newly created)
+      const { data, error } = await supabase.rpc('auto_create_budget_commitment' as any, {
+        p_mandate_id: mandateId,
+        p_rfp_invitation_id: invitation?.id || null,
+        p_tbv_amount: tbvAmount
+      }) as { data: any; error: any };
+
+      if (error) throw error;
+
+      return {
+        success: data?.success || false,
+        message: data?.message || 'Budget commitment processed',
+        commitmentId: data?.commitment_id
+      };
+    } catch (error: any) {
+      console.error('Error auto-allocating budget:', error);
+      return {
+        success: false,
+        message: error.message || 'Failed to auto-allocate budget'
+      };
+    }
+  }
+
+  /**
    * Automatically create budget commitment when mandate is awarded to an Anbieter
    */
   static async createCommitmentForMandate(

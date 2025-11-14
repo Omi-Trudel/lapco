@@ -20,6 +20,7 @@ import { ExportDialog } from '@/components/proposals/ExportDialog';
 import { RFPSelector } from '@/components/proposals/RFPSelector';
 import { useToast } from '@/hooks/use-toast';
 import { EnhancedProposalService } from '@/services/enhancedProposalService';
+import { BudgetAllocationMatcher } from '@/services/budgetAllocationMatcher';
 import { supabase } from '@/integrations/supabase/client';
 import type { EnhancedRFPComparison } from '@/types/proposal';
 import { proposalData } from '@/data/proposalFixtures';
@@ -46,6 +47,8 @@ export default function ProposalComparison() {
   const [shortlistedProposals, setShortlistedProposals] = useState<string[]>([]);
   const [selectedWinner, setSelectedWinner] = useState<any | null>(null);
   const [showAwardDialog, setShowAwardDialog] = useState(false);
+  const [budgetWarning, setBudgetWarning] = useState<string | null>(null);
+  const [budgetCheckPassed, setBudgetCheckPassed] = useState(false);
   
   // Real data state
   const [proposalComparison, setProposalComparison] = useState<EnhancedRFPComparison | null>(null);
@@ -240,6 +243,33 @@ export default function ProposalComparison() {
         variant: 'destructive'
       });
       return;
+    }
+    
+    // Check budget before showing dialog
+    try {
+      const { data: mandate } = await supabase
+        .from('mandates')
+        .select('organization_id, matter_type')
+        .eq('id', proposalComparison.mandate_id)
+        .single();
+
+      if (mandate?.organization_id && mandate?.matter_type) {
+        const budgetCheck = await BudgetAllocationMatcher.checkBudgetForMandate(
+          mandate.organization_id,
+          mandate.matter_type,
+          proposal.totalPrice || 0
+        );
+
+        setBudgetWarning(budgetCheck.warning || null);
+        setBudgetCheckPassed(budgetCheck.hasApprovedBudget);
+      } else {
+        setBudgetWarning('Budget-Prüfung nicht möglich: Mandat-Daten fehlen');
+        setBudgetCheckPassed(false);
+      }
+    } catch (error) {
+      console.error('Budget check error:', error);
+      setBudgetWarning('Budget-Prüfung fehlgeschlagen');
+      setBudgetCheckPassed(false);
     }
     
     setSelectedWinner(proposal);
@@ -564,6 +594,16 @@ export default function ProposalComparison() {
               Möchten Sie das Mandat an <strong>{selectedWinner?.firm}</strong> vergeben?
               <br /><br />
               Das Mandat erhält den Status <strong>"Active"</strong> und wird in der entsprechenden Sektion auf der Mandates-Seite angezeigt.
+              {budgetWarning && (
+                <>
+                  <br /><br />
+                  <div className={`p-3 rounded-md ${budgetCheckPassed ? 'bg-yellow-50 border border-yellow-200' : 'bg-red-50 border border-red-200'}`}>
+                    <p className={`text-sm ${budgetCheckPassed ? 'text-yellow-800' : 'text-red-800'}`}>
+                      <strong>Budget-Hinweis:</strong> {budgetWarning}
+                    </p>
+                  </div>
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
