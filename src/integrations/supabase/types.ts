@@ -49,6 +49,56 @@ export type Database = {
           },
         ]
       }
+      ai_review_configuration: {
+        Row: {
+          auto_action: string | null
+          check_name: string
+          confidence_threshold: number | null
+          created_at: string | null
+          created_by: string | null
+          custom_rules: Json | null
+          enabled: boolean | null
+          id: string
+          organization_id: string | null
+          severity: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          auto_action?: string | null
+          check_name: string
+          confidence_threshold?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          custom_rules?: Json | null
+          enabled?: boolean | null
+          id?: string
+          organization_id?: string | null
+          severity?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          auto_action?: string | null
+          check_name?: string
+          confidence_threshold?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          custom_rules?: Json | null
+          enabled?: boolean | null
+          id?: string
+          organization_id?: string | null
+          severity?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_review_configuration_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anbieter: {
         Row: {
           afa_rate: number | null
@@ -1093,6 +1143,73 @@ export type Database = {
           },
         ]
       }
+      invoice_allocations: {
+        Row: {
+          allocated_amount: number
+          allocated_at: string
+          allocated_by: string | null
+          created_at: string
+          id: string
+          invoice_id: string
+          line_item_id: string
+          mandate_id: string
+          status: string
+          timesheet_code: string
+          updated_at: string
+          work_package_id: string
+        }
+        Insert: {
+          allocated_amount?: number
+          allocated_at?: string
+          allocated_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id: string
+          line_item_id: string
+          mandate_id: string
+          status?: string
+          timesheet_code: string
+          updated_at?: string
+          work_package_id: string
+        }
+        Update: {
+          allocated_amount?: number
+          allocated_at?: string
+          allocated_by?: string | null
+          created_at?: string
+          id?: string
+          invoice_id?: string
+          line_item_id?: string
+          mandate_id?: string
+          status?: string
+          timesheet_code?: string
+          updated_at?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_allocations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_allocations_line_item_id_fkey"
+            columns: ["line_item_id"]
+            isOneToOne: false
+            referencedRelation: "timesheet_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_allocations_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_line_item_analysis: {
         Row: {
           actual_rate: number | null
@@ -1195,7 +1312,7 @@ export type Database = {
             foreignKeyName: "invoice_line_item_analysis_duplicate_of_line_item_id_fkey"
             columns: ["duplicate_of_line_item_id"]
             isOneToOne: false
-            referencedRelation: "invoice_line_items"
+            referencedRelation: "timesheet_line_items"
             referencedColumns: ["id"]
           },
           {
@@ -1209,69 +1326,51 @@ export type Database = {
             foreignKeyName: "invoice_line_item_analysis_line_item_id_fkey"
             columns: ["line_item_id"]
             isOneToOne: false
-            referencedRelation: "invoice_line_items"
+            referencedRelation: "timesheet_line_items"
             referencedColumns: ["id"]
           },
         ]
       }
       invoice_line_items: {
         Row: {
-          billing_period: string | null
-          created_at: string
-          hourly_rate: number | null
-          hours_worked: number | null
+          amount: number
+          created_at: string | null
+          description: string | null
+          display_order: number | null
           id: string
           invoice_id: string
-          lawyer_name: string | null
-          line_amount: number
           line_type: string
-          narrative: string | null
-          rejection_reason: string | null
-          reviewer_comments: string | null
-          seniority_level: string | null
-          status: Database["public"]["Enums"]["line_item_status"]
-          timesheet_code: string
-          updated_at: string
+          tax_amount: number | null
+          total_amount: number
+          updated_at: string | null
         }
         Insert: {
-          billing_period?: string | null
-          created_at?: string
-          hourly_rate?: number | null
-          hours_worked?: number | null
+          amount: number
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
           id?: string
           invoice_id: string
-          lawyer_name?: string | null
-          line_amount: number
           line_type: string
-          narrative?: string | null
-          rejection_reason?: string | null
-          reviewer_comments?: string | null
-          seniority_level?: string | null
-          status?: Database["public"]["Enums"]["line_item_status"]
-          timesheet_code: string
-          updated_at?: string
+          tax_amount?: number | null
+          total_amount: number
+          updated_at?: string | null
         }
         Update: {
-          billing_period?: string | null
-          created_at?: string
-          hourly_rate?: number | null
-          hours_worked?: number | null
+          amount?: number
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
           id?: string
           invoice_id?: string
-          lawyer_name?: string | null
-          line_amount?: number
           line_type?: string
-          narrative?: string | null
-          rejection_reason?: string | null
-          reviewer_comments?: string | null
-          seniority_level?: string | null
-          status?: Database["public"]["Enums"]["line_item_status"]
-          timesheet_code?: string
-          updated_at?: string
+          tax_amount?: number | null
+          total_amount?: number
+          updated_at?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "invoice_line_items_invoice_id_fkey"
+            foreignKeyName: "invoice_line_items_invoice_id_fkey1"
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
@@ -1309,9 +1408,109 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_rejection_reports: {
+        Row: {
+          created_at: string | null
+          email_recipients: string[] | null
+          email_sent_at: string | null
+          file_name: string
+          file_url: string
+          generated_at: string | null
+          generated_by: string | null
+          id: string
+          invoice_id: string
+          report_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          email_recipients?: string[] | null
+          email_sent_at?: string | null
+          file_name: string
+          file_url: string
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          invoice_id: string
+          report_type: string
+        }
+        Update: {
+          created_at?: string | null
+          email_recipients?: string[] | null
+          email_sent_at?: string | null
+          file_name?: string
+          file_url?: string
+          generated_at?: string | null
+          generated_by?: string | null
+          id?: string
+          invoice_id?: string
+          report_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_rejection_reports_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_work_package_allocations: {
+        Row: {
+          allocated_amount: number
+          allocated_at: string | null
+          allocated_by: string | null
+          created_at: string | null
+          id: string
+          invoice_id: string
+          mandate_id: string
+          timesheet_code: string
+          work_package_id: string
+        }
+        Insert: {
+          allocated_amount: number
+          allocated_at?: string | null
+          allocated_by?: string | null
+          created_at?: string | null
+          id?: string
+          invoice_id: string
+          mandate_id: string
+          timesheet_code: string
+          work_package_id: string
+        }
+        Update: {
+          allocated_amount?: number
+          allocated_at?: string | null
+          allocated_by?: string | null
+          created_at?: string | null
+          id?: string
+          invoice_id?: string
+          mandate_id?: string
+          timesheet_code?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_work_package_allocations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_work_package_allocations_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           anbieter_id: string
+          billing_period_from: string | null
+          billing_period_to: string | null
           created_at: string
           currency: string
           id: string
@@ -1319,6 +1518,8 @@ export type Database = {
           invoice_number: string
           mandate_id: string
           parent_invoice_id: string | null
+          project_name: string | null
+          purchasing_number: string | null
           rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -1332,6 +1533,8 @@ export type Database = {
         }
         Insert: {
           anbieter_id: string
+          billing_period_from?: string | null
+          billing_period_to?: string | null
           created_at?: string
           currency?: string
           id?: string
@@ -1339,6 +1542,8 @@ export type Database = {
           invoice_number: string
           mandate_id: string
           parent_invoice_id?: string | null
+          project_name?: string | null
+          purchasing_number?: string | null
           rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1352,6 +1557,8 @@ export type Database = {
         }
         Update: {
           anbieter_id?: string
+          billing_period_from?: string | null
+          billing_period_to?: string | null
           created_at?: string
           currency?: string
           id?: string
@@ -1359,6 +1566,8 @@ export type Database = {
           invoice_number?: string
           mandate_id?: string
           parent_invoice_id?: string | null
+          project_name?: string | null
+          purchasing_number?: string | null
           rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2136,6 +2345,7 @@ export type Database = {
       mandate_work_packages: {
         Row: {
           assumptions: string | null
+          billed_total: number | null
           bucket_id: string | null
           conflict_version: number | null
           created_at: string
@@ -2163,11 +2373,12 @@ export type Database = {
           title: string
           updated_at: string
           wip_last_updated_at: string | null
-          wip_total_billed: number | null
+          wip_total: number | null
           work_package_id: string
         }
         Insert: {
           assumptions?: string | null
+          billed_total?: number | null
           bucket_id?: string | null
           conflict_version?: number | null
           created_at?: string
@@ -2195,11 +2406,12 @@ export type Database = {
           title: string
           updated_at?: string
           wip_last_updated_at?: string | null
-          wip_total_billed?: number | null
+          wip_total?: number | null
           work_package_id: string
         }
         Update: {
           assumptions?: string | null
+          billed_total?: number | null
           bucket_id?: string | null
           conflict_version?: number | null
           created_at?: string
@@ -2227,7 +2439,7 @@ export type Database = {
           title?: string
           updated_at?: string
           wip_last_updated_at?: string | null
-          wip_total_billed?: number | null
+          wip_total?: number | null
           work_package_id?: string
         }
         Relationships: []
@@ -3697,6 +3909,187 @@ export type Database = {
           },
         ]
       }
+      timesheet_line_items: {
+        Row: {
+          ai_analysis_id: string | null
+          ai_confidence_score: number | null
+          ai_predicted_reasons: Json | null
+          billing_period: string | null
+          created_at: string
+          entry_date: string | null
+          hourly_rate: number | null
+          hours_worked: number | null
+          id: string
+          invoice_id: string
+          lawyer_name: string | null
+          line_amount: number
+          line_hash: string | null
+          line_item_id: string | null
+          line_type: string
+          narrative: string | null
+          rejection_comments: string | null
+          rejection_reason: string | null
+          rejection_reason_id: string | null
+          reviewer_comments: string | null
+          seniority_level: string | null
+          status: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          updated_at: string
+          version_number: number | null
+        }
+        Insert: {
+          ai_analysis_id?: string | null
+          ai_confidence_score?: number | null
+          ai_predicted_reasons?: Json | null
+          billing_period?: string | null
+          created_at?: string
+          entry_date?: string | null
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id: string
+          lawyer_name?: string | null
+          line_amount: number
+          line_hash?: string | null
+          line_item_id?: string | null
+          line_type: string
+          narrative?: string | null
+          rejection_comments?: string | null
+          rejection_reason?: string | null
+          rejection_reason_id?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status?: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          updated_at?: string
+          version_number?: number | null
+        }
+        Update: {
+          ai_analysis_id?: string | null
+          ai_confidence_score?: number | null
+          ai_predicted_reasons?: Json | null
+          billing_period?: string | null
+          created_at?: string
+          entry_date?: string | null
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id?: string
+          lawyer_name?: string | null
+          line_amount?: number
+          line_hash?: string | null
+          line_item_id?: string | null
+          line_type?: string
+          narrative?: string | null
+          rejection_comments?: string | null
+          rejection_reason?: string | null
+          rejection_reason_id?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status?: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code?: string
+          updated_at?: string
+          version_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_line_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timesheet_line_items_history: {
+        Row: {
+          ai_confidence_score: number | null
+          ai_predicted_reasons: Json | null
+          archived_at: string | null
+          billing_period: string | null
+          created_at: string | null
+          entry_date: string | null
+          hourly_rate: number | null
+          hours_worked: number | null
+          id: string
+          invoice_id: string
+          lawyer_name: string | null
+          line_amount: number
+          line_hash: string | null
+          line_item_id: string
+          line_type: Database["public"]["Enums"]["line_type"]
+          narrative: string | null
+          original_line_item_id: string
+          rejection_comments: string | null
+          rejection_reason_id: string | null
+          reviewer_comments: string | null
+          seniority_level: string | null
+          status: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          version_number: number
+        }
+        Insert: {
+          ai_confidence_score?: number | null
+          ai_predicted_reasons?: Json | null
+          archived_at?: string | null
+          billing_period?: string | null
+          created_at?: string | null
+          entry_date?: string | null
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id: string
+          lawyer_name?: string | null
+          line_amount: number
+          line_hash?: string | null
+          line_item_id: string
+          line_type: Database["public"]["Enums"]["line_type"]
+          narrative?: string | null
+          original_line_item_id: string
+          rejection_comments?: string | null
+          rejection_reason_id?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code: string
+          version_number: number
+        }
+        Update: {
+          ai_confidence_score?: number | null
+          ai_predicted_reasons?: Json | null
+          archived_at?: string | null
+          billing_period?: string | null
+          created_at?: string | null
+          entry_date?: string | null
+          hourly_rate?: number | null
+          hours_worked?: number | null
+          id?: string
+          invoice_id?: string
+          lawyer_name?: string | null
+          line_amount?: number
+          line_hash?: string | null
+          line_item_id?: string
+          line_type?: Database["public"]["Enums"]["line_type"]
+          narrative?: string | null
+          original_line_item_id?: string
+          rejection_comments?: string | null
+          rejection_reason_id?: string | null
+          reviewer_comments?: string | null
+          seniority_level?: string | null
+          status?: Database["public"]["Enums"]["line_item_status"]
+          timesheet_code?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timesheet_line_items_history_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unified_templates: {
         Row: {
           anbieter_id: string | null
@@ -3948,6 +4341,12 @@ export type Database = {
         }
         Returns: string
       }
+      allocate_invoice_to_work_packages:
+        | {
+            Args: { _allocated_by?: string; _invoice_id: string }
+            Returns: Json
+          }
+        | { Args: { _invoice_id: string }; Returns: Json }
       calculate_and_update_rfp_savings: {
         Args: { _rfp_id: string }
         Returns: number
@@ -3992,6 +4391,7 @@ export type Database = {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string
       }
+      deallocate_invoice: { Args: { _invoice_id: string }; Returns: Json }
       delete_mandate_cascade: { Args: { _mandate_id: string }; Returns: Json }
       generate_access_token: { Args: never; Returns: string }
       generate_reset_code: { Args: never; Returns: string }
@@ -4117,6 +4517,10 @@ export type Database = {
         }
         Returns: Json
       }
+      transform_wip_to_billed: {
+        Args: { _amount: number; _mandate_id: string; _work_package_id: string }
+        Returns: undefined
+      }
       update_auction_phase: {
         Args: {
           _auction_id: string
@@ -4217,6 +4621,7 @@ export type Database = {
         | "approved"
         | "rejected"
         | "corrections_required"
+        | "draft"
       kpi_period_type: "quarterly" | "annual" | "ytd"
       kyc_document_category:
         | "company_information"
@@ -4227,7 +4632,14 @@ export type Database = {
         | "technology_tools"
         | "historical_precedents"
       kyc_visibility_level: "all_firms" | "preferred_only" | "specific_firms"
-      line_item_status: "pending" | "approved" | "rejected"
+      line_item_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "pending_review"
+        | "auto_rejected"
+        | "resubmitted"
+      line_type: "aufwand" | "cap" | "fixed_fee"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd"
       mandate_type:
@@ -4472,6 +4884,7 @@ export const Constants = {
         "approved",
         "rejected",
         "corrections_required",
+        "draft",
       ],
       kpi_period_type: ["quarterly", "annual", "ytd"],
       kyc_document_category: [
@@ -4484,7 +4897,15 @@ export const Constants = {
         "historical_precedents",
       ],
       kyc_visibility_level: ["all_firms", "preferred_only", "specific_firms"],
-      line_item_status: ["pending", "approved", "rejected"],
+      line_item_status: [
+        "pending",
+        "approved",
+        "rejected",
+        "pending_review",
+        "auto_rejected",
+        "resubmitted",
+      ],
+      line_type: ["aufwand", "cap", "fixed_fee"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd"],
       mandate_type: [
