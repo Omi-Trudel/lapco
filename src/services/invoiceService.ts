@@ -356,4 +356,37 @@ export class InvoiceService {
 
     return { data: data as any, error: null };
   }
+
+  /**
+   * Delete an invoice and all related data (cascade delete)
+   * @param invoiceId - UUID of the invoice to delete
+   * @returns Success status and optional error message
+   */
+  static async deleteInvoice(invoiceId: string): Promise<{ 
+    success: boolean; 
+    error?: string 
+  }> {
+    try {
+      const { error } = await supabase
+        .from("invoices")
+        .delete()
+        .eq("id", invoiceId);
+
+      if (error) {
+        console.error("Error deleting invoice:", error);
+        return {
+          success: false,
+          error: error.message
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error("Error deleting invoice:", error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error occurred"
+      };
+    }
+  }
 }
