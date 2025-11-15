@@ -53,3 +53,10 @@ export interface BudgetSummary {
   utilization_pct: number;
   alert_count: number;
 }
+
+export interface BurnRateData {
+  date: string;  // Month name (e.g., "Jan", "Feb")
+  consumed: number;  // Cumulative consumed amount
+  reserved: number;  // Cumulative reserved amount
+  forecast: number;  // Forecasted amount
+}
