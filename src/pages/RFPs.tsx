@@ -41,7 +41,7 @@ import { BidsSubmittedCards } from "@/components/shared/BidsSubmittedCards";
 
 interface RFP {
   id: string;
-  status: "open" | "sent" | "pending" | "closed" | "ready_for_auction";
+  status: "open" | "sent" | "pending" | "closed" | "ready_for_auction" | "awarded";
   step_data: any;
   current_step: number;
   created_at: string;
