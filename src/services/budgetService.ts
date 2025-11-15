@@ -235,4 +235,182 @@ export class BudgetService {
 
     return summary;
   }
+
+  /**
+   * Get monthly burn rate data for a budget
+   * Shows cumulative TBV (reserved) and consumed amounts per month
+   */
+  static async getBurnRateData(budgetId: string) {
+    // 1. Get fiscal year
+    const { data: budget, error: budgetError } = await supabase
+      .from('annual_budgets')
+      .select('fiscal_year, total_budget')
+      .eq('id', budgetId)
+      .single();
+      
+    if (budgetError) throw budgetError;
+    
+    const fiscalYear = budget.fiscal_year;
+    const startDate = new Date(fiscalYear, 0, 1);
+    const endDate = new Date(fiscalYear, 11, 31, 23, 59, 59);
+    
+    // 2. Get all allocations for this budget
+    const { data: allocations, error: allocError } = await supabase
+      .from('budget_allocations')
+      .select('id')
+      .eq('annual_budget_id', budgetId);
+      
+    if (allocError) throw allocError;
+    
+    const allocationIds = allocations?.map(a => a.id) || [];
+    
+    if (allocationIds.length === 0) {
+      return this.generateEmptyBurnRateData(fiscalYear);
+    }
+    
+    // 3. Get all commitments with their consumption data
+    const { data: commitments, error: commitError } = await supabase
+      .from('budget_commitments')
+      .select(`
+        id,
+        mandate_id,
+        commitment_amount,
+        consumed_amount,
+        commitment_date,
+        status,
+        created_at
+      `)
+      .in('budget_allocation_id', allocationIds)
+      .order('commitment_date', { ascending: true });
+      
+    if (commitError) throw commitError;
+    
+    // 4. Get invoice history for consumed tracking
+    const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
+    
+    let invoiceHistory: any[] = [];
+    if (mandateIds.length > 0) {
+      const { data: invoices, error: invoiceError } = await supabase
+        .from('invoices')
+        .select('mandate_id, total_amount, reviewed_at, status')
+        .in('mandate_id', mandateIds)
+        .eq('status', 'approved')
+        .gte('reviewed_at', startDate.toISOString())
+        .lte('reviewed_at', endDate.toISOString())
+        .order('reviewed_at', { ascending: true });
+        
+      if (!invoiceError && invoices) {
+        invoiceHistory = invoices;
+      }
+    }
+    
+    // 5. Aggregate by month
+    return this.aggregateBurnRateByMonth(
+      fiscalYear,
+      commitments || [],
+      invoiceHistory,
+      budget.total_budget
+    );
+  }
+
+  /**
+   * Aggregate commitments and invoices into monthly cumulative data
+   */
+  private static aggregateBurnRateByMonth(
+    fiscalYear: number,
+    commitments: any[],
+    invoices: any[],
+    totalBudget: number
+  ) {
+    const months = [
+      'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
+    ];
+    
+    const monthlyData: any[] = [];
+    let cumulativeReserved = 0;
+    let cumulativeConsumed = 0;
+    
+    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
+      const monthStart = new Date(fiscalYear, monthIndex, 1);
+      const monthEnd = new Date(fiscalYear, monthIndex + 1, 0, 23, 59, 59);
+      
+      // Calculate RESERVED for this month
+      const newCommitmentsThisMonth = commitments.filter(c => {
+        const commitDate = new Date(c.commitment_date || c.created_at);
+        return commitDate >= monthStart && commitDate <= monthEnd;
+      });
+      
+      const monthReserved = newCommitmentsThisMonth.reduce(
+        (sum, c) => sum + (c.commitment_amount || 0), 
+        0
+      );
+      cumulativeReserved += monthReserved;
+      
+      // Calculate CONSUMED for this month
+      const approvedInvoicesThisMonth = invoices.filter(inv => {
+        const approvedDate = new Date(inv.reviewed_at);
+        return approvedDate >= monthStart && approvedDate <= monthEnd;
+      });
+      
+      const monthConsumed = approvedInvoicesThisMonth.reduce(
+        (sum, inv) => sum + (inv.total_amount || 0),
+        0
+      );
+      cumulativeConsumed += monthConsumed;
+      
+      // Calculate FORECAST
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+      const isCurrentOrPastMonth = (
+        fiscalYear < currentYear ||
+        (fiscalYear === currentYear && monthIndex <= currentMonth)
+      );
+      
+      let forecast: number;
+      
+      if (isCurrentOrPastMonth) {
+        forecast = cumulativeConsumed;
+      } else {
+        const monthsElapsed = currentYear === fiscalYear 
+          ? currentMonth + 1 
+          : 12;
+        const avgMonthlyBurn = monthsElapsed > 0 
+          ? cumulativeConsumed / monthsElapsed 
+          : 0;
+        
+        const monthsToForecast = monthIndex - (currentYear === fiscalYear ? currentMonth : 11);
+        forecast = cumulativeConsumed + (avgMonthlyBurn * monthsToForecast);
+        
+        forecast = Math.min(forecast, totalBudget);
+      }
+      
+      monthlyData.push({
+        date: months[monthIndex],
+        consumed: Math.round(cumulativeConsumed * 100) / 100,
+        reserved: Math.round(cumulativeReserved * 100) / 100,
+        forecast: Math.round(forecast * 100) / 100
+      });
+    }
+    
+    return monthlyData;
+  }
+
+  /**
+   * Generate empty data when no commitments exist
+   */
+  private static generateEmptyBurnRateData(fiscalYear: number) {
+    const months = [
+      'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
+    ];
+    
+    return months.map(month => ({
+      date: month,
+      consumed: 0,
+      reserved: 0,
+      forecast: 0
+    }));
+  }
 }

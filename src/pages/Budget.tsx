@@ -18,6 +18,7 @@ import { useBudget } from '@/hooks/useBudget';
 import { useBudgetAllocations } from '@/hooks/useBudgetAllocations';
 import { useBudgetSummary } from '@/hooks/useBudgetSummary';
 import { useBudgetAlerts } from '@/hooks/useBudgetAlerts';
+import { useBudgetBurnRate } from '@/hooks/useBudgetBurnRate';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -35,6 +36,11 @@ export default function Budget() {
   const { data: allocations = [], isLoading: allocationsLoading, refetch: refetchAllocations } = useBudgetAllocations(selectedBudget?.id);
   const { data: summary, isLoading: summaryLoading } = useBudgetSummary(selectedBudget?.id);
   const alerts = useBudgetAlerts(allocations);
+  const { 
+    data: burnRateData, 
+    isLoading: isBurnRateLoading,
+    error: burnRateError 
+  } = useBudgetBurnRate(selectedBudget?.id);
 
   const isLoading = budgetsLoading || allocationsLoading || summaryLoading;
 
@@ -156,7 +162,11 @@ export default function Budget() {
           
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
-              <BudgetBurnRateChart />
+              <BudgetBurnRateChart 
+                data={burnRateData}
+                isLoading={isBurnRateLoading}
+                error={burnRateError}
+              />
             </div>
             <div>
               {summary && (
@@ -198,7 +208,11 @@ export default function Budget() {
         <TabsContent value="analytics" className="space-y-6">
           <BudgetYearComparison currentYear={selectedYear} />
           <div className="grid gap-6 lg:grid-cols-2">
-            <BudgetBurnRateChart />
+            <BudgetBurnRateChart 
+              data={burnRateData}
+              isLoading={isBurnRateLoading}
+              error={burnRateError}
+            />
             {summary && (
               <BudgetForecastPanel
                 totalBudget={summary.total_allocated}
