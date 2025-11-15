@@ -6,6 +6,7 @@ import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
 import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { InvoiceComparisonDiagnostics } from "@/components/admin/InvoiceComparisonDiagnostics";
+import { OrganizationalUnitsAdmin } from "@/components/admin/OrganizationalUnitsAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
@@ -345,13 +346,14 @@ export default function Admin() {
             </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "criteria"} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
-                <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
-                <TabsTrigger value="templates">Vorlagen</TabsTrigger>
-                <TabsTrigger value="email">E-Mail</TabsTrigger>
-                <TabsTrigger value="invoice-diagnostics">Invoice Diagnostics</TabsTrigger>
-              </TabsList>
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
+            <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
+            <TabsTrigger value="templates">Vorlagen</TabsTrigger>
+            <TabsTrigger value="email">E-Mail</TabsTrigger>
+            <TabsTrigger value="org-units">Organisationseinheiten</TabsTrigger>
+            <TabsTrigger value="invoice-diagnostics">Invoice Diagnostics</TabsTrigger>
+          </TabsList>
 
               <TabsContent value="criteria" className="space-y-6">
                 <CriteriaAdmin />
@@ -445,6 +447,10 @@ export default function Admin() {
 
               <TabsContent value="email" className="space-y-6">
                 <EmailTemplateAdmin />
+              </TabsContent>
+
+              <TabsContent value="org-units" className="space-y-6">
+                <OrganizationalUnitsAdmin />
               </TabsContent>
 
               <TabsContent value="invoice-diagnostics">
