@@ -20,6 +20,12 @@ export function BudgetBurnRateChart({ data = [] }: BudgetBurnRateChartProps) {
     { date: 'Apr', consumed: 250000, reserved: 60000, forecast: 270000 },
     { date: 'Mai', consumed: 320000, reserved: 70000, forecast: 350000 },
     { date: 'Jun', consumed: 400000, reserved: 80000, forecast: 430000 },
+    { date: 'Jul', consumed: 480000, reserved: 90000, forecast: 510000 },
+    { date: 'Aug', consumed: 560000, reserved: 100000, forecast: 590000 },
+    { date: 'Sep', consumed: 640000, reserved: 110000, forecast: 670000 },
+    { date: 'Okt', consumed: 720000, reserved: 120000, forecast: 750000 },
+    { date: 'Nov', consumed: 800000, reserved: 130000, forecast: 830000 },
+    { date: 'Dez', consumed: 880000, reserved: 140000, forecast: 910000 },
   ];
 
   return (
