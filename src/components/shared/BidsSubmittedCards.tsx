@@ -15,7 +15,7 @@ import { de } from "date-fns/locale";
 
 interface BidsSubmittedItem {
   id: string;
-  status: "ready_for_auction" | "sent" | "pending" | "closed" | "open";
+  status: "ready_for_auction" | "sent" | "pending" | "closed" | "open" | "awarded";
   step_data?: any;
   current_step?: number;
   created_at: string;

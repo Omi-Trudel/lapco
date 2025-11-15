@@ -5036,7 +5036,13 @@ export type Database = {
         | "closing"
         | "post_closing"
       pricing_type: "aufwand" | "festpreis" | "cap"
-      rfp_status: "open" | "sent" | "pending" | "closed" | "ready_for_auction"
+      rfp_status:
+        | "open"
+        | "sent"
+        | "pending"
+        | "closed"
+        | "ready_for_auction"
+        | "awarded"
       seniority_level:
         | "Equity Partner"
         | "Partner"
@@ -5304,7 +5310,14 @@ export const Constants = {
         "post_closing",
       ],
       pricing_type: ["aufwand", "festpreis", "cap"],
-      rfp_status: ["open", "sent", "pending", "closed", "ready_for_auction"],
+      rfp_status: [
+        "open",
+        "sent",
+        "pending",
+        "closed",
+        "ready_for_auction",
+        "awarded",
+      ],
       seniority_level: [
         "Equity Partner",
         "Partner",
