@@ -10,6 +10,7 @@ import { BudgetService } from '@/services/budgetService';
 import { formatGermanCurrency } from '@/utils/currencyUtils';
 import type { BudgetAllocation } from '@/types/budget';
 import { ArrowRight } from 'lucide-react';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface BudgetTransferDialogProps {
   open: boolean;
@@ -27,6 +28,7 @@ export function BudgetTransferDialog({
   onSuccess
 }: BudgetTransferDialogProps) {
   const { toast } = useToast();
+  const { data: matterTypes } = useMatterTypes();
   const [targetAllocationId, setTargetAllocationId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
   const [reason, setReason] = useState<string>('');
@@ -36,6 +38,8 @@ export function BudgetTransferDialog({
   const maxTransferAmount = sourceAllocation.allocated_amount - 
     (sourceAllocation.reserved_amount || 0) - 
     (sourceAllocation.consumed_amount || 0);
+  
+  const sourceMatterType = matterTypes?.find(mt => mt.matter_type === sourceAllocation.matter_type);
 
   const handleSubmit = async () => {
     if (!targetAllocationId || !amount || !reason) {
@@ -107,7 +111,7 @@ export function BudgetTransferDialog({
           <div className="space-y-2">
             <Label>Von Budget</Label>
             <div className="rounded-md border p-3 bg-muted/50">
-              <p className="font-medium">{sourceAllocation.allocation_key}</p>
+              <p className="font-medium">{sourceMatterType?.matter_name || sourceAllocation.matter_type}</p>
               <p className="text-sm text-muted-foreground">
                 Verfügbar: {formatGermanCurrency(maxTransferAmount)}
               </p>
@@ -124,12 +128,16 @@ export function BudgetTransferDialog({
               <SelectTrigger id="target">
                 <SelectValue placeholder="Budget auswählen" />
               </SelectTrigger>
-              <SelectContent>
-                {targetAllocations.map((allocation) => (
-                  <SelectItem key={allocation.id} value={allocation.id}>
-                    {allocation.allocation_key} - {allocation.allocation_type}
-                  </SelectItem>
-                ))}
+              <SelectContent className="bg-background z-50">
+                {targetAllocations.map((allocation) => {
+                  const targetMatterType = matterTypes?.find(mt => mt.matter_type === allocation.matter_type);
+                  return (
+                    <SelectItem key={allocation.id} value={allocation.id}>
+                      {targetMatterType?.matter_name || allocation.matter_type}
+                      {allocation.region && ` (${allocation.region})`}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>

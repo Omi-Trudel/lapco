@@ -1099,37 +1099,40 @@ export type Database = {
       budget_allocations: {
         Row: {
           allocated_amount: number
-          allocation_key: string
-          allocation_type: string
           annual_budget_id: string
           consumed_amount: number
           created_at: string
           id: string
+          matter_type: string
           notes: string | null
+          organizational_unit_id: string | null
+          region: string | null
           reserved_amount: number
           updated_at: string
         }
         Insert: {
           allocated_amount?: number
-          allocation_key: string
-          allocation_type: string
           annual_budget_id: string
           consumed_amount?: number
           created_at?: string
           id?: string
+          matter_type: string
           notes?: string | null
+          organizational_unit_id?: string | null
+          region?: string | null
           reserved_amount?: number
           updated_at?: string
         }
         Update: {
           allocated_amount?: number
-          allocation_key?: string
-          allocation_type?: string
           annual_budget_id?: string
           consumed_amount?: number
           created_at?: string
           id?: string
+          matter_type?: string
           notes?: string | null
+          organizational_unit_id?: string | null
+          region?: string | null
           reserved_amount?: number
           updated_at?: string
         }
@@ -1139,6 +1142,13 @@ export type Database = {
             columns: ["annual_budget_id"]
             isOneToOne: false
             referencedRelation: "annual_budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_allocations_organizational_unit_id_fkey"
+            columns: ["organizational_unit_id"]
+            isOneToOne: false
+            referencedRelation: "organizational_units"
             referencedColumns: ["id"]
           },
         ]
@@ -3113,6 +3123,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "organization_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizational_units: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          organization_id: string
+          unit_code: string | null
+          unit_name: string
+          unit_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          organization_id: string
+          unit_code?: string | null
+          unit_name: string
+          unit_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          organization_id?: string
+          unit_code?: string | null
+          unit_name?: string
+          unit_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizational_units_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"

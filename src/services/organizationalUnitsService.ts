@@ -1,0 +1,48 @@
+import { supabase } from '@/integrations/supabase/client';
+import type { OrganizationalUnit } from '@/types/budget';
+
+export class OrganizationalUnitsService {
+  static async getUnits(organizationId: string): Promise<OrganizationalUnit[]> {
+    const { data, error } = await supabase
+      .from('organizational_units')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .eq('is_active', true)
+      .order('unit_name');
+
+    if (error) throw new Error(`Failed to fetch organizational units: ${error.message}`);
+    return (data || []) as OrganizationalUnit[];
+  }
+
+  static async createUnit(unit: Omit<OrganizationalUnit, 'id' | 'created_at' | 'updated_at'>): Promise<OrganizationalUnit> {
+    const { data, error } = await supabase
+      .from('organizational_units')
+      .insert(unit)
+      .select()
+      .single();
+
+    if (error) throw new Error(`Failed to create organizational unit: ${error.message}`);
+    return data as OrganizationalUnit;
+  }
+
+  static async updateUnit(id: string, updates: Partial<OrganizationalUnit>): Promise<OrganizationalUnit> {
+    const { data, error } = await supabase
+      .from('organizational_units')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw new Error(`Failed to update organizational unit: ${error.message}`);
+    return data as OrganizationalUnit;
+  }
+
+  static async deleteUnit(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('organizational_units')
+      .update({ is_active: false })
+      .eq('id', id);
+
+    if (error) throw new Error(`Failed to delete organizational unit: ${error.message}`);
+  }
+}

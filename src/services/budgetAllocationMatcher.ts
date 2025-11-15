@@ -41,13 +41,12 @@ export class BudgetAllocationMatcher {
       };
     }
 
-    // Check for existing allocation
+    // Check for existing allocation with new schema
     const { data: allocation } = await supabase
       .from('budget_allocations')
-      .select('id, allocation_key, allocated_amount, reserved_amount, consumed_amount')
+      .select('id, matter_type, allocated_amount, reserved_amount, consumed_amount')
       .eq('annual_budget_id', annualBudget.id)
-      .eq('allocation_type', 'matter_type')
-      .eq('allocation_key', matterType)
+      .eq('matter_type', matterType)
       .maybeSingle();
 
     if (allocation) {
@@ -57,7 +56,7 @@ export class BudgetAllocationMatcher {
         hasApprovedBudget: true,
         allocationExists: true,
         allocationId: allocation.id,
-        allocationName: allocation.allocation_key,
+        allocationName: allocation.matter_type,
         availableAmount: available,
         requiredAmount: tbvAmount,
         willAutoCreate: false,
@@ -87,8 +86,8 @@ export class BudgetAllocationMatcher {
         *,
         budget_allocation:budget_allocations(
           id,
-          allocation_key,
-          allocation_type,
+          matter_type,
+          region,
           allocated_amount,
           reserved_amount,
           consumed_amount

@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { BudgetService } from '@/services/budgetService';
 import { formatGermanCurrency } from '@/utils/currencyUtils';
 import type { BudgetAllocation } from '@/types/budget';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface BudgetAdjustmentDialogProps {
   open: boolean;
@@ -24,6 +25,7 @@ export function BudgetAdjustmentDialog({
   onSuccess
 }: BudgetAdjustmentDialogProps) {
   const { toast } = useToast();
+  const { data: matterTypes } = useMatterTypes();
   const [adjustmentType, setAdjustmentType] = useState<'increase' | 'decrease'>('increase');
   const [amount, setAmount] = useState<string>('');
   const [reason, setReason] = useState<string>('');
@@ -89,6 +91,8 @@ export function BudgetAdjustmentDialog({
     }
   };
 
+  const matterType = matterTypes?.find(mt => mt.matter_type === allocation.matter_type);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
@@ -100,7 +104,7 @@ export function BudgetAdjustmentDialog({
           <div className="space-y-2">
             <Label>Budget</Label>
             <div className="rounded-md border p-3 bg-muted/50">
-              <p className="font-medium">{allocation.allocation_key}</p>
+              <p className="font-medium">{matterType?.matter_name || allocation.matter_type}</p>
               <p className="text-sm text-muted-foreground">
                 Aktuell: {formatGermanCurrency(allocation.allocated_amount)}
               </p>

@@ -17,10 +17,24 @@ export interface CreateBudgetParams {
 
 export interface CreateAllocationParams {
   annual_budget_id: string;
-  allocation_type: 'matter_type' | 'region' | 'department' | 'entity' | 'other';
-  allocation_key: string;
-  allocated_amount: number;
-  notes?: string;
+  matter_type: string;  // Required - matter type code
+  region?: string | null;  // Optional - geographic region
+  organizational_unit_id?: string | null;  // Optional - FK to organizational_units
+  allocated_amount: number;  // Required
+  notes?: string | null;  // Optional
+}
+
+export interface OrganizationalUnit {
+  id: string;
+  organization_id: string;
+  unit_type: 'department' | 'entity';
+  unit_name: string;
+  unit_code?: string;
+  description?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
 }
 
 export interface CreateAdjustmentParams {
