@@ -15,6 +15,21 @@ export interface FieldChange {
   label: string;
 }
 
+export interface RejectedLineItemHistory {
+  lineItem: TimesheetLineItem;
+  rejectionReason: {
+    id: string;
+    reason_code: string;
+    reason_label: string;
+  } | null;
+  rejection_comments: string | null;
+  reviewer_comments: string | null;
+  version_number: number;
+  archived_at: string;
+  stillPresentInCurrentVersion: boolean;
+  currentVersionLineItemId?: string;
+}
+
 export interface ComparisonResult {
   invoiceId: string;
   invoiceNumber: string;
@@ -26,6 +41,7 @@ export interface ComparisonResult {
   modifiedCount: number;
   unchangedCount: number;
   changes: LineItemChange[];
+  rejectedItemsFromPreviousVersion: RejectedLineItemHistory[];
   financialImpact: {
     previousTotal: number;
     currentTotal: number;
@@ -119,6 +135,14 @@ export class InvoiceComparisonService {
       }
     }
 
+    // Get rejected items from previous version
+    const rejectedItems = await this.getRejectedItemsFromPreviousVersion(
+      invoiceId,
+      historyInvoiceId,
+      prevVer,
+      currentVer
+    );
+
     // Perform comparison
     const changes = this.detectChanges(
       (currentItems || []) as any[],
@@ -150,6 +174,7 @@ export class InvoiceComparisonService {
       modifiedCount: changes.filter(c => c.type === 'modified').length,
       unchangedCount: (currentItems?.length || 0) - changes.filter(c => c.type !== 'removed').length,
       changes,
+      rejectedItemsFromPreviousVersion: rejectedItems,
       financialImpact: {
         previousTotal,
         currentTotal,
@@ -158,6 +183,71 @@ export class InvoiceComparisonService {
       },
       generatedAt: new Date(),
     };
+  }
+
+  /**
+   * Get rejected line items from previous version with details
+   */
+  private static async getRejectedItemsFromPreviousVersion(
+    currentInvoiceId: string,
+    historyInvoiceId: string,
+    previousVersion: number,
+    currentVersion: number
+  ): Promise<RejectedLineItemHistory[]> {
+    // Get rejected items from history
+    const { data: rejectedItems, error } = await (supabase as any)
+      .from('timesheet_line_items_history')
+      .select('*')
+      .eq('invoice_id', historyInvoiceId)
+      .eq('version_number', previousVersion)
+      .eq('status', 'rejected');
+
+    if (error || !rejectedItems || rejectedItems.length === 0) {
+      return [];
+    }
+
+    // Get rejection reasons
+    const reasonIds = rejectedItems
+      .map((item: any) => item.rejection_reason_id)
+      .filter(Boolean);
+
+    const { data: rejectionReasons } = await (supabase as any)
+      .from('invoice_rejection_reasons')
+      .select('id, reason_code, reason_label')
+      .in('id', reasonIds);
+
+    const reasonsMap = new Map(
+      (rejectionReasons || []).map((r: any) => [r.id, r])
+    );
+
+    // Check which items are still present in current version
+    const results: RejectedLineItemHistory[] = [];
+
+    for (const item of rejectedItems) {
+      // Find in current version using line_item_id
+      const { data: currentItem } = await (supabase as any)
+        .from('timesheet_line_items')
+        .select('id')
+        .eq('invoice_id', currentInvoiceId)
+        .eq('version_number', currentVersion)
+        .eq('line_item_id', item.line_item_id)
+        .maybeSingle();
+
+      results.push({
+        lineItem: item as TimesheetLineItem,
+        rejectionReason: item.rejection_reason_id 
+          ? (reasonsMap.get(item.rejection_reason_id) as { id: string; reason_code: string; reason_label: string } || null)
+          : null,
+        rejection_comments: item.rejection_comments,
+        reviewer_comments: item.reviewer_comments,
+        version_number: item.version_number,
+        archived_at: item.archived_at,
+        stillPresentInCurrentVersion: !!currentItem,
+        currentVersionLineItemId: currentItem?.id,
+      });
+    }
+
+    return results;
   }
 
   /**
