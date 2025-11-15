@@ -333,9 +333,9 @@ export function InvoiceComparisonDialog({
                   <TabsTrigger value="rejected-history">
                     <span className="flex items-center gap-2">
                       Abgelehnt (v{comparison.previousVersion})
-                      {comparison.rejectedItemsFromPreviousVersion.length > 0 && (
+                      {(comparison.rejectedItemsFromPreviousVersion?.length || 0) > 0 && (
                         <Badge variant="destructive" className="ml-1 text-xs">
-                          {comparison.rejectedItemsFromPreviousVersion.length}
+                          {comparison.rejectedItemsFromPreviousVersion?.length || 0}
                         </Badge>
                       )}
                     </span>
@@ -353,7 +353,7 @@ export function InvoiceComparisonDialog({
 
                 {/* NEW: Rejected Items from Previous Version Tab */}
                 <TabsContent value="rejected-history" className="space-y-4 mt-4">
-                  {comparison.rejectedItemsFromPreviousVersion.length === 0 ? (
+                  {(!comparison.rejectedItemsFromPreviousVersion || comparison.rejectedItemsFromPreviousVersion.length === 0) ? (
                     <Card>
                       <CardContent className="pt-6">
                         <p className="text-sm text-muted-foreground text-center">
@@ -362,7 +362,7 @@ export function InvoiceComparisonDialog({
                       </CardContent>
                     </Card>
                   ) : (
-                    comparison.rejectedItemsFromPreviousVersion.map((rejected) => (
+                    (comparison.rejectedItemsFromPreviousVersion || []).map((rejected) => (
                       <Card key={rejected.lineItem.id} className="border-destructive/30">
                         <CardContent className="pt-6 space-y-4">
                           {/* Line Item Header */}
