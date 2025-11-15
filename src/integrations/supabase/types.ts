@@ -4693,10 +4693,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      accept_rfp_proposal: {
-        Args: { _accepted_by?: string; _anbieter_id: string; _rfp_id: string }
-        Returns: Json
-      }
+      accept_rfp_proposal:
+        | {
+            Args: { v_accepted_by?: string; v_rfp_invitation_id: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _accepted_by?: string
+              _anbieter_id: string
+              _rfp_id: string
+            }
+            Returns: Json
+          }
       add_mandate_member: {
         Args: {
           _mandate_id: string
