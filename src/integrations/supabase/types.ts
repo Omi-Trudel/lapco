@@ -4711,6 +4711,14 @@ export type Database = {
             Returns: Json
           }
         | { Args: { _invoice_id: string }; Returns: Json }
+      auto_create_budget_commitment: {
+        Args: {
+          p_mandate_id: string
+          p_rfp_invitation_id: string
+          p_tbv_amount: number
+        }
+        Returns: Json
+      }
       calculate_and_update_rfp_savings: {
         Args: { _rfp_id: string }
         Returns: number
