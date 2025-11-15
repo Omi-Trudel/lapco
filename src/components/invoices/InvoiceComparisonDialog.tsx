@@ -221,6 +221,41 @@ export function InvoiceComparisonDialog({
         ) : comparison && deltaReport ? (
           <ScrollArea className="max-h-[calc(90vh-150px)]">
             <div className="space-y-6 pr-4">
+              {/* Review Progress Indicator */}
+              {(() => {
+                const itemsNeedingReview = deltaReport.sections.added.length + deltaReport.sections.modified.length;
+                const reviewedItems = [...deltaReport.sections.added, ...deltaReport.sections.modified].filter(
+                  change => change.lineItem.status === 'approved' || change.lineItem.status === 'rejected'
+                ).length;
+                const progressPercentage = itemsNeedingReview > 0 ? (reviewedItems / itemsNeedingReview) * 100 : 0;
+
+                return (
+                  <Card className="border-primary/30 bg-primary/5">
+                    <CardContent className="pt-6">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium">Review Progress</p>
+                            <p className="text-xs text-muted-foreground">
+                              {reviewedItems} of {itemsNeedingReview} items reviewed
+                            </p>
+                          </div>
+                          <Badge variant={reviewedItems === itemsNeedingReview ? "default" : "secondary"}>
+                            {reviewedItems === itemsNeedingReview ? "Complete" : "In Progress"}
+                          </Badge>
+                        </div>
+                        <div className="w-full bg-secondary rounded-full h-2">
+                          <div
+                            className="bg-primary h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${progressPercentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()}
+
               {/* Summary Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <Card>
@@ -458,26 +493,67 @@ export function InvoiceComparisonDialog({
                   {deltaReport.sections.added.map((change, idx) => (
                     <Card key={idx} className="border-green-200">
                       <CardContent className="pt-6">
-                        <div className="flex items-start justify-between">
-                          <div className="space-y-1 flex-1">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="default" className="bg-green-600">Added</Badge>
-                              <span className="font-medium">{change.lineItem.lawyer_name}</span>
-                              <span className="text-sm text-muted-foreground">
-                                {change.lineItem.entry_date}
-                              </span>
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {change.lineItem.narrative}
-                            </p>
-                            <div className="flex gap-4 text-sm">
-                              <span>{change.lineItem.hours_worked}h</span>
-                              <span>@ €{change.lineItem.hourly_rate}/h</span>
-                              <span className="font-semibold">
-                                €{change.lineItem.line_amount}
-                              </span>
+                        <div className="space-y-4">
+                          <div className="flex items-start justify-between">
+                            <div className="space-y-1 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge variant="default" className="bg-green-600">Added</Badge>
+                                {change.lineItem.status === 'approved' && (
+                                  <Badge variant="default" className="bg-green-600">
+                                    <Check className="h-3 w-3 mr-1" /> Approved
+                                  </Badge>
+                                )}
+                                {change.lineItem.status === 'rejected' && (
+                                  <Badge variant="destructive">
+                                    <X className="h-3 w-3 mr-1" /> Rejected
+                                  </Badge>
+                                )}
+                                {change.lineItem.status === 'pending' && (
+                                  <Badge variant="secondary">Pending Review</Badge>
+                                )}
+                                <span className="font-medium">{change.lineItem.lawyer_name}</span>
+                                <span className="text-sm text-muted-foreground">
+                                  {change.lineItem.entry_date}
+                                </span>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {change.lineItem.narrative}
+                              </p>
+                              <div className="flex gap-4 text-sm">
+                                <span>{change.lineItem.hours_worked}h</span>
+                                <span>@ €{change.lineItem.hourly_rate}/h</span>
+                                <span className="font-semibold">
+                                  €{change.lineItem.line_amount}
+                                </span>
+                              </div>
                             </div>
                           </div>
+                          
+                          {/* Inline Review Actions */}
+                          {change.lineItem.status === 'pending' && (
+                            <div className="flex gap-2 pt-4 border-t">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={() => handleApproveInComparison(change.lineItem.id)}
+                                disabled={reviewLineItem.isPending}
+                              >
+                                <Check className="h-4 w-4 mr-2" />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="flex-1"
+                                onClick={() => handleRejectInComparison(change.lineItem.id)}
+                                disabled={reviewLineItem.isPending}
+                              >
+                                <X className="h-4 w-4 mr-2" />
+                                Reject
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -493,28 +569,69 @@ export function InvoiceComparisonDialog({
                   {deltaReport.sections.modified.map((change, idx) => (
                     <Card key={idx} className="border-amber-200">
                       <CardContent className="pt-6">
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="default" className="bg-amber-600">Modified</Badge>
-                            <span className="font-medium">{change.lineItem.lawyer_name}</span>
-                            <span className="text-sm text-muted-foreground">
-                              {change.lineItem.entry_date}
-                            </span>
+                        <div className="space-y-4">
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge variant="default" className="bg-amber-600">Modified</Badge>
+                              {change.lineItem.status === 'approved' && (
+                                <Badge variant="default" className="bg-green-600">
+                                  <Check className="h-3 w-3 mr-1" /> Approved
+                                </Badge>
+                              )}
+                              {change.lineItem.status === 'rejected' && (
+                                <Badge variant="destructive">
+                                  <X className="h-3 w-3 mr-1" /> Rejected
+                                </Badge>
+                              )}
+                              {change.lineItem.status === 'pending' && (
+                                <Badge variant="secondary">Pending Review</Badge>
+                              )}
+                              <span className="font-medium">{change.lineItem.lawyer_name}</span>
+                              <span className="text-sm text-muted-foreground">
+                                {change.lineItem.entry_date}
+                              </span>
+                            </div>
+                            {change.changes && change.changes.length > 0 && (
+                              <div className="space-y-2 pl-4 border-l-2 border-amber-300">
+                                {change.changes.map((fieldChange, fIdx) => (
+                                  <div key={fIdx} className="text-sm">
+                                    <span className="font-medium">{fieldChange.label}:</span>
+                                    <span className="text-muted-foreground ml-2">
+                                      {String(fieldChange.oldValue)}
+                                    </span>
+                                    <span className="mx-2">→</span>
+                                    <span className="font-semibold">
+                                      {String(fieldChange.newValue)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                          {change.changes && change.changes.length > 0 && (
-                            <div className="space-y-2 pl-4 border-l-2 border-amber-300">
-                              {change.changes.map((fieldChange, fIdx) => (
-                                <div key={fIdx} className="text-sm">
-                                  <span className="font-medium">{fieldChange.label}:</span>
-                                  <span className="text-muted-foreground ml-2">
-                                    {String(fieldChange.oldValue)}
-                                  </span>
-                                  <span className="mx-2">→</span>
-                                  <span className="font-semibold">
-                                    {String(fieldChange.newValue)}
-                                  </span>
-                                </div>
-                              ))}
+
+                          {/* Inline Review Actions */}
+                          {change.lineItem.status === 'pending' && (
+                            <div className="flex gap-2 pt-4 border-t">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="flex-1"
+                                onClick={() => handleApproveInComparison(change.lineItem.id)}
+                                disabled={reviewLineItem.isPending}
+                              >
+                                <Check className="h-4 w-4 mr-2" />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="flex-1"
+                                onClick={() => handleRejectInComparison(change.lineItem.id)}
+                                disabled={reviewLineItem.isPending}
+                              >
+                                <X className="h-4 w-4 mr-2" />
+                                Reject
+                              </Button>
                             </div>
                           )}
                         </div>
