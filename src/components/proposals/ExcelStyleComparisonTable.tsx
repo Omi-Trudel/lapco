@@ -395,13 +395,25 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   };
 
   const handleAcceptProposal = async (anbieterId: string) => {
-    if (!rfpId) return;
+    if (!rfpId) {
+      console.error('[handleAcceptProposal] No RFP ID');
+      return;
+    }
     
+    console.log('[handleAcceptProposal] Starting', { rfpId, anbieterId });
     setAcceptingAnbieterId(anbieterId);
+    
     try {
       const { error } = await EnhancedProposalService.acceptProposal(rfpId, anbieterId);
-      if (error) throw new Error(error);
       
+      console.log('[handleAcceptProposal] Service response:', { error });
+      
+      if (error) {
+        console.error('[handleAcceptProposal] Error from service:', error);
+        throw new Error(error);
+      }
+      
+      console.log('[handleAcceptProposal] Success!');
       setAcceptedAnbieterId(anbieterId);
       toast({
         title: 'Angebot akzeptiert',
@@ -409,10 +421,15 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         variant: 'default'
       });
     } catch (error: any) {
-      console.error('[ExcelStyleComparisonTable] accept error', error);
+      console.error('[handleAcceptProposal] Caught error:', {
+        type: typeof error,
+        message: error?.message,
+        error
+      });
+      
       toast({
         title: 'Fehler beim Akzeptieren',
-        description: 'Das Angebot konnte nicht akzeptiert werden.',
+        description: error?.message || 'Das Angebot konnte nicht akzeptiert werden.',
         variant: 'destructive'
       });
     } finally {
