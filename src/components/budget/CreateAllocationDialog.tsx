@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BudgetService } from '@/services/budgetService';
 import { useToast } from '@/hooks/use-toast';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface CreateAllocationDialogProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface CreateAllocationDialogProps {
 
 export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess }: CreateAllocationDialogProps) {
   const { toast } = useToast();
+  const { data: matterTypes, isLoading: isMatterTypesLoading } = useMatterTypes();
   const [allocationType, setAllocationType] = useState<'matter_type' | 'region' | 'department' | 'entity' | 'other'>('matter_type');
   const [allocationKey, setAllocationKey] = useState('');
   const [allocatedAmount, setAllocatedAmount] = useState('');
@@ -82,13 +84,40 @@ export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="allocationKey">Schlüssel</Label>
-            <Input
-              id="allocationKey"
-              value={allocationKey}
-              onChange={(e) => setAllocationKey(e.target.value)}
-              placeholder="z.B. M&A, IT-Recht, DACH"
-            />
+            <Label htmlFor="allocationKey">
+              {allocationType === 'matter_type' ? 'Mandatstyp' : 'Schlüssel'}
+            </Label>
+            
+            {allocationType === 'matter_type' ? (
+              <Select
+                value={allocationKey}
+                onValueChange={setAllocationKey}
+                disabled={isMatterTypesLoading}
+              >
+                <SelectTrigger id="allocationKey">
+                  <SelectValue placeholder={isMatterTypesLoading ? "Laden..." : "Mandatstyp wählen"} />
+                </SelectTrigger>
+                <SelectContent className="bg-background z-50">
+                  {matterTypes?.map(matterType => (
+                    <SelectItem key={matterType.id} value={matterType.matter_type}>
+                      {matterType.matter_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                id="allocationKey"
+                value={allocationKey}
+                onChange={(e) => setAllocationKey(e.target.value)}
+                placeholder={
+                  allocationType === 'region' ? 'z.B. DACH, Europa' :
+                  allocationType === 'department' ? 'z.B. Legal, Compliance' :
+                  allocationType === 'entity' ? 'z.B. GmbH, AG' :
+                  'Schlüssel eingeben'
+                }
+              />
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="allocatedAmount">Betrag (EUR)</Label>
