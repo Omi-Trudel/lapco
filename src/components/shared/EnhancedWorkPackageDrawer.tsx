@@ -462,18 +462,34 @@ export function EnhancedWorkPackageDrawer({
     }));
   };
 
-  // Currency handling for external mode
+  // Currency handling for both external and non-external modes
   const getCurrencyDisplayValue = (field: string): string => {
+    // While focused: Show raw value for all modes
     if (focusedField === field) {
       return focusedValue;
     }
     
     const isHourlyRate = seniorityLevels.some(level => level.key === field);
     let value;
-    if (isHourlyRate) {
-      value = localPricingData[`rate_${field}`] || localPricingData[field];
+    
+    if (isExternal) {
+      // External mode: Use localPricingData
+      if (isHourlyRate) {
+        value = localPricingData[`rate_${field}`] || localPricingData[field];
+      } else {
+        value = localPricingData[field];
+      }
     } else {
-      value = localPricingData[field];
+      // Non-external mode: Use editedWorkPackage
+      if (isHourlyRate) {
+        value = editedWorkPackage?.pricing_details?.[`rate_${field}`];
+      } else if (field === 'indicative_amount') {
+        value = editedWorkPackage?.pricing_details?.indicative_amount;
+      } else if (field === 'fixed_price' || field === 'total_amount') {
+        value = editedWorkPackage?.pricing_details?.total_amount;
+      } else if (field === 'cap_amount') {
+        value = editedWorkPackage?.pricing_details?.cap_amount;
+      }
     }
     
     if (!value || value === '') return '';
@@ -484,35 +500,89 @@ export function EnhancedWorkPackageDrawer({
   const handleCurrencyFocus = (field: string) => {
     setFocusedField(field);
     const isHourlyRate = seniorityLevels.some(level => level.key === field);
-    const currentValue = isHourlyRate ? localPricingData[`rate_${field}`] : localPricingData[field];
+    let currentValue;
+    
+    if (isExternal) {
+      currentValue = isHourlyRate ? localPricingData[`rate_${field}`] : localPricingData[field];
+    } else {
+      // Non-external: Get value from editedWorkPackage
+      if (isHourlyRate) {
+        currentValue = editedWorkPackage?.pricing_details?.[`rate_${field}`];
+      } else if (field === 'indicative_amount') {
+        currentValue = editedWorkPackage?.pricing_details?.indicative_amount;
+      } else if (field === 'fixed_price' || field === 'total_amount') {
+        currentValue = editedWorkPackage?.pricing_details?.total_amount;
+      } else if (field === 'cap_amount') {
+        currentValue = editedWorkPackage?.pricing_details?.cap_amount;
+      }
+    }
+    
     setFocusedValue(currentValue ? currentValue.toString() : '');
   };
 
   const handleCurrencyBlur = (field: string) => {
+    if (focusedField !== field) return;
+    
     // Parse and save the value on blur
     const numericValue = parseGermanCurrency(focusedValue);
     console.log(`💰 [CURRENCY_BLUR] Field: ${field}, FocusedValue: ${focusedValue}, Parsed: ${numericValue}`);
     
-    const isHourlyRate = seniorityLevels.some(level => level.key === field);
-    const saveField = isHourlyRate ? `rate_${field}` : field;
-    
-    setLocalPricingData(prev => ({
-      ...prev,
-      [saveField]: numericValue?.toString() || ''
-    }));
+    if (isExternal) {
+      // External mode: Save to localPricingData
+      const isHourlyRate = seniorityLevels.some(level => level.key === field);
+      const saveField = isHourlyRate ? `rate_${field}` : field;
+      
+      setLocalPricingData(prev => ({
+        ...prev,
+        [saveField]: numericValue?.toString() || ''
+      }));
+    } else {
+      // Non-external mode: Save to editedWorkPackage
+      if (numericValue !== null && editedWorkPackage) {
+        const isHourlyRate = seniorityLevels.some(level => level.key === field);
+        
+        if (isHourlyRate) {
+          setEditedWorkPackage(prev => prev ? {
+            ...prev,
+            pricing_details: {
+              ...prev.pricing_details,
+              [`rate_${field}`]: numericValue
+            }
+          } : null);
+        } else if (field === 'fixed_price') {
+          // Fixed price is stored as total_amount
+          setEditedWorkPackage(prev => prev ? {
+            ...prev,
+            pricing_details: {
+              ...prev.pricing_details,
+              total_amount: numericValue
+            }
+          } : null);
+        } else {
+          setEditedWorkPackage(prev => prev ? {
+            ...prev,
+            pricing_details: {
+              ...prev.pricing_details,
+              [field]: numericValue
+            }
+          } : null);
+        }
+      }
+    }
     
     setFocusedField(null);
     setFocusedValue('');
   };
 
+  const handleCurrencyInputChange = (field: string, value: string) => {
+    // Clean input: only allow digits, comma, dot, and minus
+    const cleanValue = value.replace(/[^\d,.-]/g, '');
+    setFocusedValue(cleanValue);
+  };
+
   const handleCurrencyChange = (field: string, value: string) => {
     console.log(`💰 [CURRENCY_CHANGE] Field: ${field}, Value: ${value}`);
-    
-    // Update focused value immediately for responsive typing (allow any input while typing)
-    setFocusedValue(value);
-    
-    // Don't parse yet - wait for blur to validate and save
-    // This allows users to type partial values like "7," or "25.0" without interruption
+    handleCurrencyInputChange(field, value);
   };
 
   // Hours handling for Cap pricing mode
@@ -866,22 +936,10 @@ export function EnhancedWorkPackageDrawer({
                               data-testid={`rate-${level.key}`}
                               data-field-name={`rate_${level.key}`}
                               data-field-type="currency"
-                              value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
-                              onChange={(e) => {
-                                if (isExternal) {
-                                  handleCurrencyChange(level.key, e.target.value);
-                                } else {
-                                  updateRate(level.key, e.target.value);
-                                }
-                              }}
-                              onFocus={() => isExternal && handleCurrencyFocus(level.key)}
-                              onBlur={() => {
-                                if (isExternal) {
-                                  handleCurrencyBlur(level.key);
-                                } else {
-                                  handleRateBlur(level.key);
-                                }
-                              }}
+                              value={getCurrencyDisplayValue(level.key)}
+                              onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                              onFocus={() => handleCurrencyFocus(level.key)}
+                              onBlur={() => handleCurrencyBlur(level.key)}
                               className="w-24 text-right"
                               placeholder="0,00"
                               disabled={!isPricingEditable}
@@ -919,47 +977,10 @@ export function EnhancedWorkPackageDrawer({
                           data-testid="indicative-amount"
                           data-field-name="indicative_amount"
                           data-field-type="currency"
-                          value={isExternal ? getCurrencyDisplayValue('indicative_amount') : 
-                                (editedWorkPackage.pricing_details?.indicative_amount !== null && 
-                                 editedWorkPackage.pricing_details?.indicative_amount !== undefined 
-                                  ? formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount) 
-                                  : '')}
-                          onChange={(e) => {
-                            if (isExternal) {
-                              handleCurrencyChange('indicative_amount', e.target.value);
-                            } else {
-                              const numValue = parseGermanCurrency(e.target.value);
-                              if (numValue !== null && editedWorkPackage) {
-                                setEditedWorkPackage(prev => prev ? {
-                                  ...prev,
-                                  pricing_details: {
-                                    ...prev.pricing_details,
-                                    indicative_amount: numValue
-                                  }
-                                } : null);
-                              }
-                            }
-                          }}
-                          onFocus={() => isExternal && handleCurrencyFocus('indicative_amount')}
-                          onBlur={() => {
-                            if (isExternal) {
-                              handleCurrencyBlur('indicative_amount');
-                            } else {
-                              const numValue = parseGermanCurrency(editedWorkPackage.pricing_details?.indicative_amount !== null && 
-                                editedWorkPackage.pricing_details?.indicative_amount !== undefined 
-                                 ? formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount) 
-                                 : '');
-                              if (numValue !== null && editedWorkPackage) {
-                                setEditedWorkPackage(prev => prev ? {
-                                  ...prev,
-                                  pricing_details: {
-                                    ...prev.pricing_details,
-                                    indicative_amount: numValue
-                                  }
-                                } : null);
-                              }
-                            }
-                          }}
+                          value={getCurrencyDisplayValue('indicative_amount')}
+                          onChange={(e) => handleCurrencyInputChange('indicative_amount', e.target.value)}
+                          onFocus={() => handleCurrencyFocus('indicative_amount')}
+                          onBlur={() => handleCurrencyBlur('indicative_amount')}
                           className="text-right max-w-sm"
                           placeholder="z.B. 25.000,00"
                           disabled={!isPricingEditable}
@@ -1125,22 +1146,10 @@ export function EnhancedWorkPackageDrawer({
                           data-testid="fixed-price"
                           data-field-name="fixed_price"
                           data-field-type="currency"
-                          value={isExternal ? getCurrencyDisplayValue('fixed_price') : fixedFeeDisplay}
-                          onChange={(e) => {
-                            if (isExternal) {
-                              handleCurrencyChange('fixed_price', e.target.value);
-                            } else {
-                              handleFixedFeeChange(e.target.value);
-                            }
-                          }}
-                          onFocus={() => isExternal && handleCurrencyFocus('fixed_price')}
-                          onBlur={() => {
-                            if (isExternal) {
-                              handleCurrencyBlur('fixed_price');
-                            } else {
-                              handleFixedFeeBlur();
-                            }
-                          }}
+                          value={getCurrencyDisplayValue('fixed_price')}
+                          onChange={(e) => handleCurrencyInputChange('fixed_price', e.target.value)}
+                          onFocus={() => handleCurrencyFocus('fixed_price')}
+                          onBlur={() => handleCurrencyBlur('fixed_price')}
                           className="text-right"
                           placeholder="0,00"
                           disabled={!isPricingEditable}
@@ -1182,22 +1191,10 @@ export function EnhancedWorkPackageDrawer({
                               className="w-28"
                               data-field-name={`rate_${level.key}`}
                               data-field-type="currency"
-                              value={isExternal ? getCurrencyDisplayValue(level.key) : ratesDisplay[level.key]}
-                              onChange={(e) => {
-                                if (isExternal) {
-                                  handleCurrencyChange(level.key, e.target.value);
-                                } else {
-                                  updateRate(level.key, e.target.value);
-                                }
-                              }}
-                              onFocus={() => isExternal && handleCurrencyFocus(level.key)}
-                              onBlur={() => {
-                                if (isExternal) {
-                                  handleCurrencyBlur(level.key);
-                                } else {
-                                  handleRateBlur(level.key);
-                                }
-                              }}
+                              value={getCurrencyDisplayValue(level.key)}
+                              onChange={(e) => handleCurrencyInputChange(level.key, e.target.value)}
+                              onFocus={() => handleCurrencyFocus(level.key)}
+                              onBlur={() => handleCurrencyBlur(level.key)}
                               disabled={!isPricingEditable}
                             />
                             <span className="text-sm text-muted-foreground">/h</span>
@@ -1214,22 +1211,10 @@ export function EnhancedWorkPackageDrawer({
                             data-testid="cap-amount"
                             data-field-name="cap_amount"
                             data-field-type="currency"
-                            value={isExternal ? getCurrencyDisplayValue('cap_amount') : capAmountDisplay}
-                            onChange={(e) => {
-                              if (isExternal) {
-                                handleCurrencyChange('cap_amount', e.target.value);
-                              } else {
-                                handleCapAmountChange(e.target.value);
-                              }
-                            }}
-                            onFocus={() => isExternal && handleCurrencyFocus('cap_amount')}
-                            onBlur={() => {
-                              if (isExternal) {
-                                handleCurrencyBlur('cap_amount');
-                              } else {
-                                handleCapAmountBlur();
-                              }
-                            }}
+                            value={getCurrencyDisplayValue('cap_amount')}
+                            onChange={(e) => handleCurrencyInputChange('cap_amount', e.target.value)}
+                            onFocus={() => handleCurrencyFocus('cap_amount')}
+                            onBlur={() => handleCurrencyBlur('cap_amount')}
                             className="w-32 text-right font-medium"
                             placeholder="0,00"
                             disabled={!isPricingEditable}
