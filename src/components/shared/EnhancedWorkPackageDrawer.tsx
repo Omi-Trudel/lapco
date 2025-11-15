@@ -488,7 +488,19 @@ export function EnhancedWorkPackageDrawer({
     setFocusedValue(currentValue ? currentValue.toString() : '');
   };
 
-  const handleCurrencyBlur = () => {
+  const handleCurrencyBlur = (field: string) => {
+    // Parse and save the value on blur
+    const numericValue = parseGermanCurrency(focusedValue);
+    console.log(`💰 [CURRENCY_BLUR] Field: ${field}, FocusedValue: ${focusedValue}, Parsed: ${numericValue}`);
+    
+    const isHourlyRate = seniorityLevels.some(level => level.key === field);
+    const saveField = isHourlyRate ? `rate_${field}` : field;
+    
+    setLocalPricingData(prev => ({
+      ...prev,
+      [saveField]: numericValue?.toString() || ''
+    }));
+    
     setFocusedField(null);
     setFocusedValue('');
   };
@@ -496,27 +508,11 @@ export function EnhancedWorkPackageDrawer({
   const handleCurrencyChange = (field: string, value: string) => {
     console.log(`💰 [CURRENCY_CHANGE] Field: ${field}, Value: ${value}`);
     
-    // Update focused value immediately for responsive typing
-    if (focusedField === field) {
-      setFocusedValue(value);
-    }
+    // Update focused value immediately for responsive typing (allow any input while typing)
+    setFocusedValue(value);
     
-    const numericValue = parseGermanCurrency(value);
-    console.log(`💰 [CURRENCY_CHANGE] Parsed numeric: ${numericValue}`);
-    
-    const isHourlyRate = seniorityLevels.some(level => level.key === field);
-    const saveField = isHourlyRate ? `rate_${field}` : field;
-    
-    console.log(`💰 [CURRENCY_CHANGE] Saving to field: ${saveField}`);
-    
-    setLocalPricingData(prev => {
-      const updated = {
-        ...prev,
-        [saveField]: numericValue?.toString() || ''
-      };
-      console.log(`💰 [CURRENCY_CHANGE] Updated localPricingData:`, updated);
-      return updated;
-    });
+    // Don't parse yet - wait for blur to validate and save
+    // This allows users to type partial values like "7," or "25.0" without interruption
   };
 
   // Hours handling for Cap pricing mode
@@ -881,7 +877,7 @@ export function EnhancedWorkPackageDrawer({
                               onFocus={() => isExternal && handleCurrencyFocus(level.key)}
                               onBlur={() => {
                                 if (isExternal) {
-                                  handleCurrencyBlur();
+                                  handleCurrencyBlur(level.key);
                                 } else {
                                   handleRateBlur(level.key);
                                 }
@@ -947,7 +943,7 @@ export function EnhancedWorkPackageDrawer({
                           onFocus={() => isExternal && handleCurrencyFocus('indicative_amount')}
                           onBlur={() => {
                             if (isExternal) {
-                              handleCurrencyBlur();
+                              handleCurrencyBlur('indicative_amount');
                             } else {
                               const numValue = parseGermanCurrency(editedWorkPackage.pricing_details?.indicative_amount !== null && 
                                 editedWorkPackage.pricing_details?.indicative_amount !== undefined 
@@ -1140,7 +1136,7 @@ export function EnhancedWorkPackageDrawer({
                           onFocus={() => isExternal && handleCurrencyFocus('fixed_price')}
                           onBlur={() => {
                             if (isExternal) {
-                              handleCurrencyBlur();
+                              handleCurrencyBlur('fixed_price');
                             } else {
                               handleFixedFeeBlur();
                             }
@@ -1197,7 +1193,7 @@ export function EnhancedWorkPackageDrawer({
                               onFocus={() => isExternal && handleCurrencyFocus(level.key)}
                               onBlur={() => {
                                 if (isExternal) {
-                                  handleCurrencyBlur();
+                                  handleCurrencyBlur(level.key);
                                 } else {
                                   handleRateBlur(level.key);
                                 }
@@ -1229,7 +1225,7 @@ export function EnhancedWorkPackageDrawer({
                             onFocus={() => isExternal && handleCurrencyFocus('cap_amount')}
                             onBlur={() => {
                               if (isExternal) {
-                                handleCurrencyBlur();
+                                handleCurrencyBlur('cap_amount');
                               } else {
                                 handleCapAmountBlur();
                               }
