@@ -52,7 +52,8 @@ export class BudgetAlertService {
           if (shouldSend) {
             alerts.push({
               allocation_id: allocation.id,
-              allocation_key: allocation.allocation_key,
+              matter_type: allocation.matter_type,
+              region: allocation.region,
               utilization_pct: utilization,
               allocated_amount: allocation.allocated_amount,
               consumed_amount: allocation.consumed_amount,
@@ -167,7 +168,8 @@ export class BudgetAlertService {
 
     const alert = {
       allocation_id: allocation.id,
-      allocation_key: allocation.allocation_key,
+      matter_type: allocation.matter_type,
+      region: allocation.region,
       utilization_pct: utilization,
       allocated_amount: allocation.allocated_amount,
       consumed_amount: allocation.consumed_amount,

@@ -76,28 +76,38 @@ export class BudgetService {
   static async createAllocation(data: CreateAllocationParams): Promise<BudgetAllocation> {
     const { data: allocation, error } = await supabase
       .from('budget_allocations')
-      .insert(data)
+      .insert({
+        annual_budget_id: data.annual_budget_id,
+        matter_type: data.matter_type,
+        region: data.region || null,
+        organizational_unit_id: data.organizational_unit_id || null,
+        allocated_amount: data.allocated_amount,
+        notes: data.notes || null
+      })
       .select()
       .single();
 
-    if (error) throw error;
-    return allocation as BudgetAllocation;
+    if (error) throw new Error(`Failed to create allocation: ${error.message}`);
+    return allocation;
   }
 
-  static async getAllocations(budgetId: string, type?: string): Promise<BudgetAllocation[]> {
+  static async getAllocations(budgetId: string, matterType?: string): Promise<BudgetAllocation[]> {
     let query = supabase
       .from('budget_allocations')
-      .select('*')
+      .select(`
+        *,
+        organizational_units(*)
+      `)
       .eq('annual_budget_id', budgetId)
-      .order('allocation_type', { ascending: true });
+      .order('created_at', { ascending: false });
 
-    if (type) {
-      query = query.eq('allocation_type', type);
+    if (matterType) {
+      query = query.eq('matter_type', matterType);
     }
 
     const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as BudgetAllocation[];
+    if (error) throw new Error(`Failed to fetch allocations: ${error.message}`);
+    return data || [];
   }
 
   static async updateAllocation(id: string, updates: Partial<BudgetAllocation>): Promise<BudgetAllocation> {

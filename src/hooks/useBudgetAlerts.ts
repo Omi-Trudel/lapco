@@ -3,7 +3,7 @@ import type { BudgetAllocation } from '@/types/budget';
 
 export interface BudgetAlert {
   id: string;
-  allocation_key: string;
+  matter_type: string;
   severity: 'warning' | 'critical';
   message: string;
   utilization_pct: number;
@@ -20,17 +20,17 @@ export function useBudgetAlerts(allocations: BudgetAllocation[]) {
       if (utilization >= 90) {
         alerts.push({
           id: allocation.id,
-          allocation_key: allocation.allocation_key,
+          matter_type: allocation.matter_type,
           severity: 'critical',
-          message: `${allocation.allocation_key} hat ${utilization.toFixed(0)}% des Budgets verbraucht`,
+          message: `${allocation.matter_type} hat ${utilization.toFixed(0)}% des Budgets verbraucht`,
           utilization_pct: utilization
         });
       } else if (utilization >= 75) {
         alerts.push({
           id: allocation.id,
-          allocation_key: allocation.allocation_key,
+          matter_type: allocation.matter_type,
           severity: 'warning',
-          message: `${allocation.allocation_key} hat ${utilization.toFixed(0)}% des Budgets verbraucht`,
+          message: `${allocation.matter_type} hat ${utilization.toFixed(0)}% des Budgets verbraucht`,
           utilization_pct: utilization
         });
       }

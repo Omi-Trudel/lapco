@@ -3,10 +3,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye, TrendingUp } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
-import { AllocationUtilizationBar } from './AllocationUtilizationBar';
+import { formatGermanCurrency } from '@/utils/currencyUtils';
 import { BudgetAllocationDrawer } from './BudgetAllocationDrawer';
 import type { BudgetAllocation } from '@/types/budget';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface BudgetAllocationTableProps {
   allocations: BudgetAllocation[];
@@ -15,17 +15,7 @@ interface BudgetAllocationTableProps {
 
 export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocationTableProps) {
   const [selectedAllocation, setSelectedAllocation] = useState<BudgetAllocation | null>(null);
-
-  const getTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      matter_type: 'Mandatstyp',
-      region: 'Region',
-      department: 'Abteilung',
-      entity: 'Gesellschaft',
-      other: 'Sonstiges'
-    };
-    return labels[type] || type;
-  };
+  const { data: matterTypes } = useMatterTypes();
 
   const getUtilizationColor = (pct: number): 'default' | 'destructive' | 'secondary' => {
     if (pct >= 90) return 'destructive';
@@ -39,8 +29,9 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Typ</TableHead>
-              <TableHead>Schlüssel</TableHead>
+              <TableHead>Mandatstyp</TableHead>
+              <TableHead>Region</TableHead>
+              <TableHead>Org-Einheit</TableHead>
               <TableHead className="text-right">Allokiert</TableHead>
               <TableHead className="text-right">Reserviert</TableHead>
               <TableHead className="text-right">Verbraucht</TableHead>
@@ -52,7 +43,7 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
           <TableBody>
             {allocations.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground">
+                <TableCell colSpan={9} className="text-center text-muted-foreground">
                   Keine Budgetallokationen vorhanden
                 </TableCell>
               </TableRow>
@@ -60,17 +51,24 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
               allocations.map((allocation) => {
                 const available = allocation.allocated_amount - allocation.reserved_amount - allocation.consumed_amount;
                 const utilization = ((allocation.reserved_amount + allocation.consumed_amount) / allocation.allocated_amount) * 100;
+                const matterType = matterTypes?.find(mt => mt.matter_type === allocation.matter_type);
+                const orgUnit = (allocation as any).organizational_units;
 
                 return (
                   <TableRow key={allocation.id}>
                     <TableCell>
-                      <Badge variant="outline">{getTypeLabel(allocation.allocation_type)}</Badge>
+                      <Badge variant="outline">{matterType?.matter_name || allocation.matter_type}</Badge>
                     </TableCell>
-                    <TableCell className="font-medium">{allocation.allocation_key}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(allocation.allocated_amount)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(allocation.reserved_amount)}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(allocation.consumed_amount)}</TableCell>
-                    <TableCell className="text-right font-medium">{formatCurrency(available)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {allocation.region || '-'}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {orgUnit?.unit_name || '-'}
+                    </TableCell>
+                    <TableCell className="text-right">{formatGermanCurrency(allocation.allocated_amount)}</TableCell>
+                    <TableCell className="text-right">{formatGermanCurrency(allocation.reserved_amount)}</TableCell>
+                    <TableCell className="text-right">{formatGermanCurrency(allocation.consumed_amount)}</TableCell>
+                    <TableCell className="text-right font-medium">{formatGermanCurrency(available)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={getUtilizationColor(utilization)}>

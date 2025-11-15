@@ -10,6 +10,7 @@ import { BudgetAdjustmentDialog } from './BudgetAdjustmentDialog';
 import { useState } from 'react';
 import type { BudgetAllocation } from '@/types/budget';
 import { ArrowRightLeft, TrendingUp, AlertCircle } from 'lucide-react';
+import { useMatterTypes } from '@/hooks/useMatterTypes';
 
 interface BudgetAllocationDrawerProps {
   open: boolean;
@@ -32,8 +33,12 @@ export function BudgetAllocationDrawer({
   const { data: commitments = [], isLoading: commitmentsLoading } = useBudgetCommitments(
     allocation?.id
   );
+  const { data: matterTypes } = useMatterTypes();
 
   if (!allocation) return null;
+
+  const matterType = matterTypes?.find(mt => mt.matter_type === allocation.matter_type);
+  const orgUnit = (allocation as any).organizational_units;
 
   const allocated = allocation.allocated_amount;
   const reserved = allocation.reserved_amount || 0;
@@ -53,7 +58,7 @@ export function BudgetAllocationDrawer({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="sm:max-w-2xl overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>{allocation.allocation_key}</SheetTitle>
+            <SheetTitle>{matterType?.matter_name || allocation.matter_type}</SheetTitle>
           </SheetHeader>
 
           <div className="space-y-6 py-6">
@@ -107,28 +112,8 @@ export function BudgetAllocationDrawer({
               )}
             </div>
 
+            {/* Allocation Details - removed old fields */}
             <Separator />
-
-            {/* Allocation Info */}
-            <div>
-              <h3 className="text-sm font-medium mb-3">Details</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Typ</span>
-                  <Badge variant="outline">{allocation.allocation_type}</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Schlüssel</span>
-                  <span className="font-medium">{allocation.allocation_key}</span>
-                </div>
-                {allocation.notes && (
-                  <div>
-                    <span className="text-muted-foreground">Notizen</span>
-                    <p className="mt-1 text-xs">{allocation.notes}</p>
-                  </div>
-                )}
-              </div>
-            </div>
 
             <Separator />
 

@@ -64,8 +64,8 @@ export function BudgetExportDialog({
     allocations.forEach(allocation => {
       const available = allocation.allocated_amount - allocation.reserved_amount - allocation.consumed_amount;
       rows.push([
-        allocation.allocation_key,
-        allocation.allocation_type,
+        allocation.matter_type,
+        allocation.region || '-',
         allocation.allocated_amount.toString(),
         allocation.consumed_amount.toString(),
         available.toString()
