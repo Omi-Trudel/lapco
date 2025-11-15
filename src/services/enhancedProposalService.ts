@@ -394,10 +394,19 @@ export class EnhancedProposalService {
    */
   static async acceptProposal(rfpId: string, anbieterId: string): Promise<ApiResponse<void>> {
     try {
+      console.log('[acceptProposal] Starting', { rfpId, anbieterId });
+      
       // Validate UUID formats
-      if (!isValidUUID(rfpId) || !isValidUUID(anbieterId)) {
-        return { data: null, error: "Invalid RFP ID or Anbieter ID" };
+      if (!isValidUUID(rfpId)) {
+        console.error('[acceptProposal] Invalid RFP ID format:', rfpId);
+        return { data: null, error: "Invalid RFP ID format" };
       }
+      if (!isValidUUID(anbieterId)) {
+        console.error('[acceptProposal] Invalid Anbieter ID format:', anbieterId);
+        return { data: null, error: "Invalid Anbieter ID format" };
+      }
+
+      console.log('[acceptProposal] UUIDs validated, calling RPC');
 
       // Call the secure database function that handles all status updates
       const { data, error } = await supabase.rpc('accept_rfp_proposal', {
@@ -405,19 +414,36 @@ export class EnhancedProposalService {
         _anbieter_id: anbieterId
       });
 
+      console.log('[acceptProposal] RPC response:', { data, error });
+
       if (error) {
-        console.error('RPC error:', error);
+        console.error('[acceptProposal] RPC error details:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         throw new Error(error.message || 'Fehler beim Akzeptieren des Angebots');
       }
 
       // Check if the function returned an error (type cast for JSONB return)
       const result = data as { success: boolean; error?: string } | null;
+      console.log('[acceptProposal] Function result:', result);
+      
       if (result && !result.success) {
+        console.error('[acceptProposal] Function returned error:', result.error);
         throw new Error(result.error || 'Fehler beim Akzeptieren des Angebots');
       }
 
+      console.log('[acceptProposal] Success!');
       return { data: null, error: null };
     } catch (error: any) {
+      console.error('[acceptProposal] Caught error:', {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      });
+      
       return { 
         data: null, 
         error: ErrorHandler.handle(error, {
