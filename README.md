@@ -9,6 +9,42 @@ eRFP ist eine vollständige Beschaffungs- und Ausschreibungsplattform für juris
 - **Inhouse Counsel (Buy-Side)**: Rechtsabteilungen, die externe Rechtsberatung beschaffen möchten
 - **External Counsel (Sell-Side)**: Anwaltskanzleien, die auf RFPs bieten und Leistungen anbieten
 
+## Screenshots
+
+### Dashboard & Übersicht
+![Dashboard Overview](docs/screenshots/dashboard-overview.png)
+*Hauptdashboard mit KPIs, aktiven Mandaten und RFP-Übersicht*
+
+### Mandate Management
+![Mandate Board](docs/screenshots/mandate-board.png)
+*Kanban-Board für Mandate mit Phasen und Work Packages*
+
+### RFP Creation Flow
+![RFP Creation](docs/screenshots/rfp-creation.png)
+*5-Schritt RFP-Erstellungsprozess*
+
+### External Bidder Dashboard
+![External Dashboard](docs/screenshots/external-dashboard.png)
+*Dashboard für externe Anbieter mit RFP-Zugriff und Conflict Check*
+
+### Proposal Comparison
+![Proposal Comparison](docs/screenshots/proposal-comparison.png)
+*Excel-Style Proposal Comparison mit Heatmaps und AI-Insights*
+
+### Live Auction
+![Live Auction](docs/screenshots/live-auction.png)
+*Reverse Auction Dashboard mit Echtzeit-Bidding*
+
+### Invoice Management
+![Invoice Management](docs/screenshots/invoice-management.png)
+*AI-gestützte Invoice-Analyse und Budget-Allokation*
+
+### Provider Management
+![Provider Overview](docs/screenshots/provider-overview.png)
+*Provider-Übersicht mit Ratings und Bewertungen*
+
+> **Hinweis**: Screenshot-Platzhalter - Fügen Sie echte Screenshots in den `docs/screenshots/` Ordner ein.
+
 ## Kernfunktionen
 
 ### 1. Mandate Management
@@ -91,6 +127,109 @@ eRFP ist eine vollständige Beschaffungs- und Ausschreibungsplattform für juris
 
 ## Architektur
 
+### System-Architektur-Diagramm
+
+```mermaid
+graph TB
+    subgraph "Frontend - React + Vite"
+        UI[User Interface]
+        RQ[TanStack Query]
+        SC[Supabase Client]
+    end
+    
+    subgraph "Lovable Cloud / Supabase Backend"
+        AUTH[Authentication]
+        DB[(PostgreSQL Database)]
+        EDGE[Edge Functions]
+        STORAGE[File Storage]
+    end
+    
+    subgraph "External Services"
+        EMAIL[Email Service - Resend]
+        AI[AI Services]
+    end
+    
+    UI --> RQ
+    RQ --> SC
+    SC --> AUTH
+    SC --> DB
+    SC --> EDGE
+    SC --> STORAGE
+    EDGE --> EMAIL
+    EDGE --> AI
+    EDGE --> DB
+    
+    style UI fill:#e1f5ff
+    style DB fill:#fff4e1
+    style EDGE fill:#ffe1f5
+    style AUTH fill:#e1ffe1
+```
+
+### Frontend Component Hierarchie
+
+```mermaid
+graph TD
+    APP[App.tsx] --> ROUTER[React Router]
+    
+    ROUTER --> HOME[Home Dashboard]
+    ROUTER --> MANDATES[Mandates Page]
+    ROUTER --> RFP_PAGE[RFP Creation Page]
+    ROUTER --> PROPOSALS[Proposal Comparison]
+    ROUTER --> AUCTIONS[Auctions Page]
+    ROUTER --> EXTERNAL[External Dashboard]
+    ROUTER --> INVOICES[Invoice Management]
+    ROUTER --> BUDGET[Budget Page]
+    
+    HOME --> KPI[KPICard]
+    HOME --> ACTIVE_MANDATES[ActiveMandates]
+    HOME --> ACTIVE_RFPS[ActiveRFPsCard]
+    HOME --> RECENT_ACTIVITY[RecentActivity]
+    
+    MANDATES --> MANDATE_BOARD[MandateBoard]
+    MANDATE_BOARD --> DROPPABLE_PHASE[DroppablePhase]
+    DROPPABLE_PHASE --> WP_CARD[SortableWorkPackageCard]
+    WP_CARD --> WP_DRAWER[UniversalWorkPackageDrawer]
+    
+    RFP_PAGE --> RFP_STARTPOINT[RFPStartpoint]
+    RFP_PAGE --> RFP_STRUCTURE[RFPStructure]
+    RFP_PAGE --> RFP_SETTINGS[RFPSettings]
+    RFP_PAGE --> INVITE_FIRMS[InviteLawFirms]
+    RFP_PAGE --> REVIEW_SEND[RFPReviewSend]
+    
+    EXTERNAL --> EXT_DASHBOARD[EnhancedExternalDashboard]
+    EXT_DASHBOARD --> CONFLICT_CHECK[ConflictCheckModal]
+    EXT_DASHBOARD --> RFP_ACCESS[RFPAccessCard]
+    EXT_DASHBOARD --> PROGRESS_TRACKER[RFPProgressTracker]
+    
+    PROPOSALS --> COMPARISON_TABLE[ExcelStyleComparisonTable]
+    PROPOSALS --> HEATMAP[Heatmap]
+    PROPOSALS --> AI_INSIGHTS[AIInsightBox]
+    PROPOSALS --> MARKET_INTEL[MarketIntelligencePanel]
+    
+    AUCTIONS --> AUCTION_LOBBY[AuctionLobby]
+    AUCTIONS --> LIVE_AUCTION[LiveAuctionDashboard]
+    LIVE_AUCTION --> BIDDING_INTERFACE[BiddingInterface]
+    LIVE_AUCTION --> PRICE_CHART[PriceChart]
+    LIVE_AUCTION --> BIDDERS_SIDEBAR[BiddersSidebar]
+    
+    INVOICES --> INVOICE_LIST[InvoiceListTable]
+    INVOICES --> INVOICE_UPLOAD[InvoiceUploadDialog]
+    INVOICE_LIST --> INVOICE_REVIEW[InvoiceReviewDialog]
+    INVOICE_REVIEW --> LINE_ITEM_ROW[LineItemReviewRow]
+    
+    BUDGET --> BUDGET_OVERVIEW[BudgetOverviewCards]
+    BUDGET --> BUDGET_ALLOCATION[BudgetAllocationTable]
+    BUDGET --> BUDGET_BURN[BudgetBurnRateChart]
+    BUDGET --> BUDGET_FORECAST[BudgetForecastPanel]
+    
+    style HOME fill:#e1f5ff
+    style MANDATES fill:#ffe1f5
+    style RFP_PAGE fill:#fff4e1
+    style EXTERNAL fill:#e1ffe1
+    style PROPOSALS fill:#ffe1e1
+    style AUCTIONS fill:#f5e1ff
+```
+
 ### Frontend (`src/`)
 ```
 src/
@@ -119,6 +258,107 @@ src/
 ### Backend (`supabase/`)
 ```
 supabase/
+├── migrations/         # Datenbank Migrations
+└── functions/         # Edge Functions
+    ├── send-rfp-emails/
+    ├── analyze-invoice/
+    ├── import-timesheet-data/
+    ├── daily-wip-sync/
+    └── send-auction-invitations/
+```
+
+### Template-System Architektur
+
+```mermaid
+graph LR
+    subgraph "Template Types"
+        ST[System Templates]
+        CT[Company Templates]
+        PT[Personal Templates]
+    end
+    
+    subgraph "Template Structure"
+        PHASES[Template Phases]
+        WP[Template Work Packages]
+        ACT[Template Activities]
+        Q[Questions/Scope Items]
+    end
+    
+    subgraph "Instance Creation"
+        MANDATE[Mandate]
+        RFP[RFP]
+        ARB[Anbieter RFP Board]
+    end
+    
+    ST -->|Copy| CT
+    CT -->|Customize| PT
+    
+    ST --> PHASES
+    CT --> PHASES
+    PT --> PHASES
+    
+    PHASES --> WP
+    WP --> ACT
+    WP --> Q
+    
+    CT -->|Create Mandate| MANDATE
+    MANDATE -->|Initiate RFP| RFP
+    RFP -->|For each Bidder| ARB
+    
+    ARB -->|Independent Copy| WP
+    
+    style ST fill:#e1f5ff
+    style CT fill:#fff4e1
+    style PT fill:#ffe1f5
+    style ARB fill:#e1ffe1
+```
+
+### Anbieter Board Data Flow
+
+```mermaid
+sequenceDiagram
+    participant IC as Inhouse Counsel
+    participant SYS as System
+    participant DB as Database
+    participant EC as External Counsel
+    
+    IC->>SYS: Create Mandate mit Template
+    SYS->>DB: Copy Template to Mandate
+    DB-->>SYS: Mandate Board created
+    
+    IC->>SYS: Create RFP
+    SYS->>DB: Store RFP metadata
+    
+    IC->>SYS: Invite Law Firms
+    loop For each invited Anbieter
+        SYS->>DB: Generate Access Token
+        SYS->>DB: Create anbieter_rfp_boards entry
+        SYS->>DB: Copy Mandate Board to Anbieter Board
+        DB-->>SYS: Isolated Board created
+        SYS->>EC: Send Email with Access Link
+    end
+    
+    EC->>SYS: Click Access Link
+    SYS->>DB: Validate Token
+    DB-->>SYS: Grant Access
+    
+    EC->>SYS: Load Anbieter Board
+    SYS->>DB: Fetch anbieter_rfp_boards
+    DB-->>EC: Display Work Packages
+    
+    EC->>SYS: Edit & Save Work Package
+    SYS->>DB: Update anbieter_rfp_boards.board_data
+    
+    EC->>SYS: Submit Proposal
+    SYS->>DB: Update status & submitted_at
+    SYS->>IC: Notify Submission
+    
+    IC->>SYS: View Proposal Comparison
+    SYS->>DB: Aggregate all Anbieter Boards
+    DB-->>IC: Display Comparison Table
+```
+
+## Technologie Stack
 ├── migrations/         # Database Schema Migrations
 └── functions/          # Edge Functions (Serverless)
     ├── send-rfp-emails/
@@ -220,6 +460,64 @@ VALUES ('your-org-id', 'your-user-id', 'admin');
 ```
 
 ## Datenbank Struktur
+
+### Entity Relationship Diagram (Hauptentitäten)
+
+```mermaid
+erDiagram
+    ORGANIZATIONS ||--o{ ORGANIZATION_USERS : has
+    ORGANIZATIONS ||--o{ MANDATES : owns
+    ORGANIZATIONS ||--o{ ANNUAL_BUDGETS : manages
+    ORGANIZATIONS ||--o{ COMPANY_TEMPLATES : creates
+    
+    PROFILES ||--o{ ORGANIZATION_USERS : belongs_to
+    PROFILES ||--o{ MANDATES : creates
+    PROFILES ||--o{ RFPS : creates
+    
+    MATTER_TYPES ||--o{ COMPANY_TEMPLATES : uses
+    MATTER_TYPES ||--o{ MANDATES : categorizes
+    
+    COMPANY_TEMPLATES ||--o{ TEMPLATE_PHASES : contains
+    TEMPLATE_PHASES ||--o{ TEMPLATE_WORK_PACKAGES : contains
+    TEMPLATE_WORK_PACKAGES ||--o{ TEMPLATE_ACTIVITIES : contains
+    
+    MANDATES ||--o{ RFPS : initiates
+    MANDATES ||--o{ WORK_PACKAGES : contains
+    MANDATES ||--o{ INVOICES : receives
+    MANDATES ||--o{ BUDGET_COMMITMENTS : has
+    
+    RFPS ||--o{ RFP_INVITATIONS : sends
+    RFPS ||--o{ AUCTIONS : may_trigger
+    
+    ANBIETER ||--o{ RFP_INVITATIONS : receives
+    ANBIETER ||--o{ ANBIETER_RFP_BOARDS : has
+    ANBIETER ||--o{ BIDDERS : participates_as
+    ANBIETER ||--o{ INVOICES : submits
+    ANBIETER ||--o{ SUPPLIER_ASSESSMENTS : evaluated_by
+    
+    RFP_INVITATIONS ||--o{ ANBIETER_RFP_BOARDS : creates
+    RFP_INVITATIONS ||--o{ EXTERNAL_WORK_PACKAGE_SUBMISSIONS : generates
+    RFP_INVITATIONS ||--o{ BUDGET_COMMITMENTS : reserves
+    
+    AUCTIONS ||--o{ BIDDERS : includes
+    AUCTIONS ||--o{ AUCTION_ACCESS_TOKENS : uses
+    BIDDERS ||--o{ BIDS : places
+    BIDS ||--o{ BID_REVISIONS : tracks
+    
+    ANNUAL_BUDGETS ||--o{ BUDGET_ALLOCATIONS : divides_into
+    BUDGET_ALLOCATIONS ||--o{ BUDGET_COMMITMENTS : commits
+    BUDGET_ALLOCATIONS ||--o{ BUDGET_ADJUSTMENTS : adjusts
+    BUDGET_ALLOCATIONS ||--o{ BUDGET_FORECASTS : forecasts
+    
+    INVOICES ||--o{ TIMESHEET_LINE_ITEMS : contains
+    INVOICES ||--o{ INVOICE_LINE_ITEM_ANALYSIS : analyzed_by
+    TIMESHEET_LINE_ITEMS ||--o{ INVOICE_ALLOCATIONS : allocated_to
+    WORK_PACKAGES ||--o{ INVOICE_ALLOCATIONS : receives
+    
+    ANBIETER ||--o{ ANNUAL_REVIEW_MEETINGS : reviewed_in
+    ANBIETER ||--o{ SUPPLIER_ASSESSMENTS : assessed_by
+    SUPPLIER_ASSESSMENTS ||--o{ ASSESSMENT_CRITERIA_SCORES : scored_by
+```
 
 ### Wichtige Tabellen (gruppiert nach Funktion)
 
@@ -354,6 +652,159 @@ graph TD
     W --> X[Mandat zuweisen]
     X --> Y[Invoice Management]
     Y --> Z[Performance Assessment]
+```
+
+### Reverse Auction Workflow
+
+```mermaid
+graph TD
+    A[Auction Setup] --> B[Auction Configuration]
+    B --> C[Bidder einladen]
+    C --> D[Access Tokens generieren]
+    
+    D --> E[Auction Lobby Phase]
+    E --> F{Alle Bidder<br/>connected?}
+    
+    F -->|Nein| G[Warten auf Bidder]
+    G --> F
+    
+    F -->|Ja| H[Pre-Auction Phase]
+    H --> I[Initial Bids erfassen]
+    I --> J[Countdown starten]
+    
+    J --> K[Live Bidding Phase]
+    K --> L{Neues Bid<br/>eingegangen?}
+    
+    L -->|Ja| M{Im Anti-Sniping<br/>Fenster?}
+    M -->|Ja| N[Zeit verlängern]
+    M -->|Nein| O[Bid akzeptieren]
+    N --> O
+    
+    O --> P{Max Extensions<br/>erreicht?}
+    P -->|Nein| K
+    P -->|Ja| Q[Auction beenden]
+    
+    L -->|Nein| R{Zeit abgelaufen?}
+    R -->|Nein| K
+    R -->|Ja| Q
+    
+    Q --> S[Post-Auction Phase]
+    S --> T[Winner ermitteln]
+    T --> U[Results exportieren]
+    U --> V[Audit Trail erstellen]
+    
+    style K fill:#ffcccc
+    style M fill:#ffffcc
+    style Q fill:#ccffcc
+```
+
+### Invoice Management Workflow
+
+```mermaid
+graph TD
+    A[Invoice Upload] --> B{Format}
+    
+    B -->|PDF| C[PDF Parse via AI]
+    B -->|Excel| D[Excel Import]
+    
+    C --> E[Line Items extrahieren]
+    D --> E
+    
+    E --> F[AI-Analyse starten]
+    F --> G[Timesheet Code Matching]
+    G --> H[Budget Allocation Check]
+    H --> I[Rate Cap Verification]
+    I --> J[Duplicate Detection]
+    J --> K[Narrative Quality Scoring]
+    
+    K --> L{Anomalien<br/>erkannt?}
+    
+    L -->|Ja| M[Risk Score > 70]
+    L -->|Nein| N[Risk Score < 30]
+    
+    M --> O[Manuelle Review erforderlich]
+    N --> P[Auto-Approval möglich]
+    
+    O --> Q[Reviewer prüft Details]
+    Q --> R{Genehmigt?}
+    
+    R -->|Ja| S[Invoice approved]
+    R -->|Nein| T[Rejection erstellen]
+    
+    T --> U[Rejection Report generieren]
+    U --> V[E-Mail an Anbieter]
+    V --> W[Korrigierte Invoice erwarten]
+    W --> A
+    
+    P --> S
+    S --> X[Budget Commitments aktualisieren]
+    X --> Y[WIP Tracking update]
+    Y --> Z[Payment freigeben]
+    
+    style M fill:#ffcccc
+    style N fill:#ccffcc
+    style T fill:#ffcccc
+    style S fill:#ccffcc
+```
+
+### External Bidder Journey
+
+```mermaid
+journey
+    title External Counsel RFP Response Journey
+    section RFP Einladung
+      E-Mail erhalten: 5: External Counsel
+      Link klicken: 5: External Counsel
+      Login: 4: External Counsel
+    section Conflict Check
+      Conflict Check lesen: 4: External Counsel
+      Bestätigen: 5: External Counsel
+    section Proposal Erstellung
+      RFP-Board öffnen: 5: External Counsel
+      Work Packages analysieren: 3: External Counsel
+      Pricing kalkulieren: 3: External Counsel
+      Fragen beantworten: 4: External Counsel
+      Scope Sections ausfüllen: 4: External Counsel
+    section Einreichung
+      Progress checken: 4: External Counsel
+      Final Review: 4: External Counsel
+      Submit Proposal: 5: External Counsel
+      Bestätigung erhalten: 5: External Counsel
+    section Auction (Optional)
+      Auction Invitation: 5: External Counsel
+      Auction Lobby betreten: 4: External Counsel
+      Live Bidding: 2: External Counsel
+      Bid platzieren: 3: External Counsel
+    section Award
+      Ergebnis erhalten: 5: External Counsel, Inhouse Counsel
+```
+
+### Budget Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> AnnualBudgetCreation
+    AnnualBudgetCreation --> PendingApproval
+    PendingApproval --> Approved: Admin Approval
+    PendingApproval --> Rejected: Rejection
+    Rejected --> [*]
+    
+    Approved --> AllocationCreated
+    AllocationCreated --> Reserved: Mandate erstellt
+    Reserved --> Committed: RFP finalisiert
+    Committed --> Consumed: Invoice approved
+    
+    AllocationCreated --> AdjustmentRequested: Budget zu niedrig
+    Committed --> AdjustmentRequested: Scope Change
+    AdjustmentRequested --> AllocationCreated: Approved
+    AdjustmentRequested --> Committed: Rejected
+    
+    Consumed --> Forecasted: Trend Analysis
+    Forecasted --> AlertTriggered: 75% Threshold
+    AlertTriggered --> Consumed: Normal
+    
+    Consumed --> YearEnd
+    YearEnd --> [*]
 ```
 
 ## API & Services
@@ -539,6 +990,69 @@ Die Business Logic ist in Services organisiert (`src/services/`):
 - `send-invoice-rejection-email` - Rejection Notifications
 
 ## Deployment
+
+### Deployment Architektur
+
+```mermaid
+graph TB
+    subgraph "Development"
+        DEV[Local Development]
+        GIT[Git Repository]
+    end
+    
+    subgraph "Lovable Cloud Platform"
+        STAGING[Staging Environment]
+        PROD[Production Environment]
+        
+        subgraph "Frontend"
+            CDN[CDN - Static Assets]
+            APP[React Application]
+        end
+        
+        subgraph "Backend - Supabase"
+            AUTH_SRV[Auth Service]
+            DB_SRV[(PostgreSQL)]
+            EDGE_SRV[Edge Functions]
+            STORAGE_SRV[File Storage]
+        end
+    end
+    
+    subgraph "External Services"
+        RESEND[Resend Email API]
+        AI_SRV[AI Services]
+    end
+    
+    subgraph "Alternative Deployment"
+        VERCEL[Vercel]
+        NETLIFY[Netlify]
+        DOCKER[Docker Container]
+    end
+    
+    DEV -->|Push| GIT
+    GIT -->|Auto Deploy| STAGING
+    STAGING -->|Manual Publish| PROD
+    
+    PROD --> CDN
+    CDN --> APP
+    APP --> AUTH_SRV
+    APP --> DB_SRV
+    APP --> EDGE_SRV
+    APP --> STORAGE_SRV
+    
+    EDGE_SRV --> RESEND
+    EDGE_SRV --> AI_SRV
+    EDGE_SRV --> DB_SRV
+    
+    GIT -.->|Build & Deploy| VERCEL
+    GIT -.->|Build & Deploy| NETLIFY
+    GIT -.->|Build Image| DOCKER
+    
+    style STAGING fill:#fff4e1
+    style PROD fill:#e1ffe1
+    style CDN fill:#e1f5ff
+    style DB_SRV fill:#ffe1f5
+    style EDGE_SRV fill:#f5e1ff
+```
 
 ### Lovable Deployment (Staging/Production)
 
