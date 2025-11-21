@@ -28,7 +28,10 @@ export function OrganizationSwitcher() {
     anbieterOrganizations.length > 1 || 
     (isProvider && organizations.length > 0 && anbieterOrganizations.length > 0);
 
-  if (loading || !hasMultipleContexts) {
+  // Show switcher if user has at least one organization (even if only one)
+  const hasOrganizations = organizations.length > 0 || anbieterOrganizations.length > 0;
+
+  if (loading || !hasOrganizations) {
     return null;
   }
 
@@ -54,7 +57,7 @@ export function OrganizationSwitcher() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         {/* In-house Organizations */}
-        {(organizations.length > 1 || (isProvider && organizations.length > 0 && anbieterOrganizations.length > 0)) && (
+        {organizations.length > 0 && (
           <>
             <DropdownMenuLabel className="flex items-center">
               <Users className="h-4 w-4 mr-2" />
@@ -86,7 +89,7 @@ export function OrganizationSwitcher() {
         {/* Provider/Anbieter Organizations */}
         {isProvider && anbieterOrganizations.length > 0 && (
           <>
-            {organizations.length > 1 && <DropdownMenuSeparator />}
+            {organizations.length > 0 && <DropdownMenuSeparator />}
             <DropdownMenuLabel className="flex items-center">
               <Scale className="h-4 w-4 mr-2" />
               External Counsel
