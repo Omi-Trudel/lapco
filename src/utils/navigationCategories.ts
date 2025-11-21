@@ -13,7 +13,7 @@ export const NAVIGATION_CATEGORIES: Record<CategoryKey, NavigationCategory> = {
     key: 'sourcing',
     title: 'Sourcing',
     subtitle: 'Who can meet my current and future needs?',
-    routes: ['/providers', '/kanzleiprofile', '/rate-cards'],
+    routes: ['/providers', '/kanzleiprofile', '/rate-cards', '/budget'],
     primaryRoute: '/providers'
   },
   procurement: {
