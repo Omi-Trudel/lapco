@@ -24,15 +24,25 @@ export function OrganizationSwitcher() {
   } = useProviderContext();
 
   const loading = orgLoading || providerLoading;
-  const hasMultipleContexts = organizations.length > 1 || 
-    anbieterOrganizations.length > 1 || 
-    (isProvider && organizations.length > 0 && anbieterOrganizations.length > 0);
 
-  // Show switcher if user has at least one organization (even if only one)
-  const hasOrganizations = organizations.length > 0 || anbieterOrganizations.length > 0;
+  // Always show if user has at least one organization
+  if (loading) {
+    return (
+      <Button variant="ghost" className="flex items-center space-x-2 px-3" disabled>
+        <Building2 className="h-4 w-4 animate-pulse" />
+        <span className="text-sm">Loading...</span>
+      </Button>
+    );
+  }
 
-  if (loading || !hasOrganizations) {
-    return null;
+  // Show message if no organizations found
+  if (organizations.length === 0 && anbieterOrganizations.length === 0) {
+    return (
+      <Button variant="ghost" className="flex items-center space-x-2 px-3" disabled>
+        <Building2 className="h-4 w-4" />
+        <span className="text-sm text-muted-foreground">No Organization</span>
+      </Button>
+    );
   }
 
   const activeAnbieter = anbieterOrganizations.find(org => org.id === activeAnbieterId);
