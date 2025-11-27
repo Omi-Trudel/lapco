@@ -33,7 +33,7 @@ export default function Budget() {
   const selectedBudget = budgets?.[0];
   
   const { data: allocations = [], isLoading: allocationsLoading, refetch: refetchAllocations } = useBudgetAllocations(selectedBudget?.id);
-  const { data: summary, isLoading: summaryLoading } = useBudgetSummary(selectedBudget?.id);
+  const { data: summary, isLoading: summaryLoading, refetch: refetchSummary } = useBudgetSummary(selectedBudget?.id);
   const alerts = useBudgetAlerts(allocations);
   const { 
     data: burnRateData, 
@@ -157,7 +157,17 @@ export default function Budget() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          {summary && <BudgetOverviewCards summary={summary} />}
+          {summary && selectedBudget && (
+            <BudgetOverviewCards 
+              summary={summary} 
+              budgetId={selectedBudget.id}
+              fiscalYear={selectedYear}
+              onUpdate={() => {
+                refetchBudgets();
+                refetchSummary();
+              }}
+            />
+          )}
           
           <BudgetBurnRateChart 
             data={burnRateData}
