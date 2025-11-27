@@ -61,5 +61,4 @@ export interface BurnRateData {
   allocated: number;
   committed: number;
   consumed: number;
-  forecast: number;
 }
