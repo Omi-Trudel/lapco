@@ -222,12 +222,6 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   };
 
   const handleNext = () => {
-    // Validate mandatory fields
-    if (!summary.zusammenfassung?.trim()) {
-      alert("Bitte füllen Sie das Feld 'Zusammenfassung' aus.");
-      return;
-    }
-
     const structureData = {
       summary,
       pricingModel,
@@ -275,7 +269,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
 
 
               <div className="space-y-2">
-                <Label htmlFor="zusammenfassung">Zusammenfassung *</Label>
+                <Label htmlFor="zusammenfassung">Zusammenfassung</Label>
                 <RichTextEditor
                   value={summary.zusammenfassung}
                   onChange={(value) => setSummary(prev => ({ ...prev, zusammenfassung: value }))}
