@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, Search, Users, Briefcase, Award, Plus } from "lucide-react";
-import { ProviderCrudDialog } from "@/components/providers/ProviderCrudDialog";
+import { LawFirmCrudDialog } from "@/components/lawfirms/LawFirmCrudDialog";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export default function LawFirmProfiles() {
                   <Search className="h-5 w-5 mr-2" />
                   Kanzlei suchen
                 </Button>
-                <ProviderCrudDialog
+                <LawFirmCrudDialog
                   mode="create"
                   onSuccess={loadData}
                   trigger={
