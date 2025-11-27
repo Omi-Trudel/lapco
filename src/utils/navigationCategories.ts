@@ -20,7 +20,7 @@ export const NAVIGATION_CATEGORIES: Record<CategoryKey, NavigationCategory> = {
     key: 'procurement',
     title: 'Procurement',
     subtitle: 'Find the right supplier for a matter.',
-    routes: ['/mandates', '/rfp', '/rfps', '/auctions', '/proposals', '/messages'],
+    routes: ['/mandates', '/rfp', '/rfps', '/auctions', '/proposals', '/messages', '/admin'],
     primaryRoute: '/mandates'
   },
   performance: {
