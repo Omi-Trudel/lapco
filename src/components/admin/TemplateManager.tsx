@@ -98,6 +98,7 @@ const TemplateManager: React.FC = () => {
       const { data: personalData } = await supabase
         .from('personal_templates')
         .select('*')
+        .order('sort_order', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: false });
 
       setMatterTypes(matterTypesData || []);
@@ -174,6 +175,7 @@ const TemplateManager: React.FC = () => {
       } else if (newTemplate.template_type === 'personal') {
         const { data: userData } = await supabase.auth.getUser();
         (templateData as any).owner_id = userData.user?.id;
+        (templateData as any).sort_order = personalTemplates.length;
       }
 
       const { error } = await supabase
@@ -197,12 +199,56 @@ const TemplateManager: React.FC = () => {
     }
   };
 
+  const handleReorderPersonalTemplates = async (
+    templates: Template[],
+    sourceIndex: number,
+    destinationIndex: number
+  ) => {
+    // Reorder locally first for instant UI feedback
+    const reordered = Array.from(templates);
+    const [removed] = reordered.splice(sourceIndex, 1);
+    reordered.splice(destinationIndex, 0, removed);
+    
+    // Update local state immediately
+    setPersonalTemplates(reordered);
+    
+    // Persist new order to database
+    try {
+      const updates = reordered.map((template, index) => 
+        supabase
+          .from('personal_templates')
+          .update({ sort_order: index })
+          .eq('id', template.id)
+      );
+      
+      await Promise.all(updates);
+      toast.success('Reihenfolge gespeichert');
+    } catch (error) {
+      console.error('Error saving sort order:', error);
+      toast.error('Fehler beim Speichern der Reihenfolge');
+      // Reload to restore correct order on error
+      loadData();
+    }
+  };
+
   const handleDragEnd = async (result: any) => {
     if (!result.destination) return;
 
     const { source, destination, draggableId } = result;
     
-    // Only allow copying from company to personal templates
+    // Handle reordering within personal templates column
+    if (source.droppableId === 'personal' && destination.droppableId === 'personal') {
+      if (source.index !== destination.index) {
+        await handleReorderPersonalTemplates(
+          personalTemplates,
+          source.index,
+          destination.index
+        );
+      }
+      return;
+    }
+    
+    // Allow copying from company to personal templates
     if (source.droppableId === 'company' && destination.droppableId === 'personal') {
       const template = companyTemplates.find(t => t.id === draggableId);
       if (template) {
@@ -252,6 +298,7 @@ const TemplateManager: React.FC = () => {
       if (targetType === 'personal') {
         const { data: userData } = await supabase.auth.getUser();
         (templateData as any).owner_id = userData.user?.id;
+        (templateData as any).sort_order = personalTemplates.length;
       }
 
       const { error } = await supabase
@@ -317,7 +364,8 @@ const TemplateManager: React.FC = () => {
         matter_type: template.matter_type as any,
         phases: template.phases,
         status_template: 'active',
-        owner_id: userData.user?.id
+        owner_id: userData.user?.id,
+        sort_order: personalTemplates.length
       };
 
       const { error } = await supabase
@@ -407,7 +455,7 @@ const TemplateManager: React.FC = () => {
       ? phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0)
       : (phases?.workPackages?.length || 0);
 
-    const isDraggable = type === 'company';
+    const isDraggable = type === 'company' || type === 'personal';
 
     return (
       <Draggable 
@@ -427,6 +475,7 @@ const TemplateManager: React.FC = () => {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
+                  {type === 'personal' && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
