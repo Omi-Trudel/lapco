@@ -255,7 +255,7 @@ export class BudgetService {
     // 2. Get allocation summary for reserved and consumed amounts
     const { data: allocations, error: allocError } = await supabase
       .from('budget_allocations')
-      .select('reserved_amount, consumed_amount, allocated_amount')
+      .select('id, reserved_amount, consumed_amount, allocated_amount')
       .eq('annual_budget_id', budgetId);
       
     if (allocError) throw allocError;
@@ -277,14 +277,53 @@ export class BudgetService {
       (sum, a) => sum + (a.allocated_amount || 0), 0
     );
     
-    // 3. Aggregate by month
+    // 3. Get commitments for cumulative allocation tracking
+    const allocationIds = allocations.map(a => a.id);
+    const { data: commitments, error: commitError } = await supabase
+      .from('budget_commitments')
+      .select('commitment_amount, commitment_date, status')
+      .in('budget_allocation_id', allocationIds)
+      .eq('status', 'active');
+      
+    if (commitError) throw commitError;
+    
+    const cumulativeAllocations = this.calculateCumulativeAllocations(
+      commitments || [],
+      fiscalYear
+    );
+    
+    // 4. Aggregate by month
     return this.aggregateBurnRateByMonth(
       fiscalYear,
       totalReserved,
       totalConsumed,
       totalAllocated,
-      budget.total_budget
+      budget.total_budget,
+      cumulativeAllocations
     );
+  }
+
+  /**
+   * Calculate cumulative allocations per month based on commitment dates
+   */
+  private static calculateCumulativeAllocations(
+    commitments: Array<{ commitment_amount: number; commitment_date: string }>,
+    fiscalYear: number
+  ): number[] {
+    const monthlyTotals = Array(12).fill(0);
+    
+    commitments.forEach(c => {
+      const date = new Date(c.commitment_date);
+      if (date.getFullYear() === fiscalYear) {
+        const month = date.getMonth();
+        // Add to current and all following months
+        for (let m = month; m < 12; m++) {
+          monthlyTotals[m] += c.commitment_amount;
+        }
+      }
+    });
+    
+    return monthlyTotals;
   }
 
   /**
@@ -296,7 +335,8 @@ export class BudgetService {
     totalReserved: number,
     totalConsumed: number,
     totalAllocated: number,
-    totalBudget: number
+    totalBudget: number,
+    cumulativeAllocations: number[]
   ) {
     const months = [
       'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
@@ -345,7 +385,7 @@ export class BudgetService {
         consumed: Math.round(displayConsumed * 100) / 100,
         reserved: Math.round(displayReserved * 100) / 100,
         forecast: Math.round(forecast * 100) / 100,
-        allocated: Math.round(totalAllocated * 100) / 100
+        allocated: Math.round(cumulativeAllocations[monthIndex] * 100) / 100
       });
     }
     
