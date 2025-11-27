@@ -2,6 +2,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatGermanCurrency } from '@/utils/currencyUtils';
 import { useBudgetCommitments } from '@/hooks/useBudgetCommitments';
 import { BudgetCommitmentsList } from './BudgetCommitmentsList';
@@ -9,8 +13,11 @@ import { BudgetTransferDialog } from './BudgetTransferDialog';
 import { BudgetAdjustmentDialog } from './BudgetAdjustmentDialog';
 import { useState } from 'react';
 import type { BudgetAllocation } from '@/types/budget';
-import { ArrowRightLeft, TrendingUp, AlertCircle } from 'lucide-react';
+import { ArrowRightLeft, TrendingUp, AlertCircle, Pencil, X, Check } from 'lucide-react';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
+import { useOrganizationalUnits } from '@/hooks/useOrganizationalUnits';
+import { BudgetService } from '@/services/budgetService';
+import { useToast } from '@/hooks/use-toast';
 
 interface BudgetAllocationDrawerProps {
   open: boolean;
@@ -29,13 +36,86 @@ export function BudgetAllocationDrawer({
 }: BudgetAllocationDrawerProps) {
   const [showTransferDialog, setShowTransferDialog] = useState(false);
   const [showAdjustmentDialog, setShowAdjustmentDialog] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Edit form state
+  const [editAmount, setEditAmount] = useState(allocation?.allocated_amount.toString() || '');
+  const [editRegion, setEditRegion] = useState(allocation?.region || '');
+  const [editOrgUnitId, setEditOrgUnitId] = useState(allocation?.organizational_unit_id || '');
+  const [editNotes, setEditNotes] = useState(allocation?.notes || '');
   
   const { data: commitments = [], isLoading: commitmentsLoading } = useBudgetCommitments(
     allocation?.id
   );
   const { data: matterTypes } = useMatterTypes();
+  const { units: orgUnits } = useOrganizationalUnits();
+  const { toast } = useToast();
 
   if (!allocation) return null;
+
+  // Reset edit state when allocation changes
+  const handleEditStart = () => {
+    setEditAmount(allocation.allocated_amount.toString());
+    setEditRegion(allocation.region || '');
+    setEditOrgUnitId(allocation.organizational_unit_id || '');
+    setEditNotes(allocation.notes || '');
+    setIsEditing(true);
+  };
+
+  const handleEditCancel = () => {
+    setIsEditing(false);
+  };
+
+  const handleEditSave = async () => {
+    const newAmount = parseFloat(editAmount);
+    
+    // Validation
+    if (isNaN(newAmount) || newAmount <= 0) {
+      toast({
+        title: 'Ungültiger Betrag',
+        description: 'Bitte geben Sie einen gültigen Betrag ein.',
+        variant: 'destructive'
+      });
+      return;
+    }
+    
+    const minAmount = (allocation.reserved_amount || 0) + (allocation.consumed_amount || 0);
+    if (newAmount < minAmount) {
+      toast({
+        title: 'Betrag zu niedrig',
+        description: `Der allokierte Betrag (${formatGermanCurrency(newAmount)}) darf nicht unter dem bereits gebundenen und verbrauchten Budget (${formatGermanCurrency(minAmount)}) liegen.`,
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await BudgetService.updateAllocation(allocation.id, {
+        allocated_amount: newAmount,
+        region: editRegion || null,
+        organizational_unit_id: editOrgUnitId || null,
+        notes: editNotes || null
+      });
+
+      toast({
+        title: 'Erfolg',
+        description: 'Allokation wurde aktualisiert.'
+      });
+
+      setIsEditing(false);
+      onUpdate?.();
+    } catch (error) {
+      toast({
+        title: 'Fehler',
+        description: error instanceof Error ? error.message : 'Allokation konnte nicht aktualisiert werden',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const matterType = matterTypes?.find(mt => mt.matter_type === allocation.matter_type);
   const orgUnit = (allocation as any).organizational_units;
@@ -62,28 +142,107 @@ export function BudgetAllocationDrawer({
           </SheetHeader>
 
           <div className="space-y-6 py-6">
-            {/* Status Overview */}
-            <div>
-              <h3 className="text-sm font-medium mb-3">Budget Status</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Zugewiesen</p>
-                  <p className="text-2xl font-bold">{formatGermanCurrency(allocated)}</p>
+            {/* Edit Mode or Status Overview */}
+            {isEditing ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-medium">Allokation bearbeiten</h3>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={handleEditCancel} disabled={isSaving}>
+                      <X className="h-4 w-4 mr-1" />
+                      Abbrechen
+                    </Button>
+                    <Button size="sm" onClick={handleEditSave} disabled={isSaving}>
+                      <Check className="h-4 w-4 mr-1" />
+                      Speichern
+                    </Button>
+                  </div>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Reserviert</p>
-                  <p className="text-2xl font-bold">{formatGermanCurrency(reserved)}</p>
-                </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Verbraucht</p>
-                  <p className="text-2xl font-bold">{formatGermanCurrency(consumed)}</p>
-                </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Verfügbar</p>
-                  <p className="text-2xl font-bold">{formatGermanCurrency(available)}</p>
+
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="edit-amount">Allokierter Betrag *</Label>
+                    <Input
+                      id="edit-amount"
+                      type="number"
+                      step="0.01"
+                      value={editAmount}
+                      onChange={(e) => setEditAmount(e.target.value)}
+                      placeholder="500000.00"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Minimum: {formatGermanCurrency((allocation.reserved_amount || 0) + (allocation.consumed_amount || 0))}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-region">Region</Label>
+                    <Input
+                      id="edit-region"
+                      value={editRegion}
+                      onChange={(e) => setEditRegion(e.target.value)}
+                      placeholder="z.B. DACH, EU, Global"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-org-unit">Organisationseinheit</Label>
+                    <Select value={editOrgUnitId} onValueChange={setEditOrgUnitId}>
+                      <SelectTrigger id="edit-org-unit">
+                        <SelectValue placeholder="Organisationseinheit wählen" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Keine</SelectItem>
+                        {orgUnits.map((unit) => (
+                          <SelectItem key={unit.id} value={unit.id}>
+                            {unit.unit_name} ({unit.unit_type})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-notes">Notizen</Label>
+                    <Textarea
+                      id="edit-notes"
+                      value={editNotes}
+                      onChange={(e) => setEditNotes(e.target.value)}
+                      placeholder="Zusätzliche Informationen..."
+                      rows={3}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-medium">Budget Status</h3>
+                  <Button size="sm" variant="ghost" onClick={handleEditStart}>
+                    <Pencil className="h-3 w-3 mr-1" />
+                    Bearbeiten
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Zugewiesen</p>
+                    <p className="text-2xl font-bold">{formatGermanCurrency(allocated)}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Reserviert</p>
+                    <p className="text-2xl font-bold">{formatGermanCurrency(reserved)}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Verbraucht</p>
+                    <p className="text-2xl font-bold">{formatGermanCurrency(consumed)}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Verfügbar</p>
+                    <p className="text-2xl font-bold">{formatGermanCurrency(available)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Utilization */}
             <div>
