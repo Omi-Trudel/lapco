@@ -94,7 +94,7 @@ const navigationItems = [
     href: "/admin",
   },
   {
-    title: "External Dashboard",
+    title: "Law Firm Dashboard",
     icon: ExternalLink,
     href: "/external/dashboard",
   },
