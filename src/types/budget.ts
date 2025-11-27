@@ -46,8 +46,9 @@ export interface CreateAdjustmentParams {
 }
 
 export interface BudgetSummary {
+  total_budget: number;
   total_allocated: number;
-  total_reserved: number;
+  total_committed: number;
   total_consumed: number;
   total_available: number;
   utilization_pct: number;
@@ -55,9 +56,10 @@ export interface BudgetSummary {
 }
 
 export interface BurnRateData {
-  date: string;  // Month name (e.g., "Jan", "Feb")
-  consumed: number;  // Cumulative consumed amount
-  reserved: number;  // Cumulative reserved amount
-  forecast: number;  // Forecasted amount
-  allocated: number;  // Total allocated budget (constant reference line)
+  date: string;
+  totalBudget: number;
+  allocated: number;
+  committed: number;
+  consumed: number;
+  forecast: number;
 }

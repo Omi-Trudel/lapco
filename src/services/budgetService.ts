@@ -193,47 +193,58 @@ export class BudgetService {
     await this.updateAllocation(adjustment.budget_allocation_id, updates);
   }
 
-  // Budget Summary
   static async getBudgetSummary(budgetId: string): Promise<BudgetSummary> {
-    const { data: allocations, error } = await supabase
-      .from('budget_allocations')
+    // Get the annual budget
+    const { data: budget, error: budgetError } = await supabase
+      .from('annual_budgets')
       .select('*')
-      .eq('annual_budget_id', budgetId);
-
-    if (error) throw error;
-
-    const summary = (allocations || []).reduce(
-      (acc, alloc) => ({
-        total_allocated: acc.total_allocated + (alloc.allocated_amount || 0),
-        total_reserved: acc.total_reserved + (alloc.reserved_amount || 0),
-        total_consumed: acc.total_consumed + (alloc.consumed_amount || 0),
-        total_available: 0,
-        utilization_pct: 0,
-        alert_count: 0
-      }),
-      {
-        total_allocated: 0,
-        total_reserved: 0,
-        total_consumed: 0,
-        total_available: 0,
-        utilization_pct: 0,
-        alert_count: 0
-      }
-    );
-
-    summary.total_available = summary.total_allocated - summary.total_reserved - summary.total_consumed;
-    summary.utilization_pct = summary.total_allocated > 0 
-      ? ((summary.total_reserved + summary.total_consumed) / summary.total_allocated) * 100 
-      : 0;
+      .eq('id', budgetId)
+      .single();
     
-    summary.alert_count = (allocations || []).filter(alloc => {
-      const utilization = alloc.allocated_amount > 0
-        ? ((alloc.reserved_amount || 0) + (alloc.consumed_amount || 0)) / alloc.allocated_amount
-        : 0;
-      return utilization >= 0.8;
-    }).length;
+    if (budgetError) throw budgetError;
+    if (!budget) throw new Error('Budget not found');
 
-    return summary;
+    // Get allocations summary
+    const { data: allocations, error: allocError } = await supabase
+      .from('budget_allocations')
+      .select('id, allocated_amount, reserved_amount, consumed_amount')
+      .eq('annual_budget_id', budgetId);
+    
+    if (allocError) throw allocError;
+
+    const totalAllocated = allocations?.reduce((sum, a) => sum + (a.allocated_amount || 0), 0) || 0;
+    const totalConsumed = allocations?.reduce((sum, a) => sum + (a.consumed_amount || 0), 0) || 0;
+
+    // Get commitments for TBV calculation
+    const allocationIds = allocations?.map(a => a.id) || [];
+    const { data: commitments, error: commitError } = await supabase
+      .from('budget_commitments')
+      .select('commitment_amount')
+      .in('budget_allocation_id', allocationIds)
+      .eq('status', 'active');
+    
+    if (commitError) throw commitError;
+
+    const totalCommitted = commitments?.reduce((sum, c) => sum + (c.commitment_amount || 0), 0) || 0;
+    const totalAvailable = budget.total_budget - totalAllocated;
+    const utilizationPct = budget.total_budget > 0 ? (totalConsumed / budget.total_budget) * 100 : 0;
+
+    // Count budget alerts
+    const { count: alertCount } = await supabase
+      .from('budget_alert_history')
+      .select('*', { count: 'exact', head: true })
+      .in('allocation_id', allocationIds)
+      .gte('sent_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+
+    return {
+      total_budget: budget.total_budget,
+      total_allocated: totalAllocated,
+      total_committed: totalCommitted,
+      total_consumed: totalConsumed,
+      total_available: totalAvailable,
+      utilization_pct: utilizationPct,
+      alert_count: alertCount || 0
+    };
   }
 
   /**

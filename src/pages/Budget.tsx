@@ -171,9 +171,9 @@ export default function Budget() {
             <div>
               {summary && (
                 <BudgetForecastPanel
-                  totalBudget={summary.total_allocated}
+                  totalBudget={summary.total_budget}
                   consumed={summary.total_consumed}
-                  reserved={summary.total_reserved}
+                  committed={summary.total_committed}
                 />
               )}
             </div>
@@ -215,9 +215,9 @@ export default function Budget() {
             />
             {summary && (
               <BudgetForecastPanel
-                totalBudget={summary.total_allocated}
+                totalBudget={summary.total_budget}
                 consumed={summary.total_consumed}
-                reserved={summary.total_reserved}
+                committed={summary.total_committed}
               />
             )}
           </div>
