@@ -267,6 +267,20 @@ export function EnhancedWorkPackageDrawer({
     console.log('🔍 [SCAN_FIELDS] localPricingData:', localPricingData);
     console.log('🔍 [SCAN_FIELDS] localAnswers:', localAnswers);
     
+    // CRITICAL FIX: Capture currently focused field's uncommitted value
+    let effectivePricingData = { ...localPricingData };
+    if (focusedField && focusedValue) {
+      const seniorityLevels = SENIORITY_LEVELS;
+      const isHourlyRate = seniorityLevels.some(level => level.key === focusedField);
+      const saveField = isHourlyRate ? `rate_${focusedField}` : focusedField;
+      const numericValue = parseGermanCurrency(focusedValue);
+      if (numericValue !== null) {
+        effectivePricingData[saveField] = numericValue.toString();
+        console.log(`🔍 [SCAN_FIELDS] Captured uncommitted focused field: ${saveField} = ${numericValue}`);
+      }
+    }
+    console.log('🔍 [SCAN_FIELDS] effectivePricingData:', effectivePricingData);
+    
     const questionAnswerData: Record<string, any> = {};
     const pricingFieldData: Record<string, any> = {};
     
@@ -300,9 +314,9 @@ export function EnhancedWorkPackageDrawer({
         // Only extract fixed_price, total_amount
         console.log('🔍 [SCAN_FIELDS] Processing FESTPREIS fields');
         ['fixed_price', 'total_amount'].forEach(field => {
-          if (localPricingData[field] !== undefined && localPricingData[field] !== null && localPricingData[field] !== '') {
-            pricingFieldData[field] = localPricingData[field];
-            console.log(`🔍 [SCAN_FIELDS] Festpreis: ${field} = ${localPricingData[field]}`);
+          if (effectivePricingData[field] !== undefined && effectivePricingData[field] !== null && effectivePricingData[field] !== '') {
+            pricingFieldData[field] = effectivePricingData[field];
+            console.log(`🔍 [SCAN_FIELDS] Festpreis: ${field} = ${effectivePricingData[field]}`);
           }
         });
         break;
@@ -310,7 +324,7 @@ export function EnhancedWorkPackageDrawer({
       case 'aufwand':
         // Extract all rate_* fields + indicative_amount + hours_estimate
         console.log('🔍 [SCAN_FIELDS] Processing AUFWAND fields');
-        Object.entries(localPricingData).forEach(([key, value]) => {
+        Object.entries(effectivePricingData).forEach(([key, value]) => {
           if ((key.startsWith('rate_') || key === 'indicative_amount' || key === 'hours_estimate') && 
               value !== undefined && value !== null && value !== '') {
             pricingFieldData[key] = value;
@@ -322,7 +336,7 @@ export function EnhancedWorkPackageDrawer({
       case 'cap':
         // Extract rate_* fields + cap_amount + hours fields
         console.log('🔍 [SCAN_FIELDS] Processing CAP fields');
-        Object.entries(localPricingData).forEach(([key, value]) => {
+        Object.entries(effectivePricingData).forEach(([key, value]) => {
           if ((key.startsWith('rate_') || key === 'cap_amount' || key.includes('hours')) && 
               value !== undefined && value !== null && value !== '') {
             pricingFieldData[key] = value;
@@ -334,7 +348,7 @@ export function EnhancedWorkPackageDrawer({
       default:
         // Fallback: Process all pricing data if pricing type is unknown
         console.warn(`⚠️ [SCAN_FIELDS] Unknown pricing type: ${pricingType}, processing all pricing data`);
-        Object.entries(localPricingData).forEach(([key, value]) => {
+        Object.entries(effectivePricingData).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== '') {
             pricingFieldData[key] = value;
             console.log(`🔍 [SCAN_FIELDS] Pricing (fallback): ${key} = ${value}`);
