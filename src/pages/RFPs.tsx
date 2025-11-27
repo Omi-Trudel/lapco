@@ -100,7 +100,7 @@ export default function RFPs() {
           current_step,
           created_at,
           updated_at,
-          mandates!inner (
+          mandates!rfps_mandate_id_fkey (
             id,
             title,
             description,
