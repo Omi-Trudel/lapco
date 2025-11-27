@@ -11,6 +11,7 @@ interface BudgetBurnRateChartProps {
     consumed: number;
     reserved: number;
     forecast: number;
+    allocated: number;
   }>;
   isLoading?: boolean;
   error?: Error | null;
@@ -131,6 +132,15 @@ export function BudgetBurnRateChart({
               strokeWidth={2}
               strokeDasharray="5 5"
               name="Prognose"
+              dot={{ r: 3 }}
+              activeDot={{ r: 5 }}
+            />
+            <Line 
+              type="monotone" 
+              dataKey="allocated" 
+              stroke="hsl(142 76% 36%)" 
+              strokeWidth={2}
+              name="Allokiertes Budget"
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />
