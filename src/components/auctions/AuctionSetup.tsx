@@ -255,12 +255,9 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
                       }
                     }}
                   />
-                  <Label htmlFor={`bidder-${bidder.anbieter_id}`} className="flex items-center gap-2 cursor-pointer flex-1">
-                    {bidder.logo_url && (
-                      <img src={bidder.logo_url} alt={bidder.anbieter_name} className="h-6 w-6 object-contain" />
-                    )}
-                    <span>{bidder.anbieter_name}</span>
-                  </Label>
+                    <Label htmlFor={`bidder-${bidder.anbieter_id}`} className="cursor-pointer flex-1">
+                      {bidder.anbieter_name}
+                    </Label>
                 </div>
               ))}
             </div>
