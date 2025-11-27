@@ -28,7 +28,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center">
+      <div className="container flex h-16 items-center relative">
         <div className="flex items-center space-x-4">
           <Button variant="ghost" size="icon" className="md:hidden">
             <Menu className="h-4 w-4" />
@@ -60,17 +60,17 @@ export function Header() {
           {user && <OrganizationSwitcher />}
         </div>
 
+        {user && (
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
+            <img 
+              src={feevalLogo} 
+              alt="Feeval.com" 
+              className="h-14 w-auto object-contain"
+            />
+          </div>
+        )}
+
         <div className="flex flex-1 items-center space-x-4 justify-end">
-          {user && (
-            <div className="flex items-center">
-              <img 
-                src={feevalLogo} 
-                alt="Feeval.com" 
-                className="h-12 w-auto object-contain"
-              />
-            </div>
-          )}
-          
           {user && (
             <>
               <Button variant="ghost" size="icon" className="relative">
