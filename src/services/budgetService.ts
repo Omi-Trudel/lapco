@@ -238,10 +238,10 @@ export class BudgetService {
 
   /**
    * Get monthly burn rate data for a budget
-   * Shows cumulative TBV (reserved) and consumed amounts per month
+   * Uses budget_allocations for consistent data with overview cards
    */
   static async getBurnRateData(budgetId: string) {
-    // 1. Get fiscal year
+    // 1. Get fiscal year and total budget
     const { data: budget, error: budgetError } = await supabase
       .from('annual_budgets')
       .select('fiscal_year, total_budget')
@@ -251,75 +251,51 @@ export class BudgetService {
     if (budgetError) throw budgetError;
     
     const fiscalYear = budget.fiscal_year;
-    const startDate = new Date(fiscalYear, 0, 1);
-    const endDate = new Date(fiscalYear, 11, 31, 23, 59, 59);
     
-    // 2. Get all allocations for this budget
+    // 2. Get allocation summary for reserved and consumed amounts
     const { data: allocations, error: allocError } = await supabase
       .from('budget_allocations')
-      .select('id')
+      .select('reserved_amount, consumed_amount, allocated_amount')
       .eq('annual_budget_id', budgetId);
       
     if (allocError) throw allocError;
     
-    const allocationIds = allocations?.map(a => a.id) || [];
-    
-    if (allocationIds.length === 0) {
-      return this.generateEmptyBurnRateData(fiscalYear);
+    if (!allocations || allocations.length === 0) {
+      return this.generateEmptyBurnRateData(fiscalYear, budget.total_budget);
     }
     
-    // 3. Get all commitments with their consumption data
-    const { data: commitments, error: commitError } = await supabase
-      .from('budget_commitments')
-      .select(`
-        id,
-        mandate_id,
-        commitment_amount,
-        consumed_amount,
-        commitment_date,
-        status,
-        created_at
-      `)
-      .in('budget_allocation_id', allocationIds)
-      .order('commitment_date', { ascending: true });
-      
-    if (commitError) throw commitError;
+    // Calculate totals from allocations (same as overview cards)
+    const totalReserved = allocations.reduce(
+      (sum, a) => sum + (a.reserved_amount || 0), 0
+    );
     
-    // 4. Get invoice history for consumed tracking
-    const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
+    const totalConsumed = allocations.reduce(
+      (sum, a) => sum + (a.consumed_amount || 0), 0
+    );
     
-    let invoiceHistory: any[] = [];
-    if (mandateIds.length > 0) {
-      const { data: invoices, error: invoiceError } = await supabase
-        .from('invoices')
-        .select('mandate_id, total_amount, reviewed_at, status')
-        .in('mandate_id', mandateIds)
-        .eq('status', 'approved')
-        .gte('reviewed_at', startDate.toISOString())
-        .lte('reviewed_at', endDate.toISOString())
-        .order('reviewed_at', { ascending: true });
-        
-      if (!invoiceError && invoices) {
-        invoiceHistory = invoices;
-      }
-    }
+    const totalAllocated = allocations.reduce(
+      (sum, a) => sum + (a.allocated_amount || 0), 0
+    );
     
-    // 5. Aggregate by month
+    // 3. Aggregate by month
     return this.aggregateBurnRateByMonth(
       fiscalYear,
-      commitments || [],
-      invoiceHistory,
+      totalReserved,
+      totalConsumed,
+      totalAllocated,
       budget.total_budget
     );
   }
 
   /**
-   * Aggregate commitments and invoices into monthly cumulative data
+   * Aggregate allocation data into monthly display data
+   * Uses current totals from budget_allocations (consistent with overview cards)
    */
   private static aggregateBurnRateByMonth(
     fiscalYear: number,
-    commitments: any[],
-    invoices: any[],
+    totalReserved: number,
+    totalConsumed: number,
+    totalAllocated: number,
     totalBudget: number
   ) {
     const months = [
@@ -328,69 +304,48 @@ export class BudgetService {
     ];
     
     const monthlyData: any[] = [];
-    let cumulativeReserved = 0;
-    let cumulativeConsumed = 0;
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
     
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
-      const monthStart = new Date(fiscalYear, monthIndex, 1);
-      const monthEnd = new Date(fiscalYear, monthIndex + 1, 0, 23, 59, 59);
-      
-      // Calculate RESERVED for this month
-      const newCommitmentsThisMonth = commitments.filter(c => {
-        const commitDate = new Date(c.commitment_date || c.created_at);
-        return commitDate >= monthStart && commitDate <= monthEnd;
-      });
-      
-      const monthReserved = newCommitmentsThisMonth.reduce(
-        (sum, c) => sum + (c.commitment_amount || 0), 
-        0
-      );
-      cumulativeReserved += monthReserved;
-      
-      // Calculate CONSUMED for this month
-      const approvedInvoicesThisMonth = invoices.filter(inv => {
-        const approvedDate = new Date(inv.reviewed_at);
-        return approvedDate >= monthStart && approvedDate <= monthEnd;
-      });
-      
-      const monthConsumed = approvedInvoicesThisMonth.reduce(
-        (sum, inv) => sum + (inv.total_amount || 0),
-        0
-      );
-      cumulativeConsumed += monthConsumed;
-      
-      // Calculate FORECAST
-      const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentYear = now.getFullYear();
       const isCurrentOrPastMonth = (
         fiscalYear < currentYear ||
         (fiscalYear === currentYear && monthIndex <= currentMonth)
       );
       
       let forecast: number;
+      let displayReserved: number;
+      let displayConsumed: number;
       
       if (isCurrentOrPastMonth) {
-        forecast = cumulativeConsumed;
+        // Show current totals for past/current months
+        displayReserved = totalReserved;
+        displayConsumed = totalConsumed;
+        forecast = totalConsumed;
       } else {
+        // For future months, show forecast
+        displayReserved = totalReserved;
+        displayConsumed = totalConsumed;
+        
         const monthsElapsed = currentYear === fiscalYear 
           ? currentMonth + 1 
           : 12;
         const avgMonthlyBurn = monthsElapsed > 0 
-          ? cumulativeConsumed / monthsElapsed 
+          ? totalConsumed / monthsElapsed 
           : 0;
         
         const monthsToForecast = monthIndex - (currentYear === fiscalYear ? currentMonth : 11);
-        forecast = cumulativeConsumed + (avgMonthlyBurn * monthsToForecast);
-        
+        forecast = totalConsumed + (avgMonthlyBurn * monthsToForecast);
         forecast = Math.min(forecast, totalBudget);
       }
       
       monthlyData.push({
         date: months[monthIndex],
-        consumed: Math.round(cumulativeConsumed * 100) / 100,
-        reserved: Math.round(cumulativeReserved * 100) / 100,
-        forecast: Math.round(forecast * 100) / 100
+        consumed: Math.round(displayConsumed * 100) / 100,
+        reserved: Math.round(displayReserved * 100) / 100,
+        forecast: Math.round(forecast * 100) / 100,
+        allocated: Math.round(totalAllocated * 100) / 100
       });
     }
     
@@ -398,9 +353,9 @@ export class BudgetService {
   }
 
   /**
-   * Generate empty data when no commitments exist
+   * Generate empty data when no allocations exist
    */
-  private static generateEmptyBurnRateData(fiscalYear: number) {
+  private static generateEmptyBurnRateData(fiscalYear: number, totalBudget: number) {
     const months = [
       'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
       'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
@@ -410,7 +365,8 @@ export class BudgetService {
       date: month,
       consumed: 0,
       reserved: 0,
-      forecast: 0
+      forecast: 0,
+      allocated: totalBudget
     }));
   }
 }

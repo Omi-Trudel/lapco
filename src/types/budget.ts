@@ -59,4 +59,5 @@ export interface BurnRateData {
   consumed: number;  // Cumulative consumed amount
   reserved: number;  // Cumulative reserved amount
   forecast: number;  // Forecasted amount
+  allocated: number;  // Total allocated budget (constant reference line)
 }
