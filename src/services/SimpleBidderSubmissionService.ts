@@ -83,8 +83,10 @@ export class SimpleBidderSubmissionService {
         question_fields: Object.keys(question_answers)
       });
 
-      // Normalize status to 'submitted' or 'draft'
-      const normalizedStatus = submission.status === 'submitted' ? 'submitted' : 'draft';
+      // Normalize status to match application values
+      // Database has 'final' but application expects 'submitted'
+      // Map: 'final' -> 'submitted', everything else -> 'draft'
+      const normalizedStatus = submission.status === 'final' ? 'submitted' : 'draft';
 
       return {
         pricing_data,
@@ -117,6 +119,12 @@ export class SimpleBidderSubmissionService {
     console.log('💾 [SERVICE_SAVE] Status:', status);
     console.log('💾 [SERVICE_SAVE] Field data received:', fieldData);
     console.log('💾 [SERVICE_SAVE] Field data keys:', Object.keys(fieldData));
+
+    // Map application status to database status
+    // Database constraint allows: 'open', 'draft', 'final'
+    // Application uses: 'draft', 'submitted'
+    const dbStatus = status === 'submitted' ? 'final' : status;
+    console.log('💾 [SERVICE_SAVE] Status mapping:', { appStatus: status, dbStatus });
 
     try {
       // VALIDATION: Check data structure
@@ -167,7 +175,7 @@ export class SimpleBidderSubmissionService {
         rfp_invitation_id: rfpInvitationId,
         pricing_data: pricingData,
         question_answers: questionAnswers,
-        status: status,
+        status: dbStatus,
         submitted_at: status === 'submitted' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString()
       };
