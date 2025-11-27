@@ -42,7 +42,7 @@ interface BidsSubmittedCardsProps {
 
 export function BidsSubmittedCards({ 
   items, 
-  title = "Bids submitted",
+  title = "RfPs closed",
   onViewItem,
   onAuctionClick,
   showSeparator = true 
