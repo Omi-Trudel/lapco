@@ -35,7 +35,7 @@ export function useEligibleRFPs() {
             id,
             zusammenfassung,
             created_at,
-            mandates!inner (
+            mandates!rfps_mandate_id_fkey (
               id,
               title,
               organization_id
