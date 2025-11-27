@@ -8,10 +8,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 interface BudgetBurnRateChartProps {
   data?: Array<{
     date: string;
-    consumed: number;
-    reserved: number;
-    forecast: number;
+    totalBudget: number;
     allocated: number;
+    committed: number;
+    consumed: number;
+    forecast: number;
   }>;
   isLoading?: boolean;
   error?: Error | null;
@@ -109,6 +110,33 @@ export function BudgetBurnRateChart({
             />
             <Line 
               type="monotone" 
+              dataKey="totalBudget" 
+              stroke="hsl(var(--muted-foreground))" 
+              strokeWidth={2}
+              name="Gesamtbudget"
+              dot={{ r: 3 }}
+              activeDot={{ r: 5 }}
+            />
+            <Line 
+              type="monotone" 
+              dataKey="allocated" 
+              stroke="hsl(var(--primary))" 
+              strokeWidth={2}
+              name="Allokiert"
+              dot={{ r: 3 }}
+              activeDot={{ r: 5 }}
+            />
+            <Line 
+              type="monotone" 
+              dataKey="committed" 
+              stroke="hsl(142 76% 36%)" 
+              strokeWidth={2}
+              name="Gebunden (TBV)"
+              dot={{ r: 3 }}
+              activeDot={{ r: 5 }}
+            />
+            <Line 
+              type="monotone" 
               dataKey="consumed" 
               stroke="hsl(var(--destructive))" 
               strokeWidth={2}
@@ -118,29 +146,11 @@ export function BudgetBurnRateChart({
             />
             <Line 
               type="monotone" 
-              dataKey="reserved" 
-              stroke="hsl(var(--primary))" 
-              strokeWidth={2}
-              name="Reserviert"
-              dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
-            />
-            <Line 
-              type="monotone" 
               dataKey="forecast" 
-              stroke="hsl(var(--muted-foreground))" 
+              stroke="hsl(36 100% 50%)" 
               strokeWidth={2}
               strokeDasharray="5 5"
               name="Prognose"
-              dot={{ r: 3 }}
-              activeDot={{ r: 5 }}
-            />
-            <Line 
-              type="monotone" 
-              dataKey="allocated" 
-              stroke="hsl(142 76% 36%)" 
-              strokeWidth={2}
-              name="Allokiertes Budget"
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />

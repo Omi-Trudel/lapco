@@ -6,18 +6,18 @@ import { formatCurrency } from '@/lib/utils';
 interface BudgetForecastPanelProps {
   totalBudget: number;
   consumed: number;
-  reserved: number;
+  committed: number;
   monthsRemaining?: number;
 }
 
 export function BudgetForecastPanel({ 
   totalBudget, 
   consumed, 
-  reserved,
+  committed,
   monthsRemaining = 6
 }: BudgetForecastPanelProps) {
-  const available = totalBudget - consumed - reserved;
-  const currentUtilization = ((consumed + reserved) / totalBudget) * 100;
+  const available = totalBudget - consumed - committed;
+  const currentUtilization = ((consumed + committed) / totalBudget) * 100;
   
   // Simple projection based on current burn rate
   const monthsElapsed = 12 - monthsRemaining;
