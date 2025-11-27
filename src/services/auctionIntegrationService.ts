@@ -15,7 +15,7 @@ export interface RFPAuctionConfig {
     amount: number;
     comparisonRelevant: boolean;
   }>;
-  minParticipants: number;
+  selectedBidderIds: string[];
   antiSnipingWindow?: number;
   antiSnipingExtension?: number;
   maxExtensions?: number;
@@ -60,11 +60,12 @@ export class AuctionIntegrationService {
           visibilityMode: config.visibilityMode,
           comparisonValue: config.comparisonValue,
           phases: config.phases,
-          minParticipants: config.minParticipants,
+          minParticipants: config.selectedBidderIds.length,
           antiSnipingWindow: config.antiSnipingWindow || 5,
           antiSnipingExtension: config.antiSnipingExtension || 5,
           maxExtensions: config.maxExtensions || 10
-        }
+        },
+        _selected_bidder_ids: config.selectedBidderIds
       });
 
       if (error) {

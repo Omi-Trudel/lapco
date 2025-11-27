@@ -4768,10 +4768,16 @@ export type Database = {
         Args: { questions_array: string[] }
         Returns: Json
       }
-      create_auction_from_rfp: {
-        Args: { _auction_config: Json; _rfp_id: string }
-        Returns: string
-      }
+      create_auction_from_rfp:
+        | { Args: { _auction_config: Json; _rfp_id: string }; Returns: string }
+        | {
+            Args: {
+              _auction_config: Json
+              _rfp_id: string
+              _selected_bidder_ids?: string[]
+            }
+            Returns: string
+          }
       create_password_reset_token: {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string

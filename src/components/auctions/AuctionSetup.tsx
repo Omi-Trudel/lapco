@@ -26,7 +26,6 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
     timezone: "Europe/Berlin",
     startDate: "",
     endDate: "",
-    minParticipants: 3,
     auctionType: "rank_lowest",
     comparisonValue: "total_price",
     phases: [
@@ -36,6 +35,12 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
       { name: "Abschluss", amount: 15000, comparisonRelevant: false }
     ]
   });
+
+  const [selectedBidders, setSelectedBidders] = useState<string[]>([]);
+
+  // Get current RFP's bidders
+  const currentRfp = rfps.find(r => r.id === formData.selectedRfpId);
+  const availableBidders = currentRfp?.bidders || [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +59,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
         visibilityMode: formData.auctionType as any,
         comparisonValue: formData.comparisonValue as any,
         phases: formData.phases,
-        minParticipants: formData.minParticipants,
+        selectedBidderIds: selectedBidders,
       });
 
       // Pass the created auction data to parent
@@ -155,19 +160,6 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="minParticipants" className="flex items-center gap-2">
-                <Users className="h-4 w-4" />
-                Min. Teilnehmer
-              </Label>
-              <Input
-                id="minParticipants"
-                type="number"
-                min="2"
-                value={formData.minParticipants}
-                onChange={(e) => setFormData({ ...formData, minParticipants: parseInt(e.target.value) })}
-              />
-            </div>
           </CardContent>
         </Card>
 
@@ -217,6 +209,71 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
         </Card>
       </div>
 
+      {/* Bidder Selection */}
+      {formData.selectedRfpId && availableBidders.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />
+              Bieter auswählen
+            </CardTitle>
+            <CardDescription>
+              Wählen Sie die Bieter aus, die zur Auktion eingeladen werden sollen ({availableBidders.length} verfügbar)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-2 mb-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedBidders(availableBidders.map(b => b.anbieter_id))}
+              >
+                Alle auswählen
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedBidders([])}
+              >
+                Alle abwählen
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {availableBidders.map((bidder) => (
+                <div key={bidder.anbieter_id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-accent/50">
+                  <Checkbox
+                    id={`bidder-${bidder.anbieter_id}`}
+                    checked={selectedBidders.includes(bidder.anbieter_id)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSelectedBidders([...selectedBidders, bidder.anbieter_id]);
+                      } else {
+                        setSelectedBidders(selectedBidders.filter(id => id !== bidder.anbieter_id));
+                      }
+                    }}
+                  />
+                  <Label htmlFor={`bidder-${bidder.anbieter_id}`} className="flex items-center gap-2 cursor-pointer flex-1">
+                    {bidder.logo_url && (
+                      <img src={bidder.logo_url} alt={bidder.anbieter_name} className="h-6 w-6 object-contain" />
+                    )}
+                    <span>{bidder.anbieter_name}</span>
+                  </Label>
+                </div>
+              ))}
+            </div>
+
+            {selectedBidders.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Bitte wählen Sie mindestens einen Bieter aus.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Auction Type */}
       <Card>
         <CardHeader>
@@ -262,7 +319,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
           type="submit" 
           variant="professional" 
           size="lg"
-          disabled={!formData.selectedRfpId || creating}
+          disabled={!formData.selectedRfpId || selectedBidders.length === 0 || creating}
         >
           {creating ? 'Erstelle Auktion...' : 'Auktion erstellen'}
         </Button>
