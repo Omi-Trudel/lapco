@@ -347,7 +347,7 @@ export class BudgetService {
     totalConsumed: number,
     totalAllocated: number,
     totalBudget: number,
-    cumulativeAllocations: number[]
+    cumulativeCommitments: number[]
   ) {
     const months = [
       'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
@@ -360,43 +360,23 @@ export class BudgetService {
     const currentYear = now.getFullYear();
     
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
-      const isCurrentOrPastMonth = (
-        fiscalYear < currentYear ||
-        (fiscalYear === currentYear && monthIndex <= currentMonth)
-      );
+      const isPast = fiscalYear < currentYear || 
+                     (fiscalYear === currentYear && monthIndex < currentMonth);
+      const isCurrent = fiscalYear === currentYear && monthIndex === currentMonth;
       
-      let forecast: number;
-      let displayReserved: number;
-      let displayConsumed: number;
+      let displayConsumed = 0;
       
-      if (isCurrentOrPastMonth) {
-        // Show current totals for past/current months
-        displayReserved = totalReserved;
-        displayConsumed = totalConsumed;
-        forecast = totalConsumed;
-      } else {
-        // For future months, show forecast
-        displayReserved = totalReserved;
-        displayConsumed = totalConsumed;
-        
-        const monthsElapsed = currentYear === fiscalYear 
-          ? currentMonth + 1 
-          : 12;
-        const avgMonthlyBurn = monthsElapsed > 0 
-          ? totalConsumed / monthsElapsed 
-          : 0;
-        
-        const monthsToForecast = monthIndex - (currentYear === fiscalYear ? currentMonth : 11);
-        forecast = totalConsumed + (avgMonthlyBurn * monthsToForecast);
-        forecast = Math.min(forecast, totalBudget);
+      if (isPast || isCurrent) {
+        const progressFactor = (monthIndex + 1) / 12;
+        displayConsumed = totalConsumed * progressFactor;
       }
       
       monthlyData.push({
         date: months[monthIndex],
-        consumed: Math.round(displayConsumed * 100) / 100,
-        reserved: Math.round(displayReserved * 100) / 100,
-        forecast: Math.round(forecast * 100) / 100,
-        allocated: Math.round(cumulativeAllocations[monthIndex] * 100) / 100
+        totalBudget: totalBudget,
+        allocated: totalAllocated,
+        committed: cumulativeCommitments[monthIndex],
+        consumed: Math.round(displayConsumed * 100) / 100
       });
     }
     
@@ -414,10 +394,10 @@ export class BudgetService {
     
     return months.map(month => ({
       date: month,
-      consumed: 0,
-      reserved: 0,
-      forecast: 0,
-      allocated: totalBudget
+      totalBudget: totalBudget,
+      allocated: 0,
+      committed: 0,
+      consumed: 0
     }));
   }
 }
