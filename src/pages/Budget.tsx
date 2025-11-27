@@ -8,7 +8,6 @@ import { BudgetOverviewCards } from '@/components/budget/BudgetOverviewCards';
 import { BudgetAlertBanner } from '@/components/budget/BudgetAlertBanner';
 import { BudgetAllocationTable } from '@/components/budget/BudgetAllocationTable';
 import { BudgetBurnRateChart } from '@/components/budget/BudgetBurnRateChart';
-import { BudgetForecastPanel } from '@/components/budget/BudgetForecastPanel';
 import { CreateBudgetDialog } from '@/components/budget/CreateBudgetDialog';
 import { CreateAllocationDialog } from '@/components/budget/CreateAllocationDialog';
 import { BudgetApprovalQueue } from '@/components/budget/BudgetApprovalQueue';
@@ -160,24 +159,11 @@ export default function Budget() {
         <TabsContent value="overview" className="space-y-6">
           {summary && <BudgetOverviewCards summary={summary} />}
           
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <BudgetBurnRateChart 
-                data={burnRateData}
-                isLoading={isBurnRateLoading}
-                error={burnRateError}
-              />
-            </div>
-            <div>
-              {summary && (
-                <BudgetForecastPanel
-                  totalBudget={summary.total_budget}
-                  consumed={summary.total_consumed}
-                  committed={summary.total_committed}
-                />
-              )}
-            </div>
-          </div>
+          <BudgetBurnRateChart 
+            data={burnRateData}
+            isLoading={isBurnRateLoading}
+            error={burnRateError}
+          />
         </TabsContent>
 
         <TabsContent value="allocations" className="space-y-6">
@@ -207,20 +193,11 @@ export default function Budget() {
 
         <TabsContent value="analytics" className="space-y-6">
           <BudgetYearComparison currentYear={selectedYear} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <BudgetBurnRateChart 
-              data={burnRateData}
-              isLoading={isBurnRateLoading}
-              error={burnRateError}
-            />
-            {summary && (
-              <BudgetForecastPanel
-                totalBudget={summary.total_budget}
-                consumed={summary.total_consumed}
-                committed={summary.total_committed}
-              />
-            )}
-          </div>
+          <BudgetBurnRateChart 
+            data={burnRateData}
+            isLoading={isBurnRateLoading}
+            error={burnRateError}
+          />
         </TabsContent>
 
         <TabsContent value="approvals" className="space-y-6">
