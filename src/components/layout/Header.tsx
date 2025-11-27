@@ -6,7 +6,6 @@ import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Link } from 'react-router-dom';
-import feevalLogo from '@/assets/feeval-logo.png';
 
 export function Header() {
   const { user, signOut } = useAuth();
@@ -62,11 +61,10 @@ export function Header() {
 
         {user && (
           <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
-            <img 
-              src={feevalLogo} 
-              alt="Feeval.com" 
-              className="h-14 w-auto object-contain"
-            />
+            <span className="text-lg font-semibold text-legal-gray">
+              <span className="font-bold">Feeval.com</span>
+              <span className="font-normal text-muted-foreground"> - Transforming Fees into Value</span>
+            </span>
           </div>
         )}
 
