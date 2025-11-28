@@ -70,8 +70,21 @@ export class MatterDashboardService {
     const mandateIds = matters?.map(m => m.id) || [];
     const workPackages = await this.fetchWorkPackages(mandateIds);
 
+    // Fetch approved billed totals per mandate
+    const billedTotalsMap = new Map<string, number>();
+    for (const matter of matters || []) {
+      const { data: approvedWip } = await supabase
+        .rpc('get_approved_wip_by_mandate', { _mandate_id: matter.id });
+      
+      // Sum all approved amounts for this mandate
+      const totalBilled = (approvedWip || []).reduce(
+        (sum: number, item: any) => sum + parseFloat(item.approved_total || 0), 0
+      );
+      billedTotalsMap.set(matter.id, totalBilled);
+    }
+
     // Transform to dashboard rows
-    const rows = this.transformToRows(matters, workPackages, filters);
+    const rows = this.transformToRows(matters, workPackages, filters, billedTotalsMap);
 
     // Calculate KPIs
     const kpis = this.calculateKPIs(rows, filters);
@@ -155,7 +168,7 @@ export class MatterDashboardService {
     return data || [];
   }
 
-  private static transformToRows(matters: any[], workPackages: any[], filters: MatterDashboardFilters): MatterDashboardRow[] {
+  private static transformToRows(matters: any[], workPackages: any[], filters: MatterDashboardFilters, billedTotalsMap: Map<string, number>): MatterDashboardRow[] {
     return matters.map(matter => {
       const rfp = matter.rfps[0];
       const invitations = rfp?.rfp_invitations || [];
@@ -191,6 +204,8 @@ export class MatterDashboardService {
         return null;
       }
 
+      const totalWip = billedTotalsMap.get(matter.id) || 0;
+      
       return {
         mandate_id: matter.id,
         mandate_title: matter.title,
@@ -204,8 +219,8 @@ export class MatterDashboardService {
         selected_bidder: selectedBidder,
         billing_type: billingType,
         total_budget: totalBudget,
-        total_wip: 0, // TODO: Connect to timesheet data
-        budget_usage_percent: 0, // TODO: Calculate when WIP is available
+        total_wip: totalWip,
+        budget_usage_percent: totalBudget > 0 ? (totalWip / totalBudget) * 100 : 0,
         priority
       };
     }).filter(Boolean) as MatterDashboardRow[];
