@@ -61,12 +61,12 @@ export function BudgetOverviewCards({ summary, budgetId, fiscalYear, onUpdate, o
       
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Verbraucht</CardTitle>
+          <CardTitle className="text-sm font-medium">Billed</CardTitle>
           <TrendingDown className="h-4 w-4 text-destructive" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{formatCurrency(summary.total_consumed)}</div>
-          <p className="text-xs text-muted-foreground">{summary.utilization_pct.toFixed(1)}% Auslastung</p>
+          <div className="text-2xl font-bold">{formatCurrency(summary.total_billed)}</div>
+          <p className="text-xs text-muted-foreground">{summary.billed_pct.toFixed(1)}% des Gebundenen</p>
         </CardContent>
       </Card>
       

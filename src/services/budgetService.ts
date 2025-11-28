@@ -219,15 +219,36 @@ export class BudgetService {
     const allocationIds = allocations?.map(a => a.id) || [];
     const { data: commitments, error: commitError } = await supabase
       .from('budget_commitments')
-      .select('commitment_amount')
+      .select('commitment_amount, mandate_id')
       .in('budget_allocation_id', allocationIds)
       .eq('status', 'active');
     
     if (commitError) throw commitError;
 
     const totalCommitted = commitments?.reduce((sum, c) => sum + (c.commitment_amount || 0), 0) || 0;
+
+    // Get mandate IDs from active commitments
+    const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
+
+    // Sum approved billed amounts for these mandates
+    let totalBilled = 0;
+    if (mandateIds.length > 0) {
+      const { data: billedData, error: billedError } = await supabase
+        .from('timesheet_line_items')
+        .select(`
+          line_amount,
+          invoices!inner (mandate_id)
+        `)
+        .eq('status', 'approved')
+        .in('invoices.mandate_id', mandateIds);
+      
+      if (billedError) throw billedError;
+      totalBilled = billedData?.reduce((sum, item) => sum + (item.line_amount || 0), 0) || 0;
+    }
+
     const totalAvailable = budget.total_budget - totalAllocated;
     const utilizationPct = budget.total_budget > 0 ? (totalConsumed / budget.total_budget) * 100 : 0;
+    const billedPct = totalCommitted > 0 ? (totalBilled / totalCommitted) * 100 : 0;
 
     // Count budget alerts
     const { count: alertCount } = await supabase
@@ -241,8 +262,10 @@ export class BudgetService {
       total_allocated: totalAllocated,
       total_committed: totalCommitted,
       total_consumed: totalConsumed,
+      total_billed: totalBilled,
       total_available: totalAvailable,
       utilization_pct: utilizationPct,
+      billed_pct: billedPct,
       alert_count: alertCount || 0
     };
   }
