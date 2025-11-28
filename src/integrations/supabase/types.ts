@@ -4695,7 +4695,7 @@ export type Database = {
     Functions: {
       accept_rfp_proposal:
         | {
-            Args: { v_accepted_by?: string; v_rfp_invitation_id: string }
+            Args: { accepted_by?: string; rfp_invitation_id: string }
             Returns: Json
           }
         | {
@@ -4726,6 +4726,10 @@ export type Database = {
           p_rfp_invitation_id: string
           p_tbv_amount: number
         }
+        Returns: Json
+      }
+      build_hourly_rates_from_submission: {
+        Args: { pricing_data: Json }
         Returns: Json
       }
       calculate_and_update_rfp_savings: {
