@@ -272,7 +272,7 @@ export class BudgetService {
 
   /**
    * Get monthly burn rate data for a budget
-   * Uses budget_allocations for consistent data with overview cards
+   * Uses budget_allocations for allocated amounts and timesheet_line_items for billed amounts
    */
   static async getBurnRateData(budgetId: string) {
     // 1. Get fiscal year and total budget
@@ -286,10 +286,10 @@ export class BudgetService {
     
     const fiscalYear = budget.fiscal_year;
     
-    // 2. Get allocation summary for reserved and consumed amounts
+    // 2. Get allocation summary
     const { data: allocations, error: allocError } = await supabase
       .from('budget_allocations')
-      .select('id, reserved_amount, consumed_amount, allocated_amount')
+      .select('id, allocated_amount')
       .eq('annual_budget_id', budgetId);
       
     if (allocError) throw allocError;
@@ -298,42 +298,65 @@ export class BudgetService {
       return this.generateEmptyBurnRateData(fiscalYear, budget.total_budget);
     }
     
-    // Calculate totals from allocations (same as overview cards)
-    const totalReserved = allocations.reduce(
-      (sum, a) => sum + (a.reserved_amount || 0), 0
-    );
-    
-    const totalConsumed = allocations.reduce(
-      (sum, a) => sum + (a.consumed_amount || 0), 0
-    );
-    
     const totalAllocated = allocations.reduce(
       (sum, a) => sum + (a.allocated_amount || 0), 0
     );
     
-    // 3. Get commitments for cumulative allocation tracking
+    // 3. Get commitments for cumulative TBV tracking
     const allocationIds = allocations.map(a => a.id);
     const { data: commitments, error: commitError } = await supabase
       .from('budget_commitments')
-      .select('commitment_amount, commitment_date, status')
+      .select('commitment_amount, commitment_date, mandate_id, status')
       .in('budget_allocation_id', allocationIds)
       .eq('status', 'active');
       
     if (commitError) throw commitError;
     
-    const cumulativeAllocations = this.calculateCumulativeAllocations(
+    const cumulativeCommitments = this.calculateCumulativeAllocations(
       commitments || [],
       fiscalYear
     );
+
+    // 4. Get mandate IDs from commitments
+    const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
+
+    // 5. Get approved billed amounts by invoice month
+    let billedByMonth = Array(12).fill(0);
+    if (mandateIds.length > 0) {
+      const { data: billedData, error: billedError } = await supabase
+        .from('timesheet_line_items')
+        .select(`
+          line_amount,
+          invoices!inner (mandate_id, invoice_date)
+        `)
+        .eq('status', 'approved')
+        .in('invoices.mandate_id', mandateIds);
+      
+      if (billedError) throw billedError;
+      
+      // Group by invoice month
+      billedData?.forEach(item => {
+        const date = new Date(item.invoices.invoice_date);
+        if (date.getFullYear() === fiscalYear) {
+          const month = date.getMonth();
+          billedByMonth[month] += (item.line_amount || 0);
+        }
+      });
+    }
+
+    // Calculate cumulative billed amounts
+    const cumulativeBilled = billedByMonth.reduce((acc, val, idx) => {
+      acc[idx] = (acc[idx - 1] || 0) + val;
+      return acc;
+    }, [] as number[]);
     
-    // 4. Aggregate by month
+    // 6. Aggregate by month
     return this.aggregateBurnRateByMonth(
       fiscalYear,
-      totalReserved,
-      totalConsumed,
       totalAllocated,
       budget.total_budget,
-      cumulativeAllocations
+      cumulativeCommitments,
+      cumulativeBilled
     );
   }
 
@@ -362,15 +385,14 @@ export class BudgetService {
 
   /**
    * Aggregate allocation data into monthly display data
-   * Uses current totals from budget_allocations (consistent with overview cards)
+   * Uses actual billed amounts from approved invoices
    */
   private static aggregateBurnRateByMonth(
     fiscalYear: number,
-    totalReserved: number,
-    totalConsumed: number,
     totalAllocated: number,
     totalBudget: number,
-    cumulativeCommitments: number[]
+    cumulativeCommitments: number[],
+    cumulativeBilled: number[]
   ) {
     const months = [
       'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
@@ -378,28 +400,14 @@ export class BudgetService {
     ];
     
     const monthlyData: any[] = [];
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
     
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
-      const isPast = fiscalYear < currentYear || 
-                     (fiscalYear === currentYear && monthIndex < currentMonth);
-      const isCurrent = fiscalYear === currentYear && monthIndex === currentMonth;
-      
-      let displayConsumed = 0;
-      
-      if (isPast || isCurrent) {
-        const progressFactor = (monthIndex + 1) / 12;
-        displayConsumed = totalConsumed * progressFactor;
-      }
-      
       monthlyData.push({
         date: months[monthIndex],
         totalBudget: totalBudget,
         allocated: totalAllocated,
         committed: cumulativeCommitments[monthIndex],
-        consumed: Math.round(displayConsumed * 100) / 100
+        billed: Math.round((cumulativeBilled[monthIndex] || 0) * 100) / 100
       });
     }
     
@@ -420,7 +428,7 @@ export class BudgetService {
       totalBudget: totalBudget,
       allocated: 0,
       committed: 0,
-      consumed: 0
+      billed: 0
     }));
   }
 }

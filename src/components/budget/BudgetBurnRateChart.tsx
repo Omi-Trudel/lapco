@@ -11,7 +11,7 @@ interface BudgetBurnRateChartProps {
     totalBudget: number;
     allocated: number;
     committed: number;
-    consumed: number;
+    billed: number;
   }>;
   isLoading?: boolean;
   error?: Error | null;
@@ -136,10 +136,10 @@ export function BudgetBurnRateChart({
             />
             <Line 
               type="monotone" 
-              dataKey="consumed" 
+              dataKey="billed" 
               stroke="hsl(var(--destructive))" 
               strokeWidth={2}
-              name="Verbraucht"
+              name="Billed"
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />
