@@ -9,8 +9,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Download, Edit } from "lucide-react";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
 import { WorkPackageService, Logger } from '@/services/workPackageService';
-import { TemplateData, StandardWorkPackage } from '@/types/workpackage';
+import { TemplateData, StandardWorkPackage, StandardBucket } from '@/types/workpackage';
 import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
+import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 
 export default function MandateBoard() {
   const { id } = useParams();
@@ -30,11 +31,13 @@ export default function MandateBoard() {
    * Links via timesheet_code to show actual billed amounts from approved invoices
    * @param templateWorkPackages - Work packages from matter_templates.phases
    * @param mandateId - Current mandate ID
+   * @param buckets - Phase/bucket data needed for timesheet code generation
    * @returns Work packages enriched with wip_total_billed from approved invoices
    */
   const mergeWorkPackagesWithWIP = async (
     templateWorkPackages: StandardWorkPackage[],
-    mandateId: string
+    mandateId: string,
+    buckets: StandardBucket[]
   ): Promise<StandardWorkPackage[]> => {
     try {
       // Fetch approved WIP amounts by timesheet code using database function
@@ -60,11 +63,22 @@ export default function MandateBoard() {
         wipMap: Array.from(wipMap.entries())
       });
 
-      // Merge approved WIP amounts into work packages by timesheet_code
-      return templateWorkPackages.map(wp => ({
-        ...wp,
-        wip_total_billed: wp.timesheet_code ? (wipMap.get(wp.timesheet_code) || 0) : 0,
-      }));
+      // Merge approved WIP amounts - generate timesheet codes dynamically
+      return templateWorkPackages.map(wp => {
+        // Generate timesheet code dynamically for aufwand work packages
+        const generatedCode = wp.pricing_type === 'aufwand' 
+          ? generateTimesheetCode(wp.id, buckets, templateWorkPackages)
+          : null;
+        
+        // Use generated code for WIP lookup
+        const effectiveCode = wp.timesheet_code || generatedCode;
+        
+        return {
+          ...wp,
+          timesheet_code: effectiveCode,
+          wip_total_billed: effectiveCode ? (wipMap.get(effectiveCode) || 0) : 0,
+        };
+      });
     } catch (error) {
       Logger.error('Error in mergeWorkPackagesWithWIP:', error);
       return templateWorkPackages;
@@ -109,7 +123,8 @@ export default function MandateBoard() {
         // Merge template work packages with WIP tracking data from mandate_work_packages
         const enrichedWorkPackages = await mergeWorkPackagesWithWIP(
           templateData.workPackages || [],
-          mandate.id
+          mandate.id,
+          templateData.buckets || []
         );
         
         // Update template data with enriched work packages
