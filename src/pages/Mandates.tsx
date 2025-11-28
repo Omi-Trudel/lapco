@@ -897,7 +897,7 @@ export default function Mandates() {
                 <CollapsibleTrigger asChild>
                   <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-semibold text-legal-gray">Active Mandates (Bidder zugewiesen)</h2>
+                      <h2 className="text-xl font-semibold text-legal-gray">Aktive Mandate</h2>
                       <span className="text-sm text-muted-foreground">{activeMandates.length} Mandate</span>
                     </div>
                     {activeExpanded ? (
