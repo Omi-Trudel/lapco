@@ -64,6 +64,7 @@ export function useReviewLineItem() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoice"] });
+      queryClient.invalidateQueries({ queryKey: ["mandate"] });
       toast({
         title: "Line item updated",
         description: `Line item ${variables.action === "approve" ? "approved" : "rejected"} successfully`,

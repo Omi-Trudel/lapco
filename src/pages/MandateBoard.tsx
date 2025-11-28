@@ -26,78 +26,49 @@ export default function MandateBoard() {
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
 
   /**
-   * Merges template work packages with WIP tracking data from mandate_work_packages
+   * Merges template work packages with approved invoice line item amounts
+   * Links via timesheet_code to show actual billed amounts from approved invoices
    * @param templateWorkPackages - Work packages from matter_templates.phases
    * @param mandateId - Current mandate ID
-   * @returns Work packages enriched with wip_total_billed and wip_last_updated_at
+   * @returns Work packages enriched with wip_total_billed from approved invoices
    */
   const mergeWorkPackagesWithWIP = async (
     templateWorkPackages: StandardWorkPackage[],
     mandateId: string
   ): Promise<StandardWorkPackage[]> => {
-    // Fetch all mandate_work_packages for this mandate
-    const { data: dbWorkPackages, error } = await sb
-      .from('mandate_work_packages')
-      .select('work_package_id, wip_total_billed, wip_last_updated_at, pricing_details')
-      .eq('mandate_id', mandateId) as { 
-        data: Array<{
-          work_package_id: string;
-          wip_total_billed: number | null;
-          wip_last_updated_at: string | null;
-          pricing_details: any;
-        }> | null;
-        error: any;
-      };
+    try {
+      // Fetch approved WIP amounts by timesheet code using database function
+      const { data: approvedWipData, error: wipError } = await sb
+        .rpc('get_approved_wip_by_mandate', { _mandate_id: mandateId });
 
-    if (error) {
-      Logger.error('Error fetching mandate work packages for WIP merge:', error);
-      // Return template data unchanged on error
-      return templateWorkPackages;
-    }
-
-    // Create lookup map: work_package_id -> WIP data
-    const wipLookup = new Map(
-      (dbWorkPackages || []).map(dbWP => [
-        dbWP.work_package_id,
-        {
-          wip_total_billed: dbWP.wip_total_billed || 0,
-          wip_last_updated_at: dbWP.wip_last_updated_at,
-          // Also merge indicative_amount from DB if it exists
-          indicative_amount: dbWP.pricing_details?.indicative_amount
-        }
-      ])
-    );
-
-    Logger.log('Merging WIP data', {
-      templateWPCount: templateWorkPackages.length,
-      dbWPCount: dbWorkPackages?.length || 0,
-      matchedCount: wipLookup.size
-    });
-
-    // Merge WIP data into template work packages
-    return templateWorkPackages.map(templateWP => {
-      const wipData = wipLookup.get(templateWP.id);
-      
-      if (!wipData) {
-        // No DB record yet - use defaults
-        return {
-          ...templateWP,
-          wip_total_billed: 0,
-          wip_last_updated_at: null
-        };
+      if (wipError) {
+        Logger.error('Error fetching approved WIP data:', wipError);
+        return templateWorkPackages;
       }
 
-      // Merge WIP data and indicative_amount from DB (DB takes precedence)
-      return {
-        ...templateWP,
-        wip_total_billed: wipData.wip_total_billed,
-        wip_last_updated_at: wipData.wip_last_updated_at,
-        pricing_details: {
-          ...templateWP.pricing_details,
-          indicative_amount: wipData.indicative_amount ?? templateWP.pricing_details?.indicative_amount
+      // Create lookup map: timesheet_code → approved_total
+      const wipMap = new Map<string, number>();
+      approvedWipData?.forEach((item: any) => {
+        if (item.timesheet_code) {
+          wipMap.set(item.timesheet_code, item.approved_total || 0);
         }
-      };
-    });
+      });
+
+      Logger.log('Merging approved WIP data', {
+        templateWPCount: templateWorkPackages.length,
+        approvedWIPCount: approvedWipData?.length || 0,
+        wipMap: Array.from(wipMap.entries())
+      });
+
+      // Merge approved WIP amounts into work packages by timesheet_code
+      return templateWorkPackages.map(wp => ({
+        ...wp,
+        wip_total_billed: wp.timesheet_code ? (wipMap.get(wp.timesheet_code) || 0) : 0,
+      }));
+    } catch (error) {
+      Logger.error('Error in mergeWorkPackagesWithWIP:', error);
+      return templateWorkPackages;
+    }
   };
 
   useEffect(() => {
