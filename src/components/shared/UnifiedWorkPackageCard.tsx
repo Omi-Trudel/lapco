@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
 import { getPricingTypeLabel, getPricingTypeColor } from '@/constants/pricingTypes';
+import { formatCurrency } from '@/lib/utils';
 
 type CardVariant = 'template' | 'external' | 'mandate' | 'ma-template' | 'standard';
 type CardSize = 'compact' | 'standard' | 'detailed';
@@ -193,6 +194,44 @@ export function UnifiedWorkPackageCard({
             <span>Out: {outScopeCount}</span>
           </div>
         )}
+
+        {/* Commercial data for all work packages */}
+        {showScopeInfo && (
+          <div className="flex items-center justify-between text-xs text-muted-foreground border-t pt-1.5 mt-1.5">
+            <span>
+              {pricingType === 'aufwand' && (
+                <>
+                  <span className="font-medium">Ind. Betrag:</span>{' '}
+                  {workPackage.pricing_details?.indicative_amount 
+                    ? formatCurrency(workPackage.pricing_details.indicative_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'festpreis' && (
+                <>
+                  <span className="font-medium">Festpreis:</span>{' '}
+                  {workPackage.pricing_details?.total_amount 
+                    ? formatCurrency(workPackage.pricing_details.total_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'cap' && (
+                <>
+                  <span className="font-medium">Cap:</span>{' '}
+                  {workPackage.pricing_details?.cap_amount 
+                    ? formatCurrency(workPackage.pricing_details.cap_amount)
+                    : '—'}
+                </>
+              )}
+            </span>
+            <span>
+              <span className="font-medium">Billed:</span>{' '}
+              {workPackage.wip_total_billed 
+                ? formatCurrency(workPackage.wip_total_billed)
+                : '€0,00'}
+            </span>
+          </div>
+        )}
       </div>
     </CardContent>
   );
@@ -269,6 +308,44 @@ export function UnifiedWorkPackageCard({
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>In Scope: {inScopeCount}</span>
             <span>Out of Scope: {outScopeCount}</span>
+          </div>
+        )}
+
+        {/* Commercial data for all work packages */}
+        {showScopeInfo && (
+          <div className="flex items-center justify-between text-xs text-muted-foreground border-t pt-2 mt-1">
+            <span>
+              {pricingType === 'aufwand' && (
+                <>
+                  <span className="font-medium">Ind. Betrag:</span>{' '}
+                  {workPackage.pricing_details?.indicative_amount 
+                    ? formatCurrency(workPackage.pricing_details.indicative_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'festpreis' && (
+                <>
+                  <span className="font-medium">Festpreis:</span>{' '}
+                  {workPackage.pricing_details?.total_amount 
+                    ? formatCurrency(workPackage.pricing_details.total_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'cap' && (
+                <>
+                  <span className="font-medium">Cap:</span>{' '}
+                  {workPackage.pricing_details?.cap_amount 
+                    ? formatCurrency(workPackage.pricing_details.cap_amount)
+                    : '—'}
+                </>
+              )}
+            </span>
+            <span>
+              <span className="font-medium">Billed:</span>{' '}
+              {workPackage.wip_total_billed 
+                ? formatCurrency(workPackage.wip_total_billed)
+                : '€0,00'}
+            </span>
           </div>
         )}
 
@@ -371,6 +448,44 @@ export function UnifiedWorkPackageCard({
             <div className="text-muted-foreground">
               <span className="font-medium">Out of Scope:</span> {outScopeCount} Punkte
             </div>
+          </div>
+        )}
+
+        {/* Commercial data for all work packages */}
+        {showScopeInfo && (
+          <div className="flex items-center justify-between text-sm text-muted-foreground border-t pt-2 mt-2">
+            <span>
+              {pricingType === 'aufwand' && (
+                <>
+                  <span className="font-medium">Ind. Betrag:</span>{' '}
+                  {workPackage.pricing_details?.indicative_amount 
+                    ? formatCurrency(workPackage.pricing_details.indicative_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'festpreis' && (
+                <>
+                  <span className="font-medium">Festpreis:</span>{' '}
+                  {workPackage.pricing_details?.total_amount 
+                    ? formatCurrency(workPackage.pricing_details.total_amount)
+                    : '—'}
+                </>
+              )}
+              {pricingType === 'cap' && (
+                <>
+                  <span className="font-medium">Cap:</span>{' '}
+                  {workPackage.pricing_details?.cap_amount 
+                    ? formatCurrency(workPackage.pricing_details.cap_amount)
+                    : '—'}
+                </>
+              )}
+            </span>
+            <span>
+              <span className="font-medium">Billed:</span>{' '}
+              {workPackage.wip_total_billed 
+                ? formatCurrency(workPackage.wip_total_billed)
+                : '€0,00'}
+            </span>
           </div>
         )}
       </div>
