@@ -4798,6 +4798,13 @@ export type Database = {
           specialties: Json
         }[]
       }
+      get_approved_wip_by_mandate: {
+        Args: { _mandate_id: string }
+        Returns: {
+          approved_total: number
+          timesheet_code: string
+        }[]
+      }
       get_mandate_id_for_phase: { Args: { _phase_id: string }; Returns: string }
       get_mandate_id_for_work_package: {
         Args: { _wp_id: string }
