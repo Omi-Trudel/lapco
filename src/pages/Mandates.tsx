@@ -937,11 +937,11 @@ export default function Mandates() {
                              <div className="flex items-center gap-1">
                                <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
                              </div>
-                           </div>
-                          {m.rfp_status && <div className="text-sm text-muted-foreground">
-                              <span>RfP Status: {m.rfp_status}</span>
-                            </div>}
-                             <div className="flex flex-wrap gap-1.5">
+                            </div>
+                           <div className="text-sm text-muted-foreground">
+                               <span>Law Firm: {m.awarded_law_firm || '-'}</span>
+                             </div>
+                              <div className="flex flex-wrap gap-1.5">
                                <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
                                  <ExternalLink className="h-3 w-3 mr-1" /> Kanban
                                </Button>
