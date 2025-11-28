@@ -25,6 +25,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 export default function Budget() {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [activeTab, setActiveTab] = useState('overview');
   const [createBudgetOpen, setCreateBudgetOpen] = useState(false);
   const [createAllocationOpen, setCreateAllocationOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -136,7 +137,7 @@ export default function Budget() {
 
       {alerts.length > 0 && <BudgetAlertBanner alerts={alerts} />}
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList>
           <TabsTrigger value="overview">
             <Euro className="mr-2 h-4 w-4" />
@@ -166,6 +167,7 @@ export default function Budget() {
                 refetchBudgets();
                 refetchSummary();
               }}
+              onNavigateToAllocations={() => setActiveTab('allocations')}
             />
           )}
           
