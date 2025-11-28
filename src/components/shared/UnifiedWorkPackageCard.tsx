@@ -244,8 +244,8 @@ export function UnifiedWorkPackageCard({
           )}
         </div>
 
-        {/* Timesheet Code - Show for hourly billed work packages */}
-        {pricingType === 'aufwand' && workPackage.timesheet_code && (
+        {/* Work Package ID/Timesheet Code - Show for all work packages */}
+        {workPackage.timesheet_code && (
           <div className="flex items-center gap-2 mt-2">
             <TooltipProvider>
               <Tooltip>
@@ -257,8 +257,7 @@ export function UnifiedWorkPackageCard({
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-xs">
                   <p className="text-xs">
-                    Kanzleien müssen diesen Code in ihren Timesheet-Einträgen verwenden, 
-                    damit die Stunden diesem Arbeitspaket zugeordnet werden können.
+                    Eindeutige Kennung für dieses Arbeitspaket. Kanzleien müssen diesen Code in ihren Rechnungen verwenden.
                   </p>
                 </TooltipContent>
               </Tooltip>

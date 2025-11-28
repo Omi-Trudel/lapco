@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
 import { runBoardRepair } from '@/utils/repairAnbieterBoards';
+import { runAllMandatesWorkPackageRepair } from '@/utils/repairMandateWorkPackageIds';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,6 +50,7 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isRepairing, setIsRepairing] = useState(false);
   const [isSubmittingD2, setIsSubmittingD2] = useState(false);
+  const [isRepairingWorkPackages, setIsRepairingWorkPackages] = useState(false);
   const { toast } = useToast();
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
@@ -202,6 +204,27 @@ export default function Admin() {
     }
   };
 
+  const handleRepairWorkPackageIds = async () => {
+    setIsRepairingWorkPackages(true);
+    try {
+      const result = await runAllMandatesWorkPackageRepair();
+      
+      toast({
+        title: "Work Package ID-Reparatur abgeschlossen",
+        description: `${result.repaired} von ${result.total} Arbeitspaketen repariert`,
+      });
+    } catch (error) {
+      console.error('Work package repair failed:', error);
+      toast({
+        title: "Fehler bei der Reparatur",
+        description: "Work Package ID-Reparatur fehlgeschlagen. Siehe Konsole für Details.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRepairingWorkPackages(false);
+    }
+  };
+
   const handleSetD2Submitted = async () => {
     setIsSubmittingD2(true);
     try {
@@ -323,13 +346,20 @@ export default function Admin() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-4">
+                <div className="flex gap-4 flex-wrap">
                   <Button 
                     onClick={handleRepairBoards}
                     disabled={isRepairing}
                     variant="outline"
                   >
                     {isRepairing ? "Repariere..." : "Anbieter-Boards reparieren"}
+                  </Button>
+                  <Button 
+                    onClick={handleRepairWorkPackageIds}
+                    disabled={isRepairingWorkPackages}
+                    variant="outline"
+                  >
+                    {isRepairingWorkPackages ? "Repariere..." : "Work Package IDs reparieren"}
                   </Button>
                   <Button 
                     onClick={handleSetD2Submitted}
@@ -340,7 +370,7 @@ export default function Admin() {
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Behebt Template-Daten und UUID-Formatprobleme in Anbieter-Boards | Setzt alle D2-Status auf 'submitted'
+                  Behebt Template-Daten und UUID-Formatprobleme | Konvertiert wp-prefixed IDs zu UUIDs | Setzt D2-Status auf 'submitted'
                 </p>
               </CardContent>
             </Card>
