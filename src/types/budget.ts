@@ -50,8 +50,10 @@ export interface BudgetSummary {
   total_allocated: number;
   total_committed: number;
   total_consumed: number;
+  total_billed: number;
   total_available: number;
   utilization_pct: number;
+  billed_pct: number;
   alert_count: number;
 }
 
