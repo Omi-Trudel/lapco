@@ -62,5 +62,5 @@ export interface BurnRateData {
   totalBudget: number;
   allocated: number;
   committed: number;
-  consumed: number;
+  billed: number;
 }
