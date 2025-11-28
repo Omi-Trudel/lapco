@@ -82,15 +82,42 @@ export function InvoiceAnalysisDashboard({ invoiceId }: InvoiceAnalysisDashboard
 
   if (analysisData.length === 0) {
     return (
-      <Card>
-        <CardContent className="p-6">
-          <div className="text-center text-muted-foreground">
-            <Brain className="h-12 w-12 mx-auto mb-3 opacity-50" />
-            <p className="font-medium">No analysis data available</p>
-            <p className="text-sm mt-1">Click "Analyze with AI" after uploading an invoice</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        <Card>
+          <CardContent className="p-6">
+            <div className="text-center text-muted-foreground">
+              <Brain className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <p className="font-medium">No analysis data available</p>
+              <p className="text-sm mt-1">Click "Analyze with AI" after uploading an invoice</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* AI Analysis Scope Information - Demo Card */}
+        <Card className="bg-blue-50/50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <Info className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <h4 className="font-semibold text-blue-900 mb-2">
+                  The following will be analyzed by AI (Release 2)
+                </h4>
+                <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+                  <li>Rate Exceeds Agreed Cap</li>
+                  <li>Unauthorized Work</li>
+                  <li>Insufficient Narrative Detail</li>
+                  <li>Wrong Billing Period</li>
+                  <li>Duplicate Entry</li>
+                  <li>Excessive Hours Claimed</li>
+                  <li>Billed to Wrong Matter</li>
+                  <li>Missing Pre-Approval</li>
+                  <li>Other (Specify in Comments)</li>
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
