@@ -352,12 +352,19 @@ export class MatterDashboardService {
       workPackagesByMandate.get(wp.mandate_id)!.push(wp);
     });
     
-    // Fetch timesheet data for WIP calculation
-    const { data: timesheetData } = await supabase
-      .from('timesheet_items')
-      .select('mandate_id, entry_date, billing_amount')
-      .in('mandate_id', mandateIds)
-      .order('entry_date', { ascending: true });
+    // Fetch approved billed data from timesheet_line_items
+    const { data: billedData } = await supabase
+      .from('timesheet_line_items')
+      .select(`
+        timesheet_code,
+        line_amount,
+        created_at,
+        invoices!inner (
+          mandate_id
+        )
+      `)
+      .eq('status', 'approved')
+      .order('created_at', { ascending: true });
     
     // Budget & WIP calculation for each month
     for (let i = -6; i <= 6; i++) {
@@ -385,18 +392,18 @@ export class MatterDashboardService {
           monthBudget += matterBudget;
           activeMattersCount++;
           
-          // Calculate cumulative WIP for this mandate up to month end
-          const matterTimesheets = timesheetData?.filter(
-            ts => ts.mandate_id === matter.id && 
-                  new Date(ts.entry_date) <= monthEnd
+          // Calculate cumulative Billed for this mandate up to month end
+          const matterBilledItems = billedData?.filter(
+            item => item.invoices?.mandate_id === matter.id && 
+                    new Date(item.created_at) <= monthEnd
           ) || [];
           
-          const matterWIP = matterTimesheets.reduce(
-            (sum, ts) => sum + (ts.billing_amount || 0), 
+          const matterBilled = matterBilledItems.reduce(
+            (sum, item) => sum + (item.line_amount || 0), 
             0
           );
           
-          monthWIP += matterWIP;
+          monthWIP += matterBilled;
         }
       });
       
@@ -409,9 +416,9 @@ export class MatterDashboardService {
       }
     }
     
-    // Log warning if no timesheet data exists
-    if (!timesheetData || timesheetData.length === 0) {
-      console.warn('[Legal Spend Chart] Keine Timesheet-Daten gefunden. WIP = 0.');
+    // Log warning if no billed data exists
+    if (!billedData || billedData.length === 0) {
+      console.warn('[Legal Spend Chart] Keine Rechnungsdaten gefunden. Billed = 0.');
     }
     
     // Convert to array in chronological order

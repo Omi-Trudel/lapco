@@ -29,7 +29,7 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
       <Card>
         <CardHeader>
           <CardTitle>Legal Spend im Zeitverlauf</CardTitle>
-          <CardDescription>Budget und WIP nach Monat</CardDescription>
+          <CardDescription>Budget und Billed nach Monat</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[300px] flex items-center justify-center text-muted-foreground">
@@ -58,7 +58,7 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
       <CardHeader>
         <CardTitle>Legal Spend im Zeitverlauf</CardTitle>
         <CardDescription>
-          Budget und WIP nach Monat ({startMonth} - {endMonth}) • Aktuell: {currentMonthLabel}
+          Budget und Billed nach Monat ({startMonth} - {endMonth}) • Aktuell: {currentMonthLabel}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -108,7 +108,7 @@ export function LegalSpendChart({ monthlyData, isLoading }: LegalSpendChartProps
             dataKey="wip" 
             stroke="hsl(var(--accent))" 
             strokeWidth={2}
-            name="WIP"
+            name="Billed"
             dot={{ fill: 'hsl(var(--accent))' }}
           />
           </LineChart>
