@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Brain, Filter, TrendingUp, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
+import { Brain, Filter, TrendingUp, AlertTriangle, CheckCircle, XCircle, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +156,31 @@ export function InvoiceAnalysisDashboard({ invoiceId }: InvoiceAnalysisDashboard
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Analysis Scope Information - Demo Card */}
+      <Card className="bg-blue-50/50 border-blue-200">
+        <CardContent className="p-4">
+          <div className="flex items-start gap-3">
+            <Info className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div>
+              <h4 className="font-semibold text-blue-900 mb-2">
+                The following will be analyzed by AI (Release 2)
+              </h4>
+              <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+                <li>Rate Exceeds Agreed Cap</li>
+                <li>Unauthorized Work</li>
+                <li>Insufficient Narrative Detail</li>
+                <li>Wrong Billing Period</li>
+                <li>Duplicate Entry</li>
+                <li>Excessive Hours Claimed</li>
+                <li>Billed to Wrong Matter</li>
+                <li>Missing Pre-Approval</li>
+                <li>Other (Specify in Comments)</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* AI Quality Metrics */}
       {stats.avgNarrativeQuality !== null && (
