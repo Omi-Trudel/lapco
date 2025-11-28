@@ -14,6 +14,7 @@ export interface Mandate {
     display_name: string | null;
   } | null;
   rfp_status?: "pending" | "active" | null;
+  awarded_law_firm?: string | null;
 }
 
 export interface CreateMandateData {

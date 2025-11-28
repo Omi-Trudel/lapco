@@ -53,20 +53,37 @@ export class MandateService {
         );
         const profile = profileData?.[0];
 
-        // Load RFP status
+        // Load RFP status and ID
         const { data: rfpData } = await SupabaseService.query<any>(
           'rfps',
           {
-            select: 'status',
+            select: 'id, status',
             filters: { mandate_id: mandate.id },
             limit: 1
           }
         );
 
+        const rfp = rfpData?.[0];
+        let awardedLawFirm = null;
+
+        // If RFP exists, look for accepted invitation
+        if (rfp?.id) {
+          const { data: acceptedInvitation } = await supabase
+            .from('rfp_invitations')
+            .select('anbieter:anbieter_id(name)')
+            .eq('rfp_id', rfp.id)
+            .eq('status', 'accepted')
+            .limit(1)
+            .single();
+            
+          awardedLawFirm = acceptedInvitation?.anbieter?.name || null;
+        }
+
         return {
           ...mandate,
           owner: { display_name: (profile as any)?.display_name || "Unknown" },
-          rfp_status: (rfpData as any)?.[0]?.status || null
+          rfp_status: rfp?.status || null,
+          awarded_law_firm: awardedLawFirm
         };
       })
     );
