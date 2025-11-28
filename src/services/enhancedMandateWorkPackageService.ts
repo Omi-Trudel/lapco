@@ -429,9 +429,22 @@ export class EnhancedMandateWorkPackageService {
     mandateId: string, 
     wp: StandardWorkPackage
   ): Omit<EnhancedMandateWorkPackageRow, 'id' | 'created_at' | 'updated_at' | 'last_synced_at'> {
+    // Convert wp-prefixed IDs to valid UUIDs during migration
+    const workPackageId = (() => {
+      if (wp.id.startsWith('wp-')) {
+        const baseId = wp.id.replace('wp-', '');
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const convertedId = uuidRegex.test(baseId) ? baseId : crypto.randomUUID();
+        console.log(`🔧 [standardWorkPackageToEnhancedRow] Converting wp-prefixed ID: ${wp.id} -> ${convertedId}`);
+        return convertedId;
+      }
+      return wp.id;
+    })();
+    
     // DEBUG: Log data conversion to database format
     console.log('🔍 [EnhancedMandateWorkPackageService.standardWorkPackageToEnhancedRow] Converting to DB format:', {
-      work_package_id: wp.id,
+      work_package_id: workPackageId,
+      original_id: wp.id,
       title: wp.title,
       in_scope: wp.in_scope,
       out_of_scope: wp.out_of_scope,
@@ -444,7 +457,7 @@ export class EnhancedMandateWorkPackageService {
 
     const dbRow = {
       mandate_id: mandateId,
-      work_package_id: wp.id,
+      work_package_id: workPackageId,
       title: wp.title,
       description: wp.description,
       phase_id: wp.phase_id,
@@ -488,6 +501,7 @@ export class EnhancedMandateWorkPackageService {
     // DEBUG: Log the final DB row being returned
     console.log('🔍 [EnhancedMandateWorkPackageService.standardWorkPackageToEnhancedRow] Final DB row:', {
       work_package_id: dbRow.work_package_id,
+      original_id: wp.id,
       in_scope: dbRow.in_scope,
       out_of_scope: dbRow.out_of_scope,
       questions: dbRow.questions,
