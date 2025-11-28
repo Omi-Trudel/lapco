@@ -38,6 +38,10 @@ export interface EnhancedMandateWorkPackageRow {
   sync_version: number;
   conflict_version?: number; // For optimistic locking
   last_modified_by?: string; // Track modifications
+  wip_total?: number | null; // Approved invoice WIP total
+  wip_last_updated_at?: string | null; // Last WIP update timestamp
+  timesheet_code?: string | null; // Timesheet code for invoice matching
+  billed_total?: number | null; // Total billed amount
 }
 
 export interface ConflictDetectionResult {
@@ -180,7 +184,11 @@ export class EnhancedMandateWorkPackageService {
 
       // Merge and return
       const mergedWPs = this.mergeWorkPackages(individualWPs, templateWPs);
-      return mergedWPs;
+      
+      // Enrich with approved WIP amounts
+      const enrichedWPs = await this.enrichWithApprovedWIP(mandateId, mergedWPs);
+      
+      return enrichedWPs;
 
     } catch (error) {
       const handledError = ErrorHandler.handle(error, {
@@ -566,6 +574,9 @@ export class EnhancedMandateWorkPackageService {
         cap_amount: null
       },
       external_comments: row.external_comments,
+      timesheet_code: row.timesheet_code || undefined,
+      wip_total_billed: row.wip_total || 0,
+      wip_last_updated_at: row.wip_last_updated_at || undefined,
       created_at: row.created_at,
       updated_at: row.updated_at
     };
@@ -597,6 +608,74 @@ export class EnhancedMandateWorkPackageService {
     const templateOnlyWPs = templateWPs.filter(wp => !individualIds.has(wp.id));
     
     return [...individualWPs, ...templateOnlyWPs].sort((a, b) => a.position - b.position);
+  }
+
+  /**
+   * Enrich work packages with approved WIP amounts from invoices
+   * Links via timesheet_code to show actual billed amounts
+   */
+  private static async enrichWithApprovedWIP(
+    mandateId: string,
+    workPackages: StandardWorkPackage[]
+  ): Promise<StandardWorkPackage[]> {
+    try {
+      console.log(`🔍 [enrichWithApprovedWIP] Fetching approved WIP for mandate: ${mandateId}`);
+      
+      const { data: approvedWipData, error } = await supabase
+        .rpc('get_approved_wip_by_mandate', { _mandate_id: mandateId });
+
+      if (error) {
+        console.warn('🔍 [enrichWithApprovedWIP] Could not fetch approved WIP data:', error);
+        return workPackages;
+      }
+
+      if (!approvedWipData || approvedWipData.length === 0) {
+        console.log('🔍 [enrichWithApprovedWIP] No approved WIP data found');
+        return workPackages;
+      }
+
+      // Create lookup map: timesheet_code → approved_total
+      const wipMap = new Map<string, number>();
+      approvedWipData.forEach((item: any) => {
+        if (item.timesheet_code) {
+          wipMap.set(item.timesheet_code, item.approved_total || 0);
+        }
+      });
+
+      console.log('🔍 [enrichWithApprovedWIP] WIP lookup map:', {
+        entries: Array.from(wipMap.entries()),
+        totalRecords: wipMap.size
+      });
+
+      // Merge approved amounts into work packages by timesheet_code
+      const enriched = workPackages.map(wp => {
+        const wipAmount = wp.timesheet_code ? (wipMap.get(wp.timesheet_code) || 0) : 0;
+        
+        if (wipAmount > 0) {
+          console.log('🔍 [enrichWithApprovedWIP] Matched WIP:', {
+            workPackageId: wp.id,
+            title: wp.title,
+            timesheetCode: wp.timesheet_code,
+            wipAmount
+          });
+        }
+        
+        return {
+          ...wp,
+          wip_total_billed: wipAmount
+        };
+      });
+
+      console.log('🔍 [enrichWithApprovedWIP] Enrichment complete:', {
+        totalWorkPackages: enriched.length,
+        withWIP: enriched.filter(wp => (wp.wip_total_billed || 0) > 0).length
+      });
+
+      return enriched;
+    } catch (error) {
+      console.error('🔍 [enrichWithApprovedWIP] Error enriching with approved WIP:', error);
+      return workPackages;
+    }
   }
 
   /**
