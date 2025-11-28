@@ -48,7 +48,7 @@ export function SummaryKPIs({ kpis, isLoading }: SummaryKPIsProps) {
       />
       
       <KPICard
-        title="WIP"
+        title="Billed"
         value={formatCurrency(kpis?.total_wip || 0)}
         change={`${kpis?.wip_budget_ratio.toFixed(0)}% des Budgets`}
         changeType={kpis && kpis.wip_budget_ratio > 90 ? "negative" : kpis && kpis.wip_budget_ratio > 70 ? "neutral" : "positive"}
