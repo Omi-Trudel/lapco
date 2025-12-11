@@ -19,7 +19,7 @@ export class MandateService {
       .from('mandates')
       .select(`
         *,
-        profiles!mandates_owner_id_fkey(display_name),
+        profiles!mandates_owner_id_profiles_fkey(display_name),
         rfps!rfps_mandate_id_fkey(
           id,
           status,

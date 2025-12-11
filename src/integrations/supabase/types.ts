@@ -2839,6 +2839,13 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
           {
+            foreignKeyName: "mandates_owner_id_profiles_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
             foreignKeyName: "mandates_source_rfp_id_fkey"
             columns: ["source_rfp_id"]
             isOneToOne: false
