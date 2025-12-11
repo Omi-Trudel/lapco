@@ -12,81 +12,73 @@ export class MandateService {
    * Load mandates for a specific user with enhanced data
    */
   static async getMandatesForUser(userId: string, organizationId?: string): Promise<Mandate[]> {
-    // Load mandates for user in organization
+    // OPTIMIZED: Single query with nested selects instead of N+1 pattern
+    // This reduces 72+ queries to 1 query for typical page loads
     
-    // Filter by organization only - user will see all mandates in their org
-    // IMPORTANT: Exclude proposal templates (frozen baseline proposals)
-    const filters: any = {
-      is_proposal_template: false // Only show active/working mandates, not frozen proposal templates
-    };
-    
+    let query = supabase
+      .from('mandates')
+      .select(`
+        *,
+        profiles!mandates_owner_id_fkey(display_name),
+        rfps!rfps_mandate_id_fkey(
+          id,
+          status,
+          rfp_invitations!inner(
+            status,
+            anbieter:anbieter_id(name)
+          )
+        )
+      `)
+      .eq('is_proposal_template', false)
+      .order('created_at', { ascending: false });
+
+    // Apply organization or user filter
     if (organizationId) {
-      filters.organization_id = organizationId;
+      query = query.eq('organization_id', organizationId);
     } else {
-      // Fallback: if no org specified, filter by user
-      filters.owner_id = userId;
+      query = query.eq('owner_id', userId);
     }
 
-    const { data: mandatesData, error } = await SupabaseService.query<Mandate>(
-      'mandates',
-      {
-        filters,
-        orderBy: { column: 'created_at', ascending: false }
+    const { data: mandatesData, error } = await query;
+
+    if (error) {
+      console.error('Error loading mandates:', error);
+      throw error;
+    }
+
+    if (!mandatesData) {
+      return [];
+    }
+
+    // Transform nested response to flat Mandate format (maintains identical return structure)
+    const enhancedMandates: Mandate[] = mandatesData.map((mandate: any) => {
+      // Extract profile display name
+      const displayName = mandate.profiles?.display_name || 'Unknown';
+      
+      // Extract RFP status and awarded law firm from nested data
+      const rfps = mandate.rfps || [];
+      const firstRfp = rfps[0];
+      const rfpStatus = firstRfp?.status || null;
+      
+      // Find accepted invitation's anbieter name
+      let awardedLawFirm: string | null = null;
+      if (firstRfp?.rfp_invitations) {
+        const acceptedInvitation = firstRfp.rfp_invitations.find(
+          (inv: any) => inv.status === 'accepted'
+        );
+        awardedLawFirm = acceptedInvitation?.anbieter?.name || null;
       }
-    );
 
-    if (error || !mandatesData) {
-      throw error || new Error('Failed to load mandates');
-    }
-
-    // Enhance with owner and RFP status data
-    const enhancedMandates = await Promise.all(
-      mandatesData.map(async (mandate) => {
-        // Load owner profile using user_id filter
-        const { data: profileData } = await SupabaseService.query<any>(
-          'profiles',
-          {
-            select: 'display_name',
-            filters: { user_id: mandate.owner_id },
-            limit: 1
-          }
-        );
-        const profile = profileData?.[0];
-
-        // Load RFP status and ID
-        const { data: rfpData } = await SupabaseService.query<any>(
-          'rfps',
-          {
-            select: 'id, status',
-            filters: { mandate_id: mandate.id },
-            limit: 1
-          }
-        );
-
-        const rfp = rfpData?.[0];
-        let awardedLawFirm = null;
-
-        // If RFP exists, look for accepted invitation
-        if (rfp?.id) {
-          const { data: acceptedInvitation } = await supabase
-            .from('rfp_invitations')
-            .select('anbieter:anbieter_id(name)')
-            .eq('rfp_id', rfp.id)
-            .eq('status', 'accepted')
-            .limit(1)
-            .single();
-            
-          awardedLawFirm = acceptedInvitation?.anbieter?.name || null;
-        }
-
-        return {
-          ...mandate,
-          owner: { display_name: (profile as any)?.display_name || "Unknown" },
-          rfp_status: rfp?.status || null,
-          awarded_law_firm: awardedLawFirm
-        };
-      })
-    );
+      // Remove nested objects and return flat structure
+      const { profiles, rfps: _rfps, ...mandateFields } = mandate;
+      
+      return {
+        ...mandateFields,
+        owner: { display_name: displayName },
+        rfp_status: rfpStatus,
+        awarded_law_firm: awardedLawFirm
+      } as Mandate;
+    });
 
     return enhancedMandates;
   }

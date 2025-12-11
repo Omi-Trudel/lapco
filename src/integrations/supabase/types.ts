@@ -4695,15 +4695,15 @@ export type Database = {
     Functions: {
       accept_rfp_proposal:
         | {
-            Args: { accepted_by?: string; rfp_invitation_id: string }
-            Returns: Json
-          }
-        | {
             Args: {
               _accepted_by?: string
               _anbieter_id: string
               _rfp_id: string
             }
+            Returns: Json
+          }
+        | {
+            Args: { accepted_by?: string; rfp_invitation_id: string }
             Returns: Json
           }
       add_mandate_member: {
@@ -4715,11 +4715,11 @@ export type Database = {
         Returns: string
       }
       allocate_invoice_to_work_packages:
+        | { Args: { _invoice_id: string }; Returns: Json }
         | {
             Args: { _allocated_by?: string; _invoice_id: string }
             Returns: Json
           }
-        | { Args: { _invoice_id: string }; Returns: Json }
       auto_create_budget_commitment: {
         Args: {
           p_mandate_id: string
