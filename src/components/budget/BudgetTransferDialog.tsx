@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { BudgetService } from '@/services/budgetService';
-import { formatGermanCurrency } from '@/utils/currencyUtils';
+import { formatCurrency } from '@/domain/shared';
 import type { BudgetAllocation } from '@/types/budget';
 import { ArrowRight } from 'lucide-react';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
@@ -64,7 +64,7 @@ export function BudgetTransferDialog({
     if (transferAmount > maxTransferAmount) {
       toast({
         title: 'Betrag zu hoch',
-        description: `Maximal verfügbar: ${formatGermanCurrency(maxTransferAmount)}`,
+        description: `Maximal verfügbar: ${formatCurrency(maxTransferAmount)}`,
         variant: 'destructive'
       });
       return;
@@ -113,7 +113,7 @@ export function BudgetTransferDialog({
             <div className="rounded-md border p-3 bg-muted/50">
               <p className="font-medium">{sourceMatterType?.matter_name || sourceAllocation.matter_type}</p>
               <p className="text-sm text-muted-foreground">
-                Verfügbar: {formatGermanCurrency(maxTransferAmount)}
+                Verfügbar: {formatCurrency(maxTransferAmount)}
               </p>
             </div>
           </div>

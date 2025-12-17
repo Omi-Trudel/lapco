@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { BudgetService } from '@/services/budgetService';
-import { formatGermanCurrency } from '@/utils/currencyUtils';
+import { formatCurrency } from '@/domain/shared';
+import { validateBudgetAmount } from '@/domain/budget';
 import { Loader2 } from 'lucide-react';
 
 interface EditTotalBudgetDialogProps {
@@ -38,20 +39,13 @@ export function EditTotalBudgetDialog({
     
     const newAmount = parseFloat(amount);
     
-    // Validation
-    if (isNaN(newAmount) || newAmount <= 0) {
+    // Use domain validator for budget validation
+    const validation = validateBudgetAmount(newAmount, totalAllocated);
+    
+    if (!validation.valid) {
       toast({
         title: 'Ungültiger Betrag',
-        description: 'Bitte geben Sie einen gültigen Betrag ein.',
-        variant: 'destructive'
-      });
-      return;
-    }
-    
-    if (newAmount < totalAllocated) {
-      toast({
-        title: 'Budget zu niedrig',
-        description: `Das neue Budget (${formatGermanCurrency(newAmount)}) darf nicht unter dem bereits allozierten Budget (${formatGermanCurrency(totalAllocated)}) liegen.`,
+        description: validation.errors.join('. '),
         variant: 'destructive'
       });
       return;
@@ -88,9 +82,9 @@ export function EditTotalBudgetDialog({
         <DialogHeader>
           <DialogTitle>Gesamtbudget bearbeiten</DialogTitle>
           <DialogDescription>
-            Aktuelles Budget: {formatGermanCurrency(currentAmount)}
+            Aktuelles Budget: {formatCurrency(currentAmount)}
             <br />
-            Bereits allokiert: {formatGermanCurrency(totalAllocated)}
+            Bereits allokiert: {formatCurrency(totalAllocated)}
           </DialogDescription>
         </DialogHeader>
 
@@ -107,7 +101,7 @@ export function EditTotalBudgetDialog({
               required
             />
             <p className="text-xs text-muted-foreground">
-              Minimum: {formatGermanCurrency(totalAllocated)} (bereits allokiert)
+              Minimum: {formatCurrency(totalAllocated)} (bereits allokiert)
             </p>
           </div>
 
