@@ -84,13 +84,14 @@ export function canSubmitConflictCheck(data: {
 
 /**
  * Get deadline status for an invitation
+ * @param deadline - Deadline as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function getDeadlineStatus(deadline?: string): DeadlineStatus | null {
+export function getDeadlineStatus(deadline: string | undefined, currentTimeMs: number): DeadlineStatus | null {
   if (!deadline) return null;
   
   const deadlineDate = new Date(deadline);
-  const now = new Date();
-  const daysUntil = Math.ceil((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const daysUntil = Math.ceil((deadlineDate.getTime() - currentTimeMs) / (1000 * 60 * 60 * 24));
   
   if (daysUntil < 0) {
     return { status: 'overdue', days: Math.abs(daysUntil), urgent: true };

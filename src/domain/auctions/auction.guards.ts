@@ -69,12 +69,13 @@ export function assertValidPhaseTransition(
 
 /**
  * Assert auction has time remaining
+ * @param endTimeIso - End time as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function assertTimeRemaining(endTimeIso: string, currentTimeMs?: number): GuardResult {
-  const now = currentTimeMs ?? Date.now();
+export function assertTimeRemaining(endTimeIso: string, currentTimeMs: number): GuardResult {
   const endTime = new Date(endTimeIso).getTime();
   
-  if (now >= endTime) {
+  if (currentTimeMs >= endTime) {
     return guardFail(
       ErrorCode.AUCTION_NOT_ACTIVE,
       'Auktionszeit ist abgelaufen'
@@ -85,12 +86,13 @@ export function assertTimeRemaining(endTimeIso: string, currentTimeMs?: number):
 
 /**
  * Assert auction has not started yet
+ * @param startTimeIso - Start time as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function assertAuctionNotStarted(startTimeIso: string, currentTimeMs?: number): GuardResult {
-  const now = currentTimeMs ?? Date.now();
+export function assertAuctionNotStarted(startTimeIso: string, currentTimeMs: number): GuardResult {
   const startTime = new Date(startTimeIso).getTime();
   
-  if (now >= startTime) {
+  if (currentTimeMs >= startTime) {
     return guardFail(
       ErrorCode.INVALID_STATE_TRANSITION,
       'Auktion hat bereits begonnen'
@@ -193,13 +195,18 @@ export function assertBidAboveReserve(price: number, reservePrice?: number): Gua
 
 /**
  * Assert all preconditions for placing a bid
+ * @param auction - The auction state
+ * @param bidder - The bidder state
+ * @param price - The bid price
+ * @param currentLowestPrice - Current lowest bid price
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
 export function assertCanPlaceBid(
   auction: AuctionState,
   bidder: BidderState,
   price: number,
   currentLowestPrice: number,
-  currentTimeMs?: number
+  currentTimeMs: number
 ): GuardResult {
   return combineGuards(
     assertAuctionIsActive(auction),

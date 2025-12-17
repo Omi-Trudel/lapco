@@ -138,10 +138,10 @@ export function assertBudgetIsActive(status: string): GuardResult {
 
 /**
  * Assert fiscal year is valid
+ * @param year - The fiscal year to validate
+ * @param currentYear - The current year (REQUIRED for idempotency)
  */
-export function assertValidFiscalYear(year: number): GuardResult {
-  const currentYear = new Date().getFullYear();
-  
+export function assertValidFiscalYear(year: number, currentYear: number): GuardResult {
   if (year < currentYear - 5 || year > currentYear + 2) {
     return guardFail(
       ErrorCode.VALIDATION_FAILED,
@@ -170,14 +170,19 @@ export function assertNoDuplicateBudget(
 
 /**
  * Assert can create new budget
+ * @param fiscalYear - The fiscal year for the budget
+ * @param amount - The budget amount
+ * @param existingBudgetForYear - Whether a budget already exists for this year
+ * @param currentYear - The current year (REQUIRED for idempotency)
  */
 export function assertCanCreateBudget(
   fiscalYear: number,
   amount: number,
-  existingBudgetForYear: boolean
+  existingBudgetForYear: boolean,
+  currentYear: number
 ): GuardResult {
   return combineGuards(
-    assertValidFiscalYear(fiscalYear),
+    assertValidFiscalYear(fiscalYear, currentYear),
     assertPositiveAmount(amount, 'Gesamtbudget'),
     assertNoDuplicateBudget(existingBudgetForYear)
   );

@@ -89,15 +89,21 @@ export function formatDateTimeDE(date: Date | string | null | undefined): string
 
 /**
  * Format date as relative time (e.g., "vor 2 Stunden")
+ * @param date - The date to format
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
+ * @param language - Output language
  */
-export function formatRelativeTime(date: Date | string | null | undefined, language: 'de' | 'en' = 'de'): string {
+export function formatRelativeTime(
+  date: Date | string | null | undefined, 
+  currentTimeMs: number,
+  language: 'de' | 'en' = 'de'
+): string {
   if (!date) return '-';
   
   const d = typeof date === 'string' ? new Date(date) : date;
   if (isNaN(d.getTime())) return '-';
   
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
+  const diffMs = currentTimeMs - d.getTime();
   const diffSecs = Math.floor(diffMs / 1000);
   const diffMins = Math.floor(diffSecs / 60);
   const diffHours = Math.floor(diffMins / 60);
@@ -149,28 +155,33 @@ export function formatDateForInput(date: Date | string | null | undefined): stri
 
 /**
  * Calculate remaining time in seconds from end time
+ * @param endTime - The end time to calculate remaining time until
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function calculateRemainingSeconds(endTime: Date | string): number {
+export function calculateRemainingSeconds(endTime: Date | string, currentTimeMs: number): number {
   const end = typeof endTime === 'string' ? new Date(endTime) : endTime;
-  const now = new Date();
-  const diffMs = end.getTime() - now.getTime();
+  const diffMs = end.getTime() - currentTimeMs;
   return Math.max(0, Math.floor(diffMs / 1000));
 }
 
 /**
  * Check if a date/time is in the past
+ * @param date - The date to check
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function isPast(date: Date | string): boolean {
+export function isPast(date: Date | string, currentTimeMs: number): boolean {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.getTime() < Date.now();
+  return d.getTime() < currentTimeMs;
 }
 
 /**
  * Check if a date/time is in the future
+ * @param date - The date to check
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function isFuture(date: Date | string): boolean {
+export function isFuture(date: Date | string, currentTimeMs: number): boolean {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.getTime() > Date.now();
+  return d.getTime() > currentTimeMs;
 }
 
 /**
@@ -184,23 +195,26 @@ export function isWithinWindow(remainingSeconds: number, windowMinutes: number):
 // ============= FISCAL YEAR UTILITIES =============
 
 /**
- * Get current fiscal year (assuming calendar year)
+ * Get fiscal year from a timestamp
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
+ * @returns The fiscal year (assuming calendar year alignment)
  */
-export function getCurrentFiscalYear(): number {
-  return new Date().getFullYear();
+export function getFiscalYear(currentTimeMs: number): number {
+  return new Date(currentTimeMs).getFullYear();
 }
 
 /**
  * Get month number in fiscal year (1-12)
+ * @param date - The date to get the month from (REQUIRED - no default)
  */
-export function getFiscalMonth(date: Date = new Date()): number {
+export function getFiscalMonth(date: Date): number {
   return date.getMonth() + 1;
 }
 
 /**
  * Get all months in a fiscal year
  */
-export function getFiscalYearMonths(fiscalYear: number): string[] {
+export function getFiscalYearMonths(): string[] {
   return [
     'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
     'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'

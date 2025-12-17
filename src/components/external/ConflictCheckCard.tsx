@@ -49,7 +49,7 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
   };
   // Use domain functions for conflict status
   const conflictStatus = getConflictStatus(invitation);
-  const deadlineStatus = getDeadlineStatus(invitation.einreichungsfrist);
+  const deadlineStatus = getDeadlineStatus(invitation.einreichungsfrist, Date.now());
   
   // Map conflict status to icon
   const StatusIcon = conflictStatus.status === 'conflict_identified' 

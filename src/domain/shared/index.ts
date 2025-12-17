@@ -73,7 +73,15 @@ export {
   isPast,
   isFuture,
   isWithinWindow,
-  getCurrentFiscalYear,
+  getFiscalYear,
   getFiscalMonth,
   getFiscalYearMonths
 } from './time.formatters';
+
+// Time context for idempotent operations
+export {
+  createTimeContext,
+  createTimeContextFromISO,
+  createCurrentTimeContext,
+  type TimeContext
+} from './time.context';
