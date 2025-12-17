@@ -124,8 +124,10 @@ export function assertBiddersInvited(bidderCount: number): GuardResult {
 
 /**
  * Assert deadline is in the future
+ * @param deadline - Deadline as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function assertDeadlineInFuture(deadline: string | undefined): GuardResult {
+export function assertDeadlineInFuture(deadline: string | undefined, currentTimeMs: number): GuardResult {
   if (!deadline) {
     return guardFail(
       ErrorCode.REQUIRED_FIELD_MISSING,
@@ -134,7 +136,7 @@ export function assertDeadlineInFuture(deadline: string | undefined): GuardResul
   }
   
   const deadlineDate = new Date(deadline);
-  if (deadlineDate <= new Date()) {
+  if (deadlineDate.getTime() <= currentTimeMs) {
     return guardFail(
       ErrorCode.VALIDATION_FAILED,
       'Einreichungsfrist muss in der Zukunft liegen'
@@ -148,16 +150,21 @@ export function assertDeadlineInFuture(deadline: string | undefined): GuardResul
 
 /**
  * Assert RFP can be sent with all preconditions
+ * @param status - Current RFP status
+ * @param bidderCount - Number of bidders invited
+ * @param deadline - Deadline as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
 export function assertCanSendRFP(
   status: string,
   bidderCount: number,
-  deadline: string | undefined
+  deadline: string | undefined,
+  currentTimeMs: number
 ): GuardResult {
   return combineGuards(
     assertRFPCanBeSent(status),
     assertBiddersInvited(bidderCount),
-    assertDeadlineInFuture(deadline)
+    assertDeadlineInFuture(deadline, currentTimeMs)
   );
 }
 

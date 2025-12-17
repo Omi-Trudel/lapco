@@ -100,11 +100,12 @@ export function canTransitionToPhase(currentPhase: string, targetPhase: string):
 
 /**
  * Calculate remaining time in seconds
+ * @param endTimeIso - End time as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function calculateRemainingTime(endTimeIso: string): number {
+export function calculateRemainingTime(endTimeIso: string, currentTimeMs: number): number {
   const endTime = new Date(endTimeIso).getTime();
-  const now = Date.now();
-  return Math.max(0, Math.floor((endTime - now) / 1000));
+  return Math.max(0, Math.floor((endTime - currentTimeMs) / 1000));
 }
 
 /**
@@ -212,10 +213,14 @@ export function validateBidAmount(input: BidInput, auction: AuctionState): BidVa
 
 /**
  * Check if bidder can place a bid
+ * @param auction - The auction state
+ * @param bidder - The bidder state
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
 export function canBidderPlaceBid(
   auction: AuctionState,
-  bidder: BidderState
+  bidder: BidderState,
+  currentTimeMs: number
 ): { allowed: boolean; reason?: string } {
   // Auction must be active
   if (!isAuctionActive(auction.current_phase)) {
@@ -234,7 +239,7 @@ export function canBidderPlaceBid(
   }
   
   // Check time remaining
-  const remaining = calculateRemainingTime(auction.current_end_time);
+  const remaining = calculateRemainingTime(auction.current_end_time, currentTimeMs);
   if (remaining <= 0) {
     return {
       allowed: false,

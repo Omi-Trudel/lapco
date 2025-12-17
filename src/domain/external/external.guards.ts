@@ -108,16 +108,17 @@ export function assertInvitationActive(invitation: RFPInvitation): GuardResult {
 
 /**
  * Assert deadline has not passed
+ * @param deadline - Deadline as ISO string
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function assertDeadlineNotPassed(deadline: string | undefined): GuardResult {
+export function assertDeadlineNotPassed(deadline: string | undefined, currentTimeMs: number): GuardResult {
   if (!deadline) {
     return guardPass(); // No deadline means no restriction
   }
   
   const deadlineDate = new Date(deadline);
-  const now = new Date();
   
-  if (now > deadlineDate) {
+  if (currentTimeMs > deadlineDate.getTime()) {
     return guardFail(
       ErrorCode.DEADLINE_PASSED,
       'Einreichungsfrist ist abgelaufen'
@@ -128,15 +129,19 @@ export function assertDeadlineNotPassed(deadline: string | undefined): GuardResu
 
 /**
  * Assert submission is within deadline
+ * @param invitation - The RFP invitation
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
+ * @param deadline - Optional deadline as ISO string
  */
 export function assertCanSubmitProposal(
   invitation: RFPInvitation,
+  currentTimeMs: number,
   deadline?: string
 ): GuardResult {
   return combineGuards(
     assertInvitationActive(invitation),
     assertCanAccessRFP(invitation),
-    assertDeadlineNotPassed(deadline)
+    assertDeadlineNotPassed(deadline, currentTimeMs)
   );
 }
 
@@ -157,15 +162,19 @@ export function assertProposalEditable(status: string): GuardResult {
 
 /**
  * Assert proposal can be submitted
+ * @param invitation - The RFP invitation
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
+ * @param deadline - Optional deadline as ISO string
  */
 export function assertCanFinalizeProposal(
   invitation: RFPInvitation,
+  currentTimeMs: number,
   deadline?: string
 ): GuardResult {
   return combineGuards(
     assertInvitationActive(invitation),
     assertCanAccessRFP(invitation),
-    assertDeadlineNotPassed(deadline)
+    assertDeadlineNotPassed(deadline, currentTimeMs)
   );
 }
 

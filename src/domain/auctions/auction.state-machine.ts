@@ -126,8 +126,10 @@ export function validatePhaseTransition(
 
 /**
  * Determine next phase based on auction state
+ * @param auction - The auction state
+ * @param currentTimeMs - Current time in milliseconds (REQUIRED for idempotency)
  */
-export function determineNextPhase(auction: AuctionState): AuctionPhase | null {
+export function determineNextPhase(auction: AuctionState, currentTimeMs: number): AuctionPhase | null {
   const currentPhase = auction.current_phase as AuctionPhase;
   
   switch (currentPhase) {
@@ -137,16 +139,15 @@ export function determineNextPhase(auction: AuctionState): AuctionPhase | null {
       
     case 'lobby':
       // From lobby, go active when start time reached
-      const now = Date.now();
       const startTime = new Date(auction.scheduled_end_time).getTime() - (60 * 60 * 1000); // 1 hour before end
-      if (now >= startTime) {
+      if (currentTimeMs >= startTime) {
         return 'active';
       }
       return null;
       
     case 'active':
       // From active, go to ended when time expires
-      const remaining = new Date(auction.current_end_time).getTime() - Date.now();
+      const remaining = new Date(auction.current_end_time).getTime() - currentTimeMs;
       if (remaining <= 0) {
         return 'ended';
       }
@@ -163,16 +164,21 @@ export function determineNextPhase(auction: AuctionState): AuctionPhase | null {
 
 /**
  * Create a phase transition record
+ * @param from - Source phase
+ * @param to - Target phase
+ * @param timestamp - Transition timestamp as ISO string (REQUIRED for idempotency)
+ * @param reason - Optional reason for the transition
  */
 export function createTransitionRecord(
   from: AuctionPhase,
   to: AuctionPhase,
+  timestamp: string,
   reason?: string
 ): PhaseTransition {
   return {
     from,
     to,
-    timestamp: new Date().toISOString(),
+    timestamp,
     reason
   };
 }
