@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Send, Copy, Eye, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 
 interface RFPInviteExternalProps {
   rfpId: string;
@@ -171,18 +172,6 @@ export default function RFPInviteExternal({ rfpId, selectedProviders }: RFPInvit
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return <Badge variant="outline">Pending</Badge>;
-      case 'accessed':
-        return <Badge variant="secondary">Accessed</Badge>;
-      case 'completed':
-        return <Badge variant="default">Completed</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -264,7 +253,7 @@ export default function RFPInviteExternal({ rfpId, selectedProviders }: RFPInvit
                   <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
                       <h4 className="font-medium">{invitation.anbieter.name}</h4>
-                      {getStatusBadge(invitation.status)}
+                      <StatusBadge status={invitation.status} language="en" />
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {invitation.invitation_title}

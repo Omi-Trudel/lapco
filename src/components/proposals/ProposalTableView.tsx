@@ -17,6 +17,7 @@ import {
   Euro
 } from 'lucide-react';
 import type { ProposalData } from '@/services/proposalService';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 
 interface ProposalTableViewProps {
   proposals: ProposalData[];
@@ -55,18 +56,6 @@ export const ProposalTableView: React.FC<ProposalTableViewProps> = ({
     }
   };
 
-  const getStatusBadge = (proposal: ProposalData) => {
-    switch (proposal.status) {
-      case 'submitted':
-        return <Badge variant="default" className="bg-success text-success-foreground">Eingereicht</Badge>;
-      case 'draft':
-        return <Badge variant="secondary">Entwurf</Badge>;
-      case 'accessed':
-        return <Badge variant="outline">Angesehen</Badge>;
-      default:
-        return <Badge variant="outline">Ausstehend</Badge>;
-    }
-  };
 
   const getCompletionIcon = (percentage: number) => {
     if (percentage >= 100) {
@@ -217,7 +206,7 @@ export const ProposalTableView: React.FC<ProposalTableViewProps> = ({
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getStatusBadge(proposal)}
+                      <StatusBadge status={proposal.status} />
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">

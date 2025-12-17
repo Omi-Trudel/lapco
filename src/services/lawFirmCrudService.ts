@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import type {
   LawFirmProfile,
   PracticeArea,
@@ -9,6 +8,13 @@ import type {
   ThoughtLeadership,
   OfficeLocation,
 } from "@/types/lawFirm";
+
+// Service Result type for UI layer notification handling
+export interface ServiceResult<T = void> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
 
 export interface CreateLawFirmData {
   // Basic info from anbieter table
@@ -90,7 +96,7 @@ export interface ThoughtLeadershipInput {
 export class LawFirmCrudService {
   // ==================== PROFILE OPERATIONS ====================
   
-  static async createLawFirm(data: CreateLawFirmData): Promise<string> {
+  static async createLawFirm(data: CreateLawFirmData): Promise<ServiceResult<string>> {
     try {
       // Create basic provider in anbieter table
       const { data: anbieter, error: anbieterError } = await supabase
@@ -134,16 +140,14 @@ export class LawFirmCrudService {
         if (profileError) throw profileError;
       }
 
-      toast.success("Kanzlei erfolgreich erstellt");
-      return anbieter.id;
+      return { success: true, data: anbieter.id };
     } catch (error: any) {
       console.error("Error creating law firm:", error);
-      toast.error("Fehler beim Erstellen der Kanzlei: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updateLawFirm(id: string, data: CreateLawFirmData): Promise<void> {
+  static async updateLawFirm(id: string, data: CreateLawFirmData): Promise<ServiceResult> {
     try {
       // Update basic provider
       const { error: anbieterError } = await supabase
@@ -203,15 +207,14 @@ export class LawFirmCrudService {
         }
       }
 
-      toast.success("Kanzlei erfolgreich aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating law firm:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deleteLawFirm(id: string): Promise<void> {
+  static async deleteLawFirm(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('anbieter')
@@ -219,17 +222,16 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Kanzlei erfolgreich gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting law firm:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
   // ==================== PRACTICE AREAS ====================
 
-  static async addPracticeArea(firmId: string, data: PracticeAreaInput): Promise<void> {
+  static async addPracticeArea(firmId: string, data: PracticeAreaInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_practice_areas')
@@ -243,15 +245,14 @@ export class LawFirmCrudService {
         });
 
       if (error) throw error;
-      toast.success("Praxisbereich hinzugefügt");
+      return { success: true };
     } catch (error: any) {
       console.error("Error adding practice area:", error);
-      toast.error("Fehler beim Hinzufügen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updatePracticeArea(id: string, data: PracticeAreaInput): Promise<void> {
+  static async updatePracticeArea(id: string, data: PracticeAreaInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_practice_areas')
@@ -265,15 +266,14 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Praxisbereich aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating practice area:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deletePracticeArea(id: string): Promise<void> {
+  static async deletePracticeArea(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_practice_areas')
@@ -281,17 +281,16 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Praxisbereich gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting practice area:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
   // ==================== LAWYERS ====================
 
-  static async addLawyer(firmId: string, data: LawyerInput): Promise<void> {
+  static async addLawyer(firmId: string, data: LawyerInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_lawyers')
@@ -315,15 +314,14 @@ export class LawFirmCrudService {
         });
 
       if (error) throw error;
-      toast.success("Anwalt hinzugefügt");
+      return { success: true };
     } catch (error: any) {
       console.error("Error adding lawyer:", error);
-      toast.error("Fehler beim Hinzufügen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updateLawyer(id: string, data: LawyerInput): Promise<void> {
+  static async updateLawyer(id: string, data: LawyerInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_lawyers')
@@ -347,15 +345,14 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Anwalt aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating lawyer:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deleteLawyer(id: string): Promise<void> {
+  static async deleteLawyer(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_lawyers')
@@ -363,17 +360,16 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Anwalt gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting lawyer:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
   // ==================== CASE STUDIES ====================
 
-  static async addCaseStudy(firmId: string, data: CaseStudyInput): Promise<void> {
+  static async addCaseStudy(firmId: string, data: CaseStudyInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_case_studies')
@@ -394,15 +390,14 @@ export class LawFirmCrudService {
         });
 
       if (error) throw error;
-      toast.success("Referenz hinzugefügt");
+      return { success: true };
     } catch (error: any) {
       console.error("Error adding case study:", error);
-      toast.error("Fehler beim Hinzufügen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updateCaseStudy(id: string, data: CaseStudyInput): Promise<void> {
+  static async updateCaseStudy(id: string, data: CaseStudyInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_case_studies')
@@ -423,15 +418,14 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Referenz aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating case study:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deleteCaseStudy(id: string): Promise<void> {
+  static async deleteCaseStudy(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_case_studies')
@@ -439,17 +433,16 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Referenz gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting case study:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
   // ==================== AWARDS ====================
 
-  static async addAward(firmId: string, data: AwardInput): Promise<void> {
+  static async addAward(firmId: string, data: AwardInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_awards')
@@ -464,15 +457,14 @@ export class LawFirmCrudService {
         });
 
       if (error) throw error;
-      toast.success("Auszeichnung hinzugefügt");
+      return { success: true };
     } catch (error: any) {
       console.error("Error adding award:", error);
-      toast.error("Fehler beim Hinzufügen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updateAward(id: string, data: AwardInput): Promise<void> {
+  static async updateAward(id: string, data: AwardInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_awards')
@@ -487,15 +479,14 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Auszeichnung aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating award:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deleteAward(id: string): Promise<void> {
+  static async deleteAward(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_awards')
@@ -503,17 +494,16 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Auszeichnung gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting award:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
   // ==================== THOUGHT LEADERSHIP ====================
 
-  static async addThoughtLeadership(firmId: string, data: ThoughtLeadershipInput): Promise<void> {
+  static async addThoughtLeadership(firmId: string, data: ThoughtLeadershipInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_thought_leadership')
@@ -531,15 +521,14 @@ export class LawFirmCrudService {
         });
 
       if (error) throw error;
-      toast.success("Thought Leadership hinzugefügt");
+      return { success: true };
     } catch (error: any) {
       console.error("Error adding thought leadership:", error);
-      toast.error("Fehler beim Hinzufügen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async updateThoughtLeadership(id: string, data: ThoughtLeadershipInput): Promise<void> {
+  static async updateThoughtLeadership(id: string, data: ThoughtLeadershipInput): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_thought_leadership')
@@ -557,15 +546,14 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Thought Leadership aktualisiert");
+      return { success: true };
     } catch (error: any) {
       console.error("Error updating thought leadership:", error);
-      toast.error("Fehler beim Aktualisieren: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 
-  static async deleteThoughtLeadership(id: string): Promise<void> {
+  static async deleteThoughtLeadership(id: string): Promise<ServiceResult> {
     try {
       const { error } = await supabase
         .from('law_firm_thought_leadership')
@@ -573,11 +561,10 @@ export class LawFirmCrudService {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Thought Leadership gelöscht");
+      return { success: true };
     } catch (error: any) {
       console.error("Error deleting thought leadership:", error);
-      toast.error("Fehler beim Löschen: " + error.message);
-      throw error;
+      return { success: false, error: error.message };
     }
   }
 }
