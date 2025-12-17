@@ -45,3 +45,18 @@ export {
   type PhaseTransition,
   type PhaseValidation
 } from './auction.state-machine';
+
+// Auction display configuration
+export {
+  getParticipantStatusColor,
+  getParticipantStatusLabel,
+  getParticipantStatusConfig,
+  getActivityTypeConfig,
+  getPhaseDisplayConfig,
+  formatSecondsToHMS,
+  formatTimeWithHours,
+  type ParticipantStatus,
+  type ActivityType,
+  type ParticipantStatusConfig,
+  type PhaseDisplayConfig
+} from './auction.display';

@@ -40,6 +40,13 @@ import {
 import { ExternalService } from '@/services/externalService';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
+import { 
+  isConflictRequired, 
+  isConflictCompleted, 
+  canAccessRFP,
+  getDeadlineStatus,
+  getInvitationsByStatus 
+} from '@/domain/external';
 import type { RFPInvitation, ConflictCheckData } from '@/types';
 
 export default function EnhancedExternalDashboard() {
@@ -114,8 +121,7 @@ export default function EnhancedExternalDashboard() {
   };
 
 
-  const isConflictRequired = (inv: RFPInvitation) => Boolean(inv.conflict_check_required || (inv.rfps?.step_data as any)?.conflictCheck);
-  const isConflictCompleted = (inv: RFPInvitation) => Boolean(inv.conflict_check_completed);
+  // Use domain functions for conflict check logic (imported from @/domain/external)
 
   const handleAccessRFP = async (invitation: RFPInvitation) => {
     // Enforce conflict check gating
@@ -264,38 +270,8 @@ export default function EnhancedExternalDashboard() {
     }
   };
 
-  const getInvitationsByStatus = (status: string) => {
-    switch (status) {
-      case 'conflict_check':
-        return invitations.filter(inv => 
-          isConflictRequired(inv) && !isConflictCompleted(inv)
-        );
-      case 'active':
-        return invitations.filter(inv => 
-          ['pending', 'accessed'].includes(inv.status) && 
-          inv.status !== 'conflict_identified' &&
-          (!isConflictRequired(inv) || isConflictCompleted(inv))
-        );
-      case 'conflicts':
-        return invitations.filter(inv => inv.status === 'conflict_identified');
-      case 'submitted':
-        return invitations.filter(inv => ['submitted', 'completed'].includes(inv.status));
-      default:
-        return invitations;
-    }
-  };
-
-  const getDeadlineStatus = (deadline?: string) => {
-    if (!deadline) return null;
-    
-    const deadlineDate = new Date(deadline);
-    const now = new Date();
-    const daysUntil = Math.ceil((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (daysUntil < 0) return { status: 'overdue', days: Math.abs(daysUntil), color: 'destructive' };
-    if (daysUntil <= 2) return { status: 'urgent', days: daysUntil, color: 'secondary' };
-    return { status: 'normal', days: daysUntil, color: 'outline' };
-  };
+  // Use imported getInvitationsByStatus from domain layer
+  const filterInvitations = (status: string) => getInvitationsByStatus(invitations, status as any);
 
   if (authLoading) {
     return (
@@ -313,10 +289,10 @@ export default function EnhancedExternalDashboard() {
     );
   }
 
-  const conflictCheckInvitations = getInvitationsByStatus('conflict_check');
-  const activeInvitations = getInvitationsByStatus('active');
-  const conflictInvitations = getInvitationsByStatus('conflicts');
-  const submittedInvitations = getInvitationsByStatus('submitted');
+  const conflictCheckInvitations = filterInvitations('conflict_check');
+  const activeInvitations = filterInvitations('active');
+  const conflictInvitations = filterInvitations('conflicts');
+  const submittedInvitations = filterInvitations('submitted');
 
   return (
     <div className="min-h-screen bg-background">
