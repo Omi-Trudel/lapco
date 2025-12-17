@@ -1,4 +1,20 @@
 // Centralized type definitions for the entire application
+
+// Re-export context types for convenience
+export type { 
+  AppContext, 
+  PartialContext, 
+  ExternalContext, 
+  AnyContext 
+} from './context';
+
+export { 
+  isFullContext, 
+  isExternalContext, 
+  createContext, 
+  createAnonymousContext 
+} from './context';
+
 export interface Mandate {
   id: string;
   title: string;

@@ -3,6 +3,8 @@
  * 
  * This module provides the API boundary for budget-related operations.
  * UI components must only import from this layer, never directly from domain services.
+ * 
+ * All functions receive AppContext as the first parameter for explicit tenant/user context.
  */
 
 import { BudgetService } from '@/services/budgetService';
@@ -15,6 +17,7 @@ import type {
   CreateAdjustmentParams,
   BudgetSummary
 } from '@/types/budget';
+import type { AppContext, PartialContext } from '@/types/context';
 
 // ============================================================================
 // Types
@@ -26,7 +29,7 @@ export interface ApiResponse<T> {
 }
 
 export interface FetchBudgetsParams {
-  organizationId: string;
+  organizationId?: string;
   fiscalYear?: number;
 }
 
@@ -75,7 +78,10 @@ export type {
 /**
  * Create a new annual budget
  */
-export async function createAnnualBudget(params: CreateBudgetParams): Promise<ApiResponse<AnnualBudget>> {
+export async function createAnnualBudget(
+  ctx: AppContext,
+  params: CreateBudgetParams
+): Promise<ApiResponse<AnnualBudget>> {
   try {
     const budget = await BudgetService.createAnnualBudget(params);
     return { data: budget, error: null };
@@ -86,11 +92,18 @@ export async function createAnnualBudget(params: CreateBudgetParams): Promise<Ap
 }
 
 /**
- * Fetch annual budgets for an organization
+ * Fetch annual budgets for the current tenant
  */
-export async function fetchAnnualBudgets(params: FetchBudgetsParams): Promise<ApiResponse<AnnualBudget[]>> {
+export async function fetchAnnualBudgets(
+  ctx: AppContext | PartialContext,
+  params?: FetchBudgetsParams
+): Promise<ApiResponse<AnnualBudget[]>> {
   try {
-    const budgets = await BudgetService.getAnnualBudgets(params.organizationId, params.fiscalYear);
+    const organizationId = params?.organizationId ?? ctx.tenantId;
+    if (!organizationId) {
+      return { data: null, error: 'Organization context required' };
+    }
+    const budgets = await BudgetService.getAnnualBudgets(organizationId, params?.fiscalYear);
     return { data: budgets, error: null };
   } catch (error: any) {
     console.error('[API] fetchAnnualBudgets error:', error);
@@ -101,7 +114,10 @@ export async function fetchAnnualBudgets(params: FetchBudgetsParams): Promise<Ap
 /**
  * Update an annual budget
  */
-export async function updateAnnualBudget(params: UpdateBudgetParams): Promise<ApiResponse<AnnualBudget>> {
+export async function updateAnnualBudget(
+  ctx: AppContext,
+  params: UpdateBudgetParams
+): Promise<ApiResponse<AnnualBudget>> {
   try {
     const budget = await BudgetService.updateAnnualBudget(params.budgetId, params.updates);
     return { data: budget, error: null };
@@ -114,7 +130,10 @@ export async function updateAnnualBudget(params: UpdateBudgetParams): Promise<Ap
 /**
  * Approve an annual budget
  */
-export async function approveAnnualBudget(budgetId: string): Promise<ApiResponse<AnnualBudget>> {
+export async function approveAnnualBudget(
+  ctx: AppContext,
+  budgetId: string
+): Promise<ApiResponse<AnnualBudget>> {
   try {
     const budget = await BudgetService.approveBudget(budgetId);
     return { data: budget, error: null };
@@ -131,7 +150,10 @@ export async function approveAnnualBudget(budgetId: string): Promise<ApiResponse
 /**
  * Create a budget allocation
  */
-export async function createAllocation(params: CreateAllocationParams): Promise<ApiResponse<BudgetAllocation>> {
+export async function createAllocation(
+  ctx: AppContext,
+  params: CreateAllocationParams
+): Promise<ApiResponse<BudgetAllocation>> {
   try {
     const allocation = await BudgetService.createAllocation(params);
     return { data: allocation, error: null };
@@ -144,7 +166,10 @@ export async function createAllocation(params: CreateAllocationParams): Promise<
 /**
  * Fetch allocations for a budget
  */
-export async function fetchAllocations(params: FetchAllocationsParams): Promise<ApiResponse<BudgetAllocation[]>> {
+export async function fetchAllocations(
+  ctx: AppContext | PartialContext,
+  params: FetchAllocationsParams
+): Promise<ApiResponse<BudgetAllocation[]>> {
   try {
     const allocations = await BudgetService.getAllocations(params.budgetId, params.matterType);
     return { data: allocations, error: null };
@@ -157,7 +182,10 @@ export async function fetchAllocations(params: FetchAllocationsParams): Promise<
 /**
  * Update a budget allocation
  */
-export async function updateAllocation(params: UpdateAllocationParams): Promise<ApiResponse<BudgetAllocation>> {
+export async function updateAllocation(
+  ctx: AppContext,
+  params: UpdateAllocationParams
+): Promise<ApiResponse<BudgetAllocation>> {
   try {
     const allocation = await BudgetService.updateAllocation(params.allocationId, params.updates);
     return { data: allocation, error: null };
@@ -170,7 +198,10 @@ export async function updateAllocation(params: UpdateAllocationParams): Promise<
 /**
  * Delete a budget allocation
  */
-export async function deleteAllocation(params: DeleteAllocationParams): Promise<ApiResponse<void>> {
+export async function deleteAllocation(
+  ctx: AppContext,
+  params: DeleteAllocationParams
+): Promise<ApiResponse<void>> {
   try {
     await BudgetService.deleteAllocation(params.allocationId);
     return { data: undefined, error: null };
@@ -187,7 +218,10 @@ export async function deleteAllocation(params: DeleteAllocationParams): Promise<
 /**
  * Request a budget adjustment
  */
-export async function requestAdjustment(params: CreateAdjustmentParams): Promise<ApiResponse<BudgetAdjustment>> {
+export async function requestAdjustment(
+  ctx: AppContext,
+  params: CreateAdjustmentParams
+): Promise<ApiResponse<BudgetAdjustment>> {
   try {
     const adjustment = await BudgetService.requestAdjustment(params);
     return { data: adjustment, error: null };
@@ -204,7 +238,10 @@ export async function requestAdjustment(params: CreateAdjustmentParams): Promise
 /**
  * Fetch budget summary
  */
-export async function fetchBudgetSummary(params: FetchSummaryParams): Promise<ApiResponse<BudgetSummary>> {
+export async function fetchBudgetSummary(
+  ctx: AppContext | PartialContext,
+  params: FetchSummaryParams
+): Promise<ApiResponse<BudgetSummary>> {
   try {
     const summary = await BudgetService.getBudgetSummary(params.budgetId);
     return { data: summary, error: null };
@@ -217,7 +254,10 @@ export async function fetchBudgetSummary(params: FetchSummaryParams): Promise<Ap
 /**
  * Fetch burn rate data for charts
  */
-export async function fetchBurnRateData(params: FetchBurnRateParams): Promise<ApiResponse<any[]>> {
+export async function fetchBurnRateData(
+  ctx: AppContext | PartialContext,
+  params: FetchBurnRateParams
+): Promise<ApiResponse<any[]>> {
   try {
     const data = await BudgetService.getBurnRateData(params.budgetId);
     return { data, error: null };

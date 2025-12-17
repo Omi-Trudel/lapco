@@ -3,11 +3,14 @@
  * 
  * This module provides the API boundary for auction-related operations.
  * UI components must only import from this layer, never directly from domain services.
+ * 
+ * All functions receive AppContext as the first parameter for explicit tenant/user context.
  */
 
 import { AuctionIntegrationService } from '@/services/auctionIntegrationService';
 import { LiveBiddingService } from '@/services/liveBiddingService';
 import type { RFPAuctionConfig, AuctionAccessToken, LobbyActivity } from '@/services/auctionIntegrationService';
+import type { AppContext, PartialContext, ExternalContext } from '@/types/context';
 
 // ============================================================================
 // Types
@@ -39,10 +42,11 @@ export interface PlaceBidParams {
   note?: string;
 }
 
-export interface UpdateParticipantStatusParams {
+export interface TrackLobbyActivityParams {
   auctionId: string;
   anbieterId: string;
-  status: string;
+  activityType: 'joined_lobby' | 'connection_test' | 'ready_signal' | 'left_lobby';
+  activityData?: any;
 }
 
 // Re-export types for API consumers
@@ -55,7 +59,10 @@ export type { RFPAuctionConfig, AuctionAccessToken, LobbyActivity };
 /**
  * Create an auction from an RFP
  */
-export async function createAuctionFromRFP(params: CreateAuctionParams): Promise<ApiResponse<string>> {
+export async function createAuctionFromRFP(
+  ctx: AppContext,
+  params: CreateAuctionParams
+): Promise<ApiResponse<string>> {
   try {
     const auctionId = await AuctionIntegrationService.createAuctionFromRFP(params);
     return { data: auctionId, error: null };
@@ -68,7 +75,10 @@ export async function createAuctionFromRFP(params: CreateAuctionParams): Promise
 /**
  * Fetch auction access tokens
  */
-export async function fetchAuctionAccessTokens(params: FetchAccessTokensParams): Promise<ApiResponse<AuctionAccessToken[]>> {
+export async function fetchAuctionAccessTokens(
+  ctx: AppContext | PartialContext,
+  params: FetchAccessTokensParams
+): Promise<ApiResponse<AuctionAccessToken[]>> {
   try {
     const tokens = await AuctionIntegrationService.getAuctionAccessTokens(params.auctionId);
     return { data: tokens, error: null };
@@ -81,7 +91,10 @@ export async function fetchAuctionAccessTokens(params: FetchAccessTokensParams):
 /**
  * Fetch lobby activities for an auction
  */
-export async function fetchLobbyActivities(params: FetchLobbyActivitiesParams): Promise<ApiResponse<LobbyActivity[]>> {
+export async function fetchLobbyActivities(
+  ctx: AppContext | PartialContext,
+  params: FetchLobbyActivitiesParams
+): Promise<ApiResponse<LobbyActivity[]>> {
   try {
     const activities = await AuctionIntegrationService.getLobbyActivities(params.auctionId);
     return { data: activities, error: null };
@@ -94,7 +107,10 @@ export async function fetchLobbyActivities(params: FetchLobbyActivitiesParams): 
 /**
  * Send auction invitations to bidders
  */
-export async function sendAuctionInvitations(params: SendInvitationsParams): Promise<ApiResponse<void>> {
+export async function sendAuctionInvitations(
+  ctx: AppContext,
+  params: SendInvitationsParams
+): Promise<ApiResponse<void>> {
   try {
     await AuctionIntegrationService.sendAuctionInvitations(params.auctionId);
     return { data: undefined, error: null };
@@ -107,7 +123,10 @@ export async function sendAuctionInvitations(params: SendInvitationsParams): Pro
 /**
  * Place a bid in an auction
  */
-export async function placeBid(params: PlaceBidParams): Promise<ApiResponse<any>> {
+export async function placeBid(
+  ctx: AppContext | ExternalContext,
+  params: PlaceBidParams
+): Promise<ApiResponse<any>> {
   try {
     const result = await LiveBiddingService.submitBid(
       params.auctionId,
@@ -125,12 +144,10 @@ export async function placeBid(params: PlaceBidParams): Promise<ApiResponse<any>
 /**
  * Record lobby activity for a participant
  */
-export async function trackLobbyActivity(params: {
-  auctionId: string;
-  anbieterId: string;
-  activityType: 'joined_lobby' | 'connection_test' | 'ready_signal' | 'left_lobby';
-  activityData?: any;
-}): Promise<ApiResponse<void>> {
+export async function trackLobbyActivity(
+  ctx: AppContext | ExternalContext,
+  params: TrackLobbyActivityParams
+): Promise<ApiResponse<void>> {
   try {
     await AuctionIntegrationService.trackLobbyActivity(
       params.auctionId,

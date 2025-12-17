@@ -3,10 +3,13 @@
  * 
  * This module provides the API boundary for RFP-related operations.
  * UI components must only import from this layer, never directly from domain services.
+ * 
+ * All functions receive AppContext as the first parameter for explicit tenant/user context.
  */
 
 import { ProposalService } from '@/services/proposalService';
 import type { ProposalComparison, MarketBenchmark } from '@/services/proposalService';
+import type { AppContext, PartialContext } from '@/types/context';
 
 // ============================================================================
 // Types
@@ -19,10 +22,6 @@ export interface ApiResponse<T> {
 
 export interface FetchProposalsParams {
   rfpId: string;
-}
-
-export interface FetchRFPsWithStatusParams {
-  userId: string;
 }
 
 export interface FetchBenchmarksParams {
@@ -39,7 +38,10 @@ export type { ProposalComparison, MarketBenchmark };
 /**
  * Fetch all proposals for a specific RFP
  */
-export async function fetchProposalsForRFP(params: FetchProposalsParams): Promise<ApiResponse<ProposalComparison>> {
+export async function fetchProposalsForRFP(
+  ctx: AppContext | PartialContext,
+  params: FetchProposalsParams
+): Promise<ApiResponse<ProposalComparison>> {
   try {
     const result = await ProposalService.getProposalsForRFP(params.rfpId);
     return result;
@@ -50,11 +52,16 @@ export async function fetchProposalsForRFP(params: FetchProposalsParams): Promis
 }
 
 /**
- * Fetch all RFPs with proposal status for a user
+ * Fetch all RFPs with proposal status for the current user
  */
-export async function fetchRFPsWithProposalStatus(params: FetchRFPsWithStatusParams): Promise<ApiResponse<any[]>> {
+export async function fetchRFPsWithProposalStatus(
+  ctx: AppContext | PartialContext
+): Promise<ApiResponse<any[]>> {
   try {
-    const result = await ProposalService.getRFPsWithProposalStatus(params.userId);
+    if (!ctx.userId) {
+      return { data: null, error: 'User context required' };
+    }
+    const result = await ProposalService.getRFPsWithProposalStatus(ctx.userId);
     return result;
   } catch (error: any) {
     console.error('[API] fetchRFPsWithProposalStatus error:', error);
@@ -65,7 +72,10 @@ export async function fetchRFPsWithProposalStatus(params: FetchRFPsWithStatusPar
 /**
  * Fetch market benchmarks for comparison
  */
-export async function fetchMarketBenchmarks(params: FetchBenchmarksParams): Promise<ApiResponse<MarketBenchmark[]>> {
+export async function fetchMarketBenchmarks(
+  ctx: AppContext | PartialContext,
+  params: FetchBenchmarksParams
+): Promise<ApiResponse<MarketBenchmark[]>> {
   try {
     const result = await ProposalService.getMarketBenchmarks(params.matterType);
     return result;
