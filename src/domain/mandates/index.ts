@@ -134,3 +134,19 @@ export function getMandateStatusTransitions(currentStatus: string): string[] {
 export function canTransitionMandateTo(currentStatus: string, targetStatus: string): boolean {
   return getMandateStatusTransitions(currentStatus).includes(targetStatus.toLowerCase());
 }
+
+// ============================================================================
+// Guards (Explicit state validation)
+// ============================================================================
+export {
+  assertMandateEditable,
+  assertMandateNotTerminal,
+  assertValidMandateTransition,
+  assertValidMandateIdFormat,
+  assertMandateIdProvided,
+  assertValidMandateTitle,
+  assertMatterTypeProvided,
+  assertMandateDataComplete,
+  assertCanUpdateMandate,
+  assertCanArchiveMandate
+} from './mandate.guards';

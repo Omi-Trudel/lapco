@@ -3,6 +3,15 @@
  * Re-exports all shared domain functions
  */
 
+// Guard utilities
+export {
+  guardPass,
+  guardFail,
+  combineGuards,
+  guardIf,
+  type GuardResult
+} from './guards';
+
 // Status rules and utilities
 export {
   STATUS_VALUES,

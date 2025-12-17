@@ -129,6 +129,28 @@ export {
 } from './auction.state-machine';
 
 // ============================================================================
+// Guards (Explicit state validation)
+// ============================================================================
+export {
+  assertAuctionIsActive,
+  assertAuctionInLobby,
+  assertAuctionNotTerminal,
+  assertValidPhaseTransition,
+  assertTimeRemaining,
+  assertAuctionNotStarted,
+  assertBidderConnected,
+  assertBidderBelongsToAuction,
+  assertBidPositive,
+  assertBidLowerThanCurrent,
+  assertBidRespectsDecrement,
+  assertBidAboveReserve,
+  assertCanPlaceBid,
+  assertCanStartAuction,
+  assertCanPauseAuction,
+  assertCanResumeAuction
+} from './auction.guards';
+
+// ============================================================================
 // Display (UI formatting helpers)
 // ============================================================================
 export {
