@@ -1,0 +1,120 @@
+/**
+ * API Layer - Main Index
+ * 
+ * This is the single entry point for all API operations.
+ * UI components should import from this module or specific API modules.
+ * 
+ * Architecture:
+ * UI Components → API Layer → Domain Services → Data Layer
+ * 
+ * Rules:
+ * - API modules may import domain services
+ * - Domain services must NOT import API modules
+ * - UI must NOT import domain services directly
+ */
+
+// ============================================================================
+// Mandates API
+// ============================================================================
+export {
+  fetchMandates,
+  createMandate,
+  updateMandate,
+  deleteMandate,
+  toggleMandateStatus,
+  detectMatterTypeFromTitle,
+  type MandateListParams,
+  type CreateMandateParams,
+  type UpdateMandateParams,
+  type DeleteMandateParams,
+  type ToggleMandateStatusParams
+} from './mandates.api';
+
+// ============================================================================
+// RFPs API
+// ============================================================================
+export {
+  fetchProposalsForRFP,
+  fetchRFPsWithProposalStatus,
+  fetchMarketBenchmarks,
+  type FetchProposalsParams,
+  type FetchRFPsWithStatusParams,
+  type FetchBenchmarksParams,
+  type ProposalComparison,
+  type MarketBenchmark
+} from './rfps.api';
+
+// ============================================================================
+// Budgets API
+// ============================================================================
+export {
+  createAnnualBudget,
+  fetchAnnualBudgets,
+  updateAnnualBudget,
+  approveAnnualBudget,
+  createAllocation,
+  fetchAllocations,
+  updateAllocation,
+  deleteAllocation,
+  requestAdjustment,
+  fetchBudgetSummary,
+  fetchBurnRateData,
+  type FetchBudgetsParams,
+  type FetchAllocationsParams,
+  type UpdateBudgetParams,
+  type UpdateAllocationParams,
+  type DeleteAllocationParams,
+  type FetchBurnRateParams,
+  type FetchSummaryParams,
+  type AnnualBudget,
+  type BudgetAllocation,
+  type BudgetAdjustment,
+  type BudgetSummary,
+  type CreateBudgetParams,
+  type CreateAllocationParams,
+  type CreateAdjustmentParams
+} from './budgets.api';
+
+// ============================================================================
+// Auctions API
+// ============================================================================
+export {
+  createAuctionFromRFP,
+  fetchAuctionAccessTokens,
+  fetchLobbyActivities,
+  sendAuctionInvitations,
+  placeBid,
+  trackLobbyActivity,
+  type CreateAuctionParams,
+  type FetchAccessTokensParams,
+  type FetchLobbyActivitiesParams,
+  type SendInvitationsParams,
+  type PlaceBidParams,
+  type RFPAuctionConfig,
+  type AuctionAccessToken,
+  type LobbyActivity
+} from './auctions.api';
+
+// ============================================================================
+// Pricing API
+// ============================================================================
+export {
+  calculateTotalBidValue,
+  calculateBlendedHourlyRate,
+  validateFixedPrice,
+  validateCapAmount,
+  calculateEstimatedTotal,
+  calculateIndicativeTotal,
+  normalizePricingData,
+  calculatePricingSummary,
+  type CalculateTBVParams,
+  type CalculateBlendedRateParams
+} from './pricing.api';
+
+// ============================================================================
+// Shared Types
+// ============================================================================
+export interface ApiResponse<T> {
+  data: T | null;
+  error: string | null;
+}
