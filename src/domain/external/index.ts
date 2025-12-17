@@ -22,3 +22,18 @@ export {
   getInvitationCounts,
   type InvitationFilterType
 } from './invitation.rules';
+
+// External guards (explicit state validation)
+export {
+  assertConflictCheckCompleted,
+  assertNoConflictIdentified,
+  assertCanSubmitConflictCheck,
+  assertCanAccessRFP,
+  assertInvitationExists,
+  assertInvitationActive,
+  assertDeadlineNotPassed,
+  assertCanSubmitProposal,
+  assertProposalEditable,
+  assertCanFinalizeProposal,
+  assertCanViewRFPDetails
+} from './external.guards';

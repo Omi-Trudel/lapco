@@ -23,3 +23,19 @@ export {
   type ReviewChange,
   type ReviewProgress
 } from './invoice.calculations';
+
+// Invoice guards (explicit state validation)
+export {
+  assertInvoiceNotReviewed,
+  assertInvoiceEditable,
+  assertInvoiceExists,
+  assertAllLineItemsReviewed,
+  assertLineItemExists,
+  assertLineItemEditable,
+  assertCanFinalizeReview,
+  assertRejectionHasReason,
+  assertValidInvoiceAmount,
+  assertValidLineItemAmount,
+  assertCanApproveInvoice,
+  assertCanRejectInvoice
+} from './invoice.guards';

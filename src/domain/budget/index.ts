@@ -97,3 +97,21 @@ export function getAlertLevel(utilizationPct: number): 'normal' | 'warning' | 'c
   if (utilizationPct >= 75) return 'warning';
   return 'normal';
 }
+
+// ============================================================================
+// Guards (Explicit state validation)
+// ============================================================================
+export {
+  assertPositiveAmount,
+  assertValidBudgetAmount,
+  assertValidAllocationAmount,
+  assertBudgetNotExceeded,
+  assertBudgetExists,
+  assertAllocationExists,
+  assertBudgetIsActive,
+  assertValidFiscalYear,
+  assertNoDuplicateBudget,
+  assertCanCreateBudget,
+  assertCanUpdateBudget,
+  assertCanCreateAllocation
+} from './budget.guards';
