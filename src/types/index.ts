@@ -15,6 +15,21 @@ export {
   createAnonymousContext 
 } from './context';
 
+// Re-export Result types
+export type { Result, DomainError } from './result';
+export { 
+  ErrorCode, 
+  success, 
+  failure, 
+  failureFromError, 
+  isSuccess, 
+  isFailure, 
+  unwrapOrThrow,
+  mapResult,
+  flatMapResult,
+  combineResults
+} from './result';
+
 export interface Mandate {
   id: string;
   title: string;

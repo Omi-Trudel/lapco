@@ -11,6 +11,7 @@
 import { MandateService } from '@/services/mandateService';
 import type { Mandate, CreateMandateData } from '@/types';
 import type { AppContext, PartialContext } from '@/types/context';
+import { isSuccess } from '@/types/result';
 
 // ============================================================================
 // Types
@@ -52,18 +53,18 @@ export async function fetchMandates(
   ctx: AppContext | PartialContext,
   params?: MandateListParams
 ): Promise<ApiResponse<Mandate[]>> {
-  try {
-    if (!ctx.userId) {
-      return { data: null, error: 'User context required' };
-    }
-    
-    const organizationId = params?.organizationId ?? ctx.tenantId;
-    const mandates = await MandateService.getMandatesForUser(ctx.userId, organizationId);
-    return { data: mandates, error: null };
-  } catch (error: any) {
-    console.error('[API] fetchMandates error:', error);
-    return { data: null, error: error.message || 'Failed to fetch mandates' };
+  if (!ctx.userId) {
+    return { data: null, error: 'User context required' };
   }
+  
+  const organizationId = params?.organizationId ?? ctx.tenantId;
+  const result = await MandateService.getMandatesForUser(ctx.userId, organizationId);
+  
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
+  }
+  console.error('[API] fetchMandates error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -73,15 +74,15 @@ export async function createMandate(
   ctx: AppContext,
   params: CreateMandateParams
 ): Promise<ApiResponse<Mandate>> {
-  try {
-    // Create a minimal user object for the service (backwards compatibility)
-    const userProxy = { id: ctx.userId, email: ctx.userEmail } as any;
-    const mandate = await MandateService.createMandate(params, userProxy);
-    return { data: mandate, error: null };
-  } catch (error: any) {
-    console.error('[API] createMandate error:', error);
-    return { data: null, error: error.message || 'Failed to create mandate' };
+  // Create a minimal user object for the service (backwards compatibility)
+  const userProxy = { id: ctx.userId, email: ctx.userEmail } as any;
+  const result = await MandateService.createMandate(params, userProxy);
+  
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] createMandate error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -91,13 +92,13 @@ export async function updateMandate(
   ctx: AppContext,
   params: UpdateMandateParams
 ): Promise<ApiResponse<Mandate>> {
-  try {
-    const mandate = await MandateService.updateMandate(params.mandateId, params.updates);
-    return { data: mandate, error: null };
-  } catch (error: any) {
-    console.error('[API] updateMandate error:', error);
-    return { data: null, error: error.message || 'Failed to update mandate' };
+  const result = await MandateService.updateMandate(params.mandateId, params.updates);
+  
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] updateMandate error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -107,13 +108,13 @@ export async function deleteMandate(
   ctx: AppContext,
   params: DeleteMandateParams
 ): Promise<ApiResponse<void>> {
-  try {
-    await MandateService.deleteMandate(params.mandateId);
+  const result = await MandateService.deleteMandate(params.mandateId);
+  
+  if (isSuccess(result)) {
     return { data: undefined, error: null };
-  } catch (error: any) {
-    console.error('[API] deleteMandate error:', error);
-    return { data: null, error: error.message || 'Failed to delete mandate' };
   }
+  console.error('[API] deleteMandate error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -123,13 +124,13 @@ export async function toggleMandateStatus(
   ctx: AppContext,
   params: ToggleMandateStatusParams
 ): Promise<ApiResponse<Mandate>> {
-  try {
-    const mandate = await MandateService.toggleMandateStatus(params.mandateId, params.status);
-    return { data: mandate, error: null };
-  } catch (error: any) {
-    console.error('[API] toggleMandateStatus error:', error);
-    return { data: null, error: error.message || 'Failed to update mandate status' };
+  const result = await MandateService.toggleMandateStatus(params.mandateId, params.status);
+  
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] toggleMandateStatus error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**

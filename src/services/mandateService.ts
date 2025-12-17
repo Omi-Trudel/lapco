@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User } from "@supabase/supabase-js";
 import type { Mandate, CreateMandateData } from '@/types';
 import { isValidUUID } from '@/utils/uuidValidation';
+import { Result, success, failure, ErrorCode } from '@/types/result';
+import { mapSupabaseError } from '@/utils/errorMapper';
 
 // Re-export types for backward compatibility
 export type { Mandate, CreateMandateData };
@@ -11,9 +13,8 @@ export class MandateService {
   /**
    * Load mandates for a specific user with enhanced data
    */
-  static async getMandatesForUser(userId: string, organizationId?: string): Promise<Mandate[]> {
+  static async getMandatesForUser(userId: string, organizationId?: string): Promise<Result<Mandate[]>> {
     // OPTIMIZED: Single query with nested selects instead of N+1 pattern
-    // This reduces 72+ queries to 1 query for typical page loads
     
     let query = supabase
       .from('mandates')
@@ -43,24 +44,24 @@ export class MandateService {
 
     if (error) {
       console.error('Error loading mandates:', error);
-      throw error;
+      return failure(
+        mapSupabaseError(error).code,
+        mapSupabaseError(error).message
+      );
     }
 
     if (!mandatesData) {
-      return [];
+      return success([]);
     }
 
-    // Transform nested response to flat Mandate format (maintains identical return structure)
+    // Transform nested response to flat Mandate format
     const enhancedMandates: Mandate[] = mandatesData.map((mandate: any) => {
-      // Extract profile display name
       const displayName = mandate.profiles?.display_name || 'Unknown';
       
-      // Extract RFP status and awarded law firm from nested data
       const rfps = mandate.rfps || [];
       const firstRfp = rfps[0];
       const rfpStatus = firstRfp?.status || null;
       
-      // Find accepted invitation's anbieter name
       let awardedLawFirm: string | null = null;
       if (firstRfp?.rfp_invitations) {
         const acceptedInvitation = firstRfp.rfp_invitations.find(
@@ -69,7 +70,6 @@ export class MandateService {
         awardedLawFirm = acceptedInvitation?.anbieter?.name || null;
       }
 
-      // Remove nested objects and return flat structure
       const { profiles, rfps: _rfps, ...mandateFields } = mandate;
       
       return {
@@ -80,7 +80,7 @@ export class MandateService {
       } as Mandate;
     });
 
-    return enhancedMandates;
+    return success(enhancedMandates);
   }
 
   /**
@@ -89,26 +89,24 @@ export class MandateService {
   static async createMandate(
     mandateData: CreateMandateData,
     user: User
-  ): Promise<Mandate> {
-    // Create mandate with validated service data
-    
+  ): Promise<Result<Mandate>> {
     // Validate required fields
     if (!mandateData.title?.trim()) {
-      throw new Error('Titel ist erforderlich');
+      return failure(ErrorCode.REQUIRED_FIELD_MISSING, 'Titel ist erforderlich');
     }
     
     if (!mandateData.organization_id) {
-      throw new Error('Organisation ist erforderlich');
+      return failure(ErrorCode.REQUIRED_FIELD_MISSING, 'Organisation ist erforderlich');
     }
 
     // Validate UUIDs
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(mandateData.organization_id)) {
-      throw new Error('Ungültige Organisations-ID');
+      return failure(ErrorCode.INVALID_UUID, 'Ungültige Organisations-ID');
     }
 
     if (mandateData.owner_id && !uuidRegex.test(mandateData.owner_id)) {
-      throw new Error('Ungültige Benutzer-ID');
+      return failure(ErrorCode.INVALID_UUID, 'Ungültige Benutzer-ID');
     }
 
     const createData = {
@@ -120,8 +118,6 @@ export class MandateService {
       status: 'active' as const
     };
 
-    // Prepare final data for database insertion
-
     const { data, error } = await SupabaseService.insert<Mandate>(
       'mandates',
       createData
@@ -129,15 +125,14 @@ export class MandateService {
 
     if (error) {
       console.error('Database error creating mandate:', error);
-      throw new Error(`Datenbankfehler: ${error.message}`);
+      return failure(ErrorCode.DATABASE_ERROR, `Datenbankfehler: ${error.message}`);
     }
 
     if (!data?.[0]) {
-      throw new Error('Mandat wurde nicht erstellt - keine Daten zurückgegeben');
+      return failure(ErrorCode.DATABASE_ERROR, 'Mandat wurde nicht erstellt - keine Daten zurückgegeben');
     }
 
-    // Mandate created successfully
-    return data[0];
+    return success(data[0]);
   }
 
   /**
@@ -146,34 +141,41 @@ export class MandateService {
   static async updateMandate(
     mandateId: string,
     updateData: Partial<Mandate>
-  ): Promise<Mandate> {
+  ): Promise<Result<Mandate>> {
     const { data, error } = await SupabaseService.update<Mandate>(
       'mandates',
       mandateId,
       updateData
     );
 
-    if (error || !data?.[0]) {
-      throw error || new Error('Failed to update mandate');
+    if (error) {
+      return failure(
+        mapSupabaseError(error).code,
+        mapSupabaseError(error).message
+      );
     }
 
-    return data[0];
+    if (!data?.[0]) {
+      return failure(ErrorCode.NOT_FOUND, 'Mandat nicht gefunden');
+    }
+
+    return success(data[0]);
   }
 
   /**
    * Delete a mandate and all related data (cascading deletion)
    */
-  static async deleteMandate(mandateId: string): Promise<void> {
+  static async deleteMandate(mandateId: string): Promise<Result<void>> {
     // Validate UUID format
     if (!isValidUUID(mandateId)) {
-      throw new Error('Ungültige Mandat-ID Format');
+      return failure(ErrorCode.INVALID_UUID, 'Ungültige Mandat-ID Format');
     }
 
     try {
       // Check if mandate exists first
       const { data: mandateExists } = await SupabaseService.getSingle<any>('mandates', mandateId);
       if (!mandateExists) {
-        throw new Error('Mandat nicht gefunden');
+        return failure(ErrorCode.NOT_FOUND, 'Mandat nicht gefunden');
       }
 
       // Get all RFP IDs for this mandate first
@@ -225,145 +227,61 @@ export class MandateService {
       const messageIds = messages?.map(m => m.id) || [];
 
       // Now delete in correct dependency order
-      
-      // 1. Delete message-related data (deepest dependencies)
       if (messageIds.length > 0) {
-        await supabase
-          .from('message_read_status')
-          .delete()
-          .in('message_id', messageIds);
+        await supabase.from('message_read_status').delete().in('message_id', messageIds);
       }
-
       if (messageThreadIds.length > 0) {
-        await supabase
-          .from('message_drafts')
-          .delete()
-          .in('thread_id', messageThreadIds);
+        await supabase.from('message_drafts').delete().in('thread_id', messageThreadIds);
+        await supabase.from('messages').delete().in('thread_id', messageThreadIds);
       }
-
-      if (messageThreadIds.length > 0) {
-        await supabase
-          .from('messages')
-          .delete()
-          .in('thread_id', messageThreadIds);
-      }
-
       if (rfpIds.length > 0) {
-        await supabase
-          .from('message_threads')
-          .delete()
-          .in('rfp_id', rfpIds);
+        await supabase.from('message_threads').delete().in('rfp_id', rfpIds);
       }
-
-      // 2. Delete external work package submissions
       if (rfpInvitationIds.length > 0) {
-        await supabase
-          .from('external_work_package_submissions')
-          .delete()
-          .in('rfp_invitation_id', rfpInvitationIds);
+        await supabase.from('external_work_package_submissions').delete().in('rfp_invitation_id', rfpInvitationIds);
       }
-
-      // 3. Delete work package hourly rates
       if (workPackageIds.length > 0) {
-        await supabase
-          .from('work_package_hourly_rates')
-          .delete()
-          .in('work_package_id', workPackageIds);
+        await supabase.from('work_package_hourly_rates').delete().in('work_package_id', workPackageIds);
+        await supabase.from('activities').delete().in('work_package_id', workPackageIds);
       }
-
-      // 4. Delete activities
-      if (workPackageIds.length > 0) {
-        await supabase
-          .from('activities')
-          .delete()
-          .in('work_package_id', workPackageIds);
-      }
-
-      // 5. Delete work packages
       if (phaseIds.length > 0) {
-        await supabase
-          .from('work_packages')
-          .delete()
-          .in('phase_id', phaseIds);
+        await supabase.from('work_packages').delete().in('phase_id', phaseIds);
       }
-
-      // 6. Delete anbieter RFP boards
       if (rfpIds.length > 0) {
-        await supabase
-          .from('anbieter_rfp_boards')
-          .delete()
-          .in('rfp_id', rfpIds);
+        await supabase.from('anbieter_rfp_boards').delete().in('rfp_id', rfpIds);
+        await supabase.from('rfp_invitations').delete().in('rfp_id', rfpIds);
       }
 
-      // 7. Delete RFP invitations
-      if (rfpIds.length > 0) {
-        await supabase
-          .from('rfp_invitations')
-          .delete()
-          .in('rfp_id', rfpIds);
-      }
+      await supabase.from('rfps').delete().eq('mandate_id', mandateId);
+      await supabase.from('phases').delete().eq('mandate_id', mandateId);
+      await supabase.from('mandate_work_packages').delete().eq('mandate_id', mandateId);
+      await supabase.from('mandate_members').delete().eq('mandate_id', mandateId);
+      await supabase.from('unified_templates').delete().eq('matter_id', mandateId);
+      await supabase.from('mandates').update({ template_id: null }).eq('id', mandateId);
+      await supabase.from('matter_templates').delete().eq('mandate_id', mandateId);
+      await supabase.from('mandate_templates').delete().eq('mandate_id', mandateId);
 
-      // 8. Delete RFPs
-      await supabase
-        .from('rfps')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      // 9. Delete phases
-      await supabase
-        .from('phases')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      // 10. Delete mandate work packages
-      await supabase
-        .from('mandate_work_packages')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      // 11. Delete mandate members
-      await supabase
-        .from('mandate_members')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      // 12. Delete unified templates
-      await supabase
-        .from('unified_templates')
-        .delete()
-        .eq('matter_id', mandateId);
-
-      // 13. Clear template_id reference and delete matter templates
-      await supabase
-        .from('mandates')
-        .update({ template_id: null })
-        .eq('id', mandateId);
-
-      await supabase
-        .from('matter_templates')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      await supabase
-        .from('mandate_templates')
-        .delete()
-        .eq('mandate_id', mandateId);
-
-      // 14. Finally delete the mandate itself
       const { error: deleteError } = await supabase
         .from('mandates')
         .delete()
         .eq('id', mandateId);
 
       if (deleteError) {
-        throw deleteError;
+        return failure(
+          mapSupabaseError(deleteError).code,
+          `Fehler beim Löschen des Mandats: ${deleteError.message}`
+        );
       }
 
       console.log('Mandate and all related data successfully deleted:', mandateId);
+      return success(undefined);
       
     } catch (error: any) {
       console.error('Error during mandate deletion:', error);
-      throw new Error(`Fehler beim Löschen des Mandats: ${error.message || 'Unbekannter Fehler'}`);
+      return failure(
+        ErrorCode.DATABASE_ERROR,
+        `Fehler beim Löschen des Mandats: ${error.message || 'Unbekannter Fehler'}`
+      );
     }
   }
 
@@ -373,7 +291,7 @@ export class MandateService {
   static async toggleMandateStatus(
     mandateId: string,
     status: 'open' | 'active' | 'rfpd' | 'archived'
-  ): Promise<Mandate> {
+  ): Promise<Result<Mandate>> {
     return this.updateMandate(mandateId, { status });
   }
 

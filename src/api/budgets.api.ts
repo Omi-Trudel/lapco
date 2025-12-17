@@ -18,6 +18,7 @@ import type {
   BudgetSummary
 } from '@/types/budget';
 import type { AppContext, PartialContext } from '@/types/context';
+import { isSuccess } from '@/types/result';
 
 // ============================================================================
 // Types
@@ -82,13 +83,12 @@ export async function createAnnualBudget(
   ctx: AppContext,
   params: CreateBudgetParams
 ): Promise<ApiResponse<AnnualBudget>> {
-  try {
-    const budget = await BudgetService.createAnnualBudget(params);
-    return { data: budget, error: null };
-  } catch (error: any) {
-    console.error('[API] createAnnualBudget error:', error);
-    return { data: null, error: error.message || 'Failed to create budget' };
+  const result = await BudgetService.createAnnualBudget(params);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] createAnnualBudget error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -98,17 +98,16 @@ export async function fetchAnnualBudgets(
   ctx: AppContext | PartialContext,
   params?: FetchBudgetsParams
 ): Promise<ApiResponse<AnnualBudget[]>> {
-  try {
-    const organizationId = params?.organizationId ?? ctx.tenantId;
-    if (!organizationId) {
-      return { data: null, error: 'Organization context required' };
-    }
-    const budgets = await BudgetService.getAnnualBudgets(organizationId, params?.fiscalYear);
-    return { data: budgets, error: null };
-  } catch (error: any) {
-    console.error('[API] fetchAnnualBudgets error:', error);
-    return { data: null, error: error.message || 'Failed to fetch budgets' };
+  const organizationId = params?.organizationId ?? ctx.tenantId;
+  if (!organizationId) {
+    return { data: null, error: 'Organization context required' };
   }
+  const result = await BudgetService.getAnnualBudgets(organizationId, params?.fiscalYear);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
+  }
+  console.error('[API] fetchAnnualBudgets error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -118,13 +117,12 @@ export async function updateAnnualBudget(
   ctx: AppContext,
   params: UpdateBudgetParams
 ): Promise<ApiResponse<AnnualBudget>> {
-  try {
-    const budget = await BudgetService.updateAnnualBudget(params.budgetId, params.updates);
-    return { data: budget, error: null };
-  } catch (error: any) {
-    console.error('[API] updateAnnualBudget error:', error);
-    return { data: null, error: error.message || 'Failed to update budget' };
+  const result = await BudgetService.updateAnnualBudget(params.budgetId, params.updates);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] updateAnnualBudget error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -134,13 +132,12 @@ export async function approveAnnualBudget(
   ctx: AppContext,
   budgetId: string
 ): Promise<ApiResponse<AnnualBudget>> {
-  try {
-    const budget = await BudgetService.approveBudget(budgetId);
-    return { data: budget, error: null };
-  } catch (error: any) {
-    console.error('[API] approveAnnualBudget error:', error);
-    return { data: null, error: error.message || 'Failed to approve budget' };
+  const result = await BudgetService.approveBudget(budgetId);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] approveAnnualBudget error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 // ============================================================================
@@ -154,13 +151,12 @@ export async function createAllocation(
   ctx: AppContext,
   params: CreateAllocationParams
 ): Promise<ApiResponse<BudgetAllocation>> {
-  try {
-    const allocation = await BudgetService.createAllocation(params);
-    return { data: allocation, error: null };
-  } catch (error: any) {
-    console.error('[API] createAllocation error:', error);
-    return { data: null, error: error.message || 'Failed to create allocation' };
+  const result = await BudgetService.createAllocation(params);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] createAllocation error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -170,13 +166,12 @@ export async function fetchAllocations(
   ctx: AppContext | PartialContext,
   params: FetchAllocationsParams
 ): Promise<ApiResponse<BudgetAllocation[]>> {
-  try {
-    const allocations = await BudgetService.getAllocations(params.budgetId, params.matterType);
-    return { data: allocations, error: null };
-  } catch (error: any) {
-    console.error('[API] fetchAllocations error:', error);
-    return { data: null, error: error.message || 'Failed to fetch allocations' };
+  const result = await BudgetService.getAllocations(params.budgetId, params.matterType);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] fetchAllocations error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -186,13 +181,12 @@ export async function updateAllocation(
   ctx: AppContext,
   params: UpdateAllocationParams
 ): Promise<ApiResponse<BudgetAllocation>> {
-  try {
-    const allocation = await BudgetService.updateAllocation(params.allocationId, params.updates);
-    return { data: allocation, error: null };
-  } catch (error: any) {
-    console.error('[API] updateAllocation error:', error);
-    return { data: null, error: error.message || 'Failed to update allocation' };
+  const result = await BudgetService.updateAllocation(params.allocationId, params.updates);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] updateAllocation error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -202,13 +196,12 @@ export async function deleteAllocation(
   ctx: AppContext,
   params: DeleteAllocationParams
 ): Promise<ApiResponse<void>> {
-  try {
-    await BudgetService.deleteAllocation(params.allocationId);
+  const result = await BudgetService.deleteAllocation(params.allocationId);
+  if (isSuccess(result)) {
     return { data: undefined, error: null };
-  } catch (error: any) {
-    console.error('[API] deleteAllocation error:', error);
-    return { data: null, error: error.message || 'Failed to delete allocation' };
   }
+  console.error('[API] deleteAllocation error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 // ============================================================================
@@ -222,13 +215,12 @@ export async function requestAdjustment(
   ctx: AppContext,
   params: CreateAdjustmentParams
 ): Promise<ApiResponse<BudgetAdjustment>> {
-  try {
-    const adjustment = await BudgetService.requestAdjustment(params);
-    return { data: adjustment, error: null };
-  } catch (error: any) {
-    console.error('[API] requestAdjustment error:', error);
-    return { data: null, error: error.message || 'Failed to request adjustment' };
+  const result = await BudgetService.requestAdjustment(params);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] requestAdjustment error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 // ============================================================================
@@ -242,13 +234,12 @@ export async function fetchBudgetSummary(
   ctx: AppContext | PartialContext,
   params: FetchSummaryParams
 ): Promise<ApiResponse<BudgetSummary>> {
-  try {
-    const summary = await BudgetService.getBudgetSummary(params.budgetId);
-    return { data: summary, error: null };
-  } catch (error: any) {
-    console.error('[API] fetchBudgetSummary error:', error);
-    return { data: null, error: error.message || 'Failed to fetch summary' };
+  const result = await BudgetService.getBudgetSummary(params.budgetId);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] fetchBudgetSummary error:', result.error);
+  return { data: null, error: result.error.message };
 }
 
 /**
@@ -258,11 +249,10 @@ export async function fetchBurnRateData(
   ctx: AppContext | PartialContext,
   params: FetchBurnRateParams
 ): Promise<ApiResponse<any[]>> {
-  try {
-    const data = await BudgetService.getBurnRateData(params.budgetId);
-    return { data, error: null };
-  } catch (error: any) {
-    console.error('[API] fetchBurnRateData error:', error);
-    return { data: null, error: error.message || 'Failed to fetch burn rate data' };
+  const result = await BudgetService.getBurnRateData(params.budgetId);
+  if (isSuccess(result)) {
+    return { data: result.data, error: null };
   }
+  console.error('[API] fetchBurnRateData error:', result.error);
+  return { data: null, error: result.error.message };
 }
