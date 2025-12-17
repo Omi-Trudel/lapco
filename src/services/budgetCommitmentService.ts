@@ -1,17 +1,16 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { CreateAllocationParams } from '@/types/budget';
+import { Result, success, failure, ErrorCode } from '@/types/result';
+import { mapSupabaseError } from '@/utils/errorMapper';
 
 export class BudgetCommitmentService {
   /**
    * Automatically allocate budget for a mandate (called after RFP acceptance)
-   * This is now handled by the database function, but we keep this for manual allocation
    */
   static async autoAllocateForMandate(
     mandateId: string,
     tbvAmount: number
-  ): Promise<{ success: boolean; message: string; commitmentId?: string }> {
+  ): Promise<Result<{ commitmentId?: string; message: string }>> {
     try {
-      // Get mandate details
       const { data: mandate, error: mandateError } = await supabase
         .from('mandates')
         .select('organization_id, matter_type, source_rfp_id')
@@ -19,10 +18,9 @@ export class BudgetCommitmentService {
         .single();
 
       if (mandateError || !mandate) {
-        throw new Error('Mandate not found');
+        return failure(ErrorCode.NOT_FOUND, 'Mandate not found');
       }
 
-      // Get RFP invitation ID
       const { data: invitation } = await supabase
         .from('rfp_invitations')
         .select('id')
@@ -30,38 +28,35 @@ export class BudgetCommitmentService {
         .eq('status', 'awarded')
         .maybeSingle();
 
-      // Call the database function (using any type as function is newly created)
       const { data, error } = await supabase.rpc('auto_create_budget_commitment' as any, {
         p_mandate_id: mandateId,
         p_rfp_invitation_id: invitation?.id || null,
         p_tbv_amount: tbvAmount
       }) as { data: any; error: any };
 
-      if (error) throw error;
+      if (error) {
+        return failure(mapSupabaseError(error).code, error.message);
+      }
 
-      return {
-        success: data?.success || false,
-        message: data?.message || 'Budget commitment processed',
-        commitmentId: data?.commitment_id
-      };
+      return success({
+        commitmentId: data?.commitment_id,
+        message: data?.message || 'Budget commitment processed'
+      });
     } catch (error: any) {
       console.error('Error auto-allocating budget:', error);
-      return {
-        success: false,
-        message: error.message || 'Failed to auto-allocate budget'
-      };
+      return failure(ErrorCode.DATABASE_ERROR, error.message || 'Failed to auto-allocate budget');
     }
   }
 
   /**
-   * Automatically create budget commitment when mandate is awarded to an Anbieter
+   * Create budget commitment when mandate is awarded
    */
   static async createCommitmentForMandate(
     mandateId: string,
     budgetAllocationId: string,
     estimatedAmount: number,
     rfpInvitationId?: string
-  ) {
+  ): Promise<Result<any>> {
     const { data, error } = await supabase
       .from('budget_commitments')
       .insert({
@@ -74,12 +69,16 @@ export class BudgetCommitmentService {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
 
-    // Update allocation reserved amount
-    await this.updateAllocationReserved(budgetAllocationId);
+    const updateResult = await this.updateAllocationReserved(budgetAllocationId);
+    if (!updateResult.success) {
+      return updateResult;
+    }
 
-    return data;
+    return success(data);
   }
 
   /**
@@ -88,8 +87,7 @@ export class BudgetCommitmentService {
   static async updateConsumptionFromInvoice(
     mandateId: string,
     invoiceAmount: number
-  ) {
-    // Find the commitment for this mandate
+  ): Promise<Result<any>> {
     const { data: commitment, error: findError } = await supabase
       .from('budget_commitments')
       .select('*')
@@ -97,10 +95,13 @@ export class BudgetCommitmentService {
       .eq('status', 'active')
       .single();
 
-    if (findError) throw findError;
-    if (!commitment) return null;
+    if (findError) {
+      return failure(mapSupabaseError(findError).code, mapSupabaseError(findError).message);
+    }
+    if (!commitment) {
+      return success(null);
+    }
 
-    // Update consumed amount
     const newConsumed = (commitment.consumed_amount || 0) + invoiceAmount;
     const { data, error } = await supabase
       .from('budget_commitments')
@@ -109,18 +110,22 @@ export class BudgetCommitmentService {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
 
-    // Update allocation consumed amount
-    await this.updateAllocationConsumed(commitment.budget_allocation_id);
+    const updateResult = await this.updateAllocationConsumed(commitment.budget_allocation_id);
+    if (!updateResult.success) {
+      return updateResult;
+    }
 
-    return data;
+    return success(data);
   }
 
   /**
    * Release commitment when mandate is cancelled
    */
-  static async releaseCommitment(mandateId: string) {
+  static async releaseCommitment(mandateId: string): Promise<Result<any>> {
     const { data: commitment, error: findError } = await supabase
       .from('budget_commitments')
       .select('*')
@@ -128,8 +133,12 @@ export class BudgetCommitmentService {
       .eq('status', 'active')
       .single();
 
-    if (findError) throw findError;
-    if (!commitment) return null;
+    if (findError) {
+      return failure(mapSupabaseError(findError).code, mapSupabaseError(findError).message);
+    }
+    if (!commitment) {
+      return success(null);
+    }
 
     const { data, error } = await supabase
       .from('budget_commitments')
@@ -138,18 +147,22 @@ export class BudgetCommitmentService {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
 
-    // Update allocation reserved amount
-    await this.updateAllocationReserved(commitment.budget_allocation_id);
+    const updateResult = await this.updateAllocationReserved(commitment.budget_allocation_id);
+    if (!updateResult.success) {
+      return updateResult;
+    }
 
-    return data;
+    return success(data);
   }
 
   /**
    * Complete commitment when mandate is finished
    */
-  static async completeCommitment(mandateId: string) {
+  static async completeCommitment(mandateId: string): Promise<Result<any>> {
     const { data, error } = await supabase
       .from('budget_commitments')
       .update({ status: 'completed' })
@@ -157,22 +170,26 @@ export class BudgetCommitmentService {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
 
-    return data;
+    return success(data);
   }
 
   /**
    * Update allocation reserved amount based on active commitments
    */
-  private static async updateAllocationReserved(allocationId: string) {
+  private static async updateAllocationReserved(allocationId: string): Promise<Result<void>> {
     const { data: commitments, error: queryError } = await supabase
       .from('budget_commitments')
       .select('commitment_amount')
       .eq('budget_allocation_id', allocationId)
       .eq('status', 'active');
 
-    if (queryError) throw queryError;
+    if (queryError) {
+      return failure(mapSupabaseError(queryError).code, mapSupabaseError(queryError).message);
+    }
 
     const totalReserved = commitments?.reduce(
       (sum, c) => sum + (c.commitment_amount || 0),
@@ -184,20 +201,26 @@ export class BudgetCommitmentService {
       .update({ reserved_amount: totalReserved })
       .eq('id', allocationId);
 
-    if (updateError) throw updateError;
+    if (updateError) {
+      return failure(mapSupabaseError(updateError).code, mapSupabaseError(updateError).message);
+    }
+
+    return success(undefined);
   }
 
   /**
    * Update allocation consumed amount based on commitments
    */
-  private static async updateAllocationConsumed(allocationId: string) {
+  private static async updateAllocationConsumed(allocationId: string): Promise<Result<void>> {
     const { data: commitments, error: queryError } = await supabase
       .from('budget_commitments')
       .select('consumed_amount')
       .eq('budget_allocation_id', allocationId)
       .in('status', ['active', 'completed']);
 
-    if (queryError) throw queryError;
+    if (queryError) {
+      return failure(mapSupabaseError(queryError).code, mapSupabaseError(queryError).message);
+    }
 
     const totalConsumed = commitments?.reduce(
       (sum, c) => sum + (c.consumed_amount || 0),
@@ -209,13 +232,17 @@ export class BudgetCommitmentService {
       .update({ consumed_amount: totalConsumed })
       .eq('id', allocationId);
 
-    if (updateError) throw updateError;
+    if (updateError) {
+      return failure(mapSupabaseError(updateError).code, mapSupabaseError(updateError).message);
+    }
+
+    return success(undefined);
   }
 
   /**
    * Get commitment for a mandate
    */
-  static async getCommitmentForMandate(mandateId: string) {
+  static async getCommitmentForMandate(mandateId: string): Promise<Result<any>> {
     const { data, error } = await supabase
       .from('budget_commitments')
       .select(`
@@ -227,7 +254,10 @@ export class BudgetCommitmentService {
       .limit(1)
       .single();
 
-    if (error && error.code !== 'PGRST116') throw error;
-    return data;
+    if (error && error.code !== 'PGRST116') {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    
+    return success(data);
   }
 }

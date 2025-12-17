@@ -2,17 +2,18 @@ import { supabase } from '@/integrations/supabase/client';
 import type {
   AnnualBudget,
   BudgetAllocation,
-  BudgetCommitment,
   BudgetAdjustment,
   CreateBudgetParams,
   CreateAllocationParams,
   CreateAdjustmentParams,
   BudgetSummary
 } from '@/types/budget';
+import { Result, success, failure, ErrorCode } from '@/types/result';
+import { mapSupabaseError } from '@/utils/errorMapper';
 
 export class BudgetService {
   // Annual Budget CRUD
-  static async createAnnualBudget(data: CreateBudgetParams): Promise<AnnualBudget> {
+  static async createAnnualBudget(data: CreateBudgetParams): Promise<Result<AnnualBudget>> {
     const { data: budget, error } = await supabase
       .from('annual_budgets')
       .insert({
@@ -23,11 +24,13 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw error;
-    return budget as AnnualBudget;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success(budget as AnnualBudget);
   }
 
-  static async getAnnualBudgets(orgId: string, fiscalYear?: number): Promise<AnnualBudget[]> {
+  static async getAnnualBudgets(orgId: string, fiscalYear?: number): Promise<Result<AnnualBudget[]>> {
     let query = supabase
       .from('annual_budgets')
       .select('*')
@@ -39,11 +42,13 @@ export class BudgetService {
     }
 
     const { data, error } = await query;
-    if (error) throw error;
-    return (data || []) as AnnualBudget[];
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success((data || []) as AnnualBudget[]);
   }
 
-  static async updateAnnualBudget(id: string, updates: Partial<AnnualBudget>): Promise<AnnualBudget> {
+  static async updateAnnualBudget(id: string, updates: Partial<AnnualBudget>): Promise<Result<AnnualBudget>> {
     const { data, error } = await supabase
       .from('annual_budgets')
       .update(updates)
@@ -51,11 +56,13 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw error;
-    return data as AnnualBudget;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success(data as AnnualBudget);
   }
 
-  static async approveBudget(id: string): Promise<AnnualBudget> {
+  static async approveBudget(id: string): Promise<Result<AnnualBudget>> {
     const userId = (await supabase.auth.getUser()).data.user?.id;
     const { data, error } = await supabase
       .from('annual_budgets')
@@ -68,12 +75,14 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw error;
-    return data as AnnualBudget;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success(data as AnnualBudget);
   }
 
   // Budget Allocations
-  static async createAllocation(data: CreateAllocationParams): Promise<BudgetAllocation> {
+  static async createAllocation(data: CreateAllocationParams): Promise<Result<BudgetAllocation>> {
     const { data: allocation, error } = await supabase
       .from('budget_allocations')
       .insert({
@@ -87,11 +96,13 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw new Error(`Failed to create allocation: ${error.message}`);
-    return allocation;
+    if (error) {
+      return failure(ErrorCode.DATABASE_ERROR, `Failed to create allocation: ${error.message}`);
+    }
+    return success(allocation);
   }
 
-  static async getAllocations(budgetId: string, matterType?: string): Promise<BudgetAllocation[]> {
+  static async getAllocations(budgetId: string, matterType?: string): Promise<Result<BudgetAllocation[]>> {
     let query = supabase
       .from('budget_allocations')
       .select(`
@@ -106,11 +117,13 @@ export class BudgetService {
     }
 
     const { data, error } = await query;
-    if (error) throw new Error(`Failed to fetch allocations: ${error.message}`);
-    return data || [];
+    if (error) {
+      return failure(ErrorCode.DATABASE_ERROR, `Failed to fetch allocations: ${error.message}`);
+    }
+    return success(data || []);
   }
 
-  static async updateAllocation(id: string, updates: Partial<BudgetAllocation>): Promise<BudgetAllocation> {
+  static async updateAllocation(id: string, updates: Partial<BudgetAllocation>): Promise<Result<BudgetAllocation>> {
     const { data, error } = await supabase
       .from('budget_allocations')
       .update(updates)
@@ -118,21 +131,26 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw error;
-    return data as BudgetAllocation;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success(data as BudgetAllocation);
   }
 
-  static async deleteAllocation(id: string): Promise<void> {
+  static async deleteAllocation(id: string): Promise<Result<void>> {
     const { error } = await supabase
       .from('budget_allocations')
       .delete()
       .eq('id', id);
 
-    if (error) throw error;
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
+    }
+    return success(undefined);
   }
 
   // Budget Adjustments
-  static async requestAdjustment(data: CreateAdjustmentParams): Promise<BudgetAdjustment> {
+  static async requestAdjustment(data: CreateAdjustmentParams): Promise<Result<BudgetAdjustment>> {
     const userId = (await supabase.auth.getUser()).data.user?.id || '';
     
     const { data: adjustment, error } = await supabase
@@ -147,24 +165,31 @@ export class BudgetService {
       .select()
       .single();
 
-    if (error) throw error;
-
-    // If auto-approved, update allocation immediately
-    if (data.amount < 50000) {
-      await this.applyAdjustment(adjustment as BudgetAdjustment);
+    if (error) {
+      return failure(mapSupabaseError(error).code, mapSupabaseError(error).message);
     }
 
-    return adjustment as BudgetAdjustment;
+    // If auto-approved, apply adjustment immediately
+    if (data.amount < 50000) {
+      const applyResult = await this.applyAdjustment(adjustment as BudgetAdjustment);
+      if (!applyResult.success) {
+        return applyResult;
+      }
+    }
+
+    return success(adjustment as BudgetAdjustment);
   }
 
-  private static async applyAdjustment(adjustment: BudgetAdjustment): Promise<void> {
+  private static async applyAdjustment(adjustment: BudgetAdjustment): Promise<Result<void>> {
     const { data: allocation, error: fetchError } = await supabase
       .from('budget_allocations')
       .select('*')
       .eq('id', adjustment.budget_allocation_id)
       .single();
 
-    if (fetchError) throw fetchError;
+    if (fetchError) {
+      return failure(mapSupabaseError(fetchError).code, mapSupabaseError(fetchError).message);
+    }
 
     let updates: Partial<BudgetAllocation> = {};
 
@@ -173,27 +198,31 @@ export class BudgetService {
     } else if (adjustment.adjustment_type === 'decrease') {
       updates.allocated_amount = (allocation?.allocated_amount || 0) - adjustment.amount;
     } else if (adjustment.adjustment_type === 'transfer' && adjustment.transfer_to_allocation_id) {
-      // Decrease source
       updates.allocated_amount = (allocation?.allocated_amount || 0) - adjustment.amount;
-      await this.updateAllocation(adjustment.budget_allocation_id, updates);
+      const updateResult = await this.updateAllocation(adjustment.budget_allocation_id, updates);
+      if (!updateResult.success) return { success: false, error: updateResult.error };
 
-      // Increase target
       const { data: targetAllocation } = await supabase
         .from('budget_allocations')
         .select('*')
         .eq('id', adjustment.transfer_to_allocation_id)
         .single();
 
-      await this.updateAllocation(adjustment.transfer_to_allocation_id, {
+      const targetResult = await this.updateAllocation(adjustment.transfer_to_allocation_id, {
         allocated_amount: (targetAllocation?.allocated_amount || 0) + adjustment.amount
       });
-      return;
+      if (!targetResult.success) return { success: false, error: targetResult.error };
+      
+      return success(undefined);
     }
 
-    await this.updateAllocation(adjustment.budget_allocation_id, updates);
+    const result = await this.updateAllocation(adjustment.budget_allocation_id, updates);
+    if (!result.success) return { success: false, error: result.error };
+    
+    return success(undefined);
   }
 
-  static async getBudgetSummary(budgetId: string): Promise<BudgetSummary> {
+  static async getBudgetSummary(budgetId: string): Promise<Result<BudgetSummary>> {
     // Get the annual budget
     const { data: budget, error: budgetError } = await supabase
       .from('annual_budgets')
@@ -201,8 +230,12 @@ export class BudgetService {
       .eq('id', budgetId)
       .single();
     
-    if (budgetError) throw budgetError;
-    if (!budget) throw new Error('Budget not found');
+    if (budgetError) {
+      return failure(mapSupabaseError(budgetError).code, mapSupabaseError(budgetError).message);
+    }
+    if (!budget) {
+      return failure(ErrorCode.NOT_FOUND, 'Budget not found');
+    }
 
     // Get allocations summary
     const { data: allocations, error: allocError } = await supabase
@@ -210,7 +243,9 @@ export class BudgetService {
       .select('id, allocated_amount, reserved_amount, consumed_amount')
       .eq('annual_budget_id', budgetId);
     
-    if (allocError) throw allocError;
+    if (allocError) {
+      return failure(mapSupabaseError(allocError).code, mapSupabaseError(allocError).message);
+    }
 
     const totalAllocated = allocations?.reduce((sum, a) => sum + (a.allocated_amount || 0), 0) || 0;
     const totalConsumed = allocations?.reduce((sum, a) => sum + (a.consumed_amount || 0), 0) || 0;
@@ -223,26 +258,25 @@ export class BudgetService {
       .in('budget_allocation_id', allocationIds)
       .eq('status', 'active');
     
-    if (commitError) throw commitError;
+    if (commitError) {
+      return failure(mapSupabaseError(commitError).code, mapSupabaseError(commitError).message);
+    }
 
     const totalCommitted = commitments?.reduce((sum, c) => sum + (c.commitment_amount || 0), 0) || 0;
-
-    // Get mandate IDs from active commitments
     const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
 
-    // Sum approved billed amounts for these mandates
+    // Sum approved billed amounts
     let totalBilled = 0;
     if (mandateIds.length > 0) {
       const { data: billedData, error: billedError } = await supabase
         .from('timesheet_line_items')
-        .select(`
-          line_amount,
-          invoices!inner (mandate_id)
-        `)
+        .select(`line_amount, invoices!inner (mandate_id)`)
         .eq('status', 'approved')
         .in('invoices.mandate_id', mandateIds);
       
-      if (billedError) throw billedError;
+      if (billedError) {
+        return failure(mapSupabaseError(billedError).code, mapSupabaseError(billedError).message);
+      }
       totalBilled = billedData?.reduce((sum, item) => sum + (item.line_amount || 0), 0) || 0;
     }
 
@@ -250,14 +284,13 @@ export class BudgetService {
     const utilizationPct = budget.total_budget > 0 ? (totalConsumed / budget.total_budget) * 100 : 0;
     const billedPct = totalCommitted > 0 ? (totalBilled / totalCommitted) * 100 : 0;
 
-    // Count budget alerts
     const { count: alertCount } = await supabase
       .from('budget_alert_history')
       .select('*', { count: 'exact', head: true })
       .in('allocation_id', allocationIds)
       .gte('sent_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
 
-    return {
+    return success({
       total_budget: budget.total_budget,
       total_allocated: totalAllocated,
       total_committed: totalCommitted,
@@ -267,42 +300,37 @@ export class BudgetService {
       utilization_pct: utilizationPct,
       billed_pct: billedPct,
       alert_count: alertCount || 0
-    };
+    });
   }
 
-  /**
-   * Get monthly burn rate data for a budget
-   * Uses budget_allocations for allocated amounts and timesheet_line_items for billed amounts
-   */
-  static async getBurnRateData(budgetId: string) {
-    // 1. Get fiscal year and total budget
+  static async getBurnRateData(budgetId: string): Promise<Result<any[]>> {
     const { data: budget, error: budgetError } = await supabase
       .from('annual_budgets')
       .select('fiscal_year, total_budget')
       .eq('id', budgetId)
       .single();
       
-    if (budgetError) throw budgetError;
+    if (budgetError) {
+      return failure(mapSupabaseError(budgetError).code, mapSupabaseError(budgetError).message);
+    }
     
     const fiscalYear = budget.fiscal_year;
     
-    // 2. Get allocation summary
     const { data: allocations, error: allocError } = await supabase
       .from('budget_allocations')
       .select('id, allocated_amount')
       .eq('annual_budget_id', budgetId);
       
-    if (allocError) throw allocError;
-    
-    if (!allocations || allocations.length === 0) {
-      return this.generateEmptyBurnRateData(fiscalYear, budget.total_budget);
+    if (allocError) {
+      return failure(mapSupabaseError(allocError).code, mapSupabaseError(allocError).message);
     }
     
-    const totalAllocated = allocations.reduce(
-      (sum, a) => sum + (a.allocated_amount || 0), 0
-    );
+    if (!allocations || allocations.length === 0) {
+      return success(this.generateEmptyBurnRateData(fiscalYear, budget.total_budget));
+    }
     
-    // 3. Get commitments for cumulative TBV tracking
+    const totalAllocated = allocations.reduce((sum, a) => sum + (a.allocated_amount || 0), 0);
+    
     const allocationIds = allocations.map(a => a.id);
     const { data: commitments, error: commitError } = await supabase
       .from('budget_commitments')
@@ -310,33 +338,27 @@ export class BudgetService {
       .in('budget_allocation_id', allocationIds)
       .eq('status', 'active');
       
-    if (commitError) throw commitError;
+    if (commitError) {
+      return failure(mapSupabaseError(commitError).code, mapSupabaseError(commitError).message);
+    }
     
-    const cumulativeCommitments = this.calculateCumulativeAllocations(
-      commitments || [],
-      fiscalYear
-    );
-
-    // 4. Get mandate IDs from commitments
+    const cumulativeCommitments = this.calculateCumulativeAllocations(commitments || [], fiscalYear);
     const mandateIds = commitments?.map(c => c.mandate_id).filter(Boolean) || [];
 
-    // 5. Get approved billed amounts by invoice month
     let billedByMonth = Array(12).fill(0);
     if (mandateIds.length > 0) {
       const { data: billedData, error: billedError } = await supabase
         .from('timesheet_line_items')
-        .select(`
-          line_amount,
-          invoices!inner (mandate_id, invoice_date)
-        `)
+        .select(`line_amount, invoices!inner (mandate_id, invoice_date)`)
         .eq('status', 'approved')
         .in('invoices.mandate_id', mandateIds);
       
-      if (billedError) throw billedError;
+      if (billedError) {
+        return failure(mapSupabaseError(billedError).code, mapSupabaseError(billedError).message);
+      }
       
-      // Group by invoice month
       billedData?.forEach(item => {
-        const date = new Date(item.invoices.invoice_date);
+        const date = new Date((item.invoices as any).invoice_date);
         if (date.getFullYear() === fiscalYear) {
           const month = date.getMonth();
           billedByMonth[month] += (item.line_amount || 0);
@@ -344,25 +366,14 @@ export class BudgetService {
       });
     }
 
-    // Calculate cumulative billed amounts
     const cumulativeBilled = billedByMonth.reduce((acc, val, idx) => {
       acc[idx] = (acc[idx - 1] || 0) + val;
       return acc;
     }, [] as number[]);
     
-    // 6. Aggregate by month
-    return this.aggregateBurnRateByMonth(
-      fiscalYear,
-      totalAllocated,
-      budget.total_budget,
-      cumulativeCommitments,
-      cumulativeBilled
-    );
+    return success(this.aggregateBurnRateByMonth(fiscalYear, totalAllocated, budget.total_budget, cumulativeCommitments, cumulativeBilled));
   }
 
-  /**
-   * Calculate cumulative allocations per month based on commitment dates
-   */
   private static calculateCumulativeAllocations(
     commitments: Array<{ commitment_amount: number; commitment_date: string }>,
     fiscalYear: number
@@ -373,7 +384,6 @@ export class BudgetService {
       const date = new Date(c.commitment_date);
       if (date.getFullYear() === fiscalYear) {
         const month = date.getMonth();
-        // Add to current and all following months
         for (let m = month; m < 12; m++) {
           monthlyTotals[m] += c.commitment_amount;
         }
@@ -383,10 +393,6 @@ export class BudgetService {
     return monthlyTotals;
   }
 
-  /**
-   * Aggregate allocation data into monthly display data
-   * Uses actual billed amounts from approved invoices
-   */
   private static aggregateBurnRateByMonth(
     fiscalYear: number,
     totalAllocated: number,
@@ -394,35 +400,19 @@ export class BudgetService {
     cumulativeCommitments: number[],
     cumulativeBilled: number[]
   ) {
-    const months = [
-      'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
-    ];
+    const months = ['Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
     
-    const monthlyData: any[] = [];
-    
-    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
-      monthlyData.push({
-        date: months[monthIndex],
-        totalBudget: totalBudget,
-        allocated: totalAllocated,
-        committed: cumulativeCommitments[monthIndex],
-        billed: Math.round((cumulativeBilled[monthIndex] || 0) * 100) / 100
-      });
-    }
-    
-    return monthlyData;
+    return months.map((month, idx) => ({
+      date: month,
+      totalBudget: totalBudget,
+      allocated: totalAllocated,
+      committed: cumulativeCommitments[idx],
+      billed: Math.round((cumulativeBilled[idx] || 0) * 100) / 100
+    }));
   }
 
-  /**
-   * Generate empty data when no allocations exist
-   */
   private static generateEmptyBurnRateData(fiscalYear: number, totalBudget: number) {
-    const months = [
-      'Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
-    ];
-    
+    const months = ['Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
     return months.map(month => ({
       date: month,
       totalBudget: totalBudget,
