@@ -9,6 +9,16 @@ import { Separator } from "@/components/ui/separator";
 import { LiveBiddingService, BidValidationResult } from "@/services/liveBiddingService";
 import { AlertCircle, Clock, TrendingDown, Zap } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast } from "@/hooks/use-toast";
+import { 
+  formatDuration, 
+  formatCurrency 
+} from "@/domain/shared";
+import { 
+  isAuctionActive as checkAuctionActive, 
+  isInAntiSnipingWindow as checkAntiSniping,
+  calculateSuggestedBid
+} from "@/domain/auctions";
 
 interface BiddingInterfaceProps {
   auction: any;
@@ -33,8 +43,11 @@ export function BiddingInterface({
   const [validation, setValidation] = useState<BidValidationResult | null>(null);
   const [showValidation, setShowValidation] = useState(false);
 
+  // Use domain functions for auction logic
   const minimumDecrement = auction?.minimum_bid_decrement || 1000;
-  const suggestedBid = currentLowestPrice - minimumDecrement;
+  const suggestedBid = calculateSuggestedBid(currentLowestPrice, minimumDecrement);
+  const auctionActive = checkAuctionActive(auction?.current_phase);
+  const inAntiSnipingWindow = checkAntiSniping(timeRemaining, auction?.anti_sniping_window_min);
 
   useEffect(() => {
     if (bidAmount && parseFloat(bidAmount) > 0) {
@@ -76,37 +89,43 @@ export function BiddingInterface({
         bidNote.trim() || undefined
       );
 
+      // Handle notifications in UI layer (service no longer has toast)
       if (result.success) {
+        toast({
+          title: "Gebot erfolgreich abgegeben",
+          description: `Ihr Gebot über ${formatCurrency(amount)} wurde registriert.`,
+        });
+
+        if (result.extended) {
+          toast({
+            title: "Auktion verlängert",
+            description: "Die Auktion wurde aufgrund Ihres Last-Minute-Gebots verlängert.",
+          });
+        }
+
         setBidAmount("");
         setBidNote("");
         setValidation(null);
         setShowValidation(false);
         onBidSubmitted();
+      } else {
+        toast({
+          title: "Gebot abgelehnt",
+          description: result.message || "Ihr Gebot konnte nicht verarbeitet werden.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error submitting bid:', error);
+      toast({
+        title: "Fehler",
+        description: "Fehler beim Übermitteln des Gebots. Bitte versuchen Sie es erneut.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const formatTime = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('de-DE', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
-
-  const isAuctionActive = auction?.current_phase === 'active';
-  const isInAntiSnipingWindow = timeRemaining <= (auction?.anti_sniping_window_min * 60 || 300);
 
   if (!isConnected) {
     return (
@@ -126,7 +145,7 @@ export function BiddingInterface({
     );
   }
 
-  if (!isAuctionActive) {
+  if (!auctionActive) {
     return (
       <Card>
         <CardHeader>
@@ -150,7 +169,7 @@ export function BiddingInterface({
             Neues Gebot abgeben
           </CardTitle>
           <div className="flex items-center gap-2">
-            {isInAntiSnipingWindow && (
+            {inAntiSnipingWindow && (
               <Badge variant="destructive" className="animate-pulse">
                 <Clock className="h-3 w-3 mr-1" />
                 Anti-Sniping
@@ -158,7 +177,7 @@ export function BiddingInterface({
             )}
             <Badge variant="outline">
               <Clock className="h-3 w-3 mr-1" />
-              {formatTime(timeRemaining)}
+              {formatDuration(timeRemaining)}
             </Badge>
           </div>
         </div>
@@ -168,11 +187,11 @@ export function BiddingInterface({
         <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
           <div>
             <Label className="text-xs text-muted-foreground">Aktuell niedrigster Preis</Label>
-            <p className="text-lg font-semibold">{formatPrice(currentLowestPrice)}</p>
+            <p className="text-lg font-semibold">{formatCurrency(currentLowestPrice)}</p>
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Mindest-Unterschreitung</Label>
-            <p className="text-lg font-semibold">{formatPrice(minimumDecrement)}</p>
+            <p className="text-lg font-semibold">{formatCurrency(minimumDecrement)}</p>
           </div>
         </div>
 
@@ -249,12 +268,12 @@ export function BiddingInterface({
           {isSubmitting ? (
             "Gebot wird übermittelt..."
           ) : (
-            `Gebot über ${bidAmount ? formatPrice(parseFloat(bidAmount)) : '...'} abgeben`
+            `Gebot über ${bidAmount ? formatCurrency(parseFloat(bidAmount)) : '...'} abgeben`
           )}
         </Button>
 
         {/* Warning for anti-sniping */}
-        {isInAntiSnipingWindow && (
+        {inAntiSnipingWindow && (
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>

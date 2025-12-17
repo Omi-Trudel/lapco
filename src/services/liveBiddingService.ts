@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
+
+// NOTE: toast removed from service - UI layer should handle notifications
+// This service now returns pure results without side effects
 
 export interface BidSubmissionResult {
   success: boolean;
@@ -49,6 +51,7 @@ export class LiveBiddingService {
 
   /**
    * Submits a bid to the auction
+   * Returns result only - UI layer handles notifications
    */
   static async submitBid(
     auctionId: string,
@@ -66,43 +69,13 @@ export class LiveBiddingService {
 
       if (error) throw error;
 
-      const result = data as unknown as BidSubmissionResult;
-      
-      if (result.success) {
-        toast({
-          title: "Gebot erfolgreich abgegeben",
-          description: `Ihr Gebot über €${price.toLocaleString()} wurde registriert.`,
-        });
-
-        if (result.extended) {
-          toast({
-            title: "Auktion verlängert",
-            description: "Die Auktion wurde aufgrund Ihres Last-Minute-Gebots verlängert.",
-          });
-        }
-      } else {
-        toast({
-          title: "Gebot abgelehnt",
-          description: result.message || "Ihr Gebot konnte nicht verarbeitet werden.",
-          variant: "destructive",
-        });
-      }
-
-      return result;
+      return data as unknown as BidSubmissionResult;
     } catch (error) {
       console.error('Error submitting bid:', error);
-      const errorResult: BidSubmissionResult = {
+      return {
         success: false,
         message: 'Fehler beim Übermitteln des Gebots. Bitte versuchen Sie es erneut.'
       };
-      
-      toast({
-        title: "Fehler",
-        description: errorResult.message,
-        variant: "destructive",
-      });
-
-      return errorResult;
     }
   }
 

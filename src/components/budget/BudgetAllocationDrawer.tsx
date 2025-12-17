@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { formatGermanCurrency } from '@/utils/currencyUtils';
+import { formatCurrency } from '@/domain/shared';
+import { validateAllocationAmount, calculateUtilizationPercentage, getAlertLevel } from '@/domain/budget';
 import { useBudgetCommitments } from '@/hooks/useBudgetCommitments';
 import { BudgetCommitmentsList } from './BudgetCommitmentsList';
 import { BudgetTransferDialog } from './BudgetTransferDialog';
@@ -84,7 +85,7 @@ export function BudgetAllocationDrawer({
     if (newAmount < minAmount) {
       toast({
         title: 'Betrag zu niedrig',
-        description: `Der allokierte Betrag (${formatGermanCurrency(newAmount)}) darf nicht unter dem bereits gebundenen und verbrauchten Budget (${formatGermanCurrency(minAmount)}) liegen.`,
+        description: `Der allokierte Betrag (${formatCurrency(newAmount)}) darf nicht unter dem bereits gebundenen und verbrauchten Budget (${formatCurrency(minAmount)}) liegen.`,
         variant: 'destructive'
       });
       return;
@@ -171,7 +172,7 @@ export function BudgetAllocationDrawer({
                       placeholder="500000.00"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Minimum: {formatGermanCurrency((allocation.reserved_amount || 0) + (allocation.consumed_amount || 0))}
+                      Minimum: {formatCurrency((allocation.reserved_amount || 0) + (allocation.consumed_amount || 0))}
                     </p>
                   </div>
 
@@ -226,19 +227,19 @@ export function BudgetAllocationDrawer({
                 <div className="grid grid-cols-2 gap-4">
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Zugewiesen</p>
-                    <p className="text-2xl font-bold">{formatGermanCurrency(allocated)}</p>
+                    <p className="text-2xl font-bold">{formatCurrency(allocated)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Reserviert</p>
-                    <p className="text-2xl font-bold">{formatGermanCurrency(reserved)}</p>
+                    <p className="text-2xl font-bold">{formatCurrency(reserved)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Verbraucht</p>
-                    <p className="text-2xl font-bold">{formatGermanCurrency(consumed)}</p>
+                    <p className="text-2xl font-bold">{formatCurrency(consumed)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Verfügbar</p>
-                    <p className="text-2xl font-bold">{formatGermanCurrency(available)}</p>
+                    <p className="text-2xl font-bold">{formatCurrency(available)}</p>
                   </div>
                 </div>
               </div>

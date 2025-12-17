@@ -1,7 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StandardWorkPackage } from '@/types/workpackage';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/domain/shared';
+import { calculateUtilizationPercentage, getAlertLevel } from '@/domain/budget';
 import { AlertTriangle } from 'lucide-react';
 
 interface BudgetStatusBadgeProps {
@@ -27,17 +28,14 @@ export function BudgetStatusBadge({ workPackage }: BudgetStatusBadgeProps) {
     );
   }
 
-  const usagePercent = (wip / budget) * 100;
+  // Use domain functions for calculations
+  const usagePercent = calculateUtilizationPercentage(wip, budget);
+  const alertLevel = getAlertLevel(usagePercent);
   
   const statusVariant = 
-    usagePercent > 90 ? 'destructive' :
-    usagePercent > 70 ? 'default' :
+    alertLevel === 'critical' ? 'destructive' :
+    alertLevel === 'warning' ? 'default' :
     'secondary';
-
-  const statusColor = 
-    usagePercent > 90 ? 'text-destructive' :
-    usagePercent > 70 ? 'text-warning' :
-    'text-success';
 
   return (
     <TooltipProvider>
