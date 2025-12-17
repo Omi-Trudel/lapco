@@ -1,12 +1,12 @@
 /**
  * Template Service with Proper Isolation Architecture
  * Ensures template inheritance without backward sync contamination
+ * NO UI DEPENDENCIES - returns Result objects for UI layer notification handling
  */
 
 import { supabase } from '@/integrations/supabase/client';
 import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { ErrorHandler } from '@/utils/errorHandler';
-import { toast } from '@/hooks/use-toast';
 
 export interface TemplateContext {
   isTemplateEditing: boolean;
@@ -45,12 +45,6 @@ export class TemplateService {
       if (error) {
         throw error;
       }
-
-      toast({
-        title: "Template gespeichert",
-        description: "Die Template-Änderungen wurden erfolgreich gespeichert.",
-        variant: "default"
-      });
 
       return { success: true };
     } catch (error) {

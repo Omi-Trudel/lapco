@@ -41,31 +41,21 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "accessed":
-        return "bg-accent";
-      case "pending":
-        return "bg-warning";
-      case "declined":
-        return "bg-destructive";
-      case "expired":
-        return "bg-muted";
-      default:
-        return "bg-muted";
+      case "accessed": return "bg-accent";
+      case "pending": return "bg-warning";
+      case "declined": return "bg-destructive";
+      case "expired": return "bg-muted";
+      default: return "bg-muted";
     }
   };
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case "accessed":
-        return "Verbunden";
-      case "pending":
-        return "Ausstehend";
-      case "declined":
-        return "Abgelehnt";
-      case "expired":
-        return "Abgelaufen";
-      default:
-        return "Unbekannt";
+      case "accessed": return "Verbunden";
+      case "pending": return "Ausstehend";
+      case "declined": return "Abgelehnt";
+      case "expired": return "Abgelaufen";
+      default: return "Unbekannt";
     }
   };
 

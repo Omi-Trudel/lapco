@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Target, Calendar } from 'lucide-react';
+import { StatusBadge } from '@/components/shared/StatusBadge';
 
 interface RFPOption {
   id: string;
@@ -87,18 +88,6 @@ export const RFPSelector: React.FC<RFPSelectorProps> = ({
     });
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'sent':
-        return <Badge variant="default">Gesendet</Badge>;
-      case 'open':
-        return <Badge variant="outline">Offen</Badge>;
-      case 'closed':
-        return <Badge variant="secondary">Geschlossen</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   if (loading) {
     return (
@@ -142,7 +131,7 @@ export const RFPSelector: React.FC<RFPSelectorProps> = ({
                           </div>
                         </div>
                         <div className="flex items-center gap-2 ml-4">
-                          {getStatusBadge(rfp.status)}
+                          <StatusBadge status={rfp.status} />
                           <Badge variant="outline" className="text-xs">
                             {rfp.submitted_count}/{rfp.total_invitations}
                           </Badge>

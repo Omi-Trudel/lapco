@@ -1,10 +1,11 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, Clock, Edit3, Circle } from 'lucide-react';
+import { Edit3 } from 'lucide-react';
 import { StandardWorkPackage } from '@/types/workpackage';
 import { getPricingTypeEnglish } from '@/constants/pricingTypes';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { Badge } from '@/components/ui/badge';
 
 interface ExternalSubmission {
   id: string;
@@ -23,34 +24,7 @@ interface Props {
 
 export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Props) {
   const status = submission?.status || 'open';
-  const isOpen = status === 'open';
-  const isDraft = status === 'draft';
   const isFinal = status === 'final';
-
-  const getStatusBadge = () => {
-    if (isFinal) {
-      return (
-        <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-          <CheckCircle className="w-3 h-3 mr-1" />
-          Final
-        </Badge>
-      );
-    }
-    if (isDraft) {
-      return (
-        <Badge variant="outline" className="border-yellow-500 text-yellow-700">
-          <Clock className="w-3 h-3 mr-1" />
-          Draft
-        </Badge>
-      );
-    }
-    return (
-      <Badge variant="secondary" className="bg-gray-100 text-gray-700">
-        <Circle className="w-3 h-3 mr-1" />
-        Open
-      </Badge>
-    );
-  };
 
   const getPricingTypeBadge = () => {
     return (
@@ -69,7 +43,7 @@ export function ExternalWorkPackageCard({ workPackage, submission, onEdit }: Pro
               {workPackage.title}
             </h4>
             <div className="flex items-center gap-2 mb-2">
-              {getStatusBadge()}
+              <StatusBadge status={status} language="en" size="sm" />
               {getPricingTypeBadge()}
             </div>
           </div>

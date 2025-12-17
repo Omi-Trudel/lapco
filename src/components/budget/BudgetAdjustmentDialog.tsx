@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { BudgetService } from '@/services/budgetService';
-import { formatGermanCurrency } from '@/utils/currencyUtils';
+import { formatGermanNumber } from '@/domain/shared/currency.formatters';
 import type { BudgetAllocation } from '@/types/budget';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
 
@@ -58,7 +58,7 @@ export function BudgetAdjustmentDialog({
     if (adjustmentType === 'decrease' && adjustmentAmount > maxDecrease) {
       toast({
         title: 'Betrag zu hoch',
-        description: `Maximal reduzierbar: ${formatGermanCurrency(maxDecrease)}`,
+        description: `Maximal reduzierbar: €${formatGermanNumber(maxDecrease)}`,
         variant: 'destructive'
       });
       return;
@@ -106,7 +106,7 @@ export function BudgetAdjustmentDialog({
             <div className="rounded-md border p-3 bg-muted/50">
               <p className="font-medium">{matterType?.matter_name || allocation.matter_type}</p>
               <p className="text-sm text-muted-foreground">
-                Aktuell: {formatGermanCurrency(allocation.allocated_amount)}
+                Aktuell: €{formatGermanNumber(allocation.allocated_amount)}
               </p>
             </div>
           </div>
@@ -129,7 +129,7 @@ export function BudgetAdjustmentDialog({
             </RadioGroup>
             {adjustmentType === 'decrease' && (
               <p className="text-xs text-muted-foreground">
-                Maximal reduzierbar: {formatGermanCurrency(maxDecrease)}
+                Maximal reduzierbar: €{formatGermanNumber(maxDecrease)}
               </p>
             )}
           </div>
@@ -148,7 +148,7 @@ export function BudgetAdjustmentDialog({
             />
             {amount && (
               <p className="text-xs text-muted-foreground">
-                Neuer Betrag: {formatGermanCurrency(
+                Neuer Betrag: €{formatGermanNumber(
                   allocation.allocated_amount + 
                   (adjustmentType === 'increase' ? 1 : -1) * parseFloat(amount || '0')
                 )}

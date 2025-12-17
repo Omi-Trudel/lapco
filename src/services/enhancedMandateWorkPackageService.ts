@@ -1,6 +1,7 @@
 /**
  * Phase 2: Enhanced Service Layer for Mandate Work Packages
  * Implements conflict detection, real-time updates, comprehensive error handling, and data migration
+ * NO UI DEPENDENCIES - returns Result objects for UI layer notification handling
  */
 
 import { supabase } from '@/integrations/supabase/client';
@@ -8,7 +9,6 @@ import { StandardWorkPackage, Question } from '@/types/workpackage';
 import { WorkPackageService } from './workPackageService';
 import { ErrorHandler } from '@/utils/errorHandler';
 import { QuestionTypeValidator } from '@/utils/questionTypeValidator';
-import { toast } from '@/hooks/use-toast';
 
 export interface EnhancedMandateWorkPackageRow {
   id: string;
@@ -252,12 +252,6 @@ export class EnhancedMandateWorkPackageService {
       }
 
       const savedWorkPackage = this.rowToStandardWorkPackage(data);
-      
-      toast({
-        title: "Arbeitspaket gespeichert",
-        description: `"${workPackage.title}" wurde erfolgreich gespeichert.`,
-        variant: "default"
-      });
 
       return {
         success: true,
@@ -323,11 +317,6 @@ export class EnhancedMandateWorkPackageService {
         console.log('🔍 [EnhancedMandateWorkPackageService] Skipping template sync - in template editing context');
       }
 
-      toast({
-        title: "Stapelspeicherung abgeschlossen",
-        description: `${results.filter(r => r.success).length} von ${workPackages.length} Arbeitspaketen gespeichert.`
-      });
-
     } catch (error) {
       ErrorHandler.handle(error, {
         title: "Fehler bei Stapelspeicherung",
@@ -366,11 +355,6 @@ export class EnhancedMandateWorkPackageService {
       }
 
       console.log(`Migration completed for mandate ${mandateId}`);
-      
-      toast({
-        title: "Migration abgeschlossen",
-        description: `${templateWorkPackages.length} Arbeitspakete wurden in die individuelle Speicherung migriert.`
-      });
 
     } catch (error) {
       ErrorHandler.handle(error, {

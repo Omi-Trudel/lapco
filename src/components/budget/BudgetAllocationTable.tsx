@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye, TrendingUp } from 'lucide-react';
-import { formatGermanCurrency } from '@/utils/currencyUtils';
+import { formatGermanNumber } from '@/domain/shared/currency.formatters';
 import { BudgetAllocationDrawer } from './BudgetAllocationDrawer';
 import type { BudgetAllocation } from '@/types/budget';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
@@ -65,10 +65,10 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
                     <TableCell className="text-muted-foreground">
                       {orgUnit?.unit_name || '-'}
                     </TableCell>
-                    <TableCell className="text-right">{formatGermanCurrency(allocation.allocated_amount)}</TableCell>
-                    <TableCell className="text-right">{formatGermanCurrency(allocation.reserved_amount)}</TableCell>
-                    <TableCell className="text-right">{formatGermanCurrency(allocation.consumed_amount)}</TableCell>
-                    <TableCell className="text-right font-medium">{formatGermanCurrency(available)}</TableCell>
+                    <TableCell className="text-right">€{formatGermanNumber(allocation.allocated_amount)}</TableCell>
+                    <TableCell className="text-right">€{formatGermanNumber(allocation.reserved_amount)}</TableCell>
+                    <TableCell className="text-right">€{formatGermanNumber(allocation.consumed_amount)}</TableCell>
+                    <TableCell className="text-right font-medium">€{formatGermanNumber(available)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={getUtilizationColor(utilization)}>

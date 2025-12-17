@@ -9,6 +9,7 @@ import {
   AlertCircle,
   MoreHorizontal 
 } from "lucide-react";
+import { getStatusColorClass } from "@/domain/shared/status.rules";
 
 const activities = [
   {
@@ -53,16 +54,6 @@ const activities = [
   },
 ];
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case "pending": return "bg-warning-soft text-warning";
-    case "submitted": return "bg-primary-soft text-primary";
-    case "completed": return "bg-accent-soft text-accent";
-    case "urgent": return "bg-destructive/10 text-destructive";
-    default: return "bg-secondary text-secondary-foreground";
-  }
-};
-
 export function RecentActivity() {
   return (
     <Card className="shadow-card">
@@ -84,7 +75,7 @@ export function RecentActivity() {
                   <h4 className="text-sm font-medium text-legal-gray truncate">
                     {activity.title}
                   </h4>
-                  <Badge variant="outline" className={getStatusColor(activity.status)}>
+                  <Badge variant="outline" className={getStatusColorClass(activity.status)}>
                     {activity.statusText}
                   </Badge>
                 </div>
