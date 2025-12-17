@@ -16,6 +16,7 @@ import {
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { getConflictStatus, getDeadlineStatus } from '@/domain/external';
 import type { RFPInvitation } from '@/types';
 
 interface ConflictCheckCardProps {
@@ -46,36 +47,17 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
       setIsMarkingFinal(false);
     }
   };
-  const getConflictStatus = () => {
-    if (!invitation.conflict_check_required) {
-      return { status: 'not_required', label: 'Not Required', variant: 'outline', icon: CheckCircle };
-    }
-    
-    if (invitation.conflict_check_completed) {
-      if (invitation.status === 'conflict_identified') {
-        return { status: 'conflict_identified', label: 'Conflict Identified', variant: 'destructive', icon: AlertTriangle };
-      }
-      return { status: 'completed', label: 'Completed', variant: 'default', icon: CheckCircle };
-    }
-    
-    return { status: 'pending', label: 'Pending', variant: 'secondary', icon: Clock };
-  };
-
-  const getDeadlineStatus = (deadline?: string) => {
-    if (!deadline) return null;
-    
-    const deadlineDate = new Date(deadline);
-    const now = new Date();
-    const daysUntil = Math.ceil((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    
-    if (daysUntil < 0) return { status: 'overdue', days: Math.abs(daysUntil), urgent: true };
-    if (daysUntil <= 2) return { status: 'urgent', days: daysUntil, urgent: true };
-    return { status: 'normal', days: daysUntil, urgent: false };
-  };
-
-  const conflictStatus = getConflictStatus();
+  // Use domain functions for conflict status
+  const conflictStatus = getConflictStatus(invitation);
   const deadlineStatus = getDeadlineStatus(invitation.einreichungsfrist);
-  const StatusIcon = conflictStatus.icon;
+  
+  // Map conflict status to icon
+  const StatusIcon = conflictStatus.status === 'conflict_identified' 
+    ? AlertTriangle 
+    : conflictStatus.status === 'completed' 
+      ? CheckCircle 
+      : Clock;
+
   const isPending = conflictStatus.status === 'pending';
   const isCompleted = conflictStatus.status === 'completed';
   const hasConflict = conflictStatus.status === 'conflict_identified';

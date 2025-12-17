@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Clock, Users, Play, Pause, RotateCcw, Mail, CheckCircle, AlertCircle } from "lucide-react";
 import { useAuctionIntegration } from "@/hooks/useAuctionIntegration";
+import { 
+  getParticipantStatusColor, 
+  getParticipantStatusLabel, 
+  getActivityTypeConfig,
+  formatTimeWithHours 
+} from "@/domain/auctions";
 
 interface AuctionLobbyProps {
   auctionData: any;
@@ -32,44 +38,26 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
     return () => clearInterval(interval);
   }, [isActive, timeRemaining]);
 
-  const formatTime = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  // Use domain function for time formatting
+  const formatTime = (seconds: number) => formatTimeWithHours(seconds);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "accessed": return "bg-accent";
-      case "pending": return "bg-warning";
-      case "declined": return "bg-destructive";
-      case "expired": return "bg-muted";
-      default: return "bg-muted";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "accessed": return "Verbunden";
-      case "pending": return "Ausstehend";
-      case "declined": return "Abgelehnt";
-      case "expired": return "Abgelaufen";
-      default: return "Unbekannt";
-    }
-  };
-
+  // Use domain functions for activity icons
   const getActivityIcon = (activityType?: string) => {
-    switch (activityType) {
-      case "joined_lobby":
-        return <CheckCircle className="h-4 w-4 text-accent" />;
-      case "ready_signal":
-        return <CheckCircle className="h-4 w-4 text-primary" />;
-      case "connection_test":
-        return <AlertCircle className="h-4 w-4 text-warning" />;
-      default:
-        return null;
+    if (!activityType) return null;
+    const config = getActivityTypeConfig(activityType);
+    if (config.iconType === 'check') {
+      return <CheckCircle className={`h-4 w-4 ${config.iconColor}`} />;
     }
+    if (config.iconType === 'alert') {
+      return <AlertCircle className={`h-4 w-4 ${config.iconColor}`} />;
+    }
+    return null;
+  };
+
+  const getActivityLabel = (activityType?: string) => {
+    if (!activityType) return null;
+    const config = getActivityTypeConfig(activityType, 'de');
+    return config.label;
   };
 
   if (!auctionData) {
@@ -194,7 +182,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               participants.map((participant: any) => (
                 <div key={participant.id} className="flex items-center justify-between p-3 border border-border rounded-lg">
                   <div className="flex items-center space-x-3">
-                    <div className={`w-3 h-3 rounded-full ${getStatusColor(participant.status)}`} />
+                    <div className={`w-3 h-3 rounded-full ${getParticipantStatusColor(participant.status)}`} />
                     <div className="flex-1">
                       <div className="flex items-center space-x-2">
                         <p className="font-medium">{participant.anbieter?.name}</p>
@@ -208,15 +196,13 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
                       </p>
                       {participant.latest_activity?.[0] && (
                         <p className="text-xs text-muted-foreground">
-                          {participant.latest_activity[0].activity_type === 'joined_lobby' && 'Lobby beigetreten'}
-                          {participant.latest_activity[0].activity_type === 'ready_signal' && 'Bereit signalisiert'}
-                          {participant.latest_activity[0].activity_type === 'connection_test' && 'Verbindung getestet'}
+                          {getActivityLabel(participant.latest_activity[0].activity_type)}
                         </p>
                       )}
                     </div>
                   </div>
                   <Badge variant={participant.status === "accessed" ? "default" : "secondary"}>
-                    {getStatusLabel(participant.status)}
+                    {getParticipantStatusLabel(participant.status)}
                   </Badge>
                 </div>
               ))
