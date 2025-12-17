@@ -9,6 +9,7 @@
  */
 
 import * as PricingDomain from '@/domain/pricing';
+import { isSuccess } from '@/types/result';
 import { PricingDataBridge } from '@/services/PricingDataBridge';
 import type { AppContext, PartialContext } from '@/types/context';
 
@@ -46,13 +47,14 @@ export function calculateTotalBidValue(
   ctx: AppContext | PartialContext | null,
   params: CalculateTBVParams
 ): ApiResponse<number> {
-  try {
-    const tbv = PricingDomain.calculateTBV(params.workPackages);
-    return { data: tbv, error: null };
-  } catch (error: any) {
-    console.error('[API] calculateTotalBidValue error:', error);
-    return { data: null, error: error.message || 'Failed to calculate TBV' };
+  const result = PricingDomain.calculateTBV(params.workPackages);
+  
+  if (!isSuccess(result)) {
+    console.error('[API] calculateTotalBidValue error:', result.error);
+    return { data: null, error: result.error.message };
   }
+  
+  return { data: result.data, error: null };
 }
 
 /**

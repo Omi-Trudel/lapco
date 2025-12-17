@@ -10,6 +10,10 @@ export {
   hasMinimumRole,
   getRoleBadgeVariant,
   getRoleLabel,
+  isValidRole,
+  getRoleLevel,
+  VALID_ROLES,
+  ROLE_HIERARCHY,
   type UserRole,
   type OrganizationContext
 } from './permission.rules';

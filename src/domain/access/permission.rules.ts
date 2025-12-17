@@ -3,12 +3,54 @@
  * Pure business logic for role-based access control
  */
 
+import { Result, ErrorCode, success, failure, isSuccess } from '@/types/result';
+
 export type UserRole = 'systemadmin' | 'admin' | 'user' | 'viewer' | 'external';
+
+export const VALID_ROLES: readonly UserRole[] = ['systemadmin', 'admin', 'user', 'viewer', 'external'] as const;
+
+export const ROLE_HIERARCHY: Record<UserRole, number> = {
+  systemadmin: 4,
+  admin: 3,
+  user: 2,
+  viewer: 1,
+  external: 0,
+};
 
 export interface OrganizationContext {
   user_role?: UserRole | string;
   org_name?: string;
   org_id?: string;
+}
+
+/**
+ * Validate that a role is known
+ */
+export function isValidRole(role: string | undefined): role is UserRole {
+  return role !== undefined && VALID_ROLES.includes(role as UserRole);
+}
+
+/**
+ * Get role level - FAILS EXPLICITLY for unknown roles
+ */
+export function getRoleLevel(role: string | undefined): Result<number> {
+  if (!role) {
+    return failure(
+      ErrorCode.VALIDATION_FAILED,
+      'Rolle ist nicht definiert',
+      { role }
+    );
+  }
+  
+  if (!isValidRole(role)) {
+    return failure(
+      ErrorCode.VALIDATION_FAILED,
+      `Unbekannte Rolle: '${role}'`,
+      { role, validRoles: VALID_ROLES }
+    );
+  }
+  
+  return success(ROLE_HIERARCHY[role]);
 }
 
 /**
@@ -35,23 +77,21 @@ export function hasRole(org: OrganizationContext | null, role: UserRole): boolea
 }
 
 /**
- * Check if user has at least a certain role level
+ * Check if user has at least a certain role level.
+ * FAILS EXPLICITLY for unknown roles.
  */
-export function hasMinimumRole(org: OrganizationContext | null, minimumRole: UserRole): boolean {
-  if (!org) return false;
+export function hasMinimumRole(org: OrganizationContext | null, minimumRole: UserRole): Result<boolean> {
+  if (!org) {
+    return success(false);
+  }
   
-  const roleHierarchy: Record<UserRole, number> = {
-    systemadmin: 4,
-    admin: 3,
-    user: 2,
-    viewer: 1,
-    external: 0,
-  };
+  const userLevelResult = getRoleLevel(org.user_role as string);
+  if (!isSuccess(userLevelResult)) {
+    return userLevelResult;
+  }
   
-  const userRoleLevel = roleHierarchy[org.user_role as UserRole] ?? 0;
-  const requiredLevel = roleHierarchy[minimumRole];
-  
-  return userRoleLevel >= requiredLevel;
+  const requiredLevel = ROLE_HIERARCHY[minimumRole];
+  return success(userLevelResult.data >= requiredLevel);
 }
 
 /**

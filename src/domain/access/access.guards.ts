@@ -3,12 +3,13 @@
  * Explicit permission precondition validation - returns structured errors, never modifies state
  */
 
-import { ErrorCode } from '@/types/result';
+import { ErrorCode, isSuccess } from '@/types/result';
 import { guardPass, guardFail, type GuardResult } from '../shared/guards';
 import { 
   canManageOrganization, 
   canManageUsers, 
   hasMinimumRole,
+  isValidRole,
   type UserRole, 
   type OrganizationContext 
 } from './permission.rules';
@@ -32,13 +33,28 @@ export function assertHasRole(
 }
 
 /**
- * Assert user has minimum role level
+ * Assert user has minimum role level.
+ * FAILS EXPLICITLY for unknown roles.
  */
 export function assertHasMinimumRole(
   org: OrganizationContext,
   minimumRole: UserRole
 ): GuardResult {
-  if (!hasMinimumRole(org, minimumRole)) {
+  // Check for unknown role first
+  if (!isValidRole(org.user_role)) {
+    return guardFail(
+      ErrorCode.VALIDATION_FAILED,
+      `Unbekannte Benutzerrolle: '${org.user_role}'`,
+      { role: org.user_role }
+    );
+  }
+  
+  const result = hasMinimumRole(org, minimumRole);
+  if (!isSuccess(result)) {
+    return guardFail(result.error.code, result.error.message, result.error.details);
+  }
+  
+  if (!result.data) {
     return guardFail(
       ErrorCode.INSUFFICIENT_PERMISSIONS,
       `Diese Aktion erfordert mindestens die Rolle '${minimumRole}'`
@@ -140,9 +156,12 @@ export function assertCanAccessResource(
     return guardPass();
   }
   
-  // Admin+ can access any resource
-  if (hasMinimumRole(org, 'admin')) {
-    return guardPass();
+  // Admin+ can access any resource - check role validity first
+  if (isValidRole(org.user_role)) {
+    const adminResult = hasMinimumRole(org, 'admin');
+    if (isSuccess(adminResult) && adminResult.data) {
+      return guardPass();
+    }
   }
   
   return guardFail(
