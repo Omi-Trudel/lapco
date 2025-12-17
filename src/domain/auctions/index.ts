@@ -1,9 +1,93 @@
 /**
  * Domain Layer: Auctions
- * Re-exports all auction domain functions
+ * 
+ * Complete auction domain engine - fully standalone, no UI dependencies.
+ * 
+ * This module exports:
+ * - auction.types.ts: All type definitions for auction state, actions, events
+ * - auction.engine.ts: Core state machine and action processing
+ * - auction.rules.ts: Business rules and validation
+ * - auction.state-machine.ts: Phase transition logic
+ * - auction.display.ts: Display formatting (colors, labels)
  */
 
-// Auction rules
+// ============================================================================
+// Types (Core auction contract)
+// ============================================================================
+export type {
+  // Core state types
+  AuctionPhase,
+  AuctionConfig,
+  AuctionTiming,
+  AuctionState,
+  BidderState,
+  Bid,
+  BidAttempt,
+  
+  // Actions
+  AuctionAction,
+  
+  // Validation results
+  ActionValidation,
+  BidValidation,
+  AllowedActions,
+  BidderAllowedActions,
+  
+  // Engine outputs
+  TimingInfo,
+  AuctionEngineOutput,
+  BidResult,
+  
+  // Events
+  AuctionEvent,
+  
+  // Comparison
+  BidderRanking,
+  AuctionSummary,
+  
+  // Context
+  AuctionContext
+} from './auction.types';
+
+// ============================================================================
+// Engine (Core state machine)
+// ============================================================================
+export {
+  // Timing calculations
+  calculateRemainingSeconds,
+  isInAntiSnipingWindow,
+  calculateExtendedEndTime,
+  formatTimeRemaining,
+  calculateProgress,
+  
+  // Phase transitions
+  canTransitionTo,
+  isTerminalPhase,
+  
+  // Admin action validation
+  validateStartAuction,
+  validatePauseAuction,
+  validateResumeAuction,
+  validateCancelAuction,
+  validateEndAuction,
+  computeAllowedActions,
+  
+  // Bid validation
+  validateBid,
+  computeBidderAllowedActions,
+  
+  // State processing
+  processBid,
+  processAction,
+  
+  // Main engine functions
+  computeAuctionOutput,
+  computeBidderOutput
+} from './auction.engine';
+
+// ============================================================================
+// Rules (Business logic - maintained for backwards compatibility)
+// ============================================================================
 export {
   isAuctionActive,
   isAuctionInLobby,
@@ -12,9 +96,6 @@ export {
   getAllowedPhaseTransitions,
   canTransitionToPhase,
   calculateRemainingTime,
-  isInAntiSnipingWindow,
-  calculateExtendedEndTime,
-  shouldTriggerAntiSniping,
   calculateSuggestedBid,
   calculateMinimumBid,
   validateBidAmount,
@@ -22,17 +103,19 @@ export {
   determineWinner,
   calculateAuctionSavings,
   getBidderRank,
-  type AuctionState,
-  type BidderState,
+  shouldTriggerAntiSniping,
+  type AuctionState as LegacyAuctionState,
+  type BidderState as LegacyBidderState,
   type BidInput,
   type BidValidationResult
 } from './auction.rules';
 
-// Auction state machine
+// ============================================================================
+// State Machine (Phase logic - maintained for backwards compatibility)
+// ============================================================================
 export {
   getPhaseConfig,
   getPhaseLabel,
-  isTerminalPhase,
   getAllowedTransitions,
   validatePhaseTransition,
   determineNextPhase,
@@ -41,12 +124,13 @@ export {
   canPauseAuction,
   canResumeAuction,
   canCancelAuction,
-  type AuctionPhase,
   type PhaseTransition,
   type PhaseValidation
 } from './auction.state-machine';
 
-// Auction display configuration
+// ============================================================================
+// Display (UI formatting helpers)
+// ============================================================================
 export {
   getParticipantStatusColor,
   getParticipantStatusLabel,

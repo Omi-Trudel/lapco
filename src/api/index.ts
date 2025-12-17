@@ -96,21 +96,45 @@ export {
 // Auctions API
 // ============================================================================
 export {
+  // Engine functions (pure logic)
+  computeAuctionState,
+  computeBidderState,
+  validateBidAttempt,
+  calculateTimingInfo,
+  
+  // Data operations (side effects)
   createAuctionFromRFP,
   fetchAuctionAccessTokens,
   fetchLobbyActivities,
   sendAuctionInvitations,
   placeBid,
   trackLobbyActivity,
+  updateAuctionPhase,
+  updateBidderConnection,
+  
+  // Param types
   type CreateAuctionParams,
   type FetchAccessTokensParams,
   type FetchLobbyActivitiesParams,
   type SendInvitationsParams,
   type PlaceBidParams,
   type TrackLobbyActivityParams,
+  type ComputeAuctionStateParams,
+  type ComputeBidderStateParams,
+  type ValidateBidParams,
+  
+  // Data types
   type RFPAuctionConfig,
   type AuctionAccessToken,
-  type LobbyActivity
+  type LobbyActivity,
+  
+  // Engine types (re-exported for UI convenience)
+  type AuctionState,
+  type BidderState,
+  type AuctionEngineOutput,
+  type BidderAllowedActions,
+  type TimingInfo,
+  type BidResult
 } from './auctions.api';
 
 // ============================================================================
