@@ -11,7 +11,25 @@
  * - API modules may import domain services
  * - Domain services must NOT import API modules
  * - UI must NOT import domain services directly
+ * - All API functions receive AppContext as first parameter
  */
+
+// ============================================================================
+// Context Types (re-exported for convenience)
+// ============================================================================
+export type { 
+  AppContext, 
+  PartialContext, 
+  ExternalContext,
+  AnyContext 
+} from '@/types/context';
+
+export { 
+  isFullContext, 
+  isExternalContext,
+  createContext,
+  createAnonymousContext 
+} from '@/types/context';
 
 // ============================================================================
 // Mandates API
@@ -38,7 +56,6 @@ export {
   fetchRFPsWithProposalStatus,
   fetchMarketBenchmarks,
   type FetchProposalsParams,
-  type FetchRFPsWithStatusParams,
   type FetchBenchmarksParams,
   type ProposalComparison,
   type MarketBenchmark
@@ -90,6 +107,7 @@ export {
   type FetchLobbyActivitiesParams,
   type SendInvitationsParams,
   type PlaceBidParams,
+  type TrackLobbyActivityParams,
   type RFPAuctionConfig,
   type AuctionAccessToken,
   type LobbyActivity
@@ -108,7 +126,8 @@ export {
   normalizePricingData,
   calculatePricingSummary,
   type CalculateTBVParams,
-  type CalculateBlendedRateParams
+  type CalculateBlendedRateParams,
+  type CalculateEstimatedTotalParams
 } from './pricing.api';
 
 // ============================================================================

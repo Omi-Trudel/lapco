@@ -4,12 +4,13 @@
  * This module provides the API boundary for mandate-related operations.
  * UI components must only import from this layer, never directly from domain services.
  * 
+ * All functions receive AppContext as the first parameter for explicit tenant/user context.
  * All functions return serializable data structures suitable for API responses.
  */
 
 import { MandateService } from '@/services/mandateService';
 import type { Mandate, CreateMandateData } from '@/types';
-import type { User } from '@supabase/supabase-js';
+import type { AppContext, PartialContext } from '@/types/context';
 
 // ============================================================================
 // Types
@@ -21,13 +22,10 @@ export interface ApiResponse<T> {
 }
 
 export interface MandateListParams {
-  userId: string;
   organizationId?: string;
 }
 
-export interface CreateMandateParams extends CreateMandateData {
-  user: User;
-}
+export interface CreateMandateParams extends CreateMandateData {}
 
 export interface UpdateMandateParams {
   mandateId: string;
@@ -48,11 +46,19 @@ export interface ToggleMandateStatusParams {
 // ============================================================================
 
 /**
- * Fetch all mandates for a user
+ * Fetch all mandates for the current user/tenant
  */
-export async function fetchMandates(params: MandateListParams): Promise<ApiResponse<Mandate[]>> {
+export async function fetchMandates(
+  ctx: AppContext | PartialContext,
+  params?: MandateListParams
+): Promise<ApiResponse<Mandate[]>> {
   try {
-    const mandates = await MandateService.getMandatesForUser(params.userId, params.organizationId);
+    if (!ctx.userId) {
+      return { data: null, error: 'User context required' };
+    }
+    
+    const organizationId = params?.organizationId ?? ctx.tenantId;
+    const mandates = await MandateService.getMandatesForUser(ctx.userId, organizationId);
     return { data: mandates, error: null };
   } catch (error: any) {
     console.error('[API] fetchMandates error:', error);
@@ -63,10 +69,14 @@ export async function fetchMandates(params: MandateListParams): Promise<ApiRespo
 /**
  * Create a new mandate
  */
-export async function createMandate(params: CreateMandateParams): Promise<ApiResponse<Mandate>> {
+export async function createMandate(
+  ctx: AppContext,
+  params: CreateMandateParams
+): Promise<ApiResponse<Mandate>> {
   try {
-    const { user, ...mandateData } = params;
-    const mandate = await MandateService.createMandate(mandateData, user);
+    // Create a minimal user object for the service (backwards compatibility)
+    const userProxy = { id: ctx.userId, email: ctx.userEmail } as any;
+    const mandate = await MandateService.createMandate(params, userProxy);
     return { data: mandate, error: null };
   } catch (error: any) {
     console.error('[API] createMandate error:', error);
@@ -77,7 +87,10 @@ export async function createMandate(params: CreateMandateParams): Promise<ApiRes
 /**
  * Update an existing mandate
  */
-export async function updateMandate(params: UpdateMandateParams): Promise<ApiResponse<Mandate>> {
+export async function updateMandate(
+  ctx: AppContext,
+  params: UpdateMandateParams
+): Promise<ApiResponse<Mandate>> {
   try {
     const mandate = await MandateService.updateMandate(params.mandateId, params.updates);
     return { data: mandate, error: null };
@@ -90,7 +103,10 @@ export async function updateMandate(params: UpdateMandateParams): Promise<ApiRes
 /**
  * Delete a mandate and all related data
  */
-export async function deleteMandate(params: DeleteMandateParams): Promise<ApiResponse<void>> {
+export async function deleteMandate(
+  ctx: AppContext,
+  params: DeleteMandateParams
+): Promise<ApiResponse<void>> {
   try {
     await MandateService.deleteMandate(params.mandateId);
     return { data: undefined, error: null };
@@ -103,7 +119,10 @@ export async function deleteMandate(params: DeleteMandateParams): Promise<ApiRes
 /**
  * Toggle mandate status (archive/unarchive)
  */
-export async function toggleMandateStatus(params: ToggleMandateStatusParams): Promise<ApiResponse<Mandate>> {
+export async function toggleMandateStatus(
+  ctx: AppContext,
+  params: ToggleMandateStatusParams
+): Promise<ApiResponse<Mandate>> {
   try {
     const mandate = await MandateService.toggleMandateStatus(params.mandateId, params.status);
     return { data: mandate, error: null };
@@ -114,7 +133,7 @@ export async function toggleMandateStatus(params: ToggleMandateStatusParams): Pr
 }
 
 /**
- * Detect matter type from a title string
+ * Detect matter type from a title string (pure function, no context needed)
  */
 export function detectMatterTypeFromTitle(title: string): string {
   return MandateService.getMatterTypeFromTitle(title);
