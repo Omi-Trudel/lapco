@@ -7,7 +7,11 @@
  * - Various pricing calculation functions
  */
 
+import { Result, ErrorCode, success, failure } from '@/types/result';
+
 // ============= TYPES =============
+
+export type PricingType = 'festpreis' | 'aufwand' | 'cap';
 
 export interface WorkPackagePricing {
   id: string;
@@ -100,28 +104,44 @@ export function calculateEstimatedTotal(
 
 // ============= WORK PACKAGE PRICING =============
 
+const VALID_PRICING_TYPES: readonly PricingType[] = ['festpreis', 'aufwand', 'cap'] as const;
+
 /**
- * Calculate total for a single work package based on its pricing type
+ * Validate that a pricing type is known
  */
-export function calculateWorkPackageTotal(wp: WorkPackagePricing): number {
+export function isValidPricingType(type: string): type is PricingType {
+  return VALID_PRICING_TYPES.includes(type as PricingType);
+}
+
+/**
+ * Calculate total for a single work package based on its pricing type.
+ * FAILS EXPLICITLY for unknown pricing types - no silent defaults.
+ */
+export function calculateWorkPackageTotal(wp: WorkPackagePricing): Result<number> {
+  // Fail fast: reject unknown pricing types
+  if (!isValidPricingType(wp.pricing_type)) {
+    return failure(
+      ErrorCode.VALIDATION_FAILED,
+      `Unbekannter Preistyp: '${wp.pricing_type}'`,
+      { workPackageId: wp.id, invalidType: wp.pricing_type, validTypes: VALID_PRICING_TYPES }
+    );
+  }
+
   switch (wp.pricing_type) {
     case 'festpreis':
-      return wp.fixed_price || 0;
+      return success(wp.fixed_price || 0);
       
     case 'cap':
       // For cap, use indicative amount as estimate, capped at cap_amount
       const indicative = wp.indicative_amount || 0;
       const cap = wp.cap_amount || Infinity;
-      return Math.min(indicative, cap);
+      return success(Math.min(indicative, cap));
       
     case 'aufwand':
       if (wp.hourly_rates && wp.hours_estimate) {
-        return calculateEstimatedTotal(wp.hourly_rates, wp.hours_estimate);
+        return success(calculateEstimatedTotal(wp.hourly_rates, wp.hours_estimate));
       }
-      return wp.indicative_amount || 0;
-      
-    default:
-      return 0;
+      return success(wp.indicative_amount || 0);
   }
 }
 
@@ -155,11 +175,20 @@ export function calculateIndicativeTotal(workPackages: WorkPackagePricing[]): nu
 /**
  * Calculate TBV (Total Bid Value) for an RFP response
  * TBV = Sum of all fixed fees + indicative totals + caps
+ * FAILS if any work package has invalid pricing type
  */
-export function calculateTBV(workPackages: WorkPackagePricing[]): number {
-  return workPackages.reduce((total, wp) => {
-    return total + calculateWorkPackageTotal(wp);
-  }, 0);
+export function calculateTBV(workPackages: WorkPackagePricing[]): Result<number> {
+  let total = 0;
+  
+  for (const wp of workPackages) {
+    const result = calculateWorkPackageTotal(wp);
+    if (!result.success) {
+      return result; // Propagate first error
+    }
+    total += result.data;
+  }
+  
+  return success(total);
 }
 
 /**
