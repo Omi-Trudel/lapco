@@ -5,6 +5,7 @@ import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { useMemo } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { ErrorHandler } from '@/utils/errorHandler';
+import { isSuccess } from '@/types/result';
 
 // Query keys for cache management
 export const MANDATE_QUERY_KEYS = {
@@ -21,7 +22,6 @@ export function useMandatesQuery() {
   const { activeOrgId } = useOrganizationContext();
   const queryClient = useQueryClient();
 
-  // Create stable query key that doesn't cause infinite loops
   const queryKey = useMemo(() => {
     if (!user?.id || !activeOrgId) {
       return ['mandates', 'disabled'] as const;
@@ -38,28 +38,26 @@ export function useMandatesQuery() {
     isRefetching,
   } = useQuery({
     queryKey,
-    queryFn: async () => {
+    queryFn: async (): Promise<Mandate[]> => {
       if (!user?.id) throw new Error('User not authenticated');
       if (!activeOrgId) throw new Error('No active organization');
       
-      try {
-        return await MandateService.getMandatesForUser(user.id, activeOrgId);
-      } catch (error) {
-        // Enhanced error handling with user feedback
-        const handledError = ErrorHandler.handleSupabaseError(error);
-        toast({
-          title: 'Fehler beim Laden der Mandate',
-          description: handledError.message,
-          variant: 'destructive'
-        });
-        throw handledError;
+      const result = await MandateService.getMandatesForUser(user.id, activeOrgId);
+      if (isSuccess(result)) {
+        return result.data;
       }
+      
+      toast({
+        title: 'Fehler beim Laden der Mandate',
+        description: result.error.message,
+        variant: 'destructive'
+      });
+      throw new Error(result.error.message);
     },
     enabled: !!user?.id && !!activeOrgId,
-    staleTime: 1 * 60 * 1000, // 1 minute for faster updates
-    gcTime: 5 * 60 * 1000, // 5 minutes cache time
+    staleTime: 1 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
     retry: (failureCount, error: any) => {
-      // Don't retry auth errors
       if (error?.message?.includes('not authenticated') || error?.message?.includes('No active organization')) {
         return false;
       }
@@ -69,8 +67,6 @@ export function useMandatesQuery() {
     refetchOnMount: true,
   });
 
-  // Enhanced status filtering to include 'open' mandates in a separate category
-  // NOTE: Proposal templates (is_proposal_template = true) are already filtered out in MandateService
   const { activeMandates, rfpdMandates, archivedMandates, openMandates } = useMemo(() => ({
     activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
     rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
@@ -78,66 +74,74 @@ export function useMandatesQuery() {
     openMandates: (mandates as Mandate[]).filter(m => m.status === 'open'),
   }), [mandates]);
 
-  // Create mandate mutation
   const createMandateMutation = useMutation({
-    mutationFn: (mandateData: CreateMandateData) => {
-      // Create mandate with validated data
-      
+    mutationFn: async (mandateData: CreateMandateData): Promise<Mandate> => {
       if (!user) throw new Error('Benutzer nicht authentifiziert');
       if (!activeOrgId) throw new Error('Keine aktive Organisation verfügbar');
       
-      // Validate organization_id is properly set
       const finalData = { 
         ...mandateData, 
         organization_id: mandateData.organization_id || activeOrgId 
       };
       
-      // Finalize mandate data with organization
-      return MandateService.createMandate(finalData, user);
+      const result = await MandateService.createMandate(finalData, user);
+      if (isSuccess(result)) {
+        return result.data;
+      }
+      throw new Error(result.error.message);
     },
-    onSuccess: (newMandate) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      // Mandate created successfully
     },
     onError: (error: any) => {
       console.error('Failed to create mandate in mutation:', error);
-      throw error; // Re-throw to propagate to UI
+      throw error;
     },
   });
 
-  // Update mandate mutation
   const updateMandateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Mandate> }) =>
-      MandateService.updateMandate(id, data),
-    onSuccess: (updatedMandate) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Mandate> }): Promise<Mandate> => {
+      const result = await MandateService.updateMandate(id, data);
+      if (isSuccess(result)) {
+        return result.data;
+      }
+      throw new Error(result.error.message);
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      // Mandate updated successfully
     },
     onError: (error: any) => {
       console.error('Failed to update mandate:', error);
     },
   });
 
-  // Delete mandate mutation
   const deleteMandateMutation = useMutation({
-    mutationFn: (mandateId: string) => MandateService.deleteMandate(mandateId),
+    mutationFn: async (mandateId: string): Promise<void> => {
+      const result = await MandateService.deleteMandate(mandateId);
+      if (isSuccess(result)) {
+        return;
+      }
+      throw new Error(result.error.message);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      // Mandate deleted successfully
     },
     onError: (error: any) => {
       console.error('Failed to delete mandate:', error);
-      throw error; // Re-throw for better error handling
+      throw error;
     },
   });
 
-  // Archive/Unarchive mutations
   const archiveMandateMutation = useMutation({
-    mutationFn: (mandateId: string) => 
-      MandateService.toggleMandateStatus(mandateId, 'archived'),
+    mutationFn: async (mandateId: string): Promise<Mandate> => {
+      const result = await MandateService.toggleMandateStatus(mandateId, 'archived');
+      if (isSuccess(result)) {
+        return result.data;
+      }
+      throw new Error(result.error.message);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      // Mandate archived successfully
     },
     onError: (error: any) => {
       console.error('Failed to archive mandate:', error);
@@ -145,48 +149,48 @@ export function useMandatesQuery() {
   });
 
   const unarchiveMandateMutation = useMutation({
-    mutationFn: (mandateId: string) => 
-      MandateService.toggleMandateStatus(mandateId, 'active'),
+    mutationFn: async (mandateId: string): Promise<Mandate> => {
+      const result = await MandateService.toggleMandateStatus(mandateId, 'active');
+      if (isSuccess(result)) {
+        return result.data;
+      }
+      throw new Error(result.error.message);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: MANDATE_QUERY_KEYS.all });
-      // Mandate unarchived successfully
     },
     onError: (error: any) => {
       console.error('Failed to unarchive mandate:', error);
     },
   });
 
-  // Prefetch function for sidebar hover
   const prefetchMandates = () => {
     if (user?.id && activeOrgId) {
       queryClient.prefetchQuery({
         queryKey: MANDATE_QUERY_KEYS.byUser(user.id, activeOrgId),
-        queryFn: () => MandateService.getMandatesForUser(user.id, activeOrgId),
+        queryFn: async () => {
+          const result = await MandateService.getMandatesForUser(user.id, activeOrgId);
+          if (isSuccess(result)) return result.data;
+          throw new Error(result.error.message);
+        },
         staleTime: 1 * 60 * 1000,
       });
     }
   };
 
   return {
-    // Data
     mandates,
     activeMandates,
     rfpdMandates,
     archivedMandates,
     openMandates,
-    
-    // Loading states
     isLoading,
     isError,
     isRefetching,
     isCreating: createMandateMutation.isPending,
     isUpdating: updateMandateMutation.isPending,
     isDeleting: deleteMandateMutation.isPending,
-    
-    // Error state
     error: error as Error | null,
-    
-    // Actions
     refetch,
     prefetchMandates,
     createMandate: createMandateMutation.mutateAsync,
@@ -204,7 +208,6 @@ export function useMandateQuery(mandateId: string) {
   return useQuery({
     queryKey: MANDATE_QUERY_KEYS.byId(mandateId),
     queryFn: async () => {
-      // This would be implemented when we have a detailed mandate service
       throw new Error('Detailed mandate loading not implemented yet');
     },
     enabled: !!mandateId,

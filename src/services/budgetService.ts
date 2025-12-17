@@ -8,7 +8,7 @@ import type {
   CreateAdjustmentParams,
   BudgetSummary
 } from '@/types/budget';
-import { Result, success, failure, ErrorCode } from '@/types/result';
+import { Result, success, failure, ErrorCode, isFailure } from '@/types/result';
 import { mapSupabaseError } from '@/utils/errorMapper';
 
 export class BudgetService {
@@ -172,8 +172,8 @@ export class BudgetService {
     // If auto-approved, apply adjustment immediately
     if (data.amount < 50000) {
       const applyResult = await this.applyAdjustment(adjustment as BudgetAdjustment);
-      if (!applyResult.success) {
-        return applyResult;
+      if (isFailure(applyResult)) {
+        return failure(applyResult.error.code, applyResult.error.message);
       }
     }
 
@@ -200,7 +200,9 @@ export class BudgetService {
     } else if (adjustment.adjustment_type === 'transfer' && adjustment.transfer_to_allocation_id) {
       updates.allocated_amount = (allocation?.allocated_amount || 0) - adjustment.amount;
       const updateResult = await this.updateAllocation(adjustment.budget_allocation_id, updates);
-      if (!updateResult.success) return { success: false, error: updateResult.error };
+      if (isFailure(updateResult)) {
+        return failure(updateResult.error.code, updateResult.error.message);
+      }
 
       const { data: targetAllocation } = await supabase
         .from('budget_allocations')
@@ -211,13 +213,17 @@ export class BudgetService {
       const targetResult = await this.updateAllocation(adjustment.transfer_to_allocation_id, {
         allocated_amount: (targetAllocation?.allocated_amount || 0) + adjustment.amount
       });
-      if (!targetResult.success) return { success: false, error: targetResult.error };
+      if (isFailure(targetResult)) {
+        return failure(targetResult.error.code, targetResult.error.message);
+      }
       
       return success(undefined);
     }
 
     const result = await this.updateAllocation(adjustment.budget_allocation_id, updates);
-    if (!result.success) return { success: false, error: result.error };
+    if (isFailure(result)) {
+      return failure(result.error.code, result.error.message);
+    }
     
     return success(undefined);
   }
