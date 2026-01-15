@@ -3,7 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Card } from "@/components/ui/card";
 import { NAVIGATION_CATEGORIES, CategoryKey } from "@/utils/navigationCategories";
-import { ArrowRight, Search, ShoppingCart, BarChart, TrendingUp, Users, Shield, Grid } from "lucide-react";
+import { ArrowRight, Search, ShoppingCart, BarChart, TrendingUp, Users, Shield, Grid, ExternalLink } from "lucide-react";
 
 const CATEGORY_ICONS = {
   sourcing: Search,
@@ -15,19 +15,38 @@ const CATEGORY_ICONS = {
   all: Grid
 };
 
+// Route path to display name mapping
+const ROUTE_TITLES: Record<string, string> = {
+  '/providers': 'Anbieter',
+  '/kanzleiprofile': 'Kanzleiprofile',
+  '/rate-cards': 'Rate Cards',
+  '/budget': 'Budget',
+  '/mandates': 'Mandate',
+  '/rfp': 'Neuer RfP',
+  '/rfps': 'RfP Übersicht',
+  '/auctions': 'Auktionen',
+  '/proposals': 'Angebotsvergleich',
+  '/messages': 'Messages',
+  '/admin': 'Admin Panel',
+  '/kyc-portal': 'KYC Portal',
+  '/invoices': 'Rechnungen',
+  '/external/dashboard': 'Law Firm Dashboard',
+  '/settings': 'Einstellungen',
+};
+
 export default function Demo() {
   const navigate = useNavigate();
 
   const handleCategoryClick = (categoryKey: CategoryKey) => {
-    // Store in localStorage for sidebar filtering
     localStorage.setItem('active_legal_category', categoryKey);
-
-    // Navigate to the primary route for that category
     const category = NAVIGATION_CATEGORIES[categoryKey];
     navigate(category.primaryRoute);
-
-    // Force sidebar update by dispatching a custom event
     window.dispatchEvent(new Event('storage'));
+  };
+
+  const handleRouteClick = (e: React.MouseEvent, route: string) => {
+    e.stopPropagation(); // Prevent card click
+    navigate(route);
   };
 
   const processCategories: CategoryKey[] = ['sourcing', 'procurement', 'performance', 'supplier_dev', 'collaboration'];
@@ -59,9 +78,9 @@ export default function Demo() {
                   const Icon = CATEGORY_ICONS[key];
                   const isLast = index === processCategories.length - 1;
                   return (
-                    <div key={key} className="flex items-center gap-4">
+                    <div key={key} className="flex items-start gap-4 flex-1">
                       <Card
-                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary flex-1 bg-card h-40"
+                        className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-[1.02] border-2 hover:border-primary flex-1 bg-card"
                         onClick={() => handleCategoryClick(key)}
                       >
                         <div className="flex flex-col space-y-3">
@@ -70,9 +89,28 @@ export default function Demo() {
                             <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
                           </div>
                           <p className="text-sm text-muted-foreground">{category.subtitle}</p>
+                          
+                          {/* Feature Links */}
+                          {category.routes.length > 0 && (
+                            <div className="pt-3 border-t border-border mt-2">
+                              <ul className="space-y-1.5">
+                                {category.routes.map((route) => (
+                                  <li key={route}>
+                                    <button
+                                      onClick={(e) => handleRouteClick(e, route)}
+                                      className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group"
+                                    >
+                                      <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                      <span className="hover:underline">{ROUTE_TITLES[route] || route}</span>
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       </Card>
-                      {!isLast && <ArrowRight className="h-8 w-8 text-muted-foreground/50 flex-shrink-0" />}
+                      {!isLast && <ArrowRight className="h-8 w-8 text-muted-foreground/50 flex-shrink-0 mt-12" />}
                     </div>
                   );
                 })}
@@ -91,14 +129,35 @@ export default function Demo() {
                   return (
                     <Card
                       key={key}
-                      className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-105 border-2 hover:border-primary min-w-[220px] bg-card"
+                      className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-[1.02] border-2 hover:border-primary min-w-[220px] bg-card"
                       onClick={() => handleCategoryClick(key)}
                     >
-                      <div className="flex items-center gap-3">
-                        <Icon className="h-6 w-6 text-primary" />
-                        <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
+                      <div className="flex flex-col space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Icon className="h-6 w-6 text-primary" />
+                          <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
+                        </div>
+                        {category.subtitle && <p className="text-sm text-muted-foreground">{category.subtitle}</p>}
+                        
+                        {/* Feature Links */}
+                        {category.routes.length > 0 && (
+                          <div className="pt-3 border-t border-border mt-2">
+                            <ul className="space-y-1.5">
+                              {category.routes.map((route) => (
+                                <li key={route}>
+                                  <button
+                                    onClick={(e) => handleRouteClick(e, route)}
+                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group"
+                                  >
+                                    <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <span className="hover:underline">{ROUTE_TITLES[route] || route}</span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
-                      {category.subtitle && <p className="text-sm text-muted-foreground mt-2">{category.subtitle}</p>}
                     </Card>
                   );
                 })}
