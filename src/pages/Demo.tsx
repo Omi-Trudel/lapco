@@ -96,7 +96,7 @@ export default function Demo() {
                 return <div key={key} className="flex items-start gap-4 flex-1">
                       <Card className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-[1.02] border-2 hover:border-primary flex-1 bg-card" onClick={() => handleCategoryClick(key)}>
                         <div className="flex flex-col space-y-3">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 min-h-[56px]">
                             <Icon className="h-6 w-6 text-primary" />
                             <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
                           </div>
@@ -118,7 +118,7 @@ export default function Demo() {
                             </div>}
                         </div>
                       </Card>
-                      {!isLast && <ArrowRight className="h-8 w-8 text-muted-foreground/50 flex-shrink-0 mt-12" />}
+                      {!isLast && <ArrowRight className="h-8 w-8 text-muted-foreground/50 flex-shrink-0 self-center" />}
                     </div>;
               })}
               </div>
