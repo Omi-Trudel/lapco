@@ -29,6 +29,11 @@ const navigationItems = [
     href: "/home",
   },
   {
+    title: "Demo",
+    icon: Home,
+    href: "/demo",
+  },
+  {
     title: "Dashboard",
     icon: LayoutDashboard,
     href: "/",
@@ -151,16 +156,16 @@ export function Sidebar() {
   // Filter navigation items based on active category
   // Split into always-visible and filterable items
   const alwaysVisibleItems = navigationItems.filter(
-    item => item.href === "/home" || item.href === "/"
+    item => item.href === "/home" || item.href === "/" || item.href === "/demo"
   );
   
   const filterableItems = navigationItems.filter(
-    item => item.href !== "/home" && item.href !== "/"
+    item => item.href !== "/home" && item.href !== "/" && item.href !== "/demo"
   );
   
-  // When on HOME page, only show Home and Dashboard
+  // When on HOME or DEMO page, only show Home, Demo and Dashboard
   let visibleItems: typeof navigationItems;
-  if (location.pathname === '/home') {
+  if (location.pathname === '/home' || location.pathname === '/demo') {
     visibleItems = alwaysVisibleItems;
   } else {
     // Filter the filterable items based on active category
