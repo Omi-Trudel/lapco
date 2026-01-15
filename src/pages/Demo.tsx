@@ -140,10 +140,10 @@ export default function Demo() {
                         {category.subtitle && <p className="text-sm text-muted-foreground">{category.subtitle}</p>}
                         
                         {/* Feature Links */}
-                        {category.routes.length > 0 && (
+                        {category.routes.filter(r => r !== '/settings').length > 0 && (
                           <div className="pt-3 border-t border-border mt-2">
                             <ul className="space-y-1.5">
-                              {category.routes.map((route) => (
+                              {category.routes.filter(r => r !== '/settings').map((route) => (
                                 <li key={route}>
                                   <button
                                     onClick={(e) => handleRouteClick(e, route)}
