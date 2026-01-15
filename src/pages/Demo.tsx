@@ -41,8 +41,13 @@ const SPRINT_1_ROUTES = [
   '/rfp',         // Neuer RfP
   '/auctions',    // Auktionen
   '/proposals',   // Angebotsvergleich
-  '/admin',       // Admin Panel
+  '/admin',       // Admin Panel (Vorlagen in Procurement)
 ];
+
+// Special route overrides for procurement category
+const PROCUREMENT_ROUTE_OVERRIDES: Record<string, { title: string; path: string }> = {
+  '/admin': { title: 'Vorlagen', path: '/admin?tab=templates' }
+};
 
 export default function Demo() {
   const navigate = useNavigate();
@@ -104,17 +109,20 @@ export default function Demo() {
                           {category.routes.length > 0 && (
                             <div className="pt-3 border-t border-border mt-2">
                               <ul className="space-y-1.5">
-                                {category.routes.map((route) => (
+                                {category.routes.map((route) => {
+                                  const override = key === 'procurement' ? PROCUREMENT_ROUTE_OVERRIDES[route] : undefined;
+                                  return (
                                   <li key={route}>
                                     <button
-                                      onClick={(e) => handleRouteClick(e, route)}
+                                      onClick={(e) => handleRouteClick(e, override?.path || route)}
                                       className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group"
                                     >
                                       <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                      <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{ROUTE_TITLES[route] || route}</span>
+                                      <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{override?.title || ROUTE_TITLES[route] || route}</span>
                                     </button>
                                   </li>
-                                ))}
+                                  );
+                                })}
                               </ul>
                             </div>
                           )}
