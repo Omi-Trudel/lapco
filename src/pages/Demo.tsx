@@ -100,7 +100,7 @@ export default function Demo() {
                             <Icon className="h-6 w-6 text-primary" />
                             <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
                           </div>
-                          <p className="text-sm text-muted-foreground min-h-[40px]">{category.subtitle}</p>
+                          <p className="text-sm text-muted-foreground min-h-[66px]">{category.subtitle}</p>
                           
                           {/* Feature Links */}
                           {category.routes.length > 0 && <div className="pt-3 border-t border-border mt-2">
@@ -139,7 +139,7 @@ export default function Demo() {
                           <Icon className="h-6 w-6 text-primary" />
                           <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
                         </div>
-                        {category.subtitle && <p className="text-sm text-muted-foreground min-h-[40px]">{category.subtitle}</p>}
+                        {category.subtitle && <p className="text-sm text-muted-foreground min-h-[66px]">{category.subtitle}</p>}
                         
                         {/* Feature Links */}
                         {category.routes.filter(r => r !== '/settings').length > 0 && <div className="pt-3 border-t border-border mt-2">
