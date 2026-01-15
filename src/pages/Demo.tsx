@@ -34,6 +34,16 @@ const ROUTE_TITLES: Record<string, string> = {
   '/settings': 'Einstellungen',
 };
 
+// Sprint 1 features to highlight
+const SPRINT_1_ROUTES = [
+  '/providers',   // Anbieter
+  '/mandates',    // Mandate
+  '/rfp',         // Neuer RfP
+  '/auctions',    // Auktionen
+  '/proposals',   // Angebotsvergleich
+  '/admin',       // Admin Panel
+];
+
 export default function Demo() {
   const navigate = useNavigate();
 
@@ -101,7 +111,7 @@ export default function Demo() {
                                       className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group"
                                     >
                                       <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                      <span className="hover:underline">{ROUTE_TITLES[route] || route}</span>
+                                      <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{ROUTE_TITLES[route] || route}</span>
                                     </button>
                                   </li>
                                 ))}
@@ -150,7 +160,7 @@ export default function Demo() {
                                     className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group"
                                   >
                                     <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    <span className="hover:underline">{ROUTE_TITLES[route] || route}</span>
+                                    <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{ROUTE_TITLES[route] || route}</span>
                                   </button>
                                 </li>
                               ))}
