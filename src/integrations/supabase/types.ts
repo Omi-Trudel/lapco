@@ -106,6 +106,8 @@ export type Database = {
           category: Database["public"]["Enums"]["panel_category"] | null
           contract_end_date: string | null
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           description: string | null
           id: string
           logo_url: string | null
@@ -130,6 +132,8 @@ export type Database = {
           category?: Database["public"]["Enums"]["panel_category"] | null
           contract_end_date?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           id?: string
           logo_url?: string | null
@@ -154,6 +158,8 @@ export type Database = {
           category?: Database["public"]["Enums"]["panel_category"] | null
           contract_end_date?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           id?: string
           logo_url?: string | null
@@ -302,6 +308,8 @@ export type Database = {
           approved_by: string | null
           created_at: string
           created_by: string
+          deleted_at: string | null
+          deleted_by: string | null
           fiscal_year: number
           id: string
           notes: string | null
@@ -315,6 +323,8 @@ export type Database = {
           approved_by?: string | null
           created_at?: string
           created_by: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           fiscal_year: number
           id?: string
           notes?: string | null
@@ -328,6 +338,8 @@ export type Database = {
           approved_by?: string | null
           created_at?: string
           created_by?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           fiscal_year?: number
           id?: string
           notes?: string | null
@@ -732,6 +744,51 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log: {
+        Row: {
+          action: string
+          changed_fields: string[] | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+          organization_id: string | null
+          session_id: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          changed_fields?: string[] | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          organization_id?: string | null
+          session_id?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          changed_fields?: string[] | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          organization_id?: string | null
+          session_id?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       benchmark: {
         Row: {
           average_stars: number
@@ -1102,6 +1159,8 @@ export type Database = {
           annual_budget_id: string
           consumed_amount: number
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           matter_type: string
           notes: string | null
@@ -1115,6 +1174,8 @@ export type Database = {
           annual_budget_id: string
           consumed_amount?: number
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           matter_type: string
           notes?: string | null
@@ -1128,6 +1189,8 @@ export type Database = {
           annual_budget_id?: string
           consumed_amount?: number
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           matter_type?: string
           notes?: string | null
@@ -1830,6 +1893,8 @@ export type Database = {
           billing_period_to: string | null
           created_at: string
           currency: string
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           invoice_date: string
           invoice_number: string
@@ -1854,6 +1919,8 @@ export type Database = {
           billing_period_to?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           invoice_date: string
           invoice_number: string
@@ -1878,6 +1945,8 @@ export type Database = {
           billing_period_to?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           invoice_date?: string
           invoice_number?: string
@@ -2766,6 +2835,8 @@ export type Database = {
           active_copy_of: string | null
           confidential: boolean
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           description: string | null
           frozen_at: string | null
           id: string
@@ -2784,6 +2855,8 @@ export type Database = {
           active_copy_of?: string | null
           confidential?: boolean
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           frozen_at?: string | null
           id?: string
@@ -2802,6 +2875,8 @@ export type Database = {
           active_copy_of?: string | null
           confidential?: boolean
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           frozen_at?: string | null
           id?: string
@@ -3549,6 +3624,8 @@ export type Database = {
         Row: {
           created_at: string
           current_step: number
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           mandate_id: string
           savings_fixed_caps: number | null
@@ -3561,6 +3638,8 @@ export type Database = {
         Insert: {
           created_at?: string
           current_step?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           mandate_id: string
           savings_fixed_caps?: number | null
@@ -3573,6 +3652,8 @@ export type Database = {
         Update: {
           created_at?: string
           current_step?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           mandate_id?: string
           savings_fixed_caps?: number | null
@@ -4625,6 +4706,8 @@ export type Database = {
           created_at: string
           currency: string | null
           deadline: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           description: string | null
           external_comments: string | null
           id: string
@@ -4647,6 +4730,8 @@ export type Database = {
           created_at?: string
           currency?: string | null
           deadline?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           external_comments?: string | null
           id?: string
@@ -4669,6 +4754,8 @@ export type Database = {
           created_at?: string
           currency?: string | null
           deadline?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string | null
           external_comments?: string | null
           id?: string
@@ -4727,6 +4814,7 @@ export type Database = {
             Args: { _allocated_by?: string; _invoice_id: string }
             Returns: Json
           }
+        | { Args: { p_allocations: Json; p_invoice_id: string }; Returns: Json }
       auto_create_budget_commitment: {
         Args: {
           p_mandate_id: string
@@ -4793,7 +4881,7 @@ export type Database = {
         Args: { ip_addr?: string; user_agent_str?: string; user_email: string }
         Returns: string
       }
-      deallocate_invoice: { Args: { _invoice_id: string }; Returns: Json }
+      deallocate_invoice: { Args: { p_invoice_id: string }; Returns: Json }
       delete_mandate_cascade: { Args: { _mandate_id: string }; Returns: Json }
       generate_access_token: { Args: never; Returns: string }
       generate_reset_code: { Args: never; Returns: string }

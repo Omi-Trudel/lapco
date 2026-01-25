@@ -25,8 +25,9 @@ export class InvoiceAllocationService {
    */
   static async allocateInvoice(invoiceId: string): Promise<AllocationResult> {
     try {
-      const { data, error } = await supabase.rpc('allocate_invoice_to_work_packages', {
-        _invoice_id: invoiceId
+      const { data, error } = await supabase.rpc('allocate_invoice_to_work_packages' as any, {
+        p_invoice_id: invoiceId,
+        p_allocations: []
       });
 
       if (error) {
@@ -52,8 +53,8 @@ export class InvoiceAllocationService {
    */
   static async deallocateInvoice(invoiceId: string): Promise<AllocationResult> {
     try {
-      const { data, error } = await supabase.rpc('deallocate_invoice', {
-        _invoice_id: invoiceId
+      const { data, error } = await supabase.rpc('deallocate_invoice' as any, {
+        p_invoice_id: invoiceId
       });
 
       if (error) {
