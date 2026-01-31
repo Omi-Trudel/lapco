@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ interface SupplierRelationshipTabProps {
 }
 
 export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
   const [isEditing, setIsEditing] = useState(false);
   const [preferredSupplier, setPreferredSupplier] = useState(anbieter.preferred_supplier || false);
   const [riskRating, setRiskRating] = useState<SupplierRiskRating>(anbieter.risk_rating || 'low');
@@ -45,16 +47,16 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['anbieter', anbieter.id] });
       toast({
-        title: 'Gespeichert',
-        description: 'Die Beziehungsinformationen wurden aktualisiert.',
+        title: t('srm:saved'),
+        description: t('srm:relationshipInfoUpdated'),
       });
       setIsEditing(false);
     },
     onError: (error) => {
       console.error('Error updating anbieter:', error);
       toast({
-        title: 'Fehler',
-        description: 'Die Änderungen konnten nicht gespeichert werden.',
+        title: t('common:error'),
+        description: t('srm:relationshipSaveError'),
         variant: 'destructive',
       });
     },
@@ -92,6 +94,19 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
     }
   };
 
+  const getRiskLabel = (risk: SupplierRiskRating) => {
+    switch (risk) {
+      case 'low': return t('srm:riskLow');
+      case 'medium': return t('srm:riskMedium');
+      case 'high': return t('srm:riskHigh');
+      default: return risk;
+    }
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB');
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -99,11 +114,11 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              Lieferantenbeziehung
+              {t('srm:supplierRelationship')}
             </CardTitle>
             {!isEditing ? (
               <Button onClick={() => setIsEditing(true)} variant="outline" size="sm">
-                Bearbeiten
+                {t('common:edit')}
               </Button>
             ) : (
               <div className="flex gap-2">
@@ -113,10 +128,10 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                   disabled={updateAnbieterMutation.isPending}
                 >
                   <Save className="mr-2 h-4 w-4" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button onClick={handleCancel} variant="outline" size="sm">
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             )}
@@ -126,11 +141,11 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="preferred">Bevorzugter Lieferant</Label>
+                <Label htmlFor="preferred">{t('srm:preferredSupplier')}</Label>
                 {!isEditing && preferredSupplier && (
                   <Badge variant="default" className="ml-2">
                     <Star className="h-3 w-3 mr-1" />
-                    Bevorzugt
+                    {t('srm:preferred')}
                   </Badge>
                 )}
               </div>
@@ -142,40 +157,38 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                     onCheckedChange={setPreferredSupplier}
                   />
                   <Label htmlFor="preferred" className="cursor-pointer">
-                    Als bevorzugten Lieferanten markieren
+                    {t('srm:markAsPreferred')}
                   </Label>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {preferredSupplier ? 'Ja' : 'Nein'}
+                  {preferredSupplier ? t('srm:yes') : t('srm:no')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="risk-rating">Risikobewertung</Label>
+              <Label htmlFor="risk-rating">{t('srm:riskRating')}</Label>
               {isEditing ? (
                 <Select value={riskRating} onValueChange={(v) => setRiskRating(v as SupplierRiskRating)}>
                   <SelectTrigger id="risk-rating">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Niedrig</SelectItem>
-                    <SelectItem value="medium">Mittel</SelectItem>
-                    <SelectItem value="high">Hoch</SelectItem>
+                    <SelectItem value="low">{t('srm:riskLow')}</SelectItem>
+                    <SelectItem value="medium">{t('srm:riskMedium')}</SelectItem>
+                    <SelectItem value="high">{t('srm:riskHigh')}</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
                 <Badge variant={getRiskBadgeVariant(riskRating)}>
-                  {riskRating === 'low' && 'Niedrig'}
-                  {riskRating === 'medium' && 'Mittel'}
-                  {riskRating === 'high' && 'Hoch'}
+                  {getRiskLabel(riskRating)}
                 </Badge>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="contract-end">Vertragsende</Label>
+              <Label htmlFor="contract-end">{t('srm:contractEnd')}</Label>
               {isEditing ? (
                 <Input
                   id="contract-end"
@@ -185,13 +198,13 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {contractEndDate ? new Date(contractEndDate).toLocaleDateString('de-DE') : 'Nicht festgelegt'}
+                  {contractEndDate ? formatDate(contractEndDate) : t('srm:notSet')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="next-review">Nächste Überprüfung</Label>
+              <Label htmlFor="next-review">{t('srm:nextReviewDue')}</Label>
               {isEditing ? (
                 <Input
                   id="next-review"
@@ -201,16 +214,16 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {nextReviewDue ? new Date(nextReviewDue).toLocaleDateString('de-DE') : 'Nicht festgelegt'}
+                  {nextReviewDue ? formatDate(nextReviewDue) : t('srm:notSet')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="onboarding">Onboarding abgeschlossen</Label>
+                <Label htmlFor="onboarding">{t('srm:onboardingCompleted')}</Label>
                 {!isEditing && onboardingCompleted && (
-                  <Badge variant="secondary">Abgeschlossen</Badge>
+                  <Badge variant="secondary">{t('srm:completed')}</Badge>
                 )}
               </div>
               {isEditing ? (
@@ -221,18 +234,18 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                     onCheckedChange={setOnboardingCompleted}
                   />
                   <Label htmlFor="onboarding" className="cursor-pointer">
-                    Onboarding ist abgeschlossen
+                    {t('srm:onboardingIsCompleted')}
                   </Label>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {onboardingCompleted ? 'Ja' : 'Nein'}
+                  {onboardingCompleted ? t('srm:yes') : t('srm:no')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="onboarding-date">Onboarding-Datum</Label>
+              <Label htmlFor="onboarding-date">{t('srm:onboardingDate')}</Label>
               {isEditing ? (
                 <Input
                   id="onboarding-date"
@@ -242,20 +255,20 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  {onboardingDate ? new Date(onboardingDate).toLocaleDateString('de-DE') : 'Nicht festgelegt'}
+                  {onboardingDate ? formatDate(onboardingDate) : t('srm:notSet')}
                 </p>
               )}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Interne Notizen</Label>
+            <Label htmlFor="notes">{t('srm:internalNotes')}</Label>
             {isEditing ? (
               <Textarea
                 id="notes"
                 value={notesInternal}
                 onChange={(e) => setNotesInternal(e.target.value)}
-                placeholder="Interne Notizen zur Lieferantenbeziehung..."
+                placeholder={t('srm:internalNotesPlaceholder')}
                 className="min-h-[120px]"
               />
             ) : (
@@ -263,7 +276,7 @@ export function SupplierRelationshipTab({ anbieter }: SupplierRelationshipTabPro
                 {notesInternal ? (
                   <p className="text-sm whitespace-pre-wrap">{notesInternal}</p>
                 ) : (
-                  <p className="text-sm text-muted-foreground italic">Keine Notizen vorhanden</p>
+                  <p className="text-sm text-muted-foreground italic">{t('srm:noNotesAvailable')}</p>
                 )}
               </div>
             )}

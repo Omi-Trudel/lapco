@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, DollarSign, CheckCircle2, AlertTriangle, Clock, Target } from 'lucide-react';
@@ -9,6 +10,8 @@ interface KPIDashboardProps {
 }
 
 export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
+
   const { data: latestKPI, isLoading } = useQuery({
     queryKey: ['supplier-kpi-latest', anbieter_id],
     queryFn: () => SRMService.getLatestKPI(anbieter_id),
@@ -19,11 +22,24 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
     queryFn: () => SRMService.getKPIsByAnbieter(anbieter_id),
   });
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB');
+  };
+
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>KPI Dashboard</CardTitle>
+          <CardTitle>{t('srm:kpiDashboard')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -40,13 +56,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>KPI Dashboard</CardTitle>
+          <CardTitle>{t('srm:kpiDashboard')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-8 text-muted-foreground">
             <Target className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p>Keine KPI-Daten verfügbar</p>
-            <p className="text-sm mt-2">KPIs werden automatisch basierend auf Mandaten und Bewertungen berechnet</p>
+            <p>{t('srm:noKPIData')}</p>
+            <p className="text-sm mt-2">{t('srm:kpisCalculatedAutomatically')}</p>
           </div>
         </CardContent>
       </Card>
@@ -63,15 +79,6 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
     ? (latestKPI.issues_resolved / latestKPI.issues_escalated) * 100
     : 100;
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('de-DE', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
   const getTrendIcon = (current: number, threshold: number) => {
     if (current >= threshold) {
       return <TrendingUp className="h-4 w-4 text-success" />;
@@ -83,10 +90,9 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>KPI Dashboard</CardTitle>
+          <CardTitle>{t('srm:kpiDashboard')}</CardTitle>
           <Badge variant="outline">
-            {new Date(latestKPI.period_start).toLocaleDateString('de-DE')} -{' '}
-            {new Date(latestKPI.period_end).toLocaleDateString('de-DE')}
+            {formatDate(latestKPI.period_start)} - {formatDate(latestKPI.period_end)}
           </Badge>
         </div>
       </CardHeader>
@@ -98,13 +104,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm font-medium">Pünktlichkeit</span>
+                  <span className="text-sm font-medium">{t('srm:punctuality')}</span>
                 </div>
                 {getTrendIcon(completionRate, 80)}
               </div>
               <div className="text-2xl font-bold">{completionRate.toFixed(0)}%</div>
               <p className="text-xs text-muted-foreground mt-1">
-                {latestKPI.matters_completed_on_time} von {latestKPI.total_matters_assigned} Mandaten
+                {latestKPI.matters_completed_on_time} {t('srm:ofMatters', { count: latestKPI.total_matters_assigned })}
               </p>
             </CardContent>
           </Card>
@@ -115,13 +121,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm font-medium">Budgettreue</span>
+                  <span className="text-sm font-medium">{t('srm:budgetAdherence')}</span>
                 </div>
                 {getTrendIcon(budgetAdherence, 90)}
               </div>
               <div className="text-2xl font-bold">{budgetAdherence.toFixed(0)}%</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Ausgaben: {formatCurrency(latestKPI.total_spend)}
+                {t('srm:spend')}: {formatCurrency(latestKPI.total_spend)}
               </p>
             </CardContent>
           </Card>
@@ -132,13 +138,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Target className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm font-medium">Zufriedenheit</span>
+                  <span className="text-sm font-medium">{t('srm:satisfaction')}</span>
                 </div>
                 {getTrendIcon(avgSatisfaction, 4)}
               </div>
               <div className="text-2xl font-bold">{avgSatisfaction.toFixed(1)}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                von 5.0 Sternen
+                {t('srm:ofStars')}
               </p>
             </CardContent>
           </Card>
@@ -149,13 +155,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm font-medium">Problemlösung</span>
+                  <span className="text-sm font-medium">{t('srm:issueResolution')}</span>
                 </div>
                 {getTrendIcon(issueResolutionRate, 85)}
               </div>
               <div className="text-2xl font-bold">{issueResolutionRate.toFixed(0)}%</div>
               <p className="text-xs text-muted-foreground mt-1">
-                {latestKPI.issues_resolved} von {latestKPI.issues_escalated} gelöst
+                {t('srm:resolved', { resolved: latestKPI.issues_resolved, total: latestKPI.issues_escalated })}
               </p>
             </CardContent>
           </Card>
@@ -165,13 +171,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
             <CardContent className="pt-6">
               <div className="flex items-center gap-2 mb-2">
                 <Clock className="h-5 w-5 text-muted-foreground" />
-                <span className="text-sm font-medium">Reaktionszeit</span>
+                <span className="text-sm font-medium">{t('srm:responseTime')}</span>
               </div>
               <div className="text-2xl font-bold">
                 {latestKPI.response_time_avg_hours?.toFixed(0) || 0}h
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Durchschnittliche Antwortzeit
+                {t('srm:averageResponseTime')}
               </p>
             </CardContent>
           </Card>
@@ -181,13 +187,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
             <CardContent className="pt-6">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="h-5 w-5 text-success" />
-                <span className="text-sm font-medium">Einsparungen</span>
+                <span className="text-sm font-medium">{t('srm:savings')}</span>
               </div>
               <div className="text-2xl font-bold text-success">
                 {formatCurrency(latestKPI.cost_savings_achieved)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Erzielte Kosteneinsparungen
+                {t('srm:achievedCostSavings')}
               </p>
             </CardContent>
           </Card>
@@ -197,13 +203,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
             <CardContent className="pt-6">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className="h-5 w-5 text-muted-foreground" />
-                <span className="text-sm font-medium">Innovation</span>
+                <span className="text-sm font-medium">{t('srm:innovation')}</span>
               </div>
               <div className="text-2xl font-bold">
                 {latestKPI.innovation_suggestions}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Verbesserungsvorschläge
+                {t('srm:improvementSuggestions')}
               </p>
             </CardContent>
           </Card>
@@ -213,13 +219,13 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
             <CardContent className="pt-6">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="h-5 w-5 text-muted-foreground" />
-                <span className="text-sm font-medium">Gesamtausgaben</span>
+                <span className="text-sm font-medium">{t('srm:totalSpendLabel')}</span>
               </div>
               <div className="text-2xl font-bold">
                 {formatCurrency(latestKPI.total_spend)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Im aktuellen Zeitraum
+                {t('srm:inCurrentPeriod')}
               </p>
             </CardContent>
           </Card>
@@ -228,15 +234,15 @@ export function KPIDashboard({ anbieter_id }: KPIDashboardProps) {
         {/* Trend Indicator */}
         {kpiHistory.length > 1 && (
           <div className="mt-6 p-4 bg-muted rounded-lg">
-            <h4 className="text-sm font-medium mb-2">Trend</h4>
+            <h4 className="text-sm font-medium mb-2">{t('srm:trend')}</h4>
             <p className="text-xs text-muted-foreground">
-              Basierend auf {kpiHistory.length} Zeiträumen zeigt dieser Anbieter
+              {t('srm:basedOnPeriods', { count: kpiHistory.length })}
               {avgSatisfaction >= 4 && completionRate >= 80 && budgetAdherence >= 90 ? (
-                <span className="text-success font-medium"> ausgezeichnete Leistung</span>
+                <span className="text-success font-medium"> {t('srm:excellentPerformance')}</span>
               ) : avgSatisfaction >= 3.5 && completionRate >= 70 ? (
-                <span className="text-primary font-medium"> gute Leistung</span>
+                <span className="text-primary font-medium"> {t('srm:goodPerformance')}</span>
               ) : (
-                <span className="text-warning font-medium"> Verbesserungspotenzial</span>
+                <span className="text-warning font-medium"> {t('srm:improvementPotential')}</span>
               )}
             </p>
           </div>

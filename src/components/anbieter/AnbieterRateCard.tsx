@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -65,6 +66,7 @@ interface MultiRateData {
 }
 
 export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
+  const { t } = useTranslation(['srm', 'common']);
   const [selectedAnbieter, setSelectedAnbieter] = useState<string[]>(anbieter ? [anbieter.id] : []);
   const [selectedMatterType, setSelectedMatterType] = useState('');
   const [selectedJurisdiction, setSelectedJurisdiction] = useState('');
@@ -262,15 +264,15 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
     mutationFn: async () => {
       // Check admin permissions
       if (!canEdit) {
-        throw new Error('Sie haben keine Berechtigung, Stundensätze zu bearbeiten');
+        throw new Error(t('srm:noPermissionToEdit'));
       }
 
       if (!selectedMatterType || !selectedJurisdiction) {
-        throw new Error('Bitte wählen Sie Mandatstyp und Jurisdiction aus');
+        throw new Error(t('srm:selectMatterTypeAndJurisdiction'));
       }
 
       if (!user?.id || !activeOrgId) {
-        throw new Error('Benutzer oder Organisation nicht verfügbar');
+        throw new Error(t('srm:userOrOrgNotAvailable'));
       }
 
       // Prepare data for upsert with organization context
@@ -316,15 +318,15 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
       queryClient.invalidateQueries({ queryKey: ['multi-anbieter-rates'] });
       setHasChanges(false);
       toast({
-        title: "Stundensätze gespeichert",
-        description: "Die Rate Cards wurden erfolgreich aktualisiert.",
+        title: t('srm:ratesSaved'),
+        description: t('srm:ratesSavedDesc'),
       });
     },
     onError: (error) => {
       console.error('Error saving rates:', error);
       toast({
-        title: "Fehler",
-        description: error.message || "Die Stundensätze konnten nicht gespeichert werden.",
+        title: t('common:error'),
+        description: error.message || t('srm:ratesSaveError'),
         variant: "destructive",
       });
     },
@@ -352,7 +354,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           <div className="flex items-center gap-3">
             <CardTitle className="flex items-center gap-2">
               <Calculator className="h-5 w-5" />
-              Rate Card
+              {t('srm:rateCard')}
             </CardTitle>
             {activeOrg && (
               <Badge variant="outline" className="text-xs">
@@ -362,12 +364,12 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             {canEdit ? (
               <Badge variant="secondary" className="text-xs flex items-center gap-1">
                 <Shield className="h-3 w-3" />
-                Admin - Bearbeitbar
+                {t('srm:adminEditable')}
               </Badge>
             ) : (
               <Badge variant="outline" className="text-xs flex items-center gap-1">
                 <Eye className="h-3 w-3" />
-                Nur Anzeige
+                {t('srm:viewOnly')}
               </Badge>
             )}
           </div>
@@ -377,7 +379,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               disabled={saveRatesMutation.isPending}
             >
               <Save className="mr-2 h-4 w-4" />
-              {saveRatesMutation.isPending ? 'Speichern...' : 'Änderungen speichern'}
+              {saveRatesMutation.isPending ? t('srm:saving') : t('srm:saveChanges')}
             </Button>
           )}
         </div>
@@ -389,11 +391,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             <div className="flex items-center gap-3">
               <GitCompare className="h-5 w-5 text-primary" />
               <div>
-                <h4 className="font-medium">Vergleichsmodus</h4>
+                <h4 className="font-medium">{t('srm:comparisonMode')}</h4>
                 <p className="text-sm text-muted-foreground">
                   {isComparisonMode 
-                    ? `${comparisonFirms.length} Kanzleien im Vergleich` 
-                    : 'Kanzleien für fokussierten Vergleich auswählen'
+                    ? t('srm:firmsInComparison', { count: comparisonFirms.length })
+                    : t('srm:selectFirmsForComparison')
                   }
                 </p>
               </div>
@@ -401,7 +403,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             <div className="flex gap-2">
               {isComparisonMode && (
                 <Button variant="outline" size="sm" onClick={resetComparison}>
-                  Zurücksetzen
+                  {t('srm:reset')}
                 </Button>
               )}
               <Button 
@@ -410,7 +412,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                 onClick={toggleComparisonMode}
               >
                 <ArrowLeftRight className="mr-2 h-4 w-4" />
-                {isComparisonMode ? 'Vollansicht' : 'Vergleichen'}
+                {isComparisonMode ? t('srm:fullView') : t('srm:compare')}
               </Button>
             </div>
           </div>
@@ -423,14 +425,14 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             <div className="flex items-center justify-between">
               <Label className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
-                Kanzleien ({selectedAnbieter.length} ausgewählt)
+                {t('srm:lawFirms')} ({selectedAnbieter.length} {t('srm:lawFirmsSelected', { count: selectedAnbieter.length }).split(' ').pop()})
               </Label>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={selectAllAnbieter}>
-                  Alle
+                  {t('srm:all')}
                 </Button>
                 <Button variant="outline" size="sm" onClick={clearAllAnbieter}>
-                  Keine
+                  {t('srm:none')}
                 </Button>
               </div>
             </div>
@@ -455,7 +457,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                         className="h-6 px-2 text-xs"
                         onClick={() => toggleComparisonFirm(a.id)}
                       >
-                        {comparisonFirms.includes(a.id) ? 'Im Vergleich' : 'Hinzufügen'}
+                        {comparisonFirms.includes(a.id) ? t('srm:inComparison') : t('srm:addToComparison')}
                       </Button>
                     )}
                   </div>
@@ -468,11 +470,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Building className="h-4 w-4" />
-              Mandatstyp *
+              {t('srm:matterType')} *
             </Label>
             <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
               <SelectTrigger>
-                <SelectValue placeholder="Mandatstyp wählen" />
+                <SelectValue placeholder={t('srm:selectMatterType')} />
               </SelectTrigger>
               <SelectContent>
                 {matterTypes?.map(type => (
@@ -488,11 +490,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Filter className="h-4 w-4" />
-              Jurisdiction *
+              {t('srm:jurisdiction')} *
             </Label>
             <Select value={selectedJurisdiction} onValueChange={setSelectedJurisdiction}>
               <SelectTrigger>
-                <SelectValue placeholder="Land wählen" />
+                <SelectValue placeholder={t('srm:selectJurisdiction')} />
               </SelectTrigger>
               <SelectContent>
                 {europeanCountries.map(country => (
@@ -507,13 +509,13 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
 
         {/* Seniority Filter */}
         <div className="space-y-2">
-          <Label>Seniority Level Filter</Label>
+          <Label>{t('srm:seniorityLevel')} Filter</Label>
           <Select value={selectedSeniorityFilter} onValueChange={setSelectedSeniorityFilter}>
             <SelectTrigger className="w-full max-w-xs">
-              <SelectValue placeholder="Alle anzeigen" />
+              <SelectValue placeholder={t('srm:allLevels')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Alle anzeigen</SelectItem>
+              <SelectItem value="all">{t('srm:allLevels')}</SelectItem>
               {seniorityLevels.map(level => (
                 <SelectItem key={level.key} value={level.label}>
                   {level.label}
@@ -523,22 +525,6 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
           </Select>
         </div>
 
-        {/* Admin Help Text */}
-        {canEdit && (
-          <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
-            <div className="flex items-start gap-2">
-              <Shield className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-              <div className="text-sm">
-                <p className="font-medium text-primary">Administrator-Modus</p>
-                <p className="text-muted-foreground">
-                  Sie können Stundensätze für {activeOrg?.org_name} bearbeiten. 
-                  Diese werden von Bietern bereitgestellt und hier gespeichert.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Rate Comparison Table */}
         {selectedAnbieter.length > 0 && selectedMatterType && selectedJurisdiction ? (
           <div className="space-y-4">
@@ -546,16 +532,10 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               <span>
                 {isComparisonMode 
-                  ? `Vergleich: ${displayedFirms.length} von ${selectedAnbieter.length} Kanzleien`
-                  : `Vollansicht: ${displayedFirms.length} Kanzleien`
+                  ? `${t('srm:comparisonMode')}: ${displayedFirms.length} / ${selectedAnbieter.length} ${t('srm:lawFirms')}`
+                  : `${t('srm:fullView')}: ${displayedFirms.length} ${t('srm:lawFirms')}`
                 }
               </span>
-              {displayedFirms.length > 3 && (
-                <span className="flex items-center gap-1">
-                  <ArrowLeftRight className="h-3 w-3" />
-                  Horizontal scrollen für mehr Spalten
-                </span>
-              )}
             </div>
             
             {/* Enhanced Scrollable Table */}
@@ -565,7 +545,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[200px] sticky left-0 bg-background z-20 border-r">
-                        Seniority Level
+                        {t('srm:seniorityLevel')}
                       </TableHead>
                       {displayedFirms.map(anbieterId => {
                         const anbieterInfo = allAnbieter?.find(a => a.id === anbieterId);
@@ -610,10 +590,9 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                                 value={displayValue}
                                 onChange={(e) => updateRate(anbieterId, level.label as Database['public']['Enums']['seniority_level'], e.target.value)}
                                 onBlur={() => handleRateBlur(anbieterId, level.label as Database['public']['Enums']['seniority_level'])}
-                                placeholder={canEdit ? "Rate eingeben" : "Keine Rate"}
+                                placeholder={canEdit ? t('srm:enterRateInEUR') : t('srm:noRatesAvailable')}
                                 className={`text-right ${canEdit ? 'border-primary/20 focus:border-primary' : 'border-muted bg-muted/50'}`}
                                 disabled={!canEdit}
-                                title={canEdit ? "Rate bearbeiten" : "Nur für Admins bearbeitbar"}
                               />
                             </TableCell>
                           );
@@ -628,9 +607,9 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
         ) : (
           <div className="text-center py-8 text-muted-foreground">
             <Calculator className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-2">Konfiguration erforderlich</p>
+            <p className="text-lg font-medium mb-2">{t('srm:noRatesAvailable')}</p>
             <p className="text-sm">
-              Bitte wählen Sie mindestens eine Kanzlei, einen Mandatstyp und eine Jurisdiction aus, um die Stundensätze zu verwalten.
+              {t('srm:selectFiltersToViewRates')}
             </p>
           </div>
         )}

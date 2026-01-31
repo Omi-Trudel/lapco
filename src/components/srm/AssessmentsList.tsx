@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Eye, Edit, Star } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { formatDistanceToNow } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
 import type { AssessmentStatus, AssessmentType } from '@/types/srm';
 
 interface AssessmentsListProps {
@@ -13,14 +14,6 @@ interface AssessmentsListProps {
   onCreateAssessment?: () => void;
   onViewAssessment?: (assessmentId: string) => void;
 }
-
-const statusLabels: Record<AssessmentStatus, string> = {
-  draft: 'Entwurf',
-  internal_review: 'Interne Prüfung',
-  shared_with_supplier: 'Mit Anbieter geteilt',
-  supplier_feedback_received: 'Feedback erhalten',
-  finalized: 'Abgeschlossen'
-};
 
 const statusColors: Record<AssessmentStatus, string> = {
   draft: 'bg-muted',
@@ -30,18 +23,22 @@ const statusColors: Record<AssessmentStatus, string> = {
   finalized: 'bg-success/10 text-success'
 };
 
-const typeLabels: Record<AssessmentType, string> = {
-  post_matter: 'Post-Mandat',
-  quarterly: 'Quartalsweise',
-  annual: 'Jährlich',
-  ad_hoc: 'Ad-hoc'
-};
-
 export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessment }: AssessmentsListProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+
   const { data: assessments = [], isLoading } = useQuery({
     queryKey: ['assessments', anbieter_id],
     queryFn: () => SRMService.getAssessmentsByAnbieter(anbieter_id)
   });
+
+  const getStatusLabel = (status: AssessmentStatus) => {
+    return t(`srm:assessmentStatus.${status}`);
+  };
+
+  const getTypeLabel = (type: AssessmentType) => {
+    return t(`srm:assessmentType.${type}`);
+  };
 
   if (isLoading) {
     return (
@@ -64,14 +61,14 @@ export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessm
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-semibold">Assessments</h3>
+          <h3 className="text-lg font-semibold">{t('srm:assessments')}</h3>
           <p className="text-sm text-muted-foreground">
-            {assessments.length} {assessments.length === 1 ? 'Assessment' : 'Assessments'}
+            {assessments.length} {assessments.length === 1 ? t('srm:assessment') : t('srm:assessments')}
           </p>
         </div>
         <Button onClick={onCreateAssessment}>
           <Plus className="h-4 w-4 mr-2" />
-          Neues Assessment
+          {t('srm:newAssessment')}
         </Button>
       </div>
 
@@ -80,12 +77,12 @@ export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessm
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Star className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-center text-muted-foreground mb-4">
-              Noch keine Assessments erstellt.<br />
-              Beginnen Sie mit der Bewertung dieses Anbieters.
+              {t('srm:noAssessmentsYet')}<br />
+              {t('srm:startAssessing')}
             </p>
             <Button onClick={onCreateAssessment}>
               <Plus className="h-4 w-4 mr-2" />
-              Erstes Assessment erstellen
+              {t('srm:createFirstAssessment')}
             </Button>
           </CardContent>
         </Card>
@@ -93,15 +90,15 @@ export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessm
         <div className="space-y-3">
           {assessments.map((assessment) => (
             <Card key={assessment.id} className="hover:bg-accent/50 transition-colors cursor-pointer">
-              <CardContent className="p-4" onClick={() => onViewAssessment(assessment.id)}>
+              <CardContent className="p-4" onClick={() => onViewAssessment?.(assessment.id)}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-xs">
-                        {typeLabels[assessment.assessment_type]}
+                        {getTypeLabel(assessment.assessment_type)}
                       </Badge>
                       <Badge className={statusColors[assessment.status]}>
-                        {statusLabels[assessment.status]}
+                        {getStatusLabel(assessment.status)}
                       </Badge>
                       {assessment.overall_rating && (
                         <div className="flex items-center gap-1">
@@ -115,25 +112,26 @@ export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessm
                     
                     <div>
                       <p className="text-sm text-muted-foreground">
-                        {new Date(assessment.assessment_date).toLocaleDateString('de-DE', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric'
-                        })}
+                        {new Date(assessment.assessment_date).toLocaleDateString(
+                          i18n.language === 'de' ? 'de-DE' : 'en-GB',
+                          { year: 'numeric', month: 'long', day: 'numeric' }
+                        )}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Erstellt {formatDistanceToNow(new Date(assessment.created_at), {
-                          addSuffix: true,
-                          locale: de
+                        {t('srm:createdAgo', {
+                          time: formatDistanceToNow(new Date(assessment.created_at), {
+                            addSuffix: true,
+                            locale: dateLocale
+                          })
                         })}
                       </p>
                     </div>
 
                     {assessment.would_rehire !== null && (
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">Would Rehire:</span>
+                        <span className="text-sm text-muted-foreground">{t('srm:wouldRehire')}:</span>
                         <Badge variant={assessment.would_rehire ? "default" : "secondary"}>
-                          {assessment.would_rehire ? 'Ja' : 'Nein'}
+                          {assessment.would_rehire ? t('srm:yes') : t('srm:no')}
                         </Badge>
                       </div>
                     )}
@@ -141,17 +139,17 @@ export function AssessmentsList({ anbieter_id, onCreateAssessment, onViewAssessm
 
                   <Button variant="ghost" size="sm" onClick={(e) => {
                     e.stopPropagation();
-                    onViewAssessment(assessment.id);
+                    onViewAssessment?.(assessment.id);
                   }}>
                     {assessment.status === 'draft' ? (
                       <>
                         <Edit className="h-4 w-4 mr-2" />
-                        Bearbeiten
+                        {t('common:edit')}
                       </>
                     ) : (
                       <>
                         <Eye className="h-4 w-4 mr-2" />
-                        Ansehen
+                        {t('srm:view')}
                       </>
                     )}
                   </Button>

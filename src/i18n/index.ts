@@ -11,6 +11,7 @@ import deProviders from './locales/de/providers.json';
 import deMandates from './locales/de/mandates.json';
 import deRfp from './locales/de/rfp.json';
 import deAnbieter from './locales/de/anbieter.json';
+import deSrm from './locales/de/srm.json';
 
 // Import EN translations
 import enCommon from './locales/en/common.json';
@@ -21,6 +22,7 @@ import enProviders from './locales/en/providers.json';
 import enMandates from './locales/en/mandates.json';
 import enRfp from './locales/en/rfp.json';
 import enAnbieter from './locales/en/anbieter.json';
+import enSrm from './locales/en/srm.json';
 
 i18n
   .use(LanguageDetector)
@@ -36,6 +38,7 @@ i18n
         mandates: deMandates,
         rfp: deRfp,
         anbieter: deAnbieter,
+        srm: deSrm,
       },
       en: {
         common: enCommon,
@@ -46,6 +49,7 @@ i18n
         mandates: enMandates,
         rfp: enRfp,
         anbieter: enAnbieter,
+        srm: enSrm,
       },
     },
     fallbackLng: 'de',

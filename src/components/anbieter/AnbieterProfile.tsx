@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,6 +19,7 @@ interface AnbieterProfileProps {
 }
 
 export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
+  const { t } = useTranslation(['srm', 'common']);
   const [isEditing, setIsEditing] = useState(false);
   const [profileContent, setProfileContent] = useState('');
   const { toast } = useToast();
@@ -82,15 +84,15 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
       queryClient.invalidateQueries({ queryKey: ['anbieter-profile', anbieter.id] });
       setIsEditing(false);
       toast({
-        title: "Profil gespeichert",
-        description: "Das Profil wurde erfolgreich aktualisiert.",
+        title: t('srm:profileSaved'),
+        description: t('srm:profileSavedDesc'),
       });
     },
     onError: (error) => {
       console.error('Error saving profile:', error);
       toast({
-        title: "Fehler",
-        description: "Das Profil konnte nicht gespeichert werden.",
+        title: t('common:error'),
+        description: t('srm:profileSaveError'),
         variant: "destructive",
       });
     },
@@ -128,12 +130,12 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Kanzleiprofil
+            {t('srm:lawFirmProfile')}
           </CardTitle>
           {!isEditing ? (
             <Button onClick={() => setIsEditing(true)} variant="outline" size="sm">
               <Edit className="mr-2 h-4 w-4" />
-              Bearbeiten
+              {t('common:edit')}
             </Button>
           ) : (
             <div className="flex gap-2">
@@ -143,7 +145,7 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
                 disabled={saveProfileMutation.isPending}
               >
                 <Save className="mr-2 h-4 w-4" />
-                {saveProfileMutation.isPending ? 'Speichern...' : 'Speichern'}
+                {saveProfileMutation.isPending ? t('srm:saving') : t('common:save')}
               </Button>
               <Button 
                 onClick={handleCancel} 
@@ -151,7 +153,7 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
                 size="sm"
                 disabled={saveProfileMutation.isPending}
               >
-                Abbrechen
+                {t('common:cancel')}
               </Button>
             </div>
           )}
@@ -160,16 +162,16 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
       <CardContent className="space-y-4">
         {isEditing ? (
           <div className="space-y-2">
-            <Label htmlFor="profile-content">Profilbeschreibung</Label>
+            <Label htmlFor="profile-content">{t('srm:profileDescription')}</Label>
             <Textarea
               id="profile-content"
               value={profileContent}
               onChange={(e) => setProfileContent(e.target.value)}
-              placeholder="Geben Sie hier eine detaillierte Beschreibung der Kanzlei ein..."
+              placeholder={t('srm:enterDetailedDescription')}
               className="min-h-[200px] resize-y"
             />
             <p className="text-sm text-muted-foreground">
-              Beschreiben Sie die Kanzlei, ihre Schwerpunkte, Geschichte und besondere Kompetenzen.
+              {t('srm:describeTheFirm')}
             </p>
           </div>
         ) : (
@@ -183,9 +185,9 @@ export function AnbieterProfile({ anbieter }: AnbieterProfileProps) {
             ) : (
               <div className="text-center py-8 text-muted-foreground">
                 <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
-                <p className="text-lg font-medium mb-2">Kein Profil verfügbar</p>
+                <p className="text-lg font-medium mb-2">{t('srm:noProfileAvailable')}</p>
                 <p className="text-sm">
-                  Klicken Sie auf "Bearbeiten", um ein Profil für diese Kanzlei zu erstellen.
+                  {t('srm:clickEditToCreate')}
                 </p>
               </div>
             )}

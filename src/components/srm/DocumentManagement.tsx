@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,25 +15,22 @@ import { Plus, FileText, Download, Trash2, Lock } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { useOrganization } from '@/providers/OrganizationProvider';
 import { formatDistanceToNow } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
 import type { DocumentType } from '@/types/srm';
 
 interface DocumentManagementProps {
   anbieter_id: string;
 }
 
-const documentTypeLabels: Record<DocumentType, string> = {
-  contract: 'Vertrag',
-  insurance: 'Versicherung',
-  assessment_report: 'Bewertungsbericht',
-  annual_review: 'Jahresbericht',
-  rate_card: 'Honorarübersicht',
-  case_study: 'Fallstudie',
-  presentation: 'Präsentation',
-  other: 'Sonstiges'
-};
+const documentTypes: DocumentType[] = [
+  'contract', 'insurance', 'assessment_report', 'annual_review',
+  'rate_card', 'case_study', 'presentation', 'other'
+];
 
 export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+
   const [open, setOpen] = useState(false);
   const [documentType, setDocumentType] = useState<DocumentType>('other');
   const [fileName, setFileName] = useState('');
@@ -70,8 +68,8 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['supplier-documents', anbieter_id] });
       toast({
-        title: 'Dokument hochgeladen',
-        description: 'Das Dokument wurde erfolgreich hinzugefügt.',
+        title: t('srm:documentUploaded'),
+        description: t('srm:documentUploadedDesc'),
       });
       setOpen(false);
       resetForm();
@@ -79,8 +77,8 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
     onError: (error) => {
       console.error('Error uploading document:', error);
       toast({
-        title: 'Fehler',
-        description: 'Das Dokument konnte nicht hochgeladen werden.',
+        title: t('common:error'),
+        description: t('srm:documentUploadError'),
         variant: 'destructive',
       });
     },
@@ -91,15 +89,15 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['supplier-documents', anbieter_id] });
       toast({
-        title: 'Dokument gelöscht',
-        description: 'Das Dokument wurde erfolgreich entfernt.',
+        title: t('srm:documentDeleted'),
+        description: t('srm:documentDeletedDesc'),
       });
     },
     onError: (error) => {
       console.error('Error deleting document:', error);
       toast({
-        title: 'Fehler',
-        description: 'Das Dokument konnte nicht gelöscht werden.',
+        title: t('common:error'),
+        description: t('srm:documentDeleteError'),
         variant: 'destructive',
       });
     },
@@ -115,52 +113,58 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
     setDocumentType('other');
   };
 
+  const getDocumentTypeLabel = (type: DocumentType) => {
+    return t(`srm:documentTypes.${type}`);
+  };
+
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Dokumente
+            {t('srm:documents')}
           </CardTitle>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <Plus className="mr-2 h-4 w-4" />
-                Dokument hinzufügen
+                {t('srm:addDocument')}
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Neues Dokument hochladen</DialogTitle>
+                <DialogTitle>{t('srm:uploadNewDocument')}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="doc-type">Dokumenttyp</Label>
+                  <Label htmlFor="doc-type">{t('srm:documentType')}</Label>
                   <Select value={documentType} onValueChange={(v) => setDocumentType(v as DocumentType)}>
                     <SelectTrigger id="doc-type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.entries(documentTypeLabels).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>{label}</SelectItem>
+                      {documentTypes.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {getDocumentTypeLabel(type)}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="file-name">Dateiname</Label>
+                  <Label htmlFor="file-name">{t('srm:fileName')}</Label>
                   <Input
                     id="file-name"
                     value={fileName}
                     onChange={(e) => setFileName(e.target.value)}
-                    placeholder="z.B. Vertrag_2024.pdf"
+                    placeholder={t('srm:fileNamePlaceholder')}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="file-url">Datei-URL</Label>
+                  <Label htmlFor="file-url">{t('srm:fileUrl')}</Label>
                   <Input
                     id="file-url"
                     value={fileUrl}
@@ -168,24 +172,24 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                     placeholder="https://..."
                   />
                   <p className="text-xs text-muted-foreground">
-                    URL zum Dokument im Speicher (z.B. Supabase Storage, Google Drive, etc.)
+                    {t('srm:fileUrlHint')}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Beschreibung</Label>
+                  <Label htmlFor="description">{t('common:description')}</Label>
                   <Textarea
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Optional: Beschreibung des Dokuments..."
+                    placeholder={t('common:description') + '...'}
                     className="min-h-[80px]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="expiry-date">Ablaufdatum (optional)</Label>
+                    <Label htmlFor="expiry-date">{t('srm:expiryDateOptional')}</Label>
                     <Input
                       id="expiry-date"
                       type="date"
@@ -195,12 +199,12 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="tags">Tags (kommagetrennt)</Label>
+                    <Label htmlFor="tags">{t('srm:tagsCommaSeparated')}</Label>
                     <Input
                       id="tags"
                       value={tags}
                       onChange={(e) => setTags(e.target.value)}
-                      placeholder="z.B. wichtig, 2024, vertraulich"
+                      placeholder={t('srm:tagsPlaceholder')}
                     />
                   </div>
                 </div>
@@ -212,19 +216,19 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                     onCheckedChange={setIsConfidential}
                   />
                   <Label htmlFor="confidential" className="cursor-pointer">
-                    Vertrauliches Dokument
+                    {t('srm:confidentialDocument')}
                   </Label>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4">
                   <Button variant="outline" onClick={() => setOpen(false)}>
-                    Abbrechen
+                    {t('common:cancel')}
                   </Button>
                   <Button 
                     onClick={() => uploadDocumentMutation.mutate()}
                     disabled={uploadDocumentMutation.isPending || !fileName || !fileUrl}
                   >
-                    {uploadDocumentMutation.isPending ? 'Hochladen...' : 'Hochladen'}
+                    {uploadDocumentMutation.isPending ? t('srm:uploading') : t('srm:upload')}
                   </Button>
                 </div>
               </div>
@@ -242,7 +246,7 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
         ) : documents.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p>Keine Dokumente vorhanden</p>
+            <p>{t('srm:noDocuments')}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -252,11 +256,11 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                   <div className="flex items-center gap-2 mb-1">
                     <FileText className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{doc.file_name}</span>
-                    <Badge variant="outline">{documentTypeLabels[doc.document_type]}</Badge>
+                    <Badge variant="outline">{getDocumentTypeLabel(doc.document_type)}</Badge>
                     {doc.is_confidential && (
                       <Badge variant="secondary" className="gap-1">
                         <Lock className="h-3 w-3" />
-                        Vertraulich
+                        {t('srm:confidential')}
                       </Badge>
                     )}
                   </div>
@@ -265,11 +269,15 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                   )}
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">
                     <span>
-                      Hochgeladen {formatDistanceToNow(new Date(doc.uploaded_at), { addSuffix: true, locale: de })}
+                      {t('srm:uploadedAgo', {
+                        time: formatDistanceToNow(new Date(doc.uploaded_at), { addSuffix: true, locale: dateLocale })
+                      })}
                     </span>
                     {doc.expiry_date && (
                       <span>
-                        Gültig bis: {new Date(doc.expiry_date).toLocaleDateString('de-DE')}
+                        {t('srm:validUntil')}: {new Date(doc.expiry_date).toLocaleDateString(
+                          i18n.language === 'de' ? 'de-DE' : 'en-GB'
+                        )}
                       </span>
                     )}
                   </div>

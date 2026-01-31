@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Eye, Calendar, Users, CheckCircle2, Circle } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { formatDistanceToNow } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
 
 interface AnnualReviewsListProps {
   anbieter_id: string;
@@ -14,6 +15,9 @@ interface AnnualReviewsListProps {
 }
 
 export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }: AnnualReviewsListProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+
   const { data: reviews = [], isLoading } = useQuery({
     queryKey: ['annual-reviews', anbieter_id],
     queryFn: () => SRMService.getAnnualReviewsByAnbieter(anbieter_id)
@@ -46,14 +50,14 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-semibold">Jahresgespräche</h3>
+          <h3 className="text-lg font-semibold">{t('srm:annualReviews')}</h3>
           <p className="text-sm text-muted-foreground">
-            {reviews.length} {reviews.length === 1 ? 'Gespräch' : 'Gespräche'}
+            {reviews.length} {reviews.length === 1 ? t('srm:meeting') : t('srm:meetings')}
           </p>
         </div>
         <Button onClick={onCreateReview}>
           <Plus className="h-4 w-4 mr-2" />
-          Neues Jahresgespräch
+          {t('srm:newAnnualReview')}
         </Button>
       </div>
 
@@ -62,12 +66,12 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
             <p className="text-center text-muted-foreground mb-4">
-              Noch keine Jahresgespräche dokumentiert.<br />
-              Planen Sie Ihr erstes strategisches Review-Meeting.
+              {t('srm:noReviewsYet')}<br />
+              {t('srm:planStrategicReview')}
             </p>
             <Button onClick={onCreateReview}>
               <Plus className="h-4 w-4 mr-2" />
-              Erstes Gespräch planen
+              {t('srm:planFirstMeeting')}
             </Button>
           </CardContent>
         </Card>
@@ -79,20 +83,19 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
             
             return (
               <Card key={review.id} className="hover:bg-accent/50 transition-colors cursor-pointer">
-                <CardContent className="p-4" onClick={() => onViewReview(review.id)}>
+                <CardContent className="p-4" onClick={() => onViewReview?.(review.id)}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 space-y-2">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                         <span className="font-medium">
-                          {new Date(review.meeting_date).toLocaleDateString('de-DE', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric'
-                          })}
+                          {new Date(review.meeting_date).toLocaleDateString(
+                            i18n.language === 'de' ? 'de-DE' : 'en-GB',
+                            { year: 'numeric', month: 'long', day: 'numeric' }
+                          )}
                         </span>
                         <Badge variant={isPast ? "default" : "secondary"}>
-                          {isPast ? 'Abgeschlossen' : 'Geplant'}
+                          {isPast ? t('srm:completed') : t('srm:planned')}
                         </Badge>
                       </div>
 
@@ -100,8 +103,8 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
                         <div className="flex items-center gap-1">
                           <Users className="h-3 w-3" />
                           <span>
-                            {(review.attendees_buyer as any[])?.length || 0} Käufer, {' '}
-                            {(review.attendees_supplier as any[])?.length || 0} Anbieter
+                            {(review.attendees_buyer as any[])?.length || 0} {t('srm:buyers')}, {' '}
+                            {(review.attendees_supplier as any[])?.length || 0} {t('srm:suppliers')}
                           </span>
                         </div>
                         
@@ -113,7 +116,7 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
                               <Circle className="h-3 w-3" />
                             )}
                             <span>
-                              {actionStatus.completed}/{actionStatus.total} Maßnahmen
+                              {actionStatus.completed}/{actionStatus.total} {t('srm:actionItems')}
                             </span>
                           </div>
                         )}
@@ -127,17 +130,19 @@ export function AnnualReviewsList({ anbieter_id, onCreateReview, onViewReview }:
 
                       {review.next_review_date && (
                         <p className="text-xs text-muted-foreground">
-                          Nächstes Gespräch: {new Date(review.next_review_date).toLocaleDateString('de-DE')}
+                          {t('srm:nextMeeting')}: {new Date(review.next_review_date).toLocaleDateString(
+                            i18n.language === 'de' ? 'de-DE' : 'en-GB'
+                          )}
                         </p>
                       )}
                     </div>
 
                     <Button variant="ghost" size="sm" onClick={(e) => {
                       e.stopPropagation();
-                      onViewReview(review.id);
+                      onViewReview?.(review.id);
                     }}>
                       <Eye className="h-4 w-4 mr-2" />
-                      Details
+                      {t('common:details')}
                     </Button>
                   </div>
                 </CardContent>
