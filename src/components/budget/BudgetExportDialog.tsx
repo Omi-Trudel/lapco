@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -21,6 +22,7 @@ export function BudgetExportDialog({
   budget,
   allocations
 }: BudgetExportDialogProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const { toast } = useToast();
   const [format, setFormat] = useState<'excel' | 'csv' | 'pdf'>('excel');
   const [includeCommitments, setIncludeCommitments] = useState(true);
@@ -37,14 +39,14 @@ export function BudgetExportDialog({
       }
       
       toast({
-        title: 'Export erfolgreich',
-        description: `Budget wurde als ${format.toUpperCase()} exportiert.`
+        title: t('budget:exportDialog.success'),
+        description: t('budget:exportDialog.successDesc', { format: format.toUpperCase() })
       });
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: 'Export fehlgeschlagen',
-        description: 'Beim Exportieren ist ein Fehler aufgetreten.',
+        title: t('budget:exportDialog.error'),
+        description: t('budget:exportDialog.errorDesc'),
         variant: 'destructive'
       });
     } finally {
@@ -56,9 +58,9 @@ export function BudgetExportDialog({
     // Prepare data
     const rows = [
       [`Budget ${budget.fiscal_year}`, '', '', ''],
-      ['Gesamtbudget', budget.total_budget, '', ''],
+      [t('budget:cards.totalBudget'), budget.total_budget, '', ''],
       ['', '', '', ''],
-      ['Allokation', 'Typ', 'Allokiert', 'Verbraucht', 'Verfügbar']
+      [t('budget:exportDialog.allocationLabel'), t('budget:exportDialog.typeLabel'), t('budget:table.allocated'), t('budget:table.consumed'), t('budget:table.available')]
     ];
 
     allocations.forEach(allocation => {
@@ -87,7 +89,7 @@ export function BudgetExportDialog({
     // This would typically call an edge function or use a PDF library
     toast({
       title: 'PDF Export',
-      description: 'PDF-Export wird in Kürze verfügbar sein.',
+      description: t('budget:exportDialog.pdfComingSoon'),
     });
   };
 
@@ -95,15 +97,15 @@ export function BudgetExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Budget exportieren</DialogTitle>
+          <DialogTitle>{t('budget:exportDialog.title')}</DialogTitle>
           <DialogDescription>
-            Wählen Sie Format und Optionen für den Export
+            {t('budget:exportDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="space-y-3">
-            <Label>Exportformat</Label>
+            <Label>{t('budget:exportDialog.formatLabel')}</Label>
             <RadioGroup value={format} onValueChange={(v: any) => setFormat(v)}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="excel" id="excel" />
@@ -130,7 +132,7 @@ export function BudgetExportDialog({
           </div>
 
           <div className="space-y-3">
-            <Label>Zusätzliche Daten</Label>
+            <Label>{t('budget:exportDialog.additionalData')}</Label>
             <div className="space-y-2">
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -139,7 +141,7 @@ export function BudgetExportDialog({
                   onCheckedChange={(checked) => setIncludeCommitments(checked as boolean)}
                 />
                 <Label htmlFor="commitments" className="cursor-pointer">
-                  Mandate-Commitments einbeziehen
+                  {t('budget:exportDialog.includeCommitments')}
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
@@ -149,7 +151,7 @@ export function BudgetExportDialog({
                   onCheckedChange={(checked) => setIncludeAdjustments(checked as boolean)}
                 />
                 <Label htmlFor="adjustments" className="cursor-pointer">
-                  Anpassungshistorie einbeziehen
+                  {t('budget:exportDialog.includeAdjustments')}
                 </Label>
               </div>
             </div>
@@ -158,11 +160,11 @@ export function BudgetExportDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
             <Download className="mr-2 h-4 w-4" />
-            {isExporting ? 'Exportiere...' : 'Exportieren'}
+            {isExporting ? t('budget:exportDialog.exporting') : t('common:export')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
@@ -22,12 +23,14 @@ export function BudgetBurnRateChart({
   isLoading = false, 
   error = null 
 }: BudgetBurnRateChartProps) {
+  const { t } = useTranslation(['budget']);
+
   // Loading state
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Budget Burn Rate</CardTitle>
+          <CardTitle>{t('budget:burnRateChart.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-[350px] w-full" />
@@ -41,13 +44,13 @@ export function BudgetBurnRateChart({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Budget Burn Rate</CardTitle>
+          <CardTitle>{t('budget:burnRateChart.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Fehler beim Laden der Burn Rate Daten: {error.message}
+              {t('budget:burnRateChart.errorLoading')}: {error.message}
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -60,11 +63,11 @@ export function BudgetBurnRateChart({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Budget Burn Rate</CardTitle>
+          <CardTitle>{t('budget:burnRateChart.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-[350px] flex items-center justify-center text-muted-foreground">
-            Keine Daten verfügbar für dieses Geschäftsjahr
+            {t('budget:burnRateChart.noData')}
           </div>
         </CardContent>
       </Card>
@@ -74,9 +77,9 @@ export function BudgetBurnRateChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Budget Burn Rate</CardTitle>
+        <CardTitle>{t('budget:burnRateChart.title')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Kumulativer Budgetverbrauch über das Geschäftsjahr
+          {t('budget:burnRateChart.description')}
         </p>
       </CardHeader>
       <CardContent>
@@ -112,7 +115,7 @@ export function BudgetBurnRateChart({
               dataKey="totalBudget" 
               stroke="hsl(var(--muted-foreground))" 
               strokeWidth={2}
-              name="Gesamtbudget"
+              name={t('budget:burnRateChart.legend.totalBudget')}
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />
@@ -121,7 +124,7 @@ export function BudgetBurnRateChart({
               dataKey="allocated" 
               stroke="hsl(var(--primary))" 
               strokeWidth={2}
-              name="Allokiert"
+              name={t('budget:burnRateChart.legend.allocated')}
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />
@@ -130,7 +133,7 @@ export function BudgetBurnRateChart({
               dataKey="committed" 
               stroke="hsl(142 76% 36%)" 
               strokeWidth={2}
-              name="Gebunden (TBV)"
+              name={t('budget:burnRateChart.legend.committed')}
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />
@@ -139,7 +142,7 @@ export function BudgetBurnRateChart({
               dataKey="billed" 
               stroke="hsl(var(--destructive))" 
               strokeWidth={2}
-              name="Billed"
+              name={t('budget:burnRateChart.legend.billed')}
               dot={{ r: 3 }}
               activeDot={{ r: 5 }}
             />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ interface CreateAllocationDialogProps {
 }
 
 export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess }: CreateAllocationDialogProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const { toast } = useToast();
   const { data: matterTypes, isLoading: isMatterTypesLoading } = useMatterTypes();
   const { units, isLoading: isUnitsLoading } = useOrganizationalUnits();
@@ -34,11 +36,11 @@ export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess
 
   const handleSubmit = async () => {
     if (!matterType) {
-      toast({ title: 'Fehler', description: 'Bitte Mandatstyp auswählen', variant: 'destructive' });
+      toast({ title: t('common:error'), description: t('budget:validation.selectMatterType'), variant: 'destructive' });
       return;
     }
     if (!allocatedAmount || parseFloat(allocatedAmount) <= 0) {
-      toast({ title: 'Fehler', description: 'Bitte gültigen Betrag eingeben', variant: 'destructive' });
+      toast({ title: t('common:error'), description: t('budget:validation.invalidAmount'), variant: 'destructive' });
       return;
     }
 
@@ -54,59 +56,63 @@ export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess
         notes: notes || null
       });
 
-      toast({ title: 'Erfolg', description: 'Budgetallokation erfolgreich erstellt' });
+      toast({ title: t('common:success'), description: t('budget:createAllocationDialog.success') });
       onOpenChange(false);
       onSuccess?.();
       setMatterType(''); setRegion(''); setCustomRegion(''); setOrganizationalUnitId(''); setAllocatedAmount(''); setNotes('');
     } catch (error: any) {
-      toast({ title: 'Fehler', description: error.message, variant: 'destructive' });
+      toast({ title: t('common:error'), description: error.message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const getUnitTypeLabel = (unitType: string) => {
+    return unitType === 'department' ? t('budget:createAllocationDialog.department') : t('budget:createAllocationDialog.company');
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[550px]">
-        <DialogHeader><DialogTitle>Neue Budgetallokation erstellen</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('budget:createAllocationDialog.title')}</DialogTitle></DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="matterType" className="flex items-center gap-1">Mandatstyp <span className="text-destructive">*</span></Label>
+            <Label htmlFor="matterType" className="flex items-center gap-1">{t('budget:createAllocationDialog.matterType')} <span className="text-destructive">*</span></Label>
             <Select value={matterType} onValueChange={setMatterType} disabled={isMatterTypesLoading}>
-              <SelectTrigger id="matterType"><SelectValue placeholder={isMatterTypesLoading ? "Laden..." : "Mandatstyp wählen"} /></SelectTrigger>
+              <SelectTrigger id="matterType"><SelectValue placeholder={isMatterTypesLoading ? t('budget:createAllocationDialog.loading') : t('budget:createAllocationDialog.selectMatterType')} /></SelectTrigger>
               <SelectContent className="bg-background z-50">{matterTypes?.map(mt => <SelectItem key={mt.id} value={mt.matter_type}>{mt.matter_name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="region">Region (optional)</Label>
+            <Label htmlFor="region">{t('budget:createAllocationDialog.region')}</Label>
             <Select value={region} onValueChange={setRegion}>
-              <SelectTrigger id="region"><SelectValue placeholder="Region wählen (optional)" /></SelectTrigger>
+              <SelectTrigger id="region"><SelectValue placeholder={t('budget:createAllocationDialog.selectRegion')} /></SelectTrigger>
               <SelectContent className="bg-background z-50">
                 {REGION_OPTIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                <SelectItem value="custom">Eigene Region eingeben...</SelectItem>
+                <SelectItem value="custom">{t('budget:createAllocationDialog.customRegion')}</SelectItem>
               </SelectContent>
             </Select>
-            {region === 'custom' && <Input value={customRegion} onChange={(e) => setCustomRegion(e.target.value)} placeholder="Eigene Region eingeben" className="mt-2" />}
+            {region === 'custom' && <Input value={customRegion} onChange={(e) => setCustomRegion(e.target.value)} placeholder={t('budget:createAllocationDialog.customRegionPlaceholder')} className="mt-2" />}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="orgUnit">Organisationseinheit (optional)</Label>
+            <Label htmlFor="orgUnit">{t('budget:createAllocationDialog.orgUnit')}</Label>
             <Select value={organizationalUnitId} onValueChange={setOrganizationalUnitId} disabled={isUnitsLoading}>
-              <SelectTrigger id="orgUnit"><SelectValue placeholder={isUnitsLoading ? "Laden..." : "Einheit wählen (optional)"} /></SelectTrigger>
-              <SelectContent className="bg-background z-50">{units.map(unit => <SelectItem key={unit.id} value={unit.id}>{unit.unit_name} ({unit.unit_type === 'department' ? 'Abteilung' : 'Gesellschaft'})</SelectItem>)}</SelectContent>
+              <SelectTrigger id="orgUnit"><SelectValue placeholder={isUnitsLoading ? t('budget:createAllocationDialog.loading') : t('budget:createAllocationDialog.selectOrgUnit')} /></SelectTrigger>
+              <SelectContent className="bg-background z-50">{units.map(unit => <SelectItem key={unit.id} value={unit.id}>{unit.unit_name} ({getUnitTypeLabel(unit.unit_type)})</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="amount" className="flex items-center gap-1">Betrag (EUR) <span className="text-destructive">*</span></Label>
+            <Label htmlFor="amount" className="flex items-center gap-1">{t('budget:createAllocationDialog.amount')} <span className="text-destructive">*</span></Label>
             <Input id="amount" type="number" value={allocatedAmount} onChange={(e) => setAllocatedAmount(e.target.value)} placeholder="0.00" step="0.01" min="0" required />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="notes">Notizen (optional)</Label>
-            <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Zusätzliche Informationen..." rows={3} />
+            <Label htmlFor="notes">{t('budget:createAllocationDialog.notes')}</Label>
+            <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('budget:createAllocationDialog.notesPlaceholder')} rows={3} />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Abbrechen</Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting || !matterType || !allocatedAmount}>{isSubmitting ? 'Erstelle...' : 'Erstellen'}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common:cancel')}</Button>
+          <Button onClick={handleSubmit} disabled={isSubmitting || !matterType || !allocatedAmount}>{isSubmitting ? t('budget:createAllocationDialog.creating') : t('common:create')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

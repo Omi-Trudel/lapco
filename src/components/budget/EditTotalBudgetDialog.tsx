@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,7 @@ export function EditTotalBudgetDialog({
   fiscalYear,
   onSuccess
 }: EditTotalBudgetDialogProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const [amount, setAmount] = useState(currentAmount.toString());
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -44,7 +46,7 @@ export function EditTotalBudgetDialog({
     
     if (!validation.valid) {
       toast({
-        title: 'Ungültiger Betrag',
+        title: t('budget:editTotalBudgetDialog.invalidAmount'),
         description: validation.errors.join('. '),
         variant: 'destructive'
       });
@@ -59,16 +61,16 @@ export function EditTotalBudgetDialog({
       });
 
       toast({
-        title: 'Erfolg',
-        description: `Budget für ${fiscalYear} wurde aktualisiert.`
+        title: t('budget:editTotalBudgetDialog.success'),
+        description: t('budget:editTotalBudgetDialog.budgetUpdated', { year: fiscalYear })
       });
 
       onSuccess();
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: 'Fehler',
-        description: error instanceof Error ? error.message : 'Budget konnte nicht aktualisiert werden',
+        title: t('budget:editTotalBudgetDialog.error'),
+        description: error instanceof Error ? error.message : t('budget:editTotalBudgetDialog.updateFailed'),
         variant: 'destructive'
       });
     } finally {
@@ -80,17 +82,17 @@ export function EditTotalBudgetDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Gesamtbudget bearbeiten</DialogTitle>
+          <DialogTitle>{t('budget:editTotalBudgetDialog.title')}</DialogTitle>
           <DialogDescription>
-            Aktuelles Budget: {formatCurrency(currentAmount)}
+            {t('budget:editTotalBudgetDialog.currentBudget')}: {formatCurrency(currentAmount)}
             <br />
-            Bereits allokiert: {formatCurrency(totalAllocated)}
+            {t('budget:editTotalBudgetDialog.alreadyAllocated')}: {formatCurrency(totalAllocated)}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="amount">Neues Gesamtbudget *</Label>
+            <Label htmlFor="amount">{t('budget:editTotalBudgetDialog.newTotalBudget')} *</Label>
             <Input
               id="amount"
               type="number"
@@ -101,17 +103,17 @@ export function EditTotalBudgetDialog({
               required
             />
             <p className="text-xs text-muted-foreground">
-              Minimum: {formatCurrency(totalAllocated)} (bereits allokiert)
+              {t('budget:editTotalBudgetDialog.minimumAllocated', { amount: formatCurrency(totalAllocated) })}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Begründung</Label>
+            <Label htmlFor="notes">{t('budget:editTotalBudgetDialog.reason')}</Label>
             <Textarea
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Grund für die Budgetänderung..."
+              placeholder={t('budget:editTotalBudgetDialog.reasonPlaceholder')}
               rows={3}
             />
           </div>
@@ -123,11 +125,11 @@ export function EditTotalBudgetDialog({
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
             >
-              Abbrechen
+              {t('common:cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Speichern
+              {t('common:save')}
             </Button>
           </DialogFooter>
         </form>

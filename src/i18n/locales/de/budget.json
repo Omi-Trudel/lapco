@@ -1,0 +1,266 @@
+{
+  "title": "Budget Management",
+  "subtitle": "Verwalten Sie Ihr Jahresbudget und Allokationen",
+  "noBudget": "Kein Budget vorhanden",
+  "createBudgetPrompt": "Erstellen Sie ein Jahresbudget für {{year}}, um zu beginnen.",
+  "createAnnualBudget": "Jahresbudget erstellen",
+  "export": "Exportieren",
+  "newBudget": "Neues Budget",
+
+  "tabs": {
+    "overview": "Übersicht",
+    "allocations": "Allokationen",
+    "analytics": "Analysen",
+    "approvals": "Genehmigungen"
+  },
+
+  "allocationsSection": {
+    "title": "Budgetallokationen",
+    "description": "Verwalten Sie die Verteilung Ihres Budgets",
+    "newAllocation": "Neue Allokation"
+  },
+
+  "cards": {
+    "totalBudget": "Gesamtbudget",
+    "totalBudgetDesc": "Geschäftsjahr · Klicken zum Bearbeiten",
+    "allocated": "Allokiert",
+    "allocatedDesc": "Vorab verteilt · Klicken für Details",
+    "committed": "Gebunden (TBV)",
+    "committedDesc": "Vergebene Mandate",
+    "billed": "Billed",
+    "billedDesc": "{{percent}}% des Gebundenen",
+    "available": "Verfügbar",
+    "availableDesc": "Noch verwendbar"
+  },
+
+  "table": {
+    "matterType": "Mandatstyp",
+    "region": "Region",
+    "orgUnit": "Org-Einheit",
+    "allocated": "Allokiert",
+    "reserved": "Reserviert",
+    "consumed": "Verbraucht",
+    "available": "Verfügbar",
+    "utilization": "Auslastung",
+    "actions": "Aktionen",
+    "noAllocations": "Keine Budgetallokationen vorhanden"
+  },
+
+  "createBudgetDialog": {
+    "title": "Neues Jahresbudget erstellen",
+    "fiscalYear": "Geschäftsjahr",
+    "totalBudget": "Gesamtbudget (EUR)",
+    "notes": "Notizen (optional)",
+    "notesPlaceholder": "Zusätzliche Informationen...",
+    "success": "Jahresbudget erfolgreich erstellt",
+    "creating": "Erstelle..."
+  },
+
+  "createAllocationDialog": {
+    "title": "Neue Budgetallokation erstellen",
+    "matterType": "Mandatstyp",
+    "selectMatterType": "Mandatstyp wählen",
+    "region": "Region (optional)",
+    "selectRegion": "Region wählen (optional)",
+    "customRegion": "Eigene Region eingeben...",
+    "customRegionPlaceholder": "Eigene Region eingeben",
+    "orgUnit": "Organisationseinheit (optional)",
+    "selectOrgUnit": "Einheit wählen (optional)",
+    "amount": "Betrag (EUR)",
+    "notes": "Notizen (optional)",
+    "notesPlaceholder": "Zusätzliche Informationen...",
+    "loading": "Laden...",
+    "department": "Abteilung",
+    "company": "Gesellschaft",
+    "success": "Budgetallokation erfolgreich erstellt",
+    "creating": "Erstelle..."
+  },
+
+  "alerts": {
+    "criticalWarnings": "Kritische Budgetwarnungen",
+    "warnings": "Budgetwarnungen"
+  },
+
+  "approvalQueue": {
+    "title": "Genehmigungswarteschlange",
+    "description": "Budgetanpassungen, die Ihre Genehmigung benötigen",
+    "noPending": "Keine ausstehenden Genehmigungen",
+    "type": "Typ",
+    "budget": "Budget",
+    "amount": "Betrag",
+    "reason": "Begründung",
+    "requestedAt": "Beantragt am",
+    "actions": "Aktionen",
+    "increase": "Erhöhung",
+    "decrease": "Verringerung",
+    "transfer": "Transfer",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "rejectDialog": {
+      "title": "Budgetanpassung ablehnen",
+      "description": "Bitte geben Sie einen Grund für die Ablehnung an.",
+      "reasonLabel": "Ablehnungsgrund",
+      "reasonPlaceholder": "Begründung für die Ablehnung..."
+    }
+  },
+
+  "burnRateChart": {
+    "title": "Budget Burn Rate",
+    "errorLoading": "Fehler beim Laden der Burn Rate Daten",
+    "noData": "Keine Daten verfügbar für dieses Geschäftsjahr",
+    "description": "Kumulativer Budgetverbrauch über das Geschäftsjahr",
+    "legend": {
+      "totalBudget": "Gesamtbudget",
+      "allocated": "Allokiert",
+      "committed": "Gebunden (TBV)",
+      "billed": "Billed"
+    }
+  },
+
+  "yearComparison": {
+    "title": "Jahresvergleich",
+    "noDataAvailable": "Daten für Vorjahresvergleich nicht verfügbar",
+    "allocated": "Allokiert",
+    "consumed": "Verbraucht",
+    "available": "Verfügbar",
+    "budgetChange": "Budgetveränderung",
+    "utilization": "Auslastung"
+  },
+
+  "exportDialog": {
+    "title": "Budget exportieren",
+    "description": "Wählen Sie Format und Optionen für den Export",
+    "formatLabel": "Exportformat",
+    "additionalData": "Zusätzliche Daten",
+    "includeCommitments": "Mandate-Commitments einbeziehen",
+    "includeAdjustments": "Anpassungshistorie einbeziehen",
+    "success": "Export erfolgreich",
+    "successDesc": "Budget wurde als {{format}} exportiert.",
+    "error": "Export fehlgeschlagen",
+    "errorDesc": "Beim Exportieren ist ein Fehler aufgetreten.",
+    "exporting": "Exportiere...",
+    "pdfComingSoon": "PDF-Export wird in Kürze verfügbar sein.",
+    "allocationLabel": "Allokation",
+    "typeLabel": "Typ"
+  },
+
+  "drawer": {
+    "editAllocation": "Allokation bearbeiten",
+    "allocatedAmount": "Allokierter Betrag",
+    "minimum": "Minimum",
+    "region": "Region",
+    "regionPlaceholder": "z.B. DACH, EU, Global",
+    "orgUnit": "Organisationseinheit",
+    "selectOrgUnit": "Organisationseinheit wählen",
+    "none": "Keine",
+    "notes": "Notizen",
+    "notesPlaceholder": "Zusätzliche Informationen...",
+    "budgetStatus": "Budget Status",
+    "edit": "Bearbeiten",
+    "assigned": "Zugewiesen",
+    "reserved": "Reserviert",
+    "consumed": "Verbraucht",
+    "available": "Verfügbar",
+    "utilization": "Auslastung",
+    "budgetNearlyExhausted": "Budget fast ausgeschöpft",
+    "actions": "Aktionen",
+    "transfer": "Transfer",
+    "adjust": "Anpassen",
+    "invalidAmount": "Ungültiger Betrag",
+    "invalidAmountDesc": "Bitte geben Sie einen gültigen Betrag ein.",
+    "amountTooLow": "Betrag zu niedrig",
+    "amountTooLowDesc": "Der allokierte Betrag ({{amount}}) darf nicht unter dem bereits gebundenen und verbrauchten Budget ({{minAmount}}) liegen.",
+    "success": "Erfolg",
+    "allocationUpdated": "Allokation wurde aktualisiert.",
+    "error": "Fehler",
+    "updateFailed": "Allokation konnte nicht aktualisiert werden"
+  },
+
+  "editTotalBudgetDialog": {
+    "title": "Gesamtbudget bearbeiten",
+    "currentBudget": "Aktuelles Budget",
+    "alreadyAllocated": "Bereits allokiert",
+    "newTotalBudget": "Neues Gesamtbudget",
+    "minimumAllocated": "Minimum: {{amount}} (bereits allokiert)",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Grund für die Budgetänderung...",
+    "invalidAmount": "Ungültiger Betrag",
+    "success": "Erfolg",
+    "budgetUpdated": "Budget für {{year}} wurde aktualisiert.",
+    "error": "Fehler",
+    "updateFailed": "Budget konnte nicht aktualisiert werden"
+  },
+
+  "transferDialog": {
+    "title": "Budget übertragen",
+    "fromBudget": "Von Budget",
+    "toBudget": "Zu Budget",
+    "selectBudget": "Budget auswählen",
+    "available": "Verfügbar",
+    "amount": "Betrag (EUR)",
+    "approvalNote": "Transfers über €50.000 erfordern eine Genehmigung",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Grund für den Transfer...",
+    "missingFields": "Fehlende Angaben",
+    "missingFieldsDesc": "Bitte füllen Sie alle Pflichtfelder aus.",
+    "invalidAmount": "Ungültiger Betrag",
+    "invalidAmountDesc": "Bitte geben Sie einen gültigen Betrag ein.",
+    "amountTooHigh": "Betrag zu hoch",
+    "amountTooHighDesc": "Maximal verfügbar: {{amount}}",
+    "requested": "Transfer beantragt",
+    "autoApproved": "Der Transfer wurde automatisch genehmigt.",
+    "pendingApproval": "Der Transfer wird zur Genehmigung weitergeleitet.",
+    "error": "Fehler beim Transfer",
+    "processing": "Wird bearbeitet...",
+    "submit": "Transfer beantragen"
+  },
+
+  "adjustmentDialog": {
+    "title": "Budget anpassen",
+    "budget": "Budget",
+    "current": "Aktuell",
+    "adjustmentType": "Anpassungstyp",
+    "increase": "Erhöhung",
+    "decrease": "Reduzierung",
+    "maxDecrease": "Maximal reduzierbar: {{amount}}",
+    "amount": "Betrag (EUR)",
+    "newAmount": "Neuer Betrag: {{amount}}",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Grund für die Anpassung...",
+    "missingFields": "Fehlende Angaben",
+    "missingFieldsDesc": "Bitte füllen Sie alle Pflichtfelder aus.",
+    "invalidAmount": "Ungültiger Betrag",
+    "invalidAmountDesc": "Bitte geben Sie einen gültigen Betrag ein.",
+    "amountTooHigh": "Betrag zu hoch",
+    "amountTooHighDesc": "Maximal reduzierbar: {{amount}}",
+    "requested": "Anpassung beantragt",
+    "requestedDesc": "Die Budgetanpassung wird zur Genehmigung weitergeleitet.",
+    "error": "Fehler bei der Anpassung",
+    "processing": "Wird bearbeitet...",
+    "submit": "Anpassung beantragen"
+  },
+
+  "commitmentsList": {
+    "title": "Aktive Mandate",
+    "titleWithCount": "Aktive Mandate ({{count}})",
+    "noCommitments": "Keine aktiven Mandate vorhanden",
+    "mandate": "Mandat",
+    "tbv": "TBV",
+    "consumed": "Verbraucht",
+    "remaining": "Verbleibend",
+    "utilization": "Auslastung",
+    "date": "Datum",
+    "status": "Status",
+    "statusActive": "Aktiv",
+    "statusCompleted": "Abgeschlossen",
+    "statusCancelled": "Storniert"
+  },
+
+  "validation": {
+    "error": "Fehler",
+    "noOrganization": "Keine Organisation ausgewählt",
+    "invalidBudget": "Bitte gültiges Budget eingeben",
+    "selectMatterType": "Bitte Mandatstyp auswählen",
+    "invalidAmount": "Bitte gültigen Betrag eingeben"
+  }
+}

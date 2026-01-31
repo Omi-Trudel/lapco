@@ -13,6 +13,7 @@ import { BudgetCommitmentsList } from './BudgetCommitmentsList';
 import { BudgetTransferDialog } from './BudgetTransferDialog';
 import { BudgetAdjustmentDialog } from './BudgetAdjustmentDialog';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BudgetAllocation } from '@/types/budget';
 import { ArrowRightLeft, TrendingUp, AlertCircle, Pencil, X, Check } from 'lucide-react';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
@@ -35,6 +36,7 @@ export function BudgetAllocationDrawer({
   availableAllocations,
   onUpdate
 }: BudgetAllocationDrawerProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const [showTransferDialog, setShowTransferDialog] = useState(false);
   const [showAdjustmentDialog, setShowAdjustmentDialog] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -74,8 +76,8 @@ export function BudgetAllocationDrawer({
     // Validation
     if (isNaN(newAmount) || newAmount <= 0) {
       toast({
-        title: 'Ungültiger Betrag',
-        description: 'Bitte geben Sie einen gültigen Betrag ein.',
+        title: t('budget:drawer.invalidAmount'),
+        description: t('budget:drawer.invalidAmountDesc'),
         variant: 'destructive'
       });
       return;
@@ -84,8 +86,11 @@ export function BudgetAllocationDrawer({
     const minAmount = (allocation.reserved_amount || 0) + (allocation.consumed_amount || 0);
     if (newAmount < minAmount) {
       toast({
-        title: 'Betrag zu niedrig',
-        description: `Der allokierte Betrag (${formatCurrency(newAmount)}) darf nicht unter dem bereits gebundenen und verbrauchten Budget (${formatCurrency(minAmount)}) liegen.`,
+        title: t('budget:drawer.amountTooLow'),
+        description: t('budget:drawer.amountTooLowDesc', { 
+          amount: formatCurrency(newAmount), 
+          minAmount: formatCurrency(minAmount) 
+        }),
         variant: 'destructive'
       });
       return;
@@ -101,16 +106,16 @@ export function BudgetAllocationDrawer({
       });
 
       toast({
-        title: 'Erfolg',
-        description: 'Allokation wurde aktualisiert.'
+        title: t('budget:drawer.success'),
+        description: t('budget:drawer.allocationUpdated')
       });
 
       setIsEditing(false);
       onUpdate?.();
     } catch (error) {
       toast({
-        title: 'Fehler',
-        description: error instanceof Error ? error.message : 'Allokation konnte nicht aktualisiert werden',
+        title: t('budget:drawer.error'),
+        description: error instanceof Error ? error.message : t('budget:drawer.updateFailed'),
         variant: 'destructive'
       });
     } finally {
@@ -147,22 +152,22 @@ export function BudgetAllocationDrawer({
             {isEditing ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">Allokation bearbeiten</h3>
+                  <h3 className="text-sm font-medium">{t('budget:drawer.editAllocation')}</h3>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={handleEditCancel} disabled={isSaving}>
                       <X className="h-4 w-4 mr-1" />
-                      Abbrechen
+                      {t('common:cancel')}
                     </Button>
                     <Button size="sm" onClick={handleEditSave} disabled={isSaving}>
                       <Check className="h-4 w-4 mr-1" />
-                      Speichern
+                      {t('common:save')}
                     </Button>
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   <div>
-                    <Label htmlFor="edit-amount">Allokierter Betrag *</Label>
+                    <Label htmlFor="edit-amount">{t('budget:drawer.allocatedAmount')} *</Label>
                     <Input
                       id="edit-amount"
                       type="number"
@@ -172,28 +177,28 @@ export function BudgetAllocationDrawer({
                       placeholder="500000.00"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Minimum: {formatCurrency((allocation.reserved_amount || 0) + (allocation.consumed_amount || 0))}
+                      {t('budget:drawer.minimum')}: {formatCurrency((allocation.reserved_amount || 0) + (allocation.consumed_amount || 0))}
                     </p>
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-region">Region</Label>
+                    <Label htmlFor="edit-region">{t('budget:drawer.region')}</Label>
                     <Input
                       id="edit-region"
                       value={editRegion}
                       onChange={(e) => setEditRegion(e.target.value)}
-                      placeholder="z.B. DACH, EU, Global"
+                      placeholder={t('budget:drawer.regionPlaceholder')}
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-org-unit">Organisationseinheit</Label>
+                    <Label htmlFor="edit-org-unit">{t('budget:drawer.orgUnit')}</Label>
                     <Select value={editOrgUnitId} onValueChange={setEditOrgUnitId}>
                       <SelectTrigger id="edit-org-unit">
-                        <SelectValue placeholder="Organisationseinheit wählen" />
+                        <SelectValue placeholder={t('budget:drawer.selectOrgUnit')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Keine</SelectItem>
+                        <SelectItem value="">{t('budget:drawer.none')}</SelectItem>
                         {orgUnits.map((unit) => (
                           <SelectItem key={unit.id} value={unit.id}>
                             {unit.unit_name} ({unit.unit_type})
@@ -204,12 +209,12 @@ export function BudgetAllocationDrawer({
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-notes">Notizen</Label>
+                    <Label htmlFor="edit-notes">{t('budget:drawer.notes')}</Label>
                     <Textarea
                       id="edit-notes"
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
-                      placeholder="Zusätzliche Informationen..."
+                      placeholder={t('budget:drawer.notesPlaceholder')}
                       rows={3}
                     />
                   </div>
@@ -218,27 +223,27 @@ export function BudgetAllocationDrawer({
             ) : (
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-medium">Budget Status</h3>
+                  <h3 className="text-sm font-medium">{t('budget:drawer.budgetStatus')}</h3>
                   <Button size="sm" variant="ghost" onClick={handleEditStart}>
                     <Pencil className="h-3 w-3 mr-1" />
-                    Bearbeiten
+                    {t('budget:drawer.edit')}
                   </Button>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Zugewiesen</p>
+                    <p className="text-xs text-muted-foreground">{t('budget:drawer.assigned')}</p>
                     <p className="text-2xl font-bold">{formatCurrency(allocated)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Reserviert</p>
+                    <p className="text-xs text-muted-foreground">{t('budget:drawer.reserved')}</p>
                     <p className="text-2xl font-bold">{formatCurrency(reserved)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Verbraucht</p>
+                    <p className="text-xs text-muted-foreground">{t('budget:drawer.consumed')}</p>
                     <p className="text-2xl font-bold">{formatCurrency(consumed)}</p>
                   </div>
                   <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Verfügbar</p>
+                    <p className="text-xs text-muted-foreground">{t('budget:drawer.available')}</p>
                     <p className="text-2xl font-bold">{formatCurrency(available)}</p>
                   </div>
                 </div>
@@ -248,7 +253,7 @@ export function BudgetAllocationDrawer({
             {/* Utilization */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium">Auslastung</h3>
+                <h3 className="text-sm font-medium">{t('budget:drawer.utilization')}</h3>
                 <span className={`text-sm font-semibold ${getUtilizationColor()}`}>
                   {utilizationPct.toFixed(1)}%
                 </span>
@@ -267,7 +272,7 @@ export function BudgetAllocationDrawer({
               {utilizationPct >= 90 && (
                 <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                   <AlertCircle className="h-3 w-3" />
-                  Budget fast ausgeschöpft
+                  {t('budget:drawer.budgetNearlyExhausted')}
                 </div>
               )}
             </div>
@@ -279,7 +284,7 @@ export function BudgetAllocationDrawer({
 
             {/* Actions */}
             <div className="space-y-2">
-              <h3 className="text-sm font-medium mb-3">Aktionen</h3>
+              <h3 className="text-sm font-medium mb-3">{t('budget:drawer.actions')}</h3>
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
@@ -287,14 +292,14 @@ export function BudgetAllocationDrawer({
                   disabled={available <= 0}
                 >
                   <ArrowRightLeft className="h-4 w-4 mr-2" />
-                  Transfer
+                  {t('budget:drawer.transfer')}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setShowAdjustmentDialog(true)}
                 >
                   <TrendingUp className="h-4 w-4 mr-2" />
-                  Anpassen
+                  {t('budget:drawer.adjust')}
                 </Button>
               </div>
             </div>
