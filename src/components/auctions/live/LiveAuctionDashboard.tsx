@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -19,6 +20,7 @@ import { Loader2, History, Download, RefreshCw } from "lucide-react";
 import type { Auction, Bidder, Bid, ChartDataPoint } from "@/pages/LiveAuction";
 
 export default function LiveAuctionDashboard() {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
   const { id } = useParams<{ id: string }>();
   const { externalUser } = useExternalAuth();
   const { toast } = useToast();
@@ -33,6 +35,14 @@ export default function LiveAuctionDashboard() {
   const [isConnected, setIsConnected] = useState(false);
   const [showBidHistory, setShowBidHistory] = useState(false);
   const [showExport, setShowExport] = useState(false);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
 
   // Load initial data
   useEffect(() => {
@@ -169,8 +179,8 @@ export default function LiveAuctionDashboard() {
     } catch (error) {
       console.error('Error loading auction data:', error);
       toast({
-        title: "Fehler",
-        description: "Auktionsdaten konnten nicht geladen werden.",
+        title: t('common:error'),
+        description: t('auctions:live.loadError'),
         variant: "destructive",
       });
     } finally {
@@ -230,8 +240,8 @@ export default function LiveAuctionDashboard() {
     setBids(prev => [...prev, newBid]);
     
     toast({
-      title: "Neues Gebot",
-      description: `Neues Gebot für €${newBid.price_eur.toLocaleString()}`,
+      title: t('auctions:live.newBid'),
+      description: t('auctions:live.newBidFor', { amount: formatCurrency(newBid.price_eur) }),
     });
   };
 
@@ -242,8 +252,8 @@ export default function LiveAuctionDashboard() {
       const wasExtended = updatedAuction.extension_count > prev.extension_count;
       if (wasExtended) {
         toast({
-          title: "Auktion verlängert",
-          description: "Die Auktion wurde aufgrund eines Last-Minute-Gebots verlängert.",
+          title: t('auctions:live.auctionExtended'),
+          description: t('auctions:live.auctionExtendedDesc'),
         });
       }
       
@@ -317,7 +327,7 @@ export default function LiveAuctionDashboard() {
           <div className="flex-1 flex items-center justify-center h-96">
             <Alert>
               <AlertDescription>
-                Auktion nicht gefunden oder Sie haben keine Berechtigung.
+                {t('auctions:live.auctionNotFound')}
               </AlertDescription>
             </Alert>
           </div>
@@ -335,7 +345,7 @@ export default function LiveAuctionDashboard() {
           <div className="flex-1 flex items-center justify-center h-96">
             <Alert>
               <AlertDescription>
-                Sie sind nicht als Bieter für diese Auktion registriert.
+                {t('auctions:live.notRegisteredAsBidder')}
               </AlertDescription>
             </Alert>
           </div>
@@ -354,20 +364,20 @@ export default function LiveAuctionDashboard() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-3xl font-bold tracking-tight">{auction.project_name}</h1>
-              <p className="text-muted-foreground">Live-Auktion Dashboard</p>
+              <p className="text-muted-foreground">{t('auctions:live.dashboard')}</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" onClick={() => setShowBidHistory(true)}>
                 <History className="h-4 w-4 mr-2" />
-                Gebotsverlauf
+                {t('auctions:live.bidHistory')}
               </Button>
               <Button variant="outline" onClick={() => setShowExport(true)}>
                 <Download className="h-4 w-4 mr-2" />
-                Export
+                {t('auctions:live.export')}
               </Button>
               <Button variant="outline" onClick={loadAuctionData}>
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Aktualisieren
+                {t('auctions:live.refresh')}
               </Button>
             </div>
           </div>

@@ -2,60 +2,64 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-// Import DE translations
-import deCommon from './locales/de/common.json';
-import deNavigation from './locales/de/navigation.json';
-import deDashboard from './locales/de/dashboard.json';
-import deAuth from './locales/de/auth.json';
-import deProviders from './locales/de/providers.json';
-import deMandates from './locales/de/mandates.json';
-import deRfp from './locales/de/rfp.json';
-import deAnbieter from './locales/de/anbieter.json';
-import deSrm from './locales/de/srm.json';
-import deBudget from './locales/de/budget.json';
+// Import all translation files
+import commonEN from './locales/en/common.json';
+import commonDE from './locales/de/common.json';
+import authEN from './locales/en/auth.json';
+import authDE from './locales/de/auth.json';
+import navigationEN from './locales/en/navigation.json';
+import navigationDE from './locales/de/navigation.json';
+import dashboardEN from './locales/en/dashboard.json';
+import dashboardDE from './locales/de/dashboard.json';
+import providersEN from './locales/en/providers.json';
+import providersDE from './locales/de/providers.json';
+import anbieterEN from './locales/en/anbieter.json';
+import anbieterDE from './locales/de/anbieter.json';
+import mandatesEN from './locales/en/mandates.json';
+import mandatesDE from './locales/de/mandates.json';
+import rfpEN from './locales/en/rfp.json';
+import rfpDE from './locales/de/rfp.json';
+import srmEN from './locales/en/srm.json';
+import srmDE from './locales/de/srm.json';
+import budgetEN from './locales/en/budget.json';
+import budgetDE from './locales/de/budget.json';
+import auctionsEN from './locales/en/auctions.json';
+import auctionsDE from './locales/de/auctions.json';
 
-// Import EN translations
-import enCommon from './locales/en/common.json';
-import enNavigation from './locales/en/navigation.json';
-import enDashboard from './locales/en/dashboard.json';
-import enAuth from './locales/en/auth.json';
-import enProviders from './locales/en/providers.json';
-import enMandates from './locales/en/mandates.json';
-import enRfp from './locales/en/rfp.json';
-import enAnbieter from './locales/en/anbieter.json';
-import enSrm from './locales/en/srm.json';
-import enBudget from './locales/en/budget.json';
+const resources = {
+  en: {
+    common: commonEN,
+    auth: authEN,
+    navigation: navigationEN,
+    dashboard: dashboardEN,
+    providers: providersEN,
+    anbieter: anbieterEN,
+    mandates: mandatesEN,
+    rfp: rfpEN,
+    srm: srmEN,
+    budget: budgetEN,
+    auctions: auctionsEN
+  },
+  de: {
+    common: commonDE,
+    auth: authDE,
+    navigation: navigationDE,
+    dashboard: dashboardDE,
+    providers: providersDE,
+    anbieter: anbieterDE,
+    mandates: mandatesDE,
+    rfp: rfpDE,
+    srm: srmDE,
+    budget: budgetDE,
+    auctions: auctionsDE
+  }
+};
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {
-      de: {
-        common: deCommon,
-        navigation: deNavigation,
-        dashboard: deDashboard,
-        auth: deAuth,
-        providers: deProviders,
-        mandates: deMandates,
-        rfp: deRfp,
-        anbieter: deAnbieter,
-        srm: deSrm,
-        budget: deBudget,
-      },
-      en: {
-        common: enCommon,
-        navigation: enNavigation,
-        dashboard: enDashboard,
-        auth: enAuth,
-        providers: enProviders,
-        mandates: enMandates,
-        rfp: enRfp,
-        anbieter: enAnbieter,
-        srm: enSrm,
-        budget: enBudget,
-      },
-    },
+    resources,
     fallbackLng: 'de',
     defaultNS: 'common',
     detection: {

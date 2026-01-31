@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ export function BiddingInterface({
   isConnected,
   onBidSubmitted 
 }: BiddingInterfaceProps) {
+  const { t } = useTranslation(['auctions', 'common']);
   const [bidAmount, setBidAmount] = useState("");
   const [bidNote, setBidNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -92,14 +94,14 @@ export function BiddingInterface({
       // Handle notifications in UI layer (service no longer has toast)
       if (result.success) {
         toast({
-          title: "Gebot erfolgreich abgegeben",
-          description: `Ihr Gebot über ${formatCurrency(amount)} wurde registriert.`,
+          title: t('auctions:bidding.bidSuccess'),
+          description: t('auctions:bidding.bidSuccessDesc', { amount: formatCurrency(amount) }),
         });
 
         if (result.extended) {
           toast({
-            title: "Auktion verlängert",
-            description: "Die Auktion wurde aufgrund Ihres Last-Minute-Gebots verlängert.",
+            title: t('auctions:live.auctionExtended'),
+            description: t('auctions:live.auctionExtendedDesc'),
           });
         }
 
@@ -110,16 +112,16 @@ export function BiddingInterface({
         onBidSubmitted();
       } else {
         toast({
-          title: "Gebot abgelehnt",
-          description: result.message || "Ihr Gebot konnte nicht verarbeitet werden.",
+          title: t('auctions:bidding.bidRejected'),
+          description: result.message || t('auctions:bidding.bidRejectedDesc'),
           variant: "destructive",
         });
       }
     } catch (error) {
       console.error('Error submitting bid:', error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Übermitteln des Gebots. Bitte versuchen Sie es erneut.",
+        title: t('auctions:bidding.bidError'),
+        description: t('auctions:bidding.bidErrorDesc'),
         variant: "destructive",
       });
     } finally {
@@ -133,12 +135,12 @@ export function BiddingInterface({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-destructive">
             <AlertCircle className="h-5 w-5" />
-            Verbindung unterbrochen
+            {t('auctions:bidding.connectionLost')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Sie sind nicht mit der Auktion verbunden. Bitte laden Sie die Seite neu.
+            {t('auctions:bidding.connectionLostDesc')}
           </p>
         </CardContent>
       </Card>
@@ -149,11 +151,11 @@ export function BiddingInterface({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Auktion nicht aktiv</CardTitle>
+          <CardTitle>{t('auctions:bidding.auctionNotActive')}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Die Auktion ist derzeit nicht aktiv. Status: {auction?.current_phase || 'Unbekannt'}
+            {t('auctions:bidding.auctionNotActiveDesc')} {auction?.current_phase || t('auctions:timer.phases.unknown')}
           </p>
         </CardContent>
       </Card>
@@ -166,13 +168,13 @@ export function BiddingInterface({
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-primary" />
-            Neues Gebot abgeben
+            {t('auctions:bidding.submitNewBid')}
           </CardTitle>
           <div className="flex items-center gap-2">
             {inAntiSnipingWindow && (
               <Badge variant="destructive" className="animate-pulse">
                 <Clock className="h-3 w-3 mr-1" />
-                Anti-Sniping
+                {t('auctions:bidding.antiSniping')}
               </Badge>
             )}
             <Badge variant="outline">
@@ -186,11 +188,11 @@ export function BiddingInterface({
         {/* Current Status */}
         <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
           <div>
-            <Label className="text-xs text-muted-foreground">Aktuell niedrigster Preis</Label>
+            <Label className="text-xs text-muted-foreground">{t('auctions:bidding.currentLowestPrice')}</Label>
             <p className="text-lg font-semibold">{formatCurrency(currentLowestPrice)}</p>
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">Mindest-Unterschreitung</Label>
+            <Label className="text-xs text-muted-foreground">{t('auctions:bidding.minimumDecrement')}</Label>
             <p className="text-lg font-semibold">{formatCurrency(minimumDecrement)}</p>
           </div>
         </div>
@@ -200,7 +202,7 @@ export function BiddingInterface({
         {/* Bid Input */}
         <div className="space-y-3">
           <div>
-            <Label htmlFor="bidAmount">Ihr Gebot (EUR)</Label>
+            <Label htmlFor="bidAmount">{t('auctions:bidding.yourBid')}</Label>
             <div className="relative">
               <Input
                 id="bidAmount"
@@ -220,7 +222,7 @@ export function BiddingInterface({
                 disabled={isSubmitting}
               >
                 <TrendingDown className="h-3 w-3 mr-1" />
-                Vorschlag
+                {t('auctions:bidding.suggestion')}
               </Button>
             </div>
           </div>
@@ -236,17 +238,17 @@ export function BiddingInterface({
           )}
 
           <div>
-            <Label htmlFor="bidNote">Optionale Notiz</Label>
+            <Label htmlFor="bidNote">{t('auctions:bidding.optionalNote')}</Label>
             <Textarea
               id="bidNote"
               value={bidNote}
               onChange={(e) => setBidNote(e.target.value)}
-              placeholder="Interne Notiz zu diesem Gebot..."
+              placeholder={t('auctions:bidding.notePlaceholder')}
               maxLength={200}
               disabled={isSubmitting}
             />
             <p className="text-xs text-muted-foreground mt-1">
-              {bidNote.length}/200 Zeichen
+              {bidNote.length}/200 {t('auctions:bidding.characters')}
             </p>
           </div>
         </div>
@@ -266,9 +268,9 @@ export function BiddingInterface({
           size="lg"
         >
           {isSubmitting ? (
-            "Gebot wird übermittelt..."
+            t('auctions:bidding.submittingBid')
           ) : (
-            `Gebot über ${bidAmount ? formatCurrency(parseFloat(bidAmount)) : '...'} abgeben`
+            t('auctions:bidding.submitBidFor', { amount: bidAmount ? formatCurrency(parseFloat(bidAmount)) : '...' })
           )}
         </Button>
 
@@ -277,8 +279,7 @@ export function BiddingInterface({
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Sie befinden sich im Anti-Sniping-Zeitfenster. 
-              Ein Gebot kann zu einer Verlängerung der Auktion führen.
+              {t('auctions:bidding.antiSnipingWarning')}
             </AlertDescription>
           </Alert>
         )}

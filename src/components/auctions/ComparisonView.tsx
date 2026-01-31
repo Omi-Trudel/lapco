@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,16 @@ interface ComparisonViewProps {
 }
 
 export function ComparisonView({ auctionData }: ComparisonViewProps) {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
   const [selectedFirm, setSelectedFirm] = useState<string | null>(null);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
 
   // Mock data for comparison
   const firms = [
@@ -21,10 +31,10 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       totalBid: 89000,
       rank: 1,
       phases: [
-        { name: "Untersuchung", amount: 22000, rank: 1 },
-        { name: "Schriftsätze", amount: 35000, rank: 1 },
-        { name: "Verhandlung", amount: 18000, rank: 2 },
-        { name: "Abschluss", amount: 14000, rank: 1 }
+        { name: t('auctions:comparison.investigation'), amount: 22000, rank: 1 },
+        { name: t('auctions:comparison.documents'), amount: 35000, rank: 1 },
+        { name: t('auctions:comparison.negotiation'), amount: 18000, rank: 2 },
+        { name: t('auctions:comparison.closing'), amount: 14000, rank: 1 }
       ],
       savings: 11000,
       savingsPercent: 11.0,
@@ -37,10 +47,10 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       totalBid: 92000,
       rank: 2,
       phases: [
-        { name: "Untersuchung", amount: 23000, rank: 2 },
-        { name: "Schriftsätze", amount: 36000, rank: 2 },
-        { name: "Verhandlung", amount: 17000, rank: 1 },
-        { name: "Abschluss", amount: 16000, rank: 3 }
+        { name: t('auctions:comparison.investigation'), amount: 23000, rank: 2 },
+        { name: t('auctions:comparison.documents'), amount: 36000, rank: 2 },
+        { name: t('auctions:comparison.negotiation'), amount: 17000, rank: 1 },
+        { name: t('auctions:comparison.closing'), amount: 16000, rank: 3 }
       ],
       savings: 8000,
       savingsPercent: 8.0,
@@ -53,10 +63,10 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       totalBid: 95000,
       rank: 3,
       phases: [
-        { name: "Untersuchung", amount: 24000, rank: 3 },
-        { name: "Schriftsätze", amount: 38000, rank: 3 },
-        { name: "Verhandlung", amount: 19000, rank: 3 },
-        { name: "Abschluss", amount: 14000, rank: 1 }
+        { name: t('auctions:comparison.investigation'), amount: 24000, rank: 3 },
+        { name: t('auctions:comparison.documents'), amount: 38000, rank: 3 },
+        { name: t('auctions:comparison.negotiation'), amount: 19000, rank: 3 },
+        { name: t('auctions:comparison.closing'), amount: 14000, rank: 1 }
       ],
       savings: 5000,
       savingsPercent: 5.0,
@@ -69,10 +79,10 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       totalBid: 98000,
       rank: 4,
       phases: [
-        { name: "Untersuchung", amount: 25000, rank: 4 },
-        { name: "Schriftsätze", amount: 39000, rank: 4 },
-        { name: "Verhandlung", amount: 20000, rank: 4 },
-        { name: "Abschluss", amount: 14000, rank: 1 }
+        { name: t('auctions:comparison.investigation'), amount: 25000, rank: 4 },
+        { name: t('auctions:comparison.documents'), amount: 39000, rank: 4 },
+        { name: t('auctions:comparison.negotiation'), amount: 20000, rank: 4 },
+        { name: t('auctions:comparison.closing'), amount: 14000, rank: 1 }
       ],
       savings: 2000,
       savingsPercent: 2.0,
@@ -103,7 +113,7 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       <Card>
         <CardContent className="pt-6">
           <p className="text-center text-muted-foreground">
-            Keine aktive Auktion verfügbar
+            {t('auctions:comparison.noActiveAuction')}
           </p>
         </CardContent>
       </Card>
@@ -119,8 +129,8 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
             <div className="flex items-center space-x-2">
               <Award className="h-8 w-8 text-accent" />
               <div>
-                <p className="text-2xl font-bold">€89.000</p>
-                <p className="text-xs text-muted-foreground">Bestes Gebot</p>
+                <p className="text-2xl font-bold">{formatCurrency(89000)}</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:comparison.bestBid')}</p>
               </div>
             </div>
           </CardContent>
@@ -132,7 +142,7 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
               <TrendingDown className="h-8 w-8 text-accent" />
               <div>
                 <p className="text-2xl font-bold">11%</p>
-                <p className="text-xs text-muted-foreground">Max. Ersparnis</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:comparison.maxSavings')}</p>
               </div>
             </div>
           </CardContent>
@@ -144,7 +154,7 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
               <Users className="h-8 w-8 text-primary" />
               <div>
                 <p className="text-2xl font-bold">4/4</p>
-                <p className="text-xs text-muted-foreground">Aktive Bieter</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:comparison.activeBidders')}</p>
               </div>
             </div>
           </CardContent>
@@ -155,8 +165,8 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
             <div className="flex items-center space-x-2">
               <Target className="h-8 w-8 text-warning" />
               <div>
-                <p className="text-2xl font-bold">€9.000</p>
-                <p className="text-xs text-muted-foreground">Spread (H-L)</p>
+                <p className="text-2xl font-bold">{formatCurrency(9000)}</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:comparison.spreadHighLow')}</p>
               </div>
             </div>
           </CardContent>
@@ -165,17 +175,17 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">Gesamtübersicht</TabsTrigger>
-          <TabsTrigger value="phases">Phasen-Heatmap</TabsTrigger>
-          <TabsTrigger value="activity">Aktivität</TabsTrigger>
+          <TabsTrigger value="overview">{t('auctions:comparison.overview')}</TabsTrigger>
+          <TabsTrigger value="phases">{t('auctions:comparison.phaseHeatmap')}</TabsTrigger>
+          <TabsTrigger value="activity">{t('auctions:comparison.activity')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Firmen-Ranking</CardTitle>
+              <CardTitle>{t('auctions:comparison.firmRanking')}</CardTitle>
               <CardDescription>
-                Aktuelle Rangfolge aller Teilnehmer
+                {t('auctions:comparison.firmRankingDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -196,28 +206,28 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
                         <div>
                           <h3 className="font-medium">{firm.name}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {firm.bids} Gebote • Letzte Aktivität: {firm.lastBid}
+                            {firm.bids} {t('auctions:comparison.bids')} • {t('auctions:comparison.lastActivity')}: {firm.lastBid}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-xl font-bold">€{firm.totalBid.toLocaleString()}</p>
+                        <p className="text-xl font-bold">{formatCurrency(firm.totalBid)}</p>
                         <p className="text-sm text-accent">
-                          -{firm.savingsPercent}% (€{firm.savings.toLocaleString()})
+                          -{firm.savingsPercent}% ({formatCurrency(firm.savings)})
                         </p>
                       </div>
                     </div>
 
                     {selectedFirm === firm.id && (
                       <div className="mt-4 pt-4 border-t border-border">
-                        <h4 className="font-medium mb-3">Phasen-Details:</h4>
+                        <h4 className="font-medium mb-3">{t('auctions:comparison.phaseDetails')}:</h4>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                           {firm.phases.map((phase, index) => (
                             <div key={index} className="text-center p-2 bg-background rounded">
                               <p className="text-sm font-medium">{phase.name}</p>
-                              <p className="text-lg font-bold">€{phase.amount.toLocaleString()}</p>
+                              <p className="text-lg font-bold">{formatCurrency(phase.amount)}</p>
                               <p className={`text-xs ${getPhaseRankColor(phase.rank)}`}>
-                                Rang #{phase.rank}
+                                {t('auctions:bidderConsole.rank')} #{phase.rank}
                               </p>
                             </div>
                           ))}
@@ -234,9 +244,9 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
         <TabsContent value="phases" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Phasen-Heatmap</CardTitle>
+              <CardTitle>{t('auctions:comparison.phaseHeatmapTitle')}</CardTitle>
               <CardDescription>
-                Vergleich der Gebote pro Phase
+                {t('auctions:comparison.phaseHeatmapDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -244,12 +254,12 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-2">Firma</th>
-                      <th className="text-center p-2">Untersuchung</th>
-                      <th className="text-center p-2">Schriftsätze</th>
-                      <th className="text-center p-2">Verhandlung</th>
-                      <th className="text-center p-2">Abschluss</th>
-                      <th className="text-center p-2">Gesamt</th>
+                      <th className="text-left p-2">{t('auctions:comparison.firm')}</th>
+                      <th className="text-center p-2">{t('auctions:comparison.investigation')}</th>
+                      <th className="text-center p-2">{t('auctions:comparison.documents')}</th>
+                      <th className="text-center p-2">{t('auctions:comparison.negotiation')}</th>
+                      <th className="text-center p-2">{t('auctions:comparison.closing')}</th>
+                      <th className="text-center p-2">{t('auctions:comparison.total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -263,7 +273,7 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
                               phase.rank === 2 ? 'bg-warning-soft text-warning' :
                               'bg-muted text-muted-foreground'
                             }`}>
-                              €{phase.amount.toLocaleString()}
+                              {formatCurrency(phase.amount)}
                               <br />
                               <span className="text-xs">#{phase.rank}</span>
                             </div>
@@ -271,7 +281,7 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
                         ))}
                         <td className="text-center p-2">
                           <div className={`p-2 rounded font-bold ${getRankColor(firm.rank)}`}>
-                            €{firm.totalBid.toLocaleString()}
+                            {formatCurrency(firm.totalBid)}
                           </div>
                         </td>
                       </tr>
@@ -286,9 +296,9 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
         <TabsContent value="activity" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Aktivitätsverlauf</CardTitle>
+              <CardTitle>{t('auctions:comparison.activityLog')}</CardTitle>
               <CardDescription>
-                Bieteraktivität und -trends
+                {t('auctions:comparison.activityLogDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -297,16 +307,16 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
                   <div key={firm.id} className="border border-border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-medium">{firm.name}</h3>
-                      <Badge variant="outline">{firm.bids} Gebote</Badge>
+                      <Badge variant="outline">{firm.bids} {t('auctions:comparison.bids')}</Badge>
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span>Aktivität</span>
+                        <span>{t('auctions:comparison.activity')}</span>
                         <span>{Math.round((firm.bids / 12) * 100)}%</span>
                       </div>
                       <Progress value={(firm.bids / 12) * 100} className="h-2" />
                       <p className="text-xs text-muted-foreground">
-                        Letzte Aktivität: {firm.lastBid}
+                        {t('auctions:comparison.lastActivity')}: {firm.lastBid}
                       </p>
                     </div>
                   </div>
@@ -320,21 +330,21 @@ export function ComparisonView({ auctionData }: ComparisonViewProps) {
       {/* Action Buttons */}
       <Card>
         <CardHeader>
-          <CardTitle>Auktionsabschluss</CardTitle>
+          <CardTitle>{t('auctions:comparison.auctionEnd')}</CardTitle>
           <CardDescription>
-            Wählen Sie den Gewinner oder setzen Sie die Auktion fort
+            {t('auctions:comparison.auctionEndDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex space-x-4">
             <Button variant="professional" className="flex-1">
-              Firma A als Gewinner festlegen
+              {t('auctions:comparison.setAsWinner', { name: 'Firma A' })}
             </Button>
             <Button variant="outline">
-              True-Up Fenster öffnen
+              {t('auctions:comparison.openTrueUpWindow')}
             </Button>
             <Button variant="outline">
-              Auktion verlängern
+              {t('auctions:comparison.extendAuction')}
             </Button>
           </div>
         </CardContent>
