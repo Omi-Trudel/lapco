@@ -145,10 +145,6 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                       </DropdownMenuItem>
                     }
                   />
-                  <DropdownMenuItem onClick={() => navigate(`/providers/${provider.id}`)}>
-                    <Eye className="h-4 w-4 mr-2" />
-                    Details
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -204,6 +200,18 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           </div>
         </div>
       </CardHeader>
+
+      {/* Profile Quick Access Button - One-Click Access */}
+      <div className="px-6 py-3 border-t">
+        <Button 
+          className="w-full"
+          variant="outline"
+          onClick={() => navigate(`/providers/${provider.id}`)}
+        >
+          <Eye className="h-4 w-4 mr-2" />
+          Profil ansehen
+        </Button>
+      </div>
 
       <Collapsible open={isRatingMatrixOpen} onOpenChange={setIsRatingMatrixOpen}>
         <CollapsibleTrigger asChild>
