@@ -1,154 +1,107 @@
 
 
-## Plan: Fix Organisationen werden nicht geladen
-
-### Problem
-Der Benutzer `at@legal-operations.com` ist eingeloggt, aber im Header wird "No Organization" oder "Keine Organisation" angezeigt, obwohl in der Datenbank 3 Organisationen (Contoso, lopco, Default Organization) korrekt mit diesem Benutzer verknüpft sind.
+## Plan: "Profil ansehen" Button zur Anbieter-Karte hinzufügen
 
 ---
 
-### Ursachenanalyse
+### Aktuelles Problem
 
-| Bereich | Status | Details |
-|---------|--------|---------|
-| Datenbank-Daten | ✅ Korrekt | 3 Organisationen, Benutzer-Mappings vorhanden |
-| `get_user_organizations()` RPC | ✅ Funktioniert | Direkte DB-Abfrage liefert korrekte Ergebnisse |
-| RLS Policy auf `organizations` | ⚠️ Bug gefunden | Ein Policy hat fehlerhaften Vergleich |
-| Provider-Reihenfolge in App.tsx | ⚠️ Potenziell problematisch | Verschachtelte Provider können Race Conditions verursachen |
+**So ist es jetzt (2 Klicks):**
+1. Benutzer sieht die Anbieter-Karte auf `/providers`
+2. Benutzer klickt auf die **drei Punkte (⋮)** oben rechts
+3. Benutzer klickt auf **"Details"** im Dropdown-Menü
+4. Das Profil öffnet sich
 
----
-
-### Identifizierter Fehler
-
-**Fehlerhafte RLS Policy `"Users can view their organizations"`:**
-
-```sql
--- AKTUELL (FEHLERHAFT):
-USING (
-  is_systemadmin(auth.uid()) 
-  OR EXISTS (
-    SELECT 1 FROM organization_users ou
-    WHERE ou.organization_id = ou.id  -- BUG: Vergleicht zwei Spalten derselben Zeile
-    AND ou.user_id = auth.uid()
-  )
-)
-
--- KORREKTUR:
-USING (
-  is_systemadmin(auth.uid()) 
-  OR EXISTS (
-    SELECT 1 FROM organization_users ou
-    WHERE ou.organization_id = organizations.id  -- Korrekt: Vergleicht mit Haupt-Tabelle
-    AND ou.user_id = auth.uid()
-  )
-)
-```
-
-**Warum das Problem auftreten könnte:**
-- Obwohl andere PERMISSIVE Policies existieren, kann diese fehlerhafte Policy in bestimmten Kontexten Probleme verursachen
-- Die RPC-Funktion `get_user_organizations` ist `SECURITY DEFINER` und umgeht RLS, daher funktioniert sie direkt
+**So soll es werden (1 Klick):**
+1. Benutzer sieht die Anbieter-Karte
+2. Benutzer klickt auf den neuen **"Profil ansehen"**-Button
+3. Das Profil öffnet sich sofort
 
 ---
 
-### Lösung
+### Visuelle Darstellung der Änderung
 
-#### Schritt 1: RLS Policy reparieren (Migration erstellen)
-
-Neue Migration-Datei erstellen, die die fehlerhafte Policy korrigiert:
-
-```sql
--- Fix broken RLS policy on organizations table
-DROP POLICY IF EXISTS "Users can view their organizations" ON organizations;
-
-CREATE POLICY "Users can view their organizations" 
-ON organizations FOR SELECT
-USING (
-  is_systemadmin(auth.uid()) 
-  OR EXISTS (
-    SELECT 1 FROM organization_users ou
-    WHERE ou.organization_id = organizations.id
-    AND ou.user_id = auth.uid()
-  )
-);
+```text
+┌─────────────────────────────────────┐
+│  [Logo]  Kanzleiname        [1] [♡] │
+│  Größe: L  │  Kategorie: Panel 1st  │
+│  Beschreibung...                    │
+│  [M&A] [Litigation] [IP]            │
+│  ┌─────────────────────────────────┐│
+│  │ 4.2    │ 15 Eingeladen          ││
+│  │ Score  │ 12 Teilgenommen        ││
+│  │        │  8 Gewonnen            ││
+│  └─────────────────────────────────┘│
+├─────────────────────────────────────┤
+│  [      Profil ansehen      ]  ← NEU│
+├─────────────────────────────────────┤
+│  Bewertungsmatrix              [▼]  │
+└─────────────────────────────────────┘
 ```
 
-#### Schritt 2: Redundante Policies bereinigen
+---
 
-Aktuell gibt es 3 SELECT-Policies auf `organizations`:
-1. `"Allow public read access to organizations"` - USING (true)
-2. `"Authenticated users can view organizations"` - USING (auth.uid() IS NOT NULL)
-3. `"Users can view their organizations"` - USING (fehlerhaft)
+### Technische Änderungen
 
-Empfehlung: Nur eine klare Policy beibehalten:
+**Datei:** `src/components/providers/ProviderCard.tsx`
 
-```sql
--- Entferne redundante Policies
-DROP POLICY IF EXISTS "Allow public read access to organizations" ON organizations;
-DROP POLICY IF EXISTS "Authenticated users can view organizations" ON organizations;
-
--- Behalte nur die korrigierte Policy
-```
-
-#### Schritt 3: Überprüfen der Provider-Reihenfolge
-
-Die aktuelle Reihenfolge in `App.tsx`:
+#### Änderung 1: "Details" aus Dropdown-Menü entfernen (Zeilen 148-151)
 
 ```tsx
-<AuthProvider>
-  <ProviderContextProvider>      // Lädt Organisationen
-    <OrganizationProvider>       // Lädt auch Organisationen (doppelt!)
+// LÖSCHEN - wird redundant:
+<DropdownMenuItem onClick={() => navigate(`/providers/${provider.id}`)}>
+  <Eye className="h-4 w-4 mr-2" />
+  Details
+</DropdownMenuItem>
 ```
 
-**Problem:** Beide Provider rufen `get_user_organizations` auf, was redundant ist.
+#### Änderung 2: Neuen Button einfügen (nach Zeile 206)
 
-**Empfehlung:** Nur einen Provider für Organisationen verwenden oder die Logik konsolidieren.
-
----
-
-### Implementierungsschritte
-
-| Nr. | Aktion | Datei |
-|-----|--------|-------|
-| 1 | Neue SQL-Migration erstellen | `supabase/migrations/YYYYMMDD_fix_organizations_rls.sql` |
-| 2 | Fehlerhafte Policy droppen und neu erstellen | (in Migration) |
-| 3 | Redundante Policies entfernen | (in Migration) |
-| 4 | (Optional) Provider-Logik konsolidieren | `src/App.tsx`, Provider-Dateien |
-
----
-
-### Erwartetes Ergebnis
-
-Nach der Implementierung:
-- Benutzer sieht im Header-Dropdown alle 3 Organisationen
-- Keine redundanten RLS-Policies mehr
-- Klare Autorisierungslogik: Nur Mitglieder sehen ihre Organisationen
-
----
-
-### Technische Details
-
-**Neue Migration:**
-
-```sql
--- ============================================
--- FIX: Organizations RLS Policy Bug
--- ============================================
-
--- 1. Drop all existing SELECT policies on organizations
-DROP POLICY IF EXISTS "Users can view their organizations" ON organizations;
-DROP POLICY IF EXISTS "Allow public read access to organizations" ON organizations;
-DROP POLICY IF EXISTS "Authenticated users can view organizations" ON organizations;
-
--- 2. Create single correct policy for authenticated users
-CREATE POLICY "Users can view their member organizations"
-ON organizations FOR SELECT TO authenticated
-USING (
-  is_systemadmin(auth.uid()) 
-  OR EXISTS (
-    SELECT 1 FROM organization_users ou
-    WHERE ou.organization_id = organizations.id
-    AND ou.user_id = auth.uid()
-  )
-);
+```tsx
+{/* Profile Quick Access Button - One-Click Access */}
+<div className="px-6 py-3 border-t">
+  <Button 
+    className="w-full"
+    variant="outline"
+    onClick={() => navigate(`/providers/${provider.id}`)}
+  >
+    <Eye className="h-4 w-4 mr-2" />
+    Profil ansehen
+  </Button>
+</div>
 ```
+
+---
+
+### Warum diese Position?
+
+| Kriterium | Begründung |
+|-----------|------------|
+| **Sichtbarkeit** | Button ist immer sichtbar, auch wenn Bewertungsmatrix eingeklappt |
+| **Logischer Ablauf** | Benutzer liest Karten-Info → sieht Button → kann sofort klicken |
+| **Keine Überlappung** | Drei-Punkte-Menü bleibt für "Bearbeiten" und "Löschen" |
+| **UX-Prinzip** | Folgt "Progressive Disclosure" - wichtige Aktionen sofort sichtbar |
+
+---
+
+### Was bleibt unverändert?
+
+| Element | Status |
+|---------|--------|
+| Drei-Punkte-Menü (⋮) | Bleibt - enthält "Bearbeiten" und "Löschen" |
+| Bewertungsmatrix | Bleibt unverändert |
+| Shortlist-Button (♡) | Bleibt unverändert |
+| Alle Styling/Farben | Bleiben unverändert |
+
+---
+
+### Zusammenfassung
+
+| Aspekt | Details |
+|--------|---------|
+| **Betroffene Datei** | `src/components/providers/ProviderCard.tsx` |
+| **Zeilen gelöscht** | 4 (Details MenuItem) |
+| **Zeilen hinzugefügt** | 11 (neuer Button-Block) |
+| **UI-Verbesserung** | 2 Klicks → 1 Klick |
+| **Risiko** | Minimal - keine bestehende Funktionalität betroffen |
 
