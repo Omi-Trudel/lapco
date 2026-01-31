@@ -164,11 +164,11 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           )}
         </div>
 
-        <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+        <p className="text-sm text-muted-foreground mt-2 line-clamp-2 min-h-[2.5rem]">
           {provider.description}
         </p>
 
-        <div className="flex flex-wrap gap-1 mt-3">
+        <div className="flex flex-wrap gap-1 mt-3 min-h-[3.5rem] content-start">
           {provider.specialties.map((specialty) => (
             <Badge key={specialty.id} variant="secondary" className="text-xs">
               {specialty.name}
