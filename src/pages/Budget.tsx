@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,6 +24,7 @@ import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 
 export default function Budget() {
+  const { t } = useTranslation(['budget', 'common']);
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [activeTab, setActiveTab] = useState('overview');
@@ -84,15 +86,15 @@ export default function Budget() {
               <Card>
                 <CardHeader className="text-center">
                   <Euro className="mx-auto h-12 w-12 text-muted-foreground" />
-                  <CardTitle>Kein Budget vorhanden</CardTitle>
+                  <CardTitle>{t('budget:noBudget')}</CardTitle>
                   <CardDescription>
-                    Erstellen Sie ein Jahresbudget für {selectedYear}, um zu beginnen.
+                    {t('budget:createBudgetPrompt', { year: selectedYear })}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex justify-center">
                   <Button onClick={() => setCreateBudgetOpen(true)}>
                     <Plus className="mr-2 h-4 w-4" />
-                    Jahresbudget erstellen
+                    {t('budget:createAnnualBudget')}
                   </Button>
                 </CardContent>
               </Card>
@@ -117,20 +119,20 @@ export default function Budget() {
           <div className="container mx-auto space-y-6 py-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-bold tracking-tight">Budget Management</h1>
+                <h1 className="text-3xl font-bold tracking-tight">{t('budget:title')}</h1>
                 <p className="text-muted-foreground">
-                  Verwalten Sie Ihr Jahresbudget und Allokationen
+                  {t('budget:subtitle')}
                 </p>
         </div>
         <div className="flex items-center gap-4">
           <BudgetSelector value={selectedYear} onChange={setSelectedYear} />
           <Button onClick={() => setExportDialogOpen(true)} variant="outline">
             <Download className="mr-2 h-4 w-4" />
-            Exportieren
+            {t('budget:export')}
           </Button>
           <Button onClick={() => setCreateBudgetOpen(true)} variant="outline">
             <Plus className="mr-2 h-4 w-4" />
-            Neues Budget
+            {t('budget:newBudget')}
           </Button>
         </div>
       </div>
@@ -141,19 +143,19 @@ export default function Budget() {
         <TabsList>
           <TabsTrigger value="overview">
             <Euro className="mr-2 h-4 w-4" />
-            Übersicht
+            {t('budget:tabs.overview')}
           </TabsTrigger>
           <TabsTrigger value="allocations">
             <TrendingUp className="mr-2 h-4 w-4" />
-            Allokationen
+            {t('budget:tabs.allocations')}
           </TabsTrigger>
           <TabsTrigger value="analytics">
             <AlertTriangle className="mr-2 h-4 w-4" />
-            Analysen
+            {t('budget:tabs.analytics')}
           </TabsTrigger>
           <TabsTrigger value="approvals">
             <CheckCircle className="mr-2 h-4 w-4" />
-            Genehmigungen
+            {t('budget:tabs.approvals')}
           </TabsTrigger>
         </TabsList>
 
@@ -183,14 +185,14 @@ export default function Budget() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Budgetallokationen</CardTitle>
+                  <CardTitle>{t('budget:allocationsSection.title')}</CardTitle>
                   <CardDescription>
-                    Verwalten Sie die Verteilung Ihres Budgets
+                    {t('budget:allocationsSection.description')}
                   </CardDescription>
                 </div>
                 <Button onClick={() => setCreateAllocationOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
-                  Neue Allokation
+                  {t('budget:allocationsSection.newAllocation')}
                 </Button>
               </div>
             </CardHeader>

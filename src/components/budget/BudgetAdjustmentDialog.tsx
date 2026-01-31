@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { BudgetService } from '@/services/budgetService';
-import { formatGermanNumber } from '@/domain/shared/currency.formatters';
+import { formatCurrency } from '@/domain/shared';
 import type { BudgetAllocation } from '@/types/budget';
 import { useMatterTypes } from '@/hooks/useMatterTypes';
 
@@ -24,6 +25,7 @@ export function BudgetAdjustmentDialog({
   allocation,
   onSuccess
 }: BudgetAdjustmentDialogProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const { toast } = useToast();
   const { data: matterTypes } = useMatterTypes();
   const [adjustmentType, setAdjustmentType] = useState<'increase' | 'decrease'>('increase');
@@ -38,8 +40,8 @@ export function BudgetAdjustmentDialog({
   const handleSubmit = async () => {
     if (!amount || !reason) {
       toast({
-        title: 'Fehlende Angaben',
-        description: 'Bitte füllen Sie alle Pflichtfelder aus.',
+        title: t('budget:adjustmentDialog.missingFields'),
+        description: t('budget:adjustmentDialog.missingFieldsDesc'),
         variant: 'destructive'
       });
       return;
@@ -48,8 +50,8 @@ export function BudgetAdjustmentDialog({
     const adjustmentAmount = parseFloat(amount);
     if (isNaN(adjustmentAmount) || adjustmentAmount <= 0) {
       toast({
-        title: 'Ungültiger Betrag',
-        description: 'Bitte geben Sie einen gültigen Betrag ein.',
+        title: t('budget:adjustmentDialog.invalidAmount'),
+        description: t('budget:adjustmentDialog.invalidAmountDesc'),
         variant: 'destructive'
       });
       return;
@@ -57,8 +59,8 @@ export function BudgetAdjustmentDialog({
 
     if (adjustmentType === 'decrease' && adjustmentAmount > maxDecrease) {
       toast({
-        title: 'Betrag zu hoch',
-        description: `Maximal reduzierbar: €${formatGermanNumber(maxDecrease)}`,
+        title: t('budget:adjustmentDialog.amountTooHigh'),
+        description: t('budget:adjustmentDialog.amountTooHighDesc', { amount: formatCurrency(maxDecrease) }),
         variant: 'destructive'
       });
       return;
@@ -74,16 +76,16 @@ export function BudgetAdjustmentDialog({
       });
 
       toast({
-        title: 'Anpassung beantragt',
-        description: 'Die Budgetanpassung wird zur Genehmigung weitergeleitet.'
+        title: t('budget:adjustmentDialog.requested'),
+        description: t('budget:adjustmentDialog.requestedDesc')
       });
 
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: 'Fehler bei der Anpassung',
-        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        title: t('budget:adjustmentDialog.error'),
+        description: error instanceof Error ? error.message : 'Unknown error',
         variant: 'destructive'
       });
     } finally {
@@ -97,45 +99,45 @@ export function BudgetAdjustmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Budget anpassen</DialogTitle>
+          <DialogTitle>{t('budget:adjustmentDialog.title')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>Budget</Label>
+            <Label>{t('budget:adjustmentDialog.budget')}</Label>
             <div className="rounded-md border p-3 bg-muted/50">
               <p className="font-medium">{matterType?.matter_name || allocation.matter_type}</p>
               <p className="text-sm text-muted-foreground">
-                Aktuell: €{formatGermanNumber(allocation.allocated_amount)}
+                {t('budget:adjustmentDialog.current')}: {formatCurrency(allocation.allocated_amount)}
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Anpassungstyp</Label>
+            <Label>{t('budget:adjustmentDialog.adjustmentType')}</Label>
             <RadioGroup value={adjustmentType} onValueChange={(v) => setAdjustmentType(v as 'increase' | 'decrease')}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="increase" id="increase" />
                 <Label htmlFor="increase" className="font-normal cursor-pointer">
-                  Erhöhung
+                  {t('budget:adjustmentDialog.increase')}
                 </Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="decrease" id="decrease" />
                 <Label htmlFor="decrease" className="font-normal cursor-pointer">
-                  Reduzierung
+                  {t('budget:adjustmentDialog.decrease')}
                 </Label>
               </div>
             </RadioGroup>
             {adjustmentType === 'decrease' && (
               <p className="text-xs text-muted-foreground">
-                Maximal reduzierbar: €{formatGermanNumber(maxDecrease)}
+                {t('budget:adjustmentDialog.maxDecrease', { amount: formatCurrency(maxDecrease) })}
               </p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Betrag (EUR)</Label>
+            <Label htmlFor="amount">{t('budget:adjustmentDialog.amount')}</Label>
             <Input
               id="amount"
               type="number"
@@ -148,21 +150,23 @@ export function BudgetAdjustmentDialog({
             />
             {amount && (
               <p className="text-xs text-muted-foreground">
-                Neuer Betrag: €{formatGermanNumber(
-                  allocation.allocated_amount + 
-                  (adjustmentType === 'increase' ? 1 : -1) * parseFloat(amount || '0')
-                )}
+                {t('budget:adjustmentDialog.newAmount', { 
+                  amount: formatCurrency(
+                    allocation.allocated_amount + 
+                    (adjustmentType === 'increase' ? 1 : -1) * parseFloat(amount || '0')
+                  )
+                })}
               </p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="reason">Begründung</Label>
+            <Label htmlFor="reason">{t('budget:adjustmentDialog.reason')}</Label>
             <Textarea
               id="reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Grund für die Anpassung..."
+              placeholder={t('budget:adjustmentDialog.reasonPlaceholder')}
               rows={3}
             />
           </div>
@@ -170,10 +174,10 @@ export function BudgetAdjustmentDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? 'Wird bearbeitet...' : 'Anpassung beantragen'}
+            {isSubmitting ? t('budget:adjustmentDialog.processing') : t('budget:adjustmentDialog.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

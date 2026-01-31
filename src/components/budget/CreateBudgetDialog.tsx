@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ interface CreateBudgetDialogProps {
 }
 
 export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudgetDialogProps) {
+  const { t } = useTranslation(['budget', 'common']);
   const { activeOrgId } = useOrganization();
   const { toast } = useToast();
   const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear());
@@ -24,12 +26,12 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
 
   const handleSubmit = async () => {
     if (!activeOrgId) {
-      toast({ title: 'Fehler', description: 'Keine Organisation ausgewählt', variant: 'destructive' });
+      toast({ title: t('common:error'), description: t('budget:validation.noOrganization'), variant: 'destructive' });
       return;
     }
 
     if (!totalBudget || parseFloat(totalBudget) <= 0) {
-      toast({ title: 'Fehler', description: 'Bitte gültiges Budget eingeben', variant: 'destructive' });
+      toast({ title: t('common:error'), description: t('budget:validation.invalidBudget'), variant: 'destructive' });
       return;
     }
 
@@ -42,7 +44,7 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
         notes: notes || undefined
       });
 
-      toast({ title: 'Erfolg', description: 'Jahresbudget erfolgreich erstellt' });
+      toast({ title: t('common:success'), description: t('budget:createBudgetDialog.success') });
       onOpenChange(false);
       onSuccess?.();
       
@@ -51,7 +53,7 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
       setTotalBudget('');
       setNotes('');
     } catch (error: any) {
-      toast({ title: 'Fehler', description: error.message, variant: 'destructive' });
+      toast({ title: t('common:error'), description: error.message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -61,11 +63,11 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Neues Jahresbudget erstellen</DialogTitle>
+          <DialogTitle>{t('budget:createBudgetDialog.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="fiscalYear">Geschäftsjahr</Label>
+            <Label htmlFor="fiscalYear">{t('budget:createBudgetDialog.fiscalYear')}</Label>
             <Input
               id="fiscalYear"
               type="number"
@@ -76,7 +78,7 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="totalBudget">Gesamtbudget (EUR)</Label>
+            <Label htmlFor="totalBudget">{t('budget:createBudgetDialog.totalBudget')}</Label>
             <Input
               id="totalBudget"
               type="number"
@@ -88,22 +90,22 @@ export function CreateBudgetDialog({ open, onOpenChange, onSuccess }: CreateBudg
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="notes">Notizen (optional)</Label>
+            <Label htmlFor="notes">{t('budget:createBudgetDialog.notes')}</Label>
             <Textarea
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Zusätzliche Informationen..."
+              placeholder={t('budget:createBudgetDialog.notesPlaceholder')}
               rows={3}
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? 'Erstelle...' : 'Erstellen'}
+            {isSubmitting ? t('budget:createBudgetDialog.creating') : t('common:create')}
           </Button>
         </DialogFooter>
       </DialogContent>

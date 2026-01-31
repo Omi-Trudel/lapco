@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,21 +10,25 @@ import { Label } from '@/components/ui/label';
 import { CheckCircle, XCircle, Clock, ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { format } from 'date-fns';
+import { de, enGB } from 'date-fns/locale';
 import { useBudgetApprovals } from '@/hooks/useBudgetApprovals';
 import { useOrganization } from '@/providers/OrganizationProvider';
 
 export function BudgetApprovalQueue() {
+  const { t, i18n } = useTranslation(['budget', 'common']);
   const { activeOrgId } = useOrganization();
   const { pendingApprovals, isLoading, approve, reject, isApproving, isRejecting } = useBudgetApprovals(activeOrgId || undefined);
   const [selectedAdjustment, setSelectedAdjustment] = useState<any>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectDialog, setShowRejectDialog] = useState(false);
 
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Genehmigungswarteschlange</CardTitle>
+          <CardTitle>{t('budget:approvalQueue.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="animate-pulse space-y-2">
@@ -56,9 +61,9 @@ export function BudgetApprovalQueue() {
 
   const getTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
-      increase: 'Erhöhung',
-      decrease: 'Verringerung',
-      transfer: 'Transfer'
+      increase: t('budget:approvalQueue.increase'),
+      decrease: t('budget:approvalQueue.decrease'),
+      transfer: t('budget:approvalQueue.transfer')
     };
     return labels[type] || type;
   };
@@ -77,10 +82,10 @@ export function BudgetApprovalQueue() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
-                Genehmigungswarteschlange
+                {t('budget:approvalQueue.title')}
               </CardTitle>
               <CardDescription>
-                Budgetanpassungen, die Ihre Genehmigung benötigen
+                {t('budget:approvalQueue.description')}
               </CardDescription>
             </div>
             <Badge variant="secondary" className="text-lg">
@@ -92,18 +97,18 @@ export function BudgetApprovalQueue() {
           {pendingApprovals.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500" />
-              <p>Keine ausstehenden Genehmigungen</p>
+              <p>{t('budget:approvalQueue.noPending')}</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Typ</TableHead>
-                  <TableHead>Budget</TableHead>
-                  <TableHead className="text-right">Betrag</TableHead>
-                  <TableHead>Begründung</TableHead>
-                  <TableHead>Beantragt am</TableHead>
-                  <TableHead className="text-right">Aktionen</TableHead>
+                  <TableHead>{t('budget:approvalQueue.type')}</TableHead>
+                  <TableHead>{t('budget:approvalQueue.budget')}</TableHead>
+                  <TableHead className="text-right">{t('budget:approvalQueue.amount')}</TableHead>
+                  <TableHead>{t('budget:approvalQueue.reason')}</TableHead>
+                  <TableHead>{t('budget:approvalQueue.requestedAt')}</TableHead>
+                  <TableHead className="text-right">{t('budget:approvalQueue.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -132,7 +137,7 @@ export function BudgetApprovalQueue() {
                       {adjustment.reason}
                     </TableCell>
                     <TableCell>
-                      {format(new Date(adjustment.created_at), 'dd.MM.yyyy HH:mm')}
+                      {format(new Date(adjustment.created_at), 'dd.MM.yyyy HH:mm', { locale: dateLocale })}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -143,7 +148,7 @@ export function BudgetApprovalQueue() {
                           disabled={isApproving || isRejecting}
                         >
                           <CheckCircle className="h-4 w-4 mr-1" />
-                          Genehmigen
+                          {t('budget:approvalQueue.approve')}
                         </Button>
                         <Button
                           size="sm"
@@ -152,7 +157,7 @@ export function BudgetApprovalQueue() {
                           disabled={isApproving || isRejecting}
                         >
                           <XCircle className="h-4 w-4 mr-1" />
-                          Ablehnen
+                          {t('budget:approvalQueue.reject')}
                         </Button>
                       </div>
                     </TableCell>
@@ -167,33 +172,33 @@ export function BudgetApprovalQueue() {
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Budgetanpassung ablehnen</DialogTitle>
+            <DialogTitle>{t('budget:approvalQueue.rejectDialog.title')}</DialogTitle>
             <DialogDescription>
-              Bitte geben Sie einen Grund für die Ablehnung an.
+              {t('budget:approvalQueue.rejectDialog.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="rejectReason">Ablehnungsgrund</Label>
+              <Label htmlFor="rejectReason">{t('budget:approvalQueue.rejectDialog.reasonLabel')}</Label>
               <Textarea
                 id="rejectReason"
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Begründung für die Ablehnung..."
+                placeholder={t('budget:approvalQueue.rejectDialog.reasonPlaceholder')}
                 rows={4}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowRejectDialog(false)}>
-              Abbrechen
+              {t('common:cancel')}
             </Button>
             <Button
               variant="destructive"
               onClick={confirmReject}
               disabled={!rejectReason.trim()}
             >
-              Ablehnen
+              {t('budget:approvalQueue.reject')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
@@ -10,6 +11,7 @@ interface BudgetYearComparisonProps {
 }
 
 export function BudgetYearComparison({ currentYear }: BudgetYearComparisonProps) {
+  const { t } = useTranslation(['budget']);
   const { data: currentYearBudgets } = useBudget(currentYear);
   const { data: lastYearBudgets } = useBudget(currentYear - 1);
   
@@ -20,11 +22,11 @@ export function BudgetYearComparison({ currentYear }: BudgetYearComparisonProps)
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Jahresvergleich</CardTitle>
+          <CardTitle>{t('budget:yearComparison.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Daten für Vorjahresvergleich nicht verfügbar
+            {t('budget:yearComparison.noDataAvailable')}
           </p>
         </CardContent>
       </Card>
@@ -33,17 +35,17 @@ export function BudgetYearComparison({ currentYear }: BudgetYearComparisonProps)
 
   const data = [
     {
-      category: 'Allokiert',
+      category: t('budget:yearComparison.allocated'),
       [currentYear - 1]: lastYearSummary.total_allocated,
       [currentYear]: currentSummary.total_allocated
     },
     {
-      category: 'Verbraucht',
+      category: t('budget:yearComparison.consumed'),
       [currentYear - 1]: lastYearSummary.total_consumed,
       [currentYear]: currentSummary.total_consumed
     },
     {
-      category: 'Verfügbar',
+      category: t('budget:yearComparison.available'),
       [currentYear - 1]: lastYearSummary.total_available,
       [currentYear]: currentSummary.total_available
     }
@@ -57,12 +59,12 @@ export function BudgetYearComparison({ currentYear }: BudgetYearComparisonProps)
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Jahresvergleich: {currentYear - 1} vs {currentYear}</CardTitle>
+        <CardTitle>{t('budget:yearComparison.title')}: {currentYear - 1} vs {currentYear}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid grid-cols-3 gap-4">
           <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Budgetveränderung</p>
+            <p className="text-sm text-muted-foreground">{t('budget:yearComparison.budgetChange')}</p>
             <p className="text-2xl font-bold">
               {formatCurrency(currentSummary.total_allocated - lastYearSummary.total_allocated)}
             </p>
@@ -82,14 +84,14 @@ export function BudgetYearComparison({ currentYear }: BudgetYearComparisonProps)
           </div>
 
           <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Auslastung {currentYear - 1}</p>
+            <p className="text-sm text-muted-foreground">{t('budget:yearComparison.utilization')} {currentYear - 1}</p>
             <p className="text-2xl font-bold">
               {lastYearSummary.utilization_pct.toFixed(1)}%
             </p>
           </div>
 
           <div className="rounded-lg border p-4">
-            <p className="text-sm text-muted-foreground">Auslastung {currentYear}</p>
+            <p className="text-sm text-muted-foreground">{t('budget:yearComparison.utilization')} {currentYear}</p>
             <p className="text-2xl font-bold">
               {currentSummary.utilization_pct.toFixed(1)}%
             </p>

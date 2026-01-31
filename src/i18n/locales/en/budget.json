@@ -1,0 +1,266 @@
+{
+  "title": "Budget Management",
+  "subtitle": "Manage your annual budget and allocations",
+  "noBudget": "No budget available",
+  "createBudgetPrompt": "Create an annual budget for {{year}} to get started.",
+  "createAnnualBudget": "Create Annual Budget",
+  "export": "Export",
+  "newBudget": "New Budget",
+
+  "tabs": {
+    "overview": "Overview",
+    "allocations": "Allocations",
+    "analytics": "Analytics",
+    "approvals": "Approvals"
+  },
+
+  "allocationsSection": {
+    "title": "Budget Allocations",
+    "description": "Manage the distribution of your budget",
+    "newAllocation": "New Allocation"
+  },
+
+  "cards": {
+    "totalBudget": "Total Budget",
+    "totalBudgetDesc": "Fiscal Year · Click to Edit",
+    "allocated": "Allocated",
+    "allocatedDesc": "Pre-distributed · Click for Details",
+    "committed": "Committed (TBV)",
+    "committedDesc": "Awarded Matters",
+    "billed": "Billed",
+    "billedDesc": "{{percent}}% of Committed",
+    "available": "Available",
+    "availableDesc": "Still Usable"
+  },
+
+  "table": {
+    "matterType": "Matter Type",
+    "region": "Region",
+    "orgUnit": "Org Unit",
+    "allocated": "Allocated",
+    "reserved": "Reserved",
+    "consumed": "Consumed",
+    "available": "Available",
+    "utilization": "Utilization",
+    "actions": "Actions",
+    "noAllocations": "No budget allocations available"
+  },
+
+  "createBudgetDialog": {
+    "title": "Create New Annual Budget",
+    "fiscalYear": "Fiscal Year",
+    "totalBudget": "Total Budget (EUR)",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Additional information...",
+    "success": "Annual budget successfully created",
+    "creating": "Creating..."
+  },
+
+  "createAllocationDialog": {
+    "title": "Create New Budget Allocation",
+    "matterType": "Matter Type",
+    "selectMatterType": "Select matter type",
+    "region": "Region (optional)",
+    "selectRegion": "Select region (optional)",
+    "customRegion": "Enter custom region...",
+    "customRegionPlaceholder": "Enter custom region",
+    "orgUnit": "Organizational Unit (optional)",
+    "selectOrgUnit": "Select unit (optional)",
+    "amount": "Amount (EUR)",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Additional information...",
+    "loading": "Loading...",
+    "department": "Department",
+    "company": "Company",
+    "success": "Budget allocation successfully created",
+    "creating": "Creating..."
+  },
+
+  "alerts": {
+    "criticalWarnings": "Critical Budget Warnings",
+    "warnings": "Budget Warnings"
+  },
+
+  "approvalQueue": {
+    "title": "Approval Queue",
+    "description": "Budget adjustments requiring your approval",
+    "noPending": "No pending approvals",
+    "type": "Type",
+    "budget": "Budget",
+    "amount": "Amount",
+    "reason": "Reason",
+    "requestedAt": "Requested At",
+    "actions": "Actions",
+    "increase": "Increase",
+    "decrease": "Decrease",
+    "transfer": "Transfer",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectDialog": {
+      "title": "Reject Budget Adjustment",
+      "description": "Please provide a reason for rejection.",
+      "reasonLabel": "Rejection Reason",
+      "reasonPlaceholder": "Reason for rejection..."
+    }
+  },
+
+  "burnRateChart": {
+    "title": "Budget Burn Rate",
+    "errorLoading": "Error loading burn rate data",
+    "noData": "No data available for this fiscal year",
+    "description": "Cumulative budget consumption over the fiscal year",
+    "legend": {
+      "totalBudget": "Total Budget",
+      "allocated": "Allocated",
+      "committed": "Committed (TBV)",
+      "billed": "Billed"
+    }
+  },
+
+  "yearComparison": {
+    "title": "Year Comparison",
+    "noDataAvailable": "Data for previous year comparison not available",
+    "allocated": "Allocated",
+    "consumed": "Consumed",
+    "available": "Available",
+    "budgetChange": "Budget Change",
+    "utilization": "Utilization"
+  },
+
+  "exportDialog": {
+    "title": "Export Budget",
+    "description": "Select format and options for export",
+    "formatLabel": "Export Format",
+    "additionalData": "Additional Data",
+    "includeCommitments": "Include matter commitments",
+    "includeAdjustments": "Include adjustment history",
+    "success": "Export successful",
+    "successDesc": "Budget was exported as {{format}}.",
+    "error": "Export failed",
+    "errorDesc": "An error occurred during export.",
+    "exporting": "Exporting...",
+    "pdfComingSoon": "PDF export will be available soon.",
+    "allocationLabel": "Allocation",
+    "typeLabel": "Type"
+  },
+
+  "drawer": {
+    "editAllocation": "Edit Allocation",
+    "allocatedAmount": "Allocated Amount",
+    "minimum": "Minimum",
+    "region": "Region",
+    "regionPlaceholder": "e.g., DACH, EU, Global",
+    "orgUnit": "Organizational Unit",
+    "selectOrgUnit": "Select organizational unit",
+    "none": "None",
+    "notes": "Notes",
+    "notesPlaceholder": "Additional information...",
+    "budgetStatus": "Budget Status",
+    "edit": "Edit",
+    "assigned": "Assigned",
+    "reserved": "Reserved",
+    "consumed": "Consumed",
+    "available": "Available",
+    "utilization": "Utilization",
+    "budgetNearlyExhausted": "Budget nearly exhausted",
+    "actions": "Actions",
+    "transfer": "Transfer",
+    "adjust": "Adjust",
+    "invalidAmount": "Invalid amount",
+    "invalidAmountDesc": "Please enter a valid amount.",
+    "amountTooLow": "Amount too low",
+    "amountTooLowDesc": "The allocated amount ({{amount}}) must not be below the already committed and consumed budget ({{minAmount}}).",
+    "success": "Success",
+    "allocationUpdated": "Allocation was updated.",
+    "error": "Error",
+    "updateFailed": "Allocation could not be updated"
+  },
+
+  "editTotalBudgetDialog": {
+    "title": "Edit Total Budget",
+    "currentBudget": "Current Budget",
+    "alreadyAllocated": "Already Allocated",
+    "newTotalBudget": "New Total Budget",
+    "minimumAllocated": "Minimum: {{amount}} (already allocated)",
+    "reason": "Reason",
+    "reasonPlaceholder": "Reason for budget change...",
+    "invalidAmount": "Invalid Amount",
+    "success": "Success",
+    "budgetUpdated": "Budget for {{year}} was updated.",
+    "error": "Error",
+    "updateFailed": "Budget could not be updated"
+  },
+
+  "transferDialog": {
+    "title": "Transfer Budget",
+    "fromBudget": "From Budget",
+    "toBudget": "To Budget",
+    "selectBudget": "Select budget",
+    "available": "Available",
+    "amount": "Amount (EUR)",
+    "approvalNote": "Transfers over €50,000 require approval",
+    "reason": "Reason",
+    "reasonPlaceholder": "Reason for transfer...",
+    "missingFields": "Missing information",
+    "missingFieldsDesc": "Please fill in all required fields.",
+    "invalidAmount": "Invalid amount",
+    "invalidAmountDesc": "Please enter a valid amount.",
+    "amountTooHigh": "Amount too high",
+    "amountTooHighDesc": "Maximum available: {{amount}}",
+    "requested": "Transfer requested",
+    "autoApproved": "Transfer was automatically approved.",
+    "pendingApproval": "Transfer will be forwarded for approval.",
+    "error": "Transfer error",
+    "processing": "Processing...",
+    "submit": "Request Transfer"
+  },
+
+  "adjustmentDialog": {
+    "title": "Adjust Budget",
+    "budget": "Budget",
+    "current": "Current",
+    "adjustmentType": "Adjustment Type",
+    "increase": "Increase",
+    "decrease": "Decrease",
+    "maxDecrease": "Maximum reducible: {{amount}}",
+    "amount": "Amount (EUR)",
+    "newAmount": "New amount: {{amount}}",
+    "reason": "Reason",
+    "reasonPlaceholder": "Reason for adjustment...",
+    "missingFields": "Missing information",
+    "missingFieldsDesc": "Please fill in all required fields.",
+    "invalidAmount": "Invalid amount",
+    "invalidAmountDesc": "Please enter a valid amount.",
+    "amountTooHigh": "Amount too high",
+    "amountTooHighDesc": "Maximum reducible: {{amount}}",
+    "requested": "Adjustment requested",
+    "requestedDesc": "The budget adjustment will be forwarded for approval.",
+    "error": "Adjustment error",
+    "processing": "Processing...",
+    "submit": "Request Adjustment"
+  },
+
+  "commitmentsList": {
+    "title": "Active Matters",
+    "titleWithCount": "Active Matters ({{count}})",
+    "noCommitments": "No active matters available",
+    "mandate": "Matter",
+    "tbv": "TBV",
+    "consumed": "Consumed",
+    "remaining": "Remaining",
+    "utilization": "Utilization",
+    "date": "Date",
+    "status": "Status",
+    "statusActive": "Active",
+    "statusCompleted": "Completed",
+    "statusCancelled": "Cancelled"
+  },
+
+  "validation": {
+    "error": "Error",
+    "noOrganization": "No organization selected",
+    "invalidBudget": "Please enter a valid budget",
+    "selectMatterType": "Please select a matter type",
+    "invalidAmount": "Please enter a valid amount"
+  }
+}

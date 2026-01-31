@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +15,7 @@ interface BudgetAllocationTableProps {
 }
 
 export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocationTableProps) {
+  const { t, i18n } = useTranslation(['budget', 'common']);
   const [selectedAllocation, setSelectedAllocation] = useState<BudgetAllocation | null>(null);
   const { data: matterTypes } = useMatterTypes();
 
@@ -23,28 +25,35 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
     return 'default';
   };
 
+  const formatNumber = (value: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(value);
+  };
+
   return (
     <>
       <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Mandatstyp</TableHead>
-              <TableHead>Region</TableHead>
-              <TableHead>Org-Einheit</TableHead>
-              <TableHead className="text-right">Allokiert</TableHead>
-              <TableHead className="text-right">Reserviert</TableHead>
-              <TableHead className="text-right">Verbraucht</TableHead>
-              <TableHead className="text-right">Verfügbar</TableHead>
-              <TableHead>Auslastung</TableHead>
-              <TableHead className="text-right">Aktionen</TableHead>
+              <TableHead>{t('budget:table.matterType')}</TableHead>
+              <TableHead>{t('budget:table.region')}</TableHead>
+              <TableHead>{t('budget:table.orgUnit')}</TableHead>
+              <TableHead className="text-right">{t('budget:table.allocated')}</TableHead>
+              <TableHead className="text-right">{t('budget:table.reserved')}</TableHead>
+              <TableHead className="text-right">{t('budget:table.consumed')}</TableHead>
+              <TableHead className="text-right">{t('budget:table.available')}</TableHead>
+              <TableHead>{t('budget:table.utilization')}</TableHead>
+              <TableHead className="text-right">{t('budget:table.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {allocations.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className="text-center text-muted-foreground">
-                  Keine Budgetallokationen vorhanden
+                  {t('budget:table.noAllocations')}
                 </TableCell>
               </TableRow>
             ) : (
@@ -65,10 +74,10 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
                     <TableCell className="text-muted-foreground">
                       {orgUnit?.unit_name || '-'}
                     </TableCell>
-                    <TableCell className="text-right">€{formatGermanNumber(allocation.allocated_amount)}</TableCell>
-                    <TableCell className="text-right">€{formatGermanNumber(allocation.reserved_amount)}</TableCell>
-                    <TableCell className="text-right">€{formatGermanNumber(allocation.consumed_amount)}</TableCell>
-                    <TableCell className="text-right font-medium">€{formatGermanNumber(available)}</TableCell>
+                    <TableCell className="text-right">€{formatNumber(allocation.allocated_amount)}</TableCell>
+                    <TableCell className="text-right">€{formatNumber(allocation.reserved_amount)}</TableCell>
+                    <TableCell className="text-right">€{formatNumber(allocation.consumed_amount)}</TableCell>
+                    <TableCell className="text-right font-medium">€{formatNumber(available)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Badge variant={getUtilizationColor(utilization)}>
