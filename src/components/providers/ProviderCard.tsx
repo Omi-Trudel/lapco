@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ interface RatingCriteria {
 }
 
 export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpdate }: ProviderCardProps) => {
+  const { t } = useTranslation(['providers', 'common']);
   const navigate = useNavigate();
   const [showRadar, setShowRadar] = useState(false);
   const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
@@ -82,9 +84,9 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
 
   const getPerformanceBadge = (score: number) => {
     if (score >= 4.5) return { label: "Top Performer", variant: "default" as const };
-    if (score >= 4.0) return { label: "Stark", variant: "secondary" as const };
-    if (score >= 3.5) return { label: "Solide", variant: "outline" as const };
-    return { label: "Entwicklungspotential", variant: "outline" as const };
+    if (score >= 4.0) return { label: t('providers:category') === 'Category' ? "Strong" : "Stark", variant: "secondary" as const };
+    if (score >= 3.5) return { label: t('providers:category') === 'Category' ? "Solid" : "Solide", variant: "outline" as const };
+    return { label: t('providers:category') === 'Category' ? "Development Potential" : "Entwicklungspotential", variant: "outline" as const };
   };
 
   const performanceBadge = getPerformanceBadge(score);
@@ -127,7 +129,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                         <Edit className="h-4 w-4 mr-2" />
-                        Bearbeiten
+                        {t('common:edit')}
                       </DropdownMenuItem>
                     }
                   />
@@ -141,7 +143,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                         <Trash2 className="h-4 w-4 mr-2" />
-                        Löschen
+                        {t('common:delete')}
                       </DropdownMenuItem>
                     }
                   />
@@ -154,12 +156,12 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
         <div className="mt-2 flex gap-2">
           {provider.size_desc && (
             <Badge variant="outline" className="text-xs">
-              Größe: {provider.size_desc}
+              {t('providers:size')}: {provider.size_desc}
             </Badge>
           )}
           {provider.category && (
             <Badge variant="outline" className="text-xs">
-              Kategorie: {provider.category === 'panel_1st_tier' ? 'Panel 1st Tier' : 'Panel 2nd Tier'}
+              {t('providers:category')}: {provider.category === 'panel_1st_tier' ? 'Panel 1st Tier' : 'Panel 2nd Tier'}
             </Badge>
           )}
         </div>
@@ -179,7 +181,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
         <div className="grid grid-cols-2 gap-4 mt-4 p-3 bg-muted/30 rounded-lg">
           <div className="text-center">
             <div className="text-2xl font-bold text-primary">{score.toFixed(1)}</div>
-            <div className="text-xs text-muted-foreground">Gesamtscore</div>
+            <div className="text-xs text-muted-foreground">{t('providers:overallScore')}</div>
             <Badge variant={performanceBadge.variant} className="mt-1 text-xs">
               {performanceBadge.label}
             </Badge>
@@ -201,7 +203,6 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
         </div>
       </CardHeader>
 
-      {/* Profile Quick Access Button - One-Click Access */}
       <div className="px-6 py-3 border-t">
         <Button 
           className="w-full"
@@ -209,7 +210,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           onClick={() => navigate(`/providers/${provider.id}`)}
         >
           <Eye className="h-4 w-4 mr-2" />
-          Profil ansehen
+          {t('providers:viewProfile')}
         </Button>
       </div>
 

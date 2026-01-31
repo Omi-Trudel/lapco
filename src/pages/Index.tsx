@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from 'react-i18next';
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { KPICard } from "@/components/dashboard/KPICard";
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 
 const Index = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'auth']);
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { dashboardStats, isLoading: isLoadingStats } = useDashboardStats();
@@ -39,7 +41,7 @@ const Index = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner text="Laden..." />
+        <LoadingSpinner text={t('common:loading')} />
       </div>
     );
   }
@@ -49,9 +51,9 @@ const Index = () => {
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
           <h1 className="text-2xl font-bold text-legal-gray">LegalTech Platform</h1>
-          <p className="text-muted-foreground">Sie müssen sich anmelden, um auf das Dashboard zuzugreifen.</p>
+          <p className="text-muted-foreground">{t('auth:loginToAccount')}</p>
           <Button asChild>
-            <a href="/auth">Zur Anmeldung</a>
+            <a href="/auth">{t('auth:login')}</a>
           </Button>
         </div>
       </div>
@@ -74,9 +76,9 @@ const Index = () => {
               <TabsContent value="global" className="space-y-6">
                 {/* Header */}
                 <div>
-                  <h1 className="text-3xl font-bold text-legal-gray">Global Dashboard</h1>
+                  <h1 className="text-3xl font-bold text-legal-gray">{t('dashboard:title')}</h1>
                   <p className="text-muted-foreground">
-                    Überblick über Ihre Mandatsvergabe und laufende Projekte
+                    {t('dashboard:overview')}
                   </p>
                 </div>
 
