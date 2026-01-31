@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export default function MandateBoard() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation(['mandates', 'common']);
   const sb: any = supabase;
   
   const [mandateData, setMandateData] = useState<any>(null);
@@ -259,8 +261,8 @@ export default function MandateBoard() {
       if (error) {
         Logger.error("Error saving template", error);
         toast({
-          title: "Fehler beim Speichern",
-          description: "Das Template konnte nicht gespeichert werden.",
+          title: t('mandates:saveError'),
+          description: t('mandates:unexpectedError'),
           variant: "destructive"
         });
         return;
@@ -270,15 +272,15 @@ export default function MandateBoard() {
       setTemplateData(data);
       
       toast({
-        title: "Template gespeichert",
-        description: "Ihre Änderungen wurden erfolgreich gespeichert."
+        title: t('mandates:templateSaved'),
+        description: t('mandates:templateSavedDesc')
       });
       
     } catch (error) {
       Logger.error("Unexpected error saving template", error);
       toast({
-        title: "Fehler",
-        description: "Ein unerwarteter Fehler ist aufgetreten.",
+        title: t('common:error'),
+        description: t('mandates:unexpectedError'),
         variant: "destructive"
       });
     }
@@ -289,8 +291,8 @@ export default function MandateBoard() {
       navigate(`/template-workflow/${matterTemplateId}?templateType=matter&mandate=${id}`);
     } else {
       toast({
-        title: "Kein Template gefunden",
-        description: "Für dieses Mandat ist kein Template verfügbar.",
+        title: t('mandates:noTemplate'),
+        description: t('mandates:noTemplateDesc'),
         variant: "destructive"
       });
     }
@@ -309,7 +311,7 @@ export default function MandateBoard() {
         <div className="flex-1 flex flex-col">
           <Header />
           <main className="flex-1 p-6">
-            <div className="text-center">Lade Mandatsdaten...</div>
+            <div className="text-center">{t('mandates:loading')}</div>
           </main>
         </div>
       </div>
@@ -323,7 +325,7 @@ export default function MandateBoard() {
         <div className="flex-1 flex flex-col">
           <Header />
           <main className="flex-1 p-6">
-            <div className="text-center">Mandat nicht gefunden</div>
+            <div className="text-center">{t('mandates:notFound')}</div>
           </main>
         </div>
       </div>
@@ -342,7 +344,7 @@ export default function MandateBoard() {
               <div className="flex items-center gap-4">
                 <Button variant="ghost" size="sm" onClick={() => navigate("/mandates")}>
                   <ArrowLeft className="h-4 w-4 mr-2" />
-                  Zurück zu Mandaten
+                  {t('mandates:backToMandates')}
                 </Button>
                 <div>
                   <h1 className="text-3xl font-bold text-legal-gray">
@@ -354,7 +356,7 @@ export default function MandateBoard() {
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground">
-                    Matter Type: {mandateData.matter_type || "Allgemein"}
+                    {t('mandates:matterType')}: {mandateData.matter_type || t('mandates:general')}
                   </p>
                 </div>
               </div>
@@ -362,12 +364,12 @@ export default function MandateBoard() {
                 {matterTemplateId && (
                   <Button variant="outline" onClick={navigateToTemplateEdit}>
                     <Edit className="h-4 w-4 mr-2" />
-                    Template bearbeiten
+                    {t('mandates:editTemplate')}
                   </Button>
                 )}
                 <Button variant="outline" onClick={() => window.print()}>
                   <Download className="h-4 w-4 mr-2" />
-                  Drucken
+                  {t('mandates:print')}
                 </Button>
               </div>
             </div>
@@ -388,9 +390,9 @@ export default function MandateBoard() {
               />
             ) : (
               <div className="text-center text-muted-foreground py-8">
-                <p>Kein Template für dieses Mandat gefunden.</p>
+                <p>{t('mandates:noTemplateForMandate')}</p>
                 <p className="text-sm mt-2">
-                  Erstellen Sie ein Template, um die Arbeitspaket-Struktur zu definieren.
+                  {t('mandates:createTemplateHint')}
                 </p>
               </div>
             )}
