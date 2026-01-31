@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ interface SRMReportingPanelProps {
 }
 
 export function SRMReportingPanel({ anbieter_id, anbieter_name }: SRMReportingPanelProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
   const { toast } = useToast();
 
   // Fetch summary data
@@ -52,15 +54,73 @@ export function SRMReportingPanel({ anbieter_id, anbieter_name }: SRMReportingPa
   const wouldRehireCount = assessments.filter(a => a.would_rehire).length;
   const rehireRate = assessments.length > 0 ? (wouldRehireCount / assessments.length) * 100 : 0;
 
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB');
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const getRiskLabel = (risk: string) => {
+    switch (risk) {
+      case 'low': return t('srm:riskLow');
+      case 'medium': return t('srm:riskMedium');
+      case 'high': return t('srm:riskHigh');
+      default: return risk;
+    }
+  };
+
   const exportReport = () => {
-    // Create a simple text report
-    const report = `
+    // Create report based on language
+    const isEnglish = i18n.language === 'en';
+    
+    const report = isEnglish ? `
+SRM REPORT - ${anbieter_name}
+${t('srm:reportGeneratedOn')}: ${formatDate(new Date().toISOString())}
+
+=== ${t('srm:reportOverview')} ===
+${t('srm:reportStatus')}: ${anbieter?.preferred_supplier ? t('srm:reportPreferredSupplier') : t('srm:reportStandard')}
+${t('srm:reportRiskRating')}: ${anbieter?.risk_rating ? getRiskLabel(anbieter.risk_rating) : t('srm:reportNotRated')}
+${t('srm:reportOnboarding')}: ${anbieter?.onboarding_completed ? t('srm:reportCompleted') : t('srm:reportPending')}
+
+=== ${t('srm:reportPerformanceMetrics')} ===
+${t('srm:reportAverageRating')}: ${avgRating.toFixed(1)} / 5.0
+${t('srm:reportRehireRate')}: ${rehireRate.toFixed(0)}%
+${t('srm:reportNumberOfAssessments')}: ${assessments.length}
+${t('srm:reportNumberOfAnnualReviews')}: ${reviews.length}
+
+=== ${t('srm:reportRecentAssessments')} ===
+${assessments.slice(0, 5).map(a => `
+- ${formatDate(a.assessment_date)}: ${a.overall_rating?.toFixed(1) || 'N/A'} ${t('srm:reportStars')}
+  ${t('srm:reportStatus')}: ${t(`srm:assessmentStatus.${a.status}`)}
+  ${t('srm:assessmentType')}: ${t(`srm:assessmentType.${a.assessment_type}`)}
+`).join('')}
+
+=== ${t('srm:reportKPIHistory')} ===
+${kpis.slice(0, 3).map(k => `
+${t('srm:reportPeriod')}: ${formatDate(k.period_start)} - ${formatDate(k.period_end)}
+- ${t('srm:reportAssignedMatters')}: ${k.total_matters_assigned}
+- ${t('srm:reportCompletedOnTime')}: ${k.matters_completed_on_time}
+- ${t('srm:reportAvgSatisfaction')}: ${k.average_satisfaction_score?.toFixed(1) || 'N/A'}
+- ${t('srm:reportTotalSpend')}: ${formatCurrency(k.total_spend)}
+- ${t('srm:reportCostSavings')}: ${formatCurrency(k.cost_savings_achieved)}
+`).join('')}
+
+=== ${t('srm:reportInternalNotes')} ===
+${anbieter?.notes_internal || t('srm:reportNoNotesAvailable')}
+    `.trim() : `
 SRM BERICHT - ${anbieter_name}
-Generiert am: ${new Date().toLocaleDateString('de-DE')}
+Generiert am: ${formatDate(new Date().toISOString())}
 
 === ÜBERSICHT ===
 Status: ${anbieter?.preferred_supplier ? 'Bevorzugter Lieferant' : 'Standard'}
-Risikobewertung: ${anbieter?.risk_rating || 'Nicht bewertet'}
+Risikobewertung: ${anbieter?.risk_rating ? getRiskLabel(anbieter.risk_rating) : 'Nicht bewertet'}
 Onboarding: ${anbieter?.onboarding_completed ? 'Abgeschlossen' : 'Ausstehend'}
 
 === LEISTUNGSKENNZAHLEN ===
@@ -71,19 +131,19 @@ Anzahl Jahresgespräche: ${reviews.length}
 
 === AKTUELLE BEWERTUNGEN ===
 ${assessments.slice(0, 5).map(a => `
-- ${new Date(a.assessment_date).toLocaleDateString('de-DE')}: ${a.overall_rating?.toFixed(1) || 'N/A'} Sterne
-  Status: ${a.status}
-  Typ: ${a.assessment_type}
+- ${formatDate(a.assessment_date)}: ${a.overall_rating?.toFixed(1) || 'N/A'} Sterne
+  Status: ${t(`srm:assessmentStatus.${a.status}`)}
+  Typ: ${t(`srm:assessmentType.${a.assessment_type}`)}
 `).join('')}
 
 === KPI-VERLAUF ===
 ${kpis.slice(0, 3).map(k => `
-Zeitraum: ${new Date(k.period_start).toLocaleDateString('de-DE')} - ${new Date(k.period_end).toLocaleDateString('de-DE')}
+Zeitraum: ${formatDate(k.period_start)} - ${formatDate(k.period_end)}
 - Zugewiesene Mandate: ${k.total_matters_assigned}
 - Pünktlich abgeschlossen: ${k.matters_completed_on_time}
 - Durchschn. Zufriedenheit: ${k.average_satisfaction_score?.toFixed(1) || 'N/A'}
-- Gesamtausgaben: €${k.total_spend.toLocaleString('de-DE')}
-- Kosteneinsparungen: €${k.cost_savings_achieved.toLocaleString('de-DE')}
+- Gesamtausgaben: ${formatCurrency(k.total_spend)}
+- Kosteneinsparungen: ${formatCurrency(k.cost_savings_achieved)}
 `).join('')}
 
 === INTERNE NOTIZEN ===
@@ -95,15 +155,15 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `SRM_Bericht_${anbieter_name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
+    a.download = `SRM_${isEnglish ? 'Report' : 'Bericht'}_${anbieter_name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
     toast({
-      title: 'Bericht exportiert',
-      description: 'Der SRM-Bericht wurde erfolgreich heruntergeladen.',
+      title: t('srm:reportExported'),
+      description: t('srm:reportExportedDesc'),
     });
   };
 
@@ -113,11 +173,11 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Berichterstattung
+            {t('srm:reporting')}
           </CardTitle>
           <Button onClick={exportReport} variant="outline" size="sm">
             <Download className="mr-2 h-4 w-4" />
-            Bericht exportieren
+            {t('srm:exportReport')}
           </Button>
         </div>
       </CardHeader>
@@ -129,11 +189,11 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Star className="h-5 w-5 text-primary" />
-                  <span className="text-sm font-medium">Durchschn. Bewertung</span>
+                  <span className="text-sm font-medium">{t('srm:avgRating')}</span>
                 </div>
                 <div className="text-2xl font-bold">{avgRating.toFixed(1)}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  aus {assessments.length} Bewertungen
+                  {t('srm:fromAssessments', { count: assessments.length })}
                 </p>
               </CardContent>
             </Card>
@@ -142,11 +202,11 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className="h-5 w-5 text-success" />
-                  <span className="text-sm font-medium">Wiederbeauftragung</span>
+                  <span className="text-sm font-medium">{t('srm:rehireRate')}</span>
                 </div>
                 <div className="text-2xl font-bold">{rehireRate.toFixed(0)}%</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {wouldRehireCount} von {assessments.length}
+                  {t('srm:ofTotal', { count: wouldRehireCount, total: assessments.length })}
                 </p>
               </CardContent>
             </Card>
@@ -155,11 +215,11 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 mb-2">
                   <FileText className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm font-medium">Jahresgespräche</span>
+                  <span className="text-sm font-medium">{t('srm:annualReviewsCount')}</span>
                 </div>
                 <div className="text-2xl font-bold">{reviews.length}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Durchgeführt
+                  {t('srm:conducted')}
                 </p>
               </CardContent>
             </Card>
@@ -167,20 +227,20 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
 
           {/* Status Overview */}
           <div className="space-y-3">
-            <h4 className="text-sm font-medium">Aktuelle Status</h4>
+            <h4 className="text-sm font-medium">{t('srm:currentStatus')}</h4>
             <div className="flex flex-wrap gap-2">
               {anbieter?.preferred_supplier && (
-                <Badge variant="default">Bevorzugter Lieferant</Badge>
+                <Badge variant="default">{t('srm:preferredSupplier')}</Badge>
               )}
               <Badge variant="outline">
-                Risiko: {anbieter?.risk_rating === 'low' ? 'Niedrig' : anbieter?.risk_rating === 'medium' ? 'Mittel' : 'Hoch'}
+                {t('srm:risk')}: {anbieter?.risk_rating ? getRiskLabel(anbieter.risk_rating) : t('srm:notSet')}
               </Badge>
               {anbieter?.onboarding_completed && (
-                <Badge variant="secondary">Onboarding abgeschlossen</Badge>
+                <Badge variant="secondary">{t('srm:onboardingCompleted')}</Badge>
               )}
               {anbieter?.contract_end_date && (
                 <Badge variant="outline">
-                  Vertrag bis: {new Date(anbieter.contract_end_date).toLocaleDateString('de-DE')}
+                  {t('srm:contractUntil')}: {formatDate(anbieter.contract_end_date)}
                 </Badge>
               )}
             </div>
@@ -188,24 +248,24 @@ ${anbieter?.notes_internal || 'Keine Notizen verfügbar'}
 
           {/* Recent Activity Summary */}
           <div className="space-y-3">
-            <h4 className="text-sm font-medium">Letzte Aktivitäten</h4>
+            <h4 className="text-sm font-medium">{t('srm:recentActivities')}</h4>
             <div className="space-y-2 text-sm">
               {assessments.length > 0 && (
                 <div className="flex justify-between py-2 border-b">
-                  <span className="text-muted-foreground">Letzte Bewertung:</span>
-                  <span>{new Date(assessments[0].assessment_date).toLocaleDateString('de-DE')}</span>
+                  <span className="text-muted-foreground">{t('srm:lastAssessment')}:</span>
+                  <span>{formatDate(assessments[0].assessment_date)}</span>
                 </div>
               )}
               {reviews.length > 0 && (
                 <div className="flex justify-between py-2 border-b">
-                  <span className="text-muted-foreground">Letztes Jahresgespräch:</span>
-                  <span>{new Date(reviews[0].meeting_date).toLocaleDateString('de-DE')}</span>
+                  <span className="text-muted-foreground">{t('srm:lastAnnualReview')}:</span>
+                  <span>{formatDate(reviews[0].meeting_date)}</span>
                 </div>
               )}
               {anbieter?.next_review_due && (
                 <div className="flex justify-between py-2 border-b">
-                  <span className="text-muted-foreground">Nächste Überprüfung:</span>
-                  <span className="font-medium">{new Date(anbieter.next_review_due).toLocaleDateString('de-DE')}</span>
+                  <span className="text-muted-foreground">{t('srm:nextReviewLabel')}:</span>
+                  <span className="font-medium">{formatDate(anbieter.next_review_due)}</span>
                 </div>
               )}
             </div>

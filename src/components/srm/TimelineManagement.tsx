@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,26 +14,22 @@ import { Plus, Calendar, Eye, EyeOff, FileText } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { useOrganization } from '@/providers/OrganizationProvider';
 import { formatDistanceToNow } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
 import type { TimelineEventType, EventVisibility } from '@/types/srm';
 
 interface TimelineManagementProps {
   anbieter_id: string;
 }
 
-const eventTypeLabels: Record<TimelineEventType, string> = {
-  first_contact: 'Erster Kontakt',
-  first_rfp: 'Erste RfP',
-  first_matter: 'Erstes Mandat',
-  assessment: 'Bewertung',
-  annual_review: 'Jahresgespräch',
-  contract_signed: 'Vertrag unterzeichnet',
-  issue_escalation: 'Problemeskalation',
-  achievement: 'Erfolg',
-  note: 'Notiz'
-};
+const eventTypes: TimelineEventType[] = [
+  'first_contact', 'first_rfp', 'first_matter', 'assessment',
+  'annual_review', 'contract_signed', 'issue_escalation', 'achievement', 'note'
+];
 
 export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
+  const { t, i18n } = useTranslation(['srm', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+
   const [open, setOpen] = useState(false);
   const [eventType, setEventType] = useState<TimelineEventType>('note');
   const [eventDate, setEventDate] = useState(new Date().toISOString().split('T')[0]);
@@ -66,8 +63,8 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['timeline-events', anbieter_id] });
       toast({
-        title: 'Ereignis erstellt',
-        description: 'Das Timeline-Ereignis wurde erfolgreich erstellt.',
+        title: t('srm:eventCreated'),
+        description: t('srm:eventCreatedDesc'),
       });
       setOpen(false);
       setTitle('');
@@ -79,12 +76,16 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
     onError: (error) => {
       console.error('Error creating event:', error);
       toast({
-        title: 'Fehler',
-        description: 'Das Ereignis konnte nicht erstellt werden.',
+        title: t('common:error'),
+        description: t('srm:eventCreateError'),
         variant: 'destructive',
       });
     },
   });
+
+  const getEventTypeLabel = (type: TimelineEventType) => {
+    return t(`srm:eventTypes.${type}`);
+  };
 
   return (
     <Card>
@@ -92,36 +93,38 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
-            Beziehungsverlauf
+            {t('srm:relationshipTimeline')}
           </CardTitle>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <Plus className="mr-2 h-4 w-4" />
-                Neues Ereignis
+                {t('srm:newEvent')}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Neues Timeline-Ereignis</DialogTitle>
+                <DialogTitle>{t('srm:newTimelineEvent')}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="event-type">Ereignistyp</Label>
+                  <Label htmlFor="event-type">{t('srm:eventType')}</Label>
                   <Select value={eventType} onValueChange={(v) => setEventType(v as TimelineEventType)}>
                     <SelectTrigger id="event-type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.entries(eventTypeLabels).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>{label}</SelectItem>
+                      {eventTypes.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {getEventTypeLabel(type)}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="event-date">Datum</Label>
+                  <Label htmlFor="event-date">{t('srm:eventDate')}</Label>
                   <Input
                     id="event-date"
                     type="date"
@@ -131,48 +134,48 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="title">Titel</Label>
+                  <Label htmlFor="title">{t('srm:title')}</Label>
                   <Input
                     id="title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ereignistitel"
+                    placeholder={t('srm:eventTitle')}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Beschreibung</Label>
+                  <Label htmlFor="description">{t('common:description')}</Label>
                   <Textarea
                     id="description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Detaillierte Beschreibung..."
+                    placeholder={t('common:description') + '...'}
                     className="min-h-[100px]"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="visibility">Sichtbarkeit</Label>
+                  <Label htmlFor="visibility">{t('srm:visibility')}</Label>
                   <Select value={visibility} onValueChange={(v) => setVisibility(v as EventVisibility)}>
                     <SelectTrigger id="visibility">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="internal">Intern</SelectItem>
-                      <SelectItem value="shared_with_supplier">Mit Anbieter geteilt</SelectItem>
+                      <SelectItem value="internal">{t('srm:internal')}</SelectItem>
+                      <SelectItem value="shared_with_supplier">{t('srm:sharedWithSupplier')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4">
                   <Button variant="outline" onClick={() => setOpen(false)}>
-                    Abbrechen
+                    {t('common:cancel')}
                   </Button>
                   <Button 
                     onClick={() => createEventMutation.mutate()}
                     disabled={createEventMutation.isPending || !title}
                   >
-                    {createEventMutation.isPending ? 'Erstellen...' : 'Erstellen'}
+                    {createEventMutation.isPending ? t('srm:creating') : t('common:create')}
                   </Button>
                 </div>
               </div>
@@ -190,7 +193,7 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
         ) : events.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <FileText className="mx-auto h-12 w-12 mb-4 opacity-50" />
-            <p>Keine Ereignisse im Verlauf</p>
+            <p>{t('srm:noTimelineEvents')}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -199,12 +202,14 @@ export function TimelineManagement({ anbieter_id }: TimelineManagementProps) {
                 <div className="flex items-start justify-between mb-2">
                   <div>
                     <Badge variant="outline" className="mb-2">
-                      {eventTypeLabels[event.event_type]}
+                      {getEventTypeLabel(event.event_type)}
                     </Badge>
                     <h4 className="font-medium">{event.title}</h4>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(event.event_date).toLocaleDateString('de-DE')} •{' '}
-                      {formatDistanceToNow(new Date(event.created_at), { addSuffix: true, locale: de })}
+                      {new Date(event.event_date).toLocaleDateString(
+                        i18n.language === 'de' ? 'de-DE' : 'en-GB'
+                      )} •{' '}
+                      {formatDistanceToNow(new Date(event.created_at), { addSuffix: true, locale: dateLocale })}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

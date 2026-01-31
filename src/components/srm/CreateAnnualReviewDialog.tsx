@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -18,6 +19,7 @@ export function CreateAnnualReviewDialog({
   anbieter_id,
   trigger 
 }: CreateAnnualReviewDialogProps) {
+  const { t } = useTranslation(['srm', 'common']);
   const [open, setOpen] = useState(false);
   const [meetingDate, setMeetingDate] = useState(new Date().toISOString().split('T')[0]);
   const { toast } = useToast();
@@ -41,16 +43,16 @@ export function CreateAnnualReviewDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['annual-reviews', anbieter_id] });
       toast({
-        title: 'Jahresgespräch erstellt',
-        description: 'Das Jahresgespräch wurde erfolgreich erstellt.',
+        title: t('srm:annualReviewCreated'),
+        description: t('srm:annualReviewCreatedDesc'),
       });
       setOpen(false);
     },
     onError: (error) => {
       console.error('Error creating annual review:', error);
       toast({
-        title: 'Fehler',
-        description: 'Das Jahresgespräch konnte nicht erstellt werden.',
+        title: t('common:error'),
+        description: t('srm:annualReviewCreateError'),
         variant: 'destructive',
       });
     },
@@ -62,17 +64,17 @@ export function CreateAnnualReviewDialog({
         {trigger || (
           <Button>
             <Calendar className="mr-2 h-4 w-4" />
-            Neues Jahresgespräch
+            {t('srm:newAnnualReview')}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Neues Jahresgespräch erstellen</DialogTitle>
+          <DialogTitle>{t('srm:newAnnualReview')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="meeting-date">Besprechungsdatum</Label>
+            <Label htmlFor="meeting-date">{t('srm:meetingDate')}</Label>
             <Input
               id="meeting-date"
               type="date"
@@ -83,13 +85,13 @@ export function CreateAnnualReviewDialog({
 
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Abbrechen
+              {t('common:cancel')}
             </Button>
             <Button 
               onClick={() => createReviewMutation.mutate()}
               disabled={createReviewMutation.isPending}
             >
-              {createReviewMutation.isPending ? 'Erstellen...' : 'Erstellen'}
+              {createReviewMutation.isPending ? t('srm:creating') : t('common:create')}
             </Button>
           </div>
         </div>
