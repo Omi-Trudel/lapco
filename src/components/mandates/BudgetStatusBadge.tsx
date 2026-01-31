@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StandardWorkPackage } from '@/types/workpackage';
@@ -10,6 +11,8 @@ interface BudgetStatusBadgeProps {
 }
 
 export function BudgetStatusBadge({ workPackage }: BudgetStatusBadgeProps) {
+  const { t } = useTranslation(['mandates', 'common']);
+  
   // Only show for "aufwand" pricing type (hourly billing)
   if (workPackage.pricing_type !== 'aufwand') {
     return null;
@@ -23,7 +26,7 @@ export function BudgetStatusBadge({ workPackage }: BudgetStatusBadgeProps) {
   if (budget === 0) {
     return (
       <Badge variant="outline" className="text-xs">
-        Kein Budget definiert
+        {t('mandates:budgetCard.noBudgetDefined')}
       </Badge>
     );
   }
@@ -43,28 +46,28 @@ export function BudgetStatusBadge({ workPackage }: BudgetStatusBadgeProps) {
         <TooltipTrigger asChild>
           <div className="space-y-1">
             <Badge variant={statusVariant} className="font-mono text-xs">
-              {usagePercent.toFixed(0)}% verbraucht
+              {usagePercent.toFixed(0)}% {t('mandates:budgetStatus.consumed')}
             </Badge>
             <div className="text-xs text-muted-foreground">
-              {formatCurrency(wip)} von {formatCurrency(budget)}
+              {formatCurrency(wip)} / {formatCurrency(budget)}
             </div>
             {wip > budget && (
               <div className="flex items-center gap-1 text-xs text-destructive font-medium">
                 <AlertTriangle className="h-3 w-3" />
-                <span>Budget überschritten</span>
+                <span>{t('mandates:budgetStatus.budgetExceeded')}</span>
               </div>
             )}
           </div>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-xs">
           <div className="space-y-1 text-xs">
-            <p className="font-medium">Budget-Status</p>
-            <p>Verbraucht: {formatCurrency(wip)}</p>
-            <p>Budget: {formatCurrency(budget)}</p>
-            <p>Verbleibend: {formatCurrency(Math.max(0, budget - wip))}</p>
+            <p className="font-medium">{t('budget:cards.budgetStatus', { defaultValue: 'Budget Status' })}</p>
+            <p>{t('mandates:budgetCard.consumedLabel')}: {formatCurrency(wip)}</p>
+            <p>{t('mandates:budgetCard.budgetLabel')}: {formatCurrency(budget)}</p>
+            <p>{t('mandates:budgetCard.remaining')}: {formatCurrency(Math.max(0, budget - wip))}</p>
             {wip > budget && (
               <p className="text-destructive font-medium">
-                Überzogen um: {formatCurrency(wip - budget)}
+                {t('mandates:budgetStatus.exceededBy')}: {formatCurrency(wip - budget)}
               </p>
             )}
           </div>

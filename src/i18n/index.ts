@@ -25,6 +25,10 @@ import budgetEN from './locales/en/budget.json';
 import budgetDE from './locales/de/budget.json';
 import auctionsEN from './locales/en/auctions.json';
 import auctionsDE from './locales/de/auctions.json';
+import invoicesEN from './locales/en/invoices.json';
+import invoicesDE from './locales/de/invoices.json';
+import proposalsEN from './locales/en/proposals.json';
+import proposalsDE from './locales/de/proposals.json';
 
 const resources = {
   en: {
@@ -38,7 +42,9 @@ const resources = {
     rfp: rfpEN,
     srm: srmEN,
     budget: budgetEN,
-    auctions: auctionsEN
+    auctions: auctionsEN,
+    invoices: invoicesEN,
+    proposals: proposalsEN
   },
   de: {
     common: commonDE,
@@ -51,7 +57,9 @@ const resources = {
     rfp: rfpDE,
     srm: srmDE,
     budget: budgetDE,
-    auctions: auctionsDE
+    auctions: auctionsDE,
+    invoices: invoicesDE,
+    proposals: proposalsDE
   }
 };
 

@@ -1,5 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -26,6 +27,7 @@ export function SortableWorkPackageCard({
   onClick, 
   isMATemplate = false 
 }: SortableWorkPackageCardProps) {
+  const { t, i18n } = useTranslation(['mandates', 'common']);
   const {
     attributes,
     listeners,
@@ -47,6 +49,8 @@ export function SortableWorkPackageCard({
     e.stopPropagation();
     onClick();
   };
+
+  const dateLocale = i18n.language === 'de' ? 'de-DE' : 'en-GB';
 
   if (isMATemplate) {
     return (
@@ -88,8 +92,8 @@ export function SortableWorkPackageCard({
             
             {/* Add scope counts */}
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>In Scope: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
-              <span>Out of Scope: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
+              <span>{t('mandates:workPackageCard.inScope')}: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
+              <span>{t('mandates:workPackageCard.outOfScope')}: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
             </div>
             
             {/* Timesheet Code - Show for hourly billed work packages */}
@@ -98,13 +102,13 @@ export function SortableWorkPackageCard({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Badge variant="outline" className="font-mono text-xs bg-primary/5 border-primary/20">
-                      <span className="text-muted-foreground mr-1">Code:</span>
+                      <span className="text-muted-foreground mr-1">{t('mandates:workPackageCard.code')}:</span>
                       <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-xs">
                     <p className="text-xs">
-                      Timesheet-Code für stundenbasis-abgerechnete Arbeitspakete
+                      {t('mandates:workPackageCard.timesheetCodeTooltip')}
                     </p>
                   </TooltipContent>
                 </Tooltip>
@@ -115,9 +119,9 @@ export function SortableWorkPackageCard({
             <BudgetStatusBadge workPackage={workPackage} />
             
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Aktivitäten: {done}/{total}</span>
+              <span>{t('mandates:workPackageCard.activities')}: {done}/{total}</span>
               {workPackage.deadline && (
-                <span>{new Date(workPackage.deadline).toLocaleDateString('de-DE')}</span>
+                <span>{new Date(workPackage.deadline).toLocaleDateString(dateLocale)}</span>
               )}
             </div>
           </div>
@@ -154,14 +158,14 @@ export function SortableWorkPackageCard({
         
         {/* Add scope counts for non-MA template mode */}
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>In Scope: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
-          <span>Out of Scope: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
+          <span>{t('mandates:workPackageCard.inScope')}: {workPackage.in_scope?.length > 0 ? workPackage.in_scope.filter(item => item.trim()).length : 0}</span>
+          <span>{t('mandates:workPackageCard.outOfScope')}: {workPackage.out_of_scope?.length > 0 ? workPackage.out_of_scope.filter(item => item.trim()).length : 0}</span>
         </div>
         
         {/* Timesheet Code */}
         {workPackage.pricing_type === 'aufwand' && workPackage.timesheet_code && (
           <Badge variant="outline" className="font-mono text-xs bg-primary/5 border-primary/20">
-            <span className="text-muted-foreground mr-1">Code:</span>
+            <span className="text-muted-foreground mr-1">{t('mandates:workPackageCard.code')}:</span>
             <span className="font-semibold text-primary">{workPackage.timesheet_code}</span>
           </Badge>
         )}

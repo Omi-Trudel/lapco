@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,7 @@ import { WIPTrackingService } from '@/services/wipTrackingService';
 import type { TimesheetItem, TimesheetFilters } from '@/types/timesheet';
 import { Download, Calendar as CalendarIcon, ChevronDown, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
 
 interface TimesheetDetailModalProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function TimesheetDetailModal({
   workPackageTitle,
   timesheetCode,
 }: TimesheetDetailModalProps) {
+  const { t, i18n } = useTranslation(['mandates', 'common']);
   const [items, setItems] = useState<TimesheetItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<TimesheetItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,6 +44,9 @@ export function TimesheetDetailModal({
   const [lawyerNames, setLawyerNames] = useState<string[]>([]);
   const [seniorityLevels, setSeniorityLevels] = useState<string[]>([]);
   const [filters, setFilters] = useState<TimesheetFilters>({});
+
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+  const numberLocale = i18n.language === 'de' ? 'de-DE' : 'en-GB';
 
   useEffect(() => {
     if (open) {
@@ -102,14 +107,14 @@ export function TimesheetDetailModal({
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('de-DE', {
+    return new Intl.NumberFormat(numberLocale, {
       style: 'currency',
       currency: 'EUR',
     }).format(amount);
   };
 
   const formatDate = (dateString: string) => {
-    return format(new Date(dateString), 'dd.MM.yyyy', { locale: de });
+    return format(new Date(dateString), 'dd.MM.yyyy', { locale: dateLocale });
   };
 
   const totalHours = filteredItems.reduce((sum, item) => sum + item.hours_worked, 0);
@@ -117,7 +122,15 @@ export function TimesheetDetailModal({
 
   const handleExport = () => {
     // Create CSV data
-    const headers = ['Datum', 'Anwalt', 'Seniority', 'Stunden', 'Stundensatz', 'Betrag', 'Beschreibung'];
+    const headers = [
+      t('mandates:timesheetModal.date'),
+      t('mandates:timesheetModal.lawyer'),
+      t('mandates:timesheetModal.seniority'),
+      t('mandates:timesheetModal.hours'),
+      t('mandates:timesheetModal.hourlyRate'),
+      t('mandates:timesheetModal.amount'),
+      t('mandates:timesheetModal.description')
+    ];
     const csvData = [
       headers.join(';'),
       ...filteredItems.map(item =>
@@ -148,7 +161,7 @@ export function TimesheetDetailModal({
           <DialogTitle className="flex items-center gap-3">
             <span>{workPackageTitle}</span>
             <Badge variant="outline" className="font-mono">
-              Code: {timesheetCode}
+              {t('mandates:workPackageCard.code')}: {timesheetCode}
             </Badge>
           </DialogTitle>
         </DialogHeader>
@@ -164,19 +177,19 @@ export function TimesheetDetailModal({
               <Card>
                 <CardContent className="pt-6">
                   <div className="text-2xl font-bold">{totalHours.toFixed(2)}h</div>
-                  <div className="text-sm text-muted-foreground">Gesamtstunden</div>
+                  <div className="text-sm text-muted-foreground">{t('mandates:timesheetModal.totalHours')}</div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="pt-6">
                   <div className="text-2xl font-bold">{formatCurrency(totalAmount)}</div>
-                  <div className="text-sm text-muted-foreground">Gesamtbetrag</div>
+                  <div className="text-sm text-muted-foreground">{t('mandates:timesheetModal.totalAmount')}</div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="pt-6">
                   <div className="text-2xl font-bold">{filteredItems.length}</div>
-                  <div className="text-sm text-muted-foreground">Einträge</div>
+                  <div className="text-sm text-muted-foreground">{t('mandates:timesheetModal.entries')}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -186,7 +199,7 @@ export function TimesheetDetailModal({
                       ? formatCurrency(totalAmount / totalHours)
                       : '€0,00'}
                   </div>
-                  <div className="text-sm text-muted-foreground">Ø Stundensatz</div>
+                  <div className="text-sm text-muted-foreground">{t('mandates:timesheetModal.avgHourlyRate')}</div>
                 </CardContent>
               </Card>
             </div>
@@ -197,7 +210,7 @@ export function TimesheetDetailModal({
                 <PopoverTrigger asChild>
                   <Button variant="outline" size="sm">
                     <CalendarIcon className="h-4 w-4 mr-2" />
-                    Zeitraum
+                    {t('mandates:timesheetModal.period')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -228,10 +241,10 @@ export function TimesheetDetailModal({
                 }
               >
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Anwalt" />
+                  <SelectValue placeholder={t('mandates:timesheetModal.lawyer')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle Anwälte</SelectItem>
+                  <SelectItem value="all">{t('mandates:timesheetModal.allLawyers')}</SelectItem>
                   {lawyerNames.map((name) => (
                     <SelectItem key={name} value={name}>
                       {name}
@@ -250,10 +263,10 @@ export function TimesheetDetailModal({
                 }
               >
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Seniority" />
+                  <SelectValue placeholder={t('mandates:timesheetModal.seniority')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle Stufen</SelectItem>
+                  <SelectItem value="all">{t('mandates:timesheetModal.allLevels')}</SelectItem>
                   {seniorityLevels.map((level) => (
                     <SelectItem key={level} value={level}>
                       {level}
@@ -264,7 +277,7 @@ export function TimesheetDetailModal({
 
               <Button variant="outline" size="sm" onClick={handleExport}>
                 <Download className="h-4 w-4 mr-2" />
-                Export CSV
+                {t('mandates:timesheetModal.exportCsv')}
               </Button>
 
               {(filters.startDate || filters.endDate || filters.lawyerNames || filters.seniorityLevels) && (
@@ -273,7 +286,7 @@ export function TimesheetDetailModal({
                   size="sm"
                   onClick={() => setFilters({})}
                 >
-                  Filter zurücksetzen
+                  {t('mandates:timesheetModal.resetFilters')}
                 </Button>
               )}
             </div>
@@ -284,19 +297,19 @@ export function TimesheetDetailModal({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[50px]"></TableHead>
-                    <TableHead>Datum</TableHead>
-                    <TableHead>Anwalt</TableHead>
-                    <TableHead>Seniority</TableHead>
-                    <TableHead className="text-right">Stunden</TableHead>
-                    <TableHead className="text-right">Stundensatz</TableHead>
-                    <TableHead className="text-right">Betrag</TableHead>
+                    <TableHead>{t('mandates:timesheetModal.date')}</TableHead>
+                    <TableHead>{t('mandates:timesheetModal.lawyer')}</TableHead>
+                    <TableHead>{t('mandates:timesheetModal.seniority')}</TableHead>
+                    <TableHead className="text-right">{t('mandates:timesheetModal.hours')}</TableHead>
+                    <TableHead className="text-right">{t('mandates:timesheetModal.hourlyRate')}</TableHead>
+                    <TableHead className="text-right">{t('mandates:timesheetModal.amount')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredItems.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                        Keine Timesheet-Einträge gefunden
+                        {t('mandates:timesheetModal.noEntries')}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -329,7 +342,7 @@ export function TimesheetDetailModal({
                           <TableRow>
                             <TableCell colSpan={7} className="bg-muted/30">
                               <div className="py-3 px-4">
-                                <div className="text-sm font-medium mb-1">Beschreibung:</div>
+                                <div className="text-sm font-medium mb-1">{t('mandates:timesheetModal.description')}:</div>
                                 <div className="text-sm text-muted-foreground whitespace-pre-wrap">
                                   {item.narrative}
                                 </div>

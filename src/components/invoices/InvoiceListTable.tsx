@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
+import { de, enGB } from "date-fns/locale";
 import { GitCompare, Eye, ChevronRight, Brain, Trash2 } from "lucide-react";
 import {
   Table,
@@ -30,11 +32,16 @@ export function InvoiceListTable({
   onViewComparison,
   onDeleteInvoice,
 }: InvoiceListTableProps) {
+  const { t, i18n } = useTranslation(['invoices', 'common']);
   const [deleteInvoiceId, setDeleteInvoiceId] = useState<string | null>(null);
+  
+  const dateLocale = i18n.language === 'de' ? de : enGB;
+  const numberLocale = i18n.language === 'de' ? 'de-DE' : 'en-GB';
+  
   if (invoices.length === 0) {
     return (
       <div className="border rounded-lg p-12 text-center">
-        <p className="text-muted-foreground">No invoices found</p>
+        <p className="text-muted-foreground">{t('invoices:table.noInvoices')}</p>
       </div>
     );
   }
@@ -44,16 +51,16 @@ export function InvoiceListTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice Number</TableHead>
-            <TableHead>Version</TableHead>
-            <TableHead>Mandate</TableHead>
-            <TableHead>Anbieter</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead className="text-right">Total Amount</TableHead>
-            <TableHead>Line Items</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Allocation</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t('invoices:table.invoiceNumber')}</TableHead>
+            <TableHead>{t('invoices:table.version')}</TableHead>
+            <TableHead>{t('invoices:table.mandate')}</TableHead>
+            <TableHead>{t('invoices:table.anbieter')}</TableHead>
+            <TableHead>{t('invoices:table.date')}</TableHead>
+            <TableHead className="text-right">{t('invoices:table.totalAmount')}</TableHead>
+            <TableHead>{t('invoices:table.lineItems')}</TableHead>
+            <TableHead>{t('invoices:table.status')}</TableHead>
+            <TableHead>{t('invoices:table.allocation')}</TableHead>
+            <TableHead className="text-right">{t('invoices:table.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -70,10 +77,10 @@ export function InvoiceListTable({
               <TableCell>{invoice.mandate?.title || "—"}</TableCell>
               <TableCell>{invoice.anbieter?.name || "—"}</TableCell>
               <TableCell>
-                {format(new Date(invoice.invoice_date), "dd MMM yyyy")}
+                {format(new Date(invoice.invoice_date), "dd MMM yyyy", { locale: dateLocale })}
               </TableCell>
               <TableCell className="text-right font-medium">
-                {invoice.currency} {invoice.total_amount.toLocaleString("de-DE", {
+                {invoice.currency} {invoice.total_amount.toLocaleString(numberLocale, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
@@ -114,7 +121,7 @@ export function InvoiceListTable({
                       }}
                     >
                       <GitCompare className="h-4 w-4 mr-1" />
-                      Compare
+                      {t('invoices:tableActions.compare')}
                     </Button>
                   )}
                   {onViewAnalysis && (
@@ -127,7 +134,7 @@ export function InvoiceListTable({
                       }}
                     >
                       <Brain className="h-4 w-4 mr-1" />
-                      Analysis
+                      {t('invoices:tableActions.analysis')}
                     </Button>
                   )}
                   <Button
@@ -136,7 +143,7 @@ export function InvoiceListTable({
                     onClick={() => onSelectInvoice(invoice)}
                   >
                     <Eye className="h-4 w-4 mr-1" />
-                    Review
+                    {t('invoices:tableActions.review')}
                     <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                   <Button
@@ -147,7 +154,7 @@ export function InvoiceListTable({
                       setDeleteInvoiceId(invoice.id);
                     }}
                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    title="Delete invoice"
+                    title={t('invoices:tableActions.delete')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -167,9 +174,9 @@ export function InvoiceListTable({
             setDeleteInvoiceId(null);
           }
         }}
-        title="Delete Invoice?"
-        description="This will permanently delete the invoice and all associated line items and allocations. This action cannot be undone."
-        confirmText="Delete Invoice"
+        title={t('invoices:deleteDialog.title')}
+        description={t('invoices:deleteDialog.description')}
+        confirmText={t('invoices:deleteDialog.confirmText')}
       />
     </div>
   );

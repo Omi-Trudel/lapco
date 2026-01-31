@@ -1,0 +1,55 @@
+{
+  "title": "Invoice Management",
+  "subtitle": "Review and approve external counsel invoices",
+  
+  "actions": {
+    "uploadInvoice": "Upload Invoice",
+    "generateTestData": "Generate Test Data",
+    "generating": "Generating..."
+  },
+  
+  "filters": {
+    "searchPlaceholder": "Search by invoice number, mandate, or provider...",
+    "allMandates": "All Mandates",
+    "filterByStatus": "Filter by status",
+    "allStatuses": "All Statuses"
+  },
+  
+  "status": {
+    "pendingReview": "Pending Review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "correctionsRequired": "Corrections Required"
+  },
+  
+  "table": {
+    "invoiceNumber": "Invoice Number",
+    "version": "Version",
+    "mandate": "Mandate",
+    "anbieter": "Provider",
+    "date": "Date",
+    "totalAmount": "Total Amount",
+    "lineItems": "Line Items",
+    "status": "Status",
+    "allocation": "Allocation",
+    "actions": "Actions",
+    "noInvoices": "No invoices found"
+  },
+  
+  "tableActions": {
+    "compare": "Compare",
+    "analysis": "Analysis",
+    "review": "Review",
+    "delete": "Delete"
+  },
+  
+  "deleteDialog": {
+    "title": "Delete Invoice?",
+    "description": "This will permanently delete the invoice and all associated line items and allocations. This action cannot be undone.",
+    "confirmText": "Delete Invoice"
+  },
+  
+  "loading": "Loading invoices...",
+  "accessDenied": "Access Denied",
+  "noPermission": "You don't have permission to access invoice management."
+}

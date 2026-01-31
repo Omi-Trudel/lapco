@@ -1,8 +1,10 @@
 {
   "title": "Matters",
-  "subtitle": "Overview of all matters",
+  "subtitle": "Manage your current matters and open the Kanban board.",
+  "pageTitle": "Matter Overview – M&A Kanban",
   "backToMandates": "Back to Matters",
   "loading": "Loading matter data...",
+  "loadingMandates": "Loading matters...",
   "notFound": "Matter not found",
   "createMandate": "New Matter",
   "editMandate": "Edit Matter",
@@ -11,14 +13,25 @@
   "archiveMandate": "Archive",
   "unarchiveMandate": "Restore",
   "noMandates": "No matters found",
+  "noMandatesYet": "No matters yet – create one above.",
+  "noActiveMandates": "No active matters found. Check other status sections.",
+  "noRfpdMandates": "No RFP'd matters yet.",
+  "noArchivedMandates": "No archived matters.",
   "matterType": "Matter Type",
+  "mandateType": "Matter Type",
   "general": "General",
   "owner": "Owner",
+  "ownerLabel": "Owner",
   "confidential": "Confidential",
+  "confidentialDesc": "Confidential (visible only to owner, system administrators and matter members)",
   "template": "Template",
   "selectTemplate": "Select Template",
+  "noTemplate": "No Template",
+  "useNoTemplate": "Use no template",
   "companyTemplates": "Company Templates",
   "personalTemplates": "Personal Templates",
+  "noTemplatesAvailable": "No templates available",
+  "noTemplatesForType": "No templates for {{type}} available",
   "phases": "Phases",
   "workPackages": "Work Packages",
   "budget": "Budget",
@@ -37,16 +50,136 @@
   "templateSaved": "Template saved",
   "templateSavedDesc": "Your changes were saved successfully.",
   "mandateCreated": "Matter created successfully",
+  "mandateCreatedDesc": "Matter \"{{title}}\" was created successfully.",
   "mandateCreatedWithTemplate": "Matter created with template",
-  "mandateUpdated": "Matter updated successfully",
-  "mandateDeleted": "Matter deleted successfully",
+  "mandateCreatedWithTemplateDesc": "Matter \"{{title}}\" with template was created successfully.",
+  "mandateUpdated": "Matter updated",
+  "mandateUpdatedDesc": "Changes have been saved.",
+  "mandateDeleted": "Matter deleted",
+  "mandateDeletedDesc": "The matter and all associated data were deleted successfully.",
   "validationError": "Validation Error",
-  "fillRequiredFields": "Please fill in all required fields",
+  "fillRequiredFields": "Please fill in all required fields.",
   "organizationError": "Organization Error",
-  "noActiveOrganization": "No active organization found",
+  "noActiveOrganization": "No active organization found. Please contact support.",
   "templateWarning": "Template Warning",
   "templateLinkFailed": "Matter created, but template linking failed.",
+  "templateCopyFailed": "Matter created, but template could not be copied.",
   "saveError": "Error saving",
   "loadError": "Error loading",
-  "unexpectedError": "An unexpected error occurred."
+  "unexpectedError": "An unexpected error occurred.",
+  "createError": "Error creating",
+  "updateFailed": "Update failed",
+  "deleteFailed": "Delete failed",
+  "deleteError": "Error deleting the matter.",
+  "deleteErrorForeignKey": "The matter cannot be deleted because linked data exists. Please contact support.",
+  "deleteErrorPermission": "You do not have permission to delete this matter.",
+  "deleteErrorNotFound": "The matter was not found.",
+  "retry": "Retry",
+  "retrying": "Loading...",
+  
+  "sections": {
+    "newMandate": "New Matter",
+    "openMatters": "Open Matters (not yet RFP'd)",
+    "activeMatters": "Active Matters",
+    "rfxInProgress": "RfX in progress",
+    "archive": "Archive"
+  },
+  
+  "openMatterInfo": "These matters were created but not yet sent as RFP. You can edit the Kanban board and then create an RFP.",
+  
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "e.g. Acquisition Target Company X",
+    "description": "Description",
+    "descriptionPlaceholder": "Brief description",
+    "mandateTitlePlaceholder": "Enter matter title...",
+    "mandateDescPlaceholder": "Enter matter description...",
+    "selectMatterType": "Select matter type...",
+    "selectOwner": "Select owner...",
+    "selectStatus": "Select status...",
+    "create": "Create",
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "titleRequired": "Title is required"
+  },
+  
+  "buttons": {
+    "create": "Create",
+    "edit": "Edit",
+    "kanban": "Kanban",
+    "createRfp": "Create RFP",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete"
+  },
+  
+  "fields": {
+    "created": "Created",
+    "lawFirm": "Law Firm",
+    "type": "Type"
+  },
+  
+  "deleteDialog": {
+    "title": "Do you really want to delete the matter?",
+    "description": "This action cannot be undone. This will permanently delete the matter and all associated data."
+  },
+  
+  "accessManagement": {
+    "title": "Access Management",
+    "description": "For confidential matters, only the owner, system administrators and selected users have access.",
+    "selectUsers": "Select users with access",
+    "selectUsersPlaceholder": "Select users..."
+  },
+  
+  "budgetCard": {
+    "title": "Budget Consumption (Hourly)",
+    "workPackagesCount": "{{count}} Work Package(s) with hourly billing",
+    "consumed": "consumed",
+    "consumedLabel": "Consumed",
+    "budgetLabel": "Budget",
+    "remaining": "Remaining",
+    "overBudget": "{{count}} Work Package(s) over budget",
+    "noBudgetDefined": "No budget defined"
+  },
+  
+  "budgetStatus": {
+    "consumed": "consumed",
+    "budgetExceeded": "Budget exceeded",
+    "exceededBy": "Exceeded by"
+  },
+  
+  "workPackageCard": {
+    "inScope": "In Scope",
+    "outOfScope": "Out of Scope",
+    "activities": "Activities",
+    "code": "Code",
+    "timesheetCodeTooltip": "Timesheet code for hourly billed work packages"
+  },
+  
+  "droppablePhase": {
+    "addWorkPackage": "Add Work Package",
+    "new": "New"
+  },
+  
+  "timesheetModal": {
+    "totalHours": "Total Hours",
+    "totalAmount": "Total Amount",
+    "entries": "Entries",
+    "avgHourlyRate": "Avg. Hourly Rate",
+    "period": "Period",
+    "lawyer": "Lawyer",
+    "allLawyers": "All Lawyers",
+    "seniority": "Seniority",
+    "allLevels": "All Levels",
+    "exportCsv": "Export CSV",
+    "resetFilters": "Reset Filters",
+    "date": "Date",
+    "hours": "Hours",
+    "hourlyRate": "Hourly Rate",
+    "amount": "Amount",
+    "description": "Description",
+    "noEntries": "No timesheet entries found"
+  }
 }
