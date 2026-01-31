@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { OrganizationGuard } from "@/components/shared/OrganizationGuard";
@@ -14,16 +15,17 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
-const steps = [
-  { id: 1, title: "Startpunkt", component: RFPStartpoint },
-  { id: 2, title: "AI Smart Scoping", component: AISmartScoping },
-  { id: 3, title: "Strukturierung", component: RFPStructure },
-  { id: 4, title: "Einstellungen", component: RFPSettings },
-  { id: 5, title: "Kanzlei-Einladung", component: InviteLawFirms },
-  { id: 6, title: "Review & Versand", component: RFPReviewSend },
-];
-
 export default function RFPCreation() {
+  const { t } = useTranslation(['rfp', 'common']);
+  
+  const steps = [
+    { id: 1, title: t('rfp:steps.startpoint'), component: RFPStartpoint },
+    { id: 2, title: t('rfp:steps.aiSmartScoping'), component: AISmartScoping },
+    { id: 3, title: t('rfp:steps.structuring'), component: RFPStructure },
+    { id: 4, title: t('rfp:steps.settings'), component: RFPSettings },
+    { id: 5, title: t('rfp:steps.lawFirmInvitation'), component: InviteLawFirms },
+    { id: 6, title: t('rfp:steps.reviewAndSend'), component: RFPReviewSend },
+  ];
   const [searchParams] = useSearchParams();
   const mandateId = searchParams.get('mandateId');
   const rfpIdParam = searchParams.get('rfpId');
@@ -256,8 +258,8 @@ export default function RFPCreation() {
     } catch (error) {
       console.error('Error saving RFP data:', error);
       toast({
-        title: "Fehler beim Speichern",
-        description: "Die RFP-Daten konnten nicht gespeichert werden.",
+        title: t('rfp:saveError'),
+        description: t('rfp:saveErrorDesc'),
         variant: "destructive"
       });
     }
@@ -324,8 +326,8 @@ export default function RFPCreation() {
     };
     await saveRFPData(dataToSave, undefined, !rfpId);
     toast({
-      title: "Gespeichert",
-      description: "RFP-Daten wurden erfolgreich gespeichert.",
+      title: t('rfp:saveSuccess'),
+      description: t('rfp:saveSuccessDesc'),
     });
   };
   return (
@@ -338,23 +340,23 @@ export default function RFPCreation() {
             <div className="max-w-4xl mx-auto">
             {/* Header */}
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-legal-gray mb-2">RFP Erstellung</h1>
+              <h1 className="text-3xl font-bold text-legal-gray mb-2">{t('rfp:creation.title')}</h1>
               {mandateTitle && (
                 <div className="mb-2">
-                  <span className="text-sm text-muted-foreground">Mandat: </span>
+                  <span className="text-sm text-muted-foreground">{t('rfp:creation.mandate')}: </span>
                   <span className="font-medium text-legal-gray">{mandateTitle}</span>
                 </div>
               )}
-              <p className="text-muted-foreground">Erstellen Sie systematisch Ihre Request for Proposal</p>
+              <p className="text-muted-foreground">{t('rfp:creation.description')}</p>
             </div>
 
             {/* Progress Card */}
             <Card className="p-6 mt-8 shadow-card">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-legal-gray">
-                  Schritt {currentStep} von {steps.length}: {steps[currentStep - 1]?.title}
+                  {t('rfp:creation.step')} {currentStep} {t('rfp:creation.of')} {steps.length}: {steps[currentStep - 1]?.title}
                 </h2>
-                <span className="text-sm text-muted-foreground">{Math.round(progress)}% abgeschlossen</span>
+                <span className="text-sm text-muted-foreground">{Math.round(progress)}% {t('rfp:creation.completed')}</span>
               </div>
               <Progress value={progress} className="h-2" />
               

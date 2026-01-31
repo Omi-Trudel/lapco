@@ -1,6 +1,22 @@
 {
   "title": "RfPs",
   "subtitle": "Übersicht aller Request for Proposals",
+  "creation": {
+    "title": "RfP Erstellung",
+    "description": "Erstellen Sie systematisch Ihre Request for Proposal",
+    "step": "Schritt",
+    "of": "von",
+    "completed": "abgeschlossen",
+    "mandate": "Mandat"
+  },
+  "steps": {
+    "startpoint": "Startpunkt",
+    "aiSmartScoping": "AI Smart Scoping",
+    "structuring": "Strukturierung",
+    "settings": "Einstellungen",
+    "lawFirmInvitation": "Kanzlei-Einladung",
+    "reviewAndSend": "Review & Versand"
+  },
   "createRfp": "Neuen RfP erstellen",
   "editRfp": "RfP bearbeiten",
   "deleteRfp": "RfP löschen",
@@ -26,6 +42,10 @@
   "errorLoading": "Fehler beim Laden der RfPs",
   "errorDeleting": "Fehler beim Löschen des RfPs",
   "errorUpdating": "Fehler beim Aktualisieren des Status",
+  "saveSuccess": "Gespeichert",
+  "saveSuccessDesc": "RfP-Daten wurden erfolgreich gespeichert.",
+  "saveError": "Fehler beim Speichern",
+  "saveErrorDesc": "Die RfP-Daten konnten nicht gespeichert werden.",
   "invited": "Eingeladen",
   "participated": "Teilgenommen",
   "won": "Gewonnen",
