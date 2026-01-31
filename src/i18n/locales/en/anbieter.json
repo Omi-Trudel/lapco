@@ -1,0 +1,12 @@
+{
+  "profile": "Profile",
+  "rateCard": "Rate Card",
+  "relationship": "Relationship",
+  "performance": "Performance",
+  "assessments": "Assessments",
+  "documents": "Documents",
+  "reporting": "Reports",
+  "annualReviews": "Annual Reviews",
+  "backToOverview": "Back to Overview",
+  "notFound": "Provider not found or error loading"
+}
