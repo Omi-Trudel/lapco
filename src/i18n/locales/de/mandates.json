@@ -1,24 +1,37 @@
 {
-  "title": "Matters",
-  "subtitle": "Übersicht aller Matters",
-  "backToMandates": "Zurück zu Matters",
-  "loading": "Lade Matter-Daten...",
-  "notFound": "Matter nicht gefunden",
-  "createMandate": "Neues Matter",
-  "editMandate": "Matter bearbeiten",
-  "deleteMandate": "Matter löschen",
+  "title": "Mandate",
+  "subtitle": "Verwalten Sie Ihre aktuellen Mandate und öffnen Sie das Kanban-Board.",
+  "pageTitle": "Mandate Übersicht – M&A Kanban",
+  "backToMandates": "Zurück zu Mandaten",
+  "loading": "Lade Mandatsdaten...",
+  "loadingMandates": "Lade Mandate...",
+  "notFound": "Mandat nicht gefunden",
+  "createMandate": "Neues Mandat",
+  "editMandate": "Mandat bearbeiten",
+  "deleteMandate": "Mandat löschen",
   "openMandate": "Öffnen",
   "archiveMandate": "Archivieren",
   "unarchiveMandate": "Wiederherstellen",
-  "noMandates": "Keine Matters gefunden",
-  "matterType": "Matter Type",
+  "noMandates": "Keine Mandate gefunden",
+  "noMandatesYet": "Noch keine Mandate – legen Sie oben eines an.",
+  "noActiveMandates": "Keine aktiven Mandate gefunden. Überprüfen Sie andere Statusbereiche.",
+  "noRfpdMandates": "Noch keine RFP'd Mandate.",
+  "noArchivedMandates": "Keine archivierten Mandate.",
+  "matterType": "Mandatstyp",
+  "mandateType": "Mandatstyp",
   "general": "Allgemein",
   "owner": "Verantwortlich",
+  "ownerLabel": "Eigentümer",
   "confidential": "Vertraulich",
+  "confidentialDesc": "Vertraulich (nur für Eigentümer, Systemadministratoren und Mandatsmitglieder sichtbar)",
   "template": "Vorlage",
   "selectTemplate": "Vorlage auswählen",
+  "noTemplate": "Keine Vorlage",
+  "useNoTemplate": "Keine Vorlage verwenden",
   "companyTemplates": "Unternehmensvorlagen",
   "personalTemplates": "Persönliche Vorlagen",
+  "noTemplatesAvailable": "Keine Vorlagen verfügbar",
+  "noTemplatesForType": "Keine Vorlagen für {{type}} verfügbar",
   "phases": "Phasen",
   "workPackages": "Arbeitspakete",
   "budget": "Budget",
@@ -31,22 +44,142 @@
   "editTemplate": "Template bearbeiten",
   "print": "Drucken",
   "noTemplate": "Kein Template gefunden",
-  "noTemplateDesc": "Für dieses Matter ist kein Template verfügbar.",
-  "noTemplateForMandate": "Kein Template für dieses Matter gefunden.",
+  "noTemplateDesc": "Für dieses Mandat ist kein Template verfügbar.",
+  "noTemplateForMandate": "Kein Template für dieses Mandat gefunden.",
   "createTemplateHint": "Erstellen Sie ein Template, um die Arbeitspaket-Struktur zu definieren.",
   "templateSaved": "Template gespeichert",
   "templateSavedDesc": "Ihre Änderungen wurden erfolgreich gespeichert.",
-  "mandateCreated": "Matter erfolgreich erstellt",
-  "mandateCreatedWithTemplate": "Matter mit Template erstellt",
-  "mandateUpdated": "Matter erfolgreich aktualisiert",
-  "mandateDeleted": "Matter erfolgreich gelöscht",
+  "mandateCreated": "Mandat erstellt",
+  "mandateCreatedDesc": "Mandat \"{{title}}\" wurde erfolgreich erstellt.",
+  "mandateCreatedWithTemplate": "Mandat mit Template erstellt",
+  "mandateCreatedWithTemplateDesc": "Mandat \"{{title}}\" mit Template wurde erfolgreich erstellt.",
+  "mandateUpdated": "Mandat aktualisiert",
+  "mandateUpdatedDesc": "Die Änderungen wurden gespeichert.",
+  "mandateDeleted": "Mandat gelöscht",
+  "mandateDeletedDesc": "Das Mandat und alle zugehörigen Daten wurden erfolgreich gelöscht.",
   "validationError": "Validierungsfehler",
-  "fillRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
+  "fillRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus.",
   "organizationError": "Organisationsfehler",
-  "noActiveOrganization": "Keine aktive Organisation gefunden",
+  "noActiveOrganization": "Keine aktive Organisation gefunden. Bitte kontaktieren Sie den Support.",
   "templateWarning": "Template-Warnung",
-  "templateLinkFailed": "Matter erstellt, aber Template-Verknüpfung fehlgeschlagen.",
+  "templateLinkFailed": "Mandat erstellt, aber Template-Verknüpfung fehlgeschlagen.",
+  "templateCopyFailed": "Mandat wurde erstellt, aber Template konnte nicht kopiert werden.",
   "saveError": "Fehler beim Speichern",
   "loadError": "Fehler beim Laden",
-  "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten."
+  "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten.",
+  "createError": "Fehler beim Erstellen",
+  "updateFailed": "Aktualisierung fehlgeschlagen",
+  "deleteFailed": "Löschen fehlgeschlagen",
+  "deleteError": "Fehler beim Löschen des Mandats.",
+  "deleteErrorForeignKey": "Das Mandat kann nicht gelöscht werden, da noch verknüpfte Daten existieren. Bitte kontaktieren Sie den Support.",
+  "deleteErrorPermission": "Sie haben keine Berechtigung, dieses Mandat zu löschen.",
+  "deleteErrorNotFound": "Das Mandat wurde nicht gefunden.",
+  "retry": "Erneut versuchen",
+  "retrying": "Lädt...",
+  
+  "sections": {
+    "newMandate": "Neues Mandat",
+    "openMatters": "Offene Mandate (noch kein RFP)",
+    "activeMatters": "Aktive Mandate",
+    "rfxInProgress": "RfX in Progress",
+    "archive": "Archiv"
+  },
+  
+  "openMatterInfo": "Diese Mandate wurden erstellt, aber noch nicht als RFP versendet. Sie können das Kanban-Board bearbeiten und dann einen RFP erstellen.",
+  
+  "form": {
+    "title": "Titel",
+    "titlePlaceholder": "z. B. Übernahme Zielunternehmen X",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Kurzbeschreibung",
+    "mandateTitlePlaceholder": "Mandatstitel eingeben...",
+    "mandateDescPlaceholder": "Mandatsbeschreibung eingeben...",
+    "selectMatterType": "Mandatstyp wählen...",
+    "selectOwner": "Eigentümer wählen...",
+    "selectStatus": "Status wählen...",
+    "create": "Erstellen",
+    "save": "Speichern",
+    "saving": "Speichern...",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "titleRequired": "Titel ist erforderlich"
+  },
+  
+  "buttons": {
+    "create": "Erstellen",
+    "edit": "Bearbeiten",
+    "kanban": "Kanban",
+    "createRfp": "RFP erstellen",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "delete": "Löschen"
+  },
+  
+  "fields": {
+    "created": "Erstellt",
+    "lawFirm": "Kanzlei",
+    "type": "Typ"
+  },
+  
+  "deleteDialog": {
+    "title": "Möchten Sie das Mandat wirklich löschen?",
+    "description": "Diese Aktion kann nicht rückgängig gemacht werden. Das Mandat und alle zugehörigen Daten werden dauerhaft gelöscht."
+  },
+  
+  "accessManagement": {
+    "title": "Zugriffsmanagement",
+    "description": "Bei vertraulichen Mandaten haben nur der Eigentümer, Systemadministratoren und ausgewählte Benutzer Zugriff.",
+    "selectUsers": "Benutzer mit Zugriff auswählen",
+    "selectUsersPlaceholder": "Benutzer auswählen..."
+  },
+  
+  "budgetCard": {
+    "title": "Budget-Verbrauch (Aufwand)",
+    "workPackagesCount": "{{count}} Arbeitspaket(e) mit Stundenabrechnung",
+    "consumed": "verbraucht",
+    "consumedLabel": "Verbraucht",
+    "budgetLabel": "Budget",
+    "remaining": "Verbleibend",
+    "overBudget": "{{count}} Arbeitspaket(e) über Budget",
+    "noBudgetDefined": "Kein Budget definiert"
+  },
+  
+  "budgetStatus": {
+    "consumed": "verbraucht",
+    "budgetExceeded": "Budget überschritten",
+    "exceededBy": "Überzogen um"
+  },
+  
+  "workPackageCard": {
+    "inScope": "In Scope",
+    "outOfScope": "Out of Scope",
+    "activities": "Aktivitäten",
+    "code": "Code",
+    "timesheetCodeTooltip": "Timesheet-Code für stundenbasis-abgerechnete Arbeitspakete"
+  },
+  
+  "droppablePhase": {
+    "addWorkPackage": "Arbeitspaket hinzufügen",
+    "new": "Neu"
+  },
+  
+  "timesheetModal": {
+    "totalHours": "Gesamtstunden",
+    "totalAmount": "Gesamtbetrag",
+    "entries": "Einträge",
+    "avgHourlyRate": "Ø Stundensatz",
+    "period": "Zeitraum",
+    "lawyer": "Anwalt",
+    "allLawyers": "Alle Anwälte",
+    "seniority": "Seniority",
+    "allLevels": "Alle Stufen",
+    "exportCsv": "Export CSV",
+    "resetFilters": "Filter zurücksetzen",
+    "date": "Datum",
+    "hours": "Stunden",
+    "hourlyRate": "Stundensatz",
+    "amount": "Betrag",
+    "description": "Beschreibung",
+    "noEntries": "Keine Timesheet-Einträge gefunden"
+  }
 }

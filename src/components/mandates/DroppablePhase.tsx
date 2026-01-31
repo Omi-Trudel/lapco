@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,7 @@ export function DroppablePhase({
   onEditPackage,
   isMATemplate = false
 }: DroppablePhaseProps) {
+  const { t } = useTranslation(['mandates', 'common']);
   const { isOver, setNodeRef } = useDroppable({
     id: phase.id,
   });
@@ -68,7 +70,7 @@ export function DroppablePhase({
               className="w-full"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Arbeitspaket hinzufügen
+              {t('mandates:droppablePhase.addWorkPackage')}
             </Button>
           </CardHeader>
           
@@ -110,7 +112,7 @@ export function DroppablePhase({
       <div className="flex items-center justify-between mb-3">
         <CardTitle className="text-base text-legal-gray">{phaseLabel}</CardTitle>
         <Button size="sm" variant="secondary" onClick={onCreatePackage}>
-          <Plus className="h-4 w-4 mr-1" /> Neu
+          <Plus className="h-4 w-4 mr-1" /> {t('mandates:droppablePhase.new')}
         </Button>
       </div>
       <div className="space-y-2 min-h-[200px]">

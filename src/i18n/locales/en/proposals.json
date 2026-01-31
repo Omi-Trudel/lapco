@@ -1,0 +1,56 @@
+{
+  "title": "Proposal Comparison",
+  "loading": "Loading...",
+  "loadError": "Error loading",
+  "proposalDataError": "Proposal data could not be loaded.",
+  "backToRFPs": "Back to RFPs",
+  
+  "metrics": {
+    "comparisonValue": "Comparison Value (Fixed Fee only)",
+    "totalPrice": "TBV (Total Bid Value)",
+    "normalizedEstimate": "Normalized Estimate",
+    "blendedRate": "Blended Rate"
+  },
+  
+  "actions": {
+    "hideRates": "Hide Rates",
+    "showRates": "Show Rates",
+    "whatIf": "What-If",
+    "aiAnalysis": "AI Analysis",
+    "rfpDetails": "RFP Details",
+    "export": "Export",
+    "awardMandate": "Award Mandate"
+  },
+  
+  "status": {
+    "invited": "Invited",
+    "submitted": "Submitted",
+    "inProgress": "In Progress",
+    "providers": "Providers"
+  },
+  
+  "proposalActions": {
+    "openProposal": "Open Proposal",
+    "viewingDetails": "Opening details for {{firm}}.",
+    "startNegotiation": "Start Negotiation",
+    "negotiationStarting": "Starting negotiation with {{firm}}."
+  },
+  
+  "award": {
+    "error": "Error",
+    "mandateIdNotFound": "Mandate ID not found.",
+    "mandateAwarded": "Mandate Awarded ✓",
+    "mandateAwardedDesc": "{{firm}} has been awarded the mandate. Status: Active.",
+    "awardError": "Error Awarding",
+    "awardErrorDesc": "The mandate could not be awarded."
+  },
+  
+  "awardDialog": {
+    "title": "Award Mandate",
+    "description": "You are about to award the mandate to {{firm}}. This will notify the provider and update the mandate status to 'Active'.",
+    "budgetWarning": "Budget Warning",
+    "totalBidValue": "Total Bid Value",
+    "cancel": "Cancel",
+    "confirm": "Award Mandate"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "title": "Rechnungsverwaltung",
+  "subtitle": "Prüfen und genehmigen Sie Rechnungen externer Kanzleien",
+  
+  "actions": {
+    "uploadInvoice": "Rechnung hochladen",
+    "generateTestData": "Testdaten generieren",
+    "generating": "Generiere..."
+  },
+  
+  "filters": {
+    "searchPlaceholder": "Suche nach Rechnungsnummer, Mandat oder Anbieter...",
+    "allMandates": "Alle Mandate",
+    "filterByStatus": "Nach Status filtern",
+    "allStatuses": "Alle Status"
+  },
+  
+  "status": {
+    "pendingReview": "Ausstehende Prüfung",
+    "approved": "Genehmigt",
+    "rejected": "Abgelehnt",
+    "correctionsRequired": "Korrekturen erforderlich"
+  },
+  
+  "table": {
+    "invoiceNumber": "Rechnungsnummer",
+    "version": "Version",
+    "mandate": "Mandat",
+    "anbieter": "Anbieter",
+    "date": "Datum",
+    "totalAmount": "Gesamtbetrag",
+    "lineItems": "Positionen",
+    "status": "Status",
+    "allocation": "Zuordnung",
+    "actions": "Aktionen",
+    "noInvoices": "Keine Rechnungen gefunden"
+  },
+  
+  "tableActions": {
+    "compare": "Vergleichen",
+    "analysis": "Analyse",
+    "review": "Prüfen",
+    "delete": "Löschen"
+  },
+  
+  "deleteDialog": {
+    "title": "Rechnung löschen?",
+    "description": "Die Rechnung und alle zugehörigen Positionen und Zuordnungen werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirmText": "Rechnung löschen"
+  },
+  
+  "loading": "Lade Rechnungen...",
+  "accessDenied": "Zugriff verweigert",
+  "noPermission": "Sie haben keine Berechtigung auf die Rechnungsverwaltung zuzugreifen."
+}

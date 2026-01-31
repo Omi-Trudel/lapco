@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { StandardWorkPackage } from '@/types/workpackage';
@@ -9,6 +10,8 @@ interface BudgetOverviewCardProps {
 }
 
 export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
+  const { t } = useTranslation(['mandates', 'common']);
+  
   // Debug logging
   const aufwandWPs = workPackages.filter(wp => wp.pricing_type === 'aufwand');
   console.log('BudgetOverviewCard rendering', {
@@ -55,7 +58,7 @@ export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          <span>Budget-Verbrauch (Aufwand)</span>
+          <span>{t('mandates:budgetCard.title')}</span>
           {isOverBudget ? (
             <AlertTriangle className="h-5 w-5 text-destructive" />
           ) : usagePercent > 70 ? (
@@ -65,7 +68,7 @@ export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
           )}
         </CardTitle>
         <CardDescription>
-          {stats.count} Work Package{stats.count !== 1 ? 's' : ''} mit Stundenabrechnung
+          {t('mandates:budgetCard.workPackagesCount', { count: stats.count })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -75,7 +78,7 @@ export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
               {usagePercent.toFixed(1)}%
             </span>
             <span className="text-sm text-muted-foreground">
-              verbraucht
+              {t('mandates:budgetCard.consumed')}
             </span>
           </div>
           <Progress 
@@ -90,18 +93,18 @@ export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
 
         <div className="grid grid-cols-2 gap-4 pt-2">
           <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Verbraucht</div>
+            <div className="text-xs text-muted-foreground">{t('mandates:budgetCard.consumedLabel')}</div>
             <div className="text-lg font-semibold">{formatCurrency(stats.totalWIP)}</div>
           </div>
           <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Budget</div>
+            <div className="text-xs text-muted-foreground">{t('mandates:budgetCard.budgetLabel')}</div>
             <div className="text-lg font-semibold">{formatCurrency(stats.totalBudget)}</div>
           </div>
         </div>
 
         <div className="pt-2 border-t">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Verbleibend</span>
+            <span className="text-muted-foreground">{t('mandates:budgetCard.remaining')}</span>
             <span className={`font-medium ${isOverBudget ? 'text-destructive' : 'text-foreground'}`}>
               {formatCurrency(remaining)}
             </span>
@@ -110,7 +113,7 @@ export function BudgetOverviewCard({ workPackages }: BudgetOverviewCardProps) {
             <div className="flex items-center gap-2 mt-2 text-sm text-destructive">
               <AlertTriangle className="h-4 w-4" />
               <span>
-                {stats.overBudgetCount} Work Package{stats.overBudgetCount !== 1 ? 's' : ''} über Budget
+                {t('mandates:budgetCard.overBudget', { count: stats.overBudgetCount })}
               </span>
             </div>
           )}

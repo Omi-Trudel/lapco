@@ -1,0 +1,56 @@
+{
+  "title": "Angebotsvergleich",
+  "loading": "Laden...",
+  "loadError": "Fehler beim Laden",
+  "proposalDataError": "Angebotsdaten konnten nicht geladen werden.",
+  "backToRFPs": "Zurück zu RFPs",
+  
+  "metrics": {
+    "comparisonValue": "Comparison Value (nur Festpreis)",
+    "totalPrice": "TBV (Total Bid Value)",
+    "normalizedEstimate": "Normalized Estimate",
+    "blendedRate": "Blended Rate"
+  },
+  
+  "actions": {
+    "hideRates": "Raten ausblenden",
+    "showRates": "Raten anzeigen",
+    "whatIf": "What-If",
+    "aiAnalysis": "KI-Analyse",
+    "rfpDetails": "RFP Details",
+    "export": "Export",
+    "awardMandate": "Mandat vergeben"
+  },
+  
+  "status": {
+    "invited": "Eingeladen",
+    "submitted": "Eingereicht",
+    "inProgress": "In Bearbeitung",
+    "providers": "Anbieter"
+  },
+  
+  "proposalActions": {
+    "openProposal": "Angebot öffnen",
+    "viewingDetails": "Detailansicht für {{firm}} wird geöffnet.",
+    "startNegotiation": "Verhandlung starten",
+    "negotiationStarting": "Verhandlung mit {{firm}} wird eingeleitet."
+  },
+  
+  "award": {
+    "error": "Fehler",
+    "mandateIdNotFound": "Mandate ID nicht gefunden.",
+    "mandateAwarded": "Mandat vergeben ✓",
+    "mandateAwardedDesc": "{{firm}} wurde das Mandat zugewiesen. Status: Active.",
+    "awardError": "Fehler beim Vergeben",
+    "awardErrorDesc": "Das Mandat konnte nicht vergeben werden."
+  },
+  
+  "awardDialog": {
+    "title": "Mandat vergeben",
+    "description": "Sie sind dabei, das Mandat an {{firm}} zu vergeben. Der Anbieter wird benachrichtigt und der Mandatsstatus auf 'Aktiv' gesetzt.",
+    "budgetWarning": "Budget-Warnung",
+    "totalBidValue": "Gesamtangebotswert",
+    "cancel": "Abbrechen",
+    "confirm": "Mandat vergeben"
+  }
+}
