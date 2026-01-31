@@ -1,269 +1,285 @@
 
 
-## Plan: Multi-Language UI (Deutsch / English)
+## Plan: Complete i18n Migration - All Remaining German Text
 
-### Mein Verständnis
+### Problem Analysis
 
-Sie möchten, dass die gesamte Benutzeroberfläche der eRfP-Plattform in zwei Sprachen verfügbar ist:
+After a thorough scan of the codebase, I've identified that while the i18n infrastructure is in place (8 translation files per language), a large portion of the UI still contains hardcoded German text. This explains why switching to English doesn't translate everything.
 
-| Sprache | Flagge | Standard |
-|---------|--------|----------|
-| 🇩🇪 Deutsch | Deutschland-Flagge | Ja (aktuell) |
-| 🇬🇧 English | UK-Flagge | Nein |
+### Scope of Remaining Work
 
-**Anforderungen:**
-1. Ein Sprachumschalter mit Flaggen im Header
-2. Wenn der Benutzer die Sprache wechselt, werden **ALLE UI-Texte** in der gewählten Sprache angezeigt
-3. Die gewählte Sprache wird gespeichert (localStorage), damit sie beim nächsten Besuch erhalten bleibt
-4. Keine Änderungen an der Funktionalität – nur Textübersetzungen
+#### Currently Translated (8 namespaces):
+- `common.json` - Basic words (Save, Cancel, etc.)
+- `navigation.json` - Sidebar menu items
+- `auth.json` - Login/logout
+- `dashboard.json` - Dashboard KPIs
+- `providers.json` - Provider overview page
+- `anbieter.json` - Provider details tabs
+- `mandates.json` - Matters page (partial)
+- `rfp.json` - RFP creation (partial)
 
----
+#### Components with Hardcoded German (Need Migration):
 
-### Technischer Ansatz
+| Component Category | Files | Example German Text |
+|-------------------|-------|---------------------|
+| **SRM Components** | ~8 files | "Kanzleiprofil", "Bearbeiten", "Speichern", "Bewertung erstellt" |
+| **Anbieter Profile** | 2 files | "Kein Profil verfügbar", "Profilbeschreibung" |
+| **Anbieter Rate Card** | 1 file | "Stundensätze gespeichert", "Vergleichsmodus", "Kanzleien" |
+| **Performance/KPI** | 2 files | "Durchschnittliche Bewertung", "Pünktliche Lieferung" |
+| **Documents/Timeline** | 2 files | "Dokument hochgeladen", "Neues Ereignis" |
+| **Assessments/Reviews** | 4 files | "Neue Bewertung", "Jahresgespräche" |
+| **Budget** | ~6 files | "Kein Budget vorhanden", "Budgetallokationen" |
+| **Mandates/Matters** | ~4 files | "Mandat erstellt", "Validierungsfehler" |
+| **Auctions** | ~6 files | "Bieter-Ranking", "Gebotsverlauf", "Verbleibend" |
+| **Templates** | ~3 files | "Vorlage bearbeiten", "Fehler beim Löschen" |
+| **Invoices** | ~5 files | Toast messages, form labels |
+| **Proposals** | ~3 files | Comparison views |
+| **Dialogs/Forms** | ~20 files | All CRUD dialogs |
 
-Ich werde die Bibliothek **react-i18next** verwenden, die der Industriestandard für React-Internationalisierung ist.
-
-#### Neue Abhängigkeiten
-```
-i18next
-react-i18next
-i18next-browser-languagedetector
-```
-
----
-
-### Architektur-Übersicht
-
-```text
-src/
-├── i18n/
-│   ├── index.ts              # i18n-Konfiguration
-│   └── locales/
-│       ├── de/
-│       │   ├── common.json   # Gemeinsame Übersetzungen
-│       │   ├── navigation.json
-│       │   ├── dashboard.json
-│       │   ├── rfp.json
-│       │   ├── providers.json
-│       │   ├── mandates.json
-│       │   ├── auctions.json
-│       │   ├── budget.json
-│       │   └── ...
-│       └── en/
-│           ├── common.json
-│           ├── navigation.json
-│           ├── dashboard.json
-│           ├── rfp.json
-│           ├── providers.json
-│           ├── mandates.json
-│           ├── auctions.json
-│           ├── budget.json
-│           └── ...
-├── components/
-│   └── layout/
-│       └── LanguageSwitcher.tsx  # Neue Komponente
-```
+**Total: ~60+ components need migration**
 
 ---
 
-### Implementierungsschritte
+### Implementation Approach
 
-#### Schritt 1: Bibliotheken installieren
+I will create comprehensive translation files and update each component to use the `useTranslation` hook.
 
-Neue Pakete hinzufügen:
-- `i18next` - Core-Bibliothek
-- `react-i18next` - React-Bindings
-- `i18next-browser-languagedetector` - Erkennt Browser-Sprache
+### New Translation Namespaces Required
 
-#### Schritt 2: i18n-Konfiguration erstellen
+| Namespace | Content |
+|-----------|---------|
+| `srm.json` | Supplier Relationship Management (profiles, assessments, reviews, KPIs, documents, timeline) |
+| `budget.json` | Budget management (overview, allocations, approvals) |
+| `auctions.json` | Auction module (setup, bidding, comparison) |
+| `invoices.json` | Invoice management |
+| `proposals.json` | Proposal comparison |
+| `templates.json` | Template management |
+| `forms.json` | Common form labels, validation messages |
+| `toasts.json` | Success/error toast messages |
 
-**Datei: `src/i18n/index.ts`**
-```typescript
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
+---
 
-// Import translations
-import deCommon from './locales/de/common.json';
-import deNavigation from './locales/de/navigation.json';
-// ... weitere DE-Importe
+### Detailed Component Migration
 
-import enCommon from './locales/en/common.json';
-import enNavigation from './locales/en/navigation.json';
-// ... weitere EN-Importe
+#### Phase 1: SRM Module (High Priority - Current Page)
 
-i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources: {
-      de: { common: deCommon, navigation: deNavigation, ... },
-      en: { common: enCommon, navigation: enNavigation, ... }
-    },
-    fallbackLng: 'de',
-    defaultNS: 'common',
-    interpolation: { escapeValue: false }
-  });
+**Files to Migrate:**
+1. `src/components/anbieter/AnbieterProfile.tsx`
+   - "Kanzleiprofil" → `t('srm:lawFirmProfile')`
+   - "Bearbeiten" → `t('common:edit')`
+   - "Speichern..." → `t('common:saving')`
+   - "Profil gespeichert" → `t('srm:profileSaved')`
+   
+2. `src/components/anbieter/AnbieterRateCard.tsx`
+   - "Rate Card" (unchanged - brand term)
+   - "Admin - Bearbeitbar" → `t('srm:adminEditable')`
+   - "Nur Anzeige" → `t('srm:viewOnly')`
+   - "Vergleichsmodus" → `t('srm:comparisonMode')`
+   - "Kanzleien" → `t('srm:lawFirms')`
+   - "Stundensätze gespeichert" → `t('srm:ratesSaved')`
 
-export default i18n;
-```
+3. `src/components/srm/PerformanceOverview.tsx`
+   - "Durchschnittliche Bewertung" → `t('srm:averageRating')`
+   - "Would Rehire Rate" (unchanged - industry term)
+   - "Gesamt Assessments" → `t('srm:totalAssessments')`
+   - "Pünktliche Lieferung" → `t('srm:onTimeDelivery')`
+   - "Aktuelle KPIs" → `t('srm:currentKPIs')`
+   
+4. `src/components/srm/AssessmentsList.tsx`
+   - Status labels: "Entwurf", "Interne Prüfung", "Abgeschlossen"
+   - Type labels: "Post-Mandat", "Quartalsweise", "Jährlich"
+   - "Neues Assessment" → `t('srm:newAssessment')`
+   
+5. `src/components/srm/AnnualReviewsList.tsx`
+   - "Jahresgespräche" → `t('srm:annualReviews')`
+   - "Abgeschlossen" / "Geplant" → status translations
+   
+6. `src/components/srm/DocumentManagement.tsx`
+   - Document type labels
+   - "Dokument hinzufügen", "Dokument hochgeladen"
+   
+7. `src/components/srm/TimelineManagement.tsx`
+   - Event type labels
+   - "Beziehungsverlauf", "Neues Ereignis"
+   
+8. `src/components/srm/SupplierRelationshipTab.tsx`
+   - "Lieferantenbeziehung", "Bevorzugter Lieferant"
+   - Risk ratings: "Niedrig", "Mittel", "Hoch"
+   
+9. `src/components/srm/KPIDashboard.tsx`
+   - KPI labels
+   
+10. `src/components/srm/SRMReportingPanel.tsx`
+    - Report labels, export text
 
-#### Schritt 3: Übersetzungsdateien erstellen
+#### Phase 2: Budget Module
 
-**Beispiel `src/i18n/locales/de/common.json`:**
+**Files to Migrate:**
+- `src/pages/Budget.tsx`
+- `src/components/budget/*.tsx` (all budget components)
+
+#### Phase 3: Auctions Module
+
+**Files to Migrate:**
+- `src/pages/Auctions.tsx`
+- `src/components/auctions/*.tsx`
+- `src/components/auctions/live/*.tsx`
+
+#### Phase 4: Mandates/Matters Module
+
+**Files to Migrate:**
+- `src/pages/Mandates.tsx`
+- `src/pages/MandateBoard.tsx`
+- Related components
+
+#### Phase 5: Templates, Invoices, Proposals
+
+**Files to Migrate:**
+- Template management components
+- Invoice management components
+- Proposal comparison components
+
+#### Phase 6: Common Dialogs & Forms
+
+**Files to Migrate:**
+- All CRUD dialogs
+- Form validation messages
+- Toast notifications
+
+---
+
+### Translation File Structure
+
+**Example: `src/i18n/locales/en/srm.json`**
 ```json
 {
-  "save": "Speichern",
-  "cancel": "Abbrechen",
-  "create": "Erstellen",
-  "edit": "Bearbeiten",
-  "delete": "Löschen",
-  "loading": "Laden...",
-  "error": "Fehler",
-  "success": "Erfolgreich",
-  "noOrganization": "Keine Organisation"
-}
-```
-
-**Beispiel `src/i18n/locales/en/common.json`:**
-```json
-{
-  "save": "Save",
-  "cancel": "Cancel",
-  "create": "Create",
-  "edit": "Edit",
-  "delete": "Delete",
-  "loading": "Loading...",
-  "error": "Error",
-  "success": "Success",
-  "noOrganization": "No Organization"
-}
-```
-
-#### Schritt 4: Language Switcher erstellen
-
-**Datei: `src/components/layout/LanguageSwitcher.tsx`**
-```tsx
-import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-
-const languages = [
-  { code: 'de', flag: '🇩🇪', label: 'Deutsch' },
-  { code: 'en', flag: '🇬🇧', label: 'English' },
-];
-
-export function LanguageSwitcher() {
-  const { i18n } = useTranslation();
+  "lawFirmProfile": "Law Firm Profile",
+  "profileDescription": "Profile Description",
+  "noProfileAvailable": "No profile available",
+  "clickEditToCreate": "Click \"Edit\" to create a profile for this law firm.",
+  "profileSaved": "Profile saved",
+  "profileSavedDesc": "The profile was successfully updated.",
+  "profileSaveError": "Could not save the profile.",
   
-  const currentLang = languages.find(l => l.code === i18n.language) || languages[0];
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <span className="text-lg">{currentLang.flag}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {languages.map((lang) => (
-          <DropdownMenuItem 
-            key={lang.code}
-            onClick={() => i18n.changeLanguage(lang.code)}
-          >
-            <span className="mr-2">{lang.flag}</span>
-            {lang.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  "rateCard": "Rate Card",
+  "adminEditable": "Admin - Editable",
+  "viewOnly": "View Only",
+  "comparisonMode": "Comparison Mode",
+  "lawFirms": "Law Firms",
+  "lawFirmsSelected": "{{count}} selected",
+  "ratesSaved": "Hourly rates saved",
+  "ratesSavedDesc": "The rate cards were successfully updated.",
+  
+  "averageRating": "Average Rating",
+  "totalAssessments": "Total Assessments",
+  "onTimeDelivery": "On-Time Delivery",
+  "currentKPIs": "Current KPIs",
+  "totalSpend": "Total Spend",
+  "costSavings": "Cost Savings",
+  "budgetAdherence": "Budget Adherence",
+  
+  "assessments": "Assessments",
+  "newAssessment": "New Assessment",
+  "createFirstAssessment": "Create First Assessment",
+  "noAssessmentsYet": "No assessments created yet.",
+  "startAssessing": "Start assessing this provider.",
+  "assessmentCreated": "Assessment created",
+  "assessmentCreatedDesc": "The assessment was successfully created.",
+  
+  "assessmentStatus": {
+    "draft": "Draft",
+    "internal_review": "Internal Review",
+    "shared_with_supplier": "Shared with Supplier",
+    "supplier_feedback_received": "Feedback Received",
+    "finalized": "Finalized"
+  },
+  
+  "assessmentType": {
+    "post_matter": "Post-Matter",
+    "quarterly": "Quarterly",
+    "annual": "Annual",
+    "ad_hoc": "Ad hoc"
+  },
+  
+  "annualReviews": "Annual Reviews",
+  "newAnnualReview": "New Annual Review",
+  "planFirstMeeting": "Plan First Meeting",
+  "noReviewsYet": "No annual reviews documented yet.",
+  "planStrategicReview": "Plan your first strategic review meeting.",
+  "completed": "Completed",
+  "planned": "Planned",
+  "nextReview": "Next Review",
+  
+  "documents": "Documents",
+  "addDocument": "Add Document",
+  "uploadNewDocument": "Upload New Document",
+  "documentUploaded": "Document uploaded",
+  "documentUploadedDesc": "The document was successfully added.",
+  "documentDeleted": "Document deleted",
+  "noDocuments": "No documents available",
+  
+  "documentType": {
+    "contract": "Contract",
+    "insurance": "Insurance",
+    "assessment_report": "Assessment Report",
+    "annual_review": "Annual Report",
+    "rate_card": "Fee Schedule",
+    "case_study": "Case Study",
+    "presentation": "Presentation",
+    "other": "Other"
+  },
+  
+  "relationshipTimeline": "Relationship Timeline",
+  "newEvent": "New Event",
+  "noTimelineEvents": "No events in timeline",
+  "eventCreated": "Event created",
+  
+  "eventType": {
+    "first_contact": "First Contact",
+    "first_rfp": "First RfP",
+    "first_matter": "First Matter",
+    "assessment": "Assessment",
+    "annual_review": "Annual Review",
+    "contract_signed": "Contract Signed",
+    "issue_escalation": "Issue Escalation",
+    "achievement": "Achievement",
+    "note": "Note"
+  },
+  
+  "supplierRelationship": "Supplier Relationship",
+  "preferredSupplier": "Preferred Supplier",
+  "markAsPreferred": "Mark as preferred supplier",
+  "riskRating": "Risk Rating",
+  "riskLow": "Low",
+  "riskMedium": "Medium",
+  "riskHigh": "High",
+  "contractEnd": "Contract End",
+  "nextReviewDue": "Next Review",
+  "notSet": "Not set",
+  "onboardingCompleted": "Onboarding Completed",
+  "onboardingDate": "Onboarding Date",
+  "internalNotes": "Internal Notes",
+  "noNotesAvailable": "No notes available",
+  "saved": "Saved",
+  "relationshipInfoUpdated": "The relationship information was updated.",
+  
+  "reporting": "Reporting",
+  "exportReport": "Export Report",
+  "avgRating": "Avg. Rating",
+  "fromAssessments": "from {{count}} assessments",
+  "rehireRate": "Rehire Rate",
+  "currentStatus": "Current Status",
+  "recentActivities": "Recent Activities",
+  "lastAssessment": "Last Assessment",
+  "lastAnnualReview": "Last Annual Review"
 }
 ```
 
-#### Schritt 5: i18n in App einbinden
-
-**Datei: `src/main.tsx`**
-```tsx
-import './i18n'; // Muss vor App-Import sein
-import App from './App';
-// ...
-```
-
-#### Schritt 6: Language Switcher zum Header hinzufügen
-
-Platzierung im Header zwischen Benachrichtigungsglocke und Benutzer-Email.
-
-#### Schritt 7: Komponenten migrieren
-
-Jede Komponente mit hartkodiertem deutschem Text muss aktualisiert werden:
-
-**Vorher:**
-```tsx
-<Button>Speichern</Button>
-```
-
-**Nachher:**
-```tsx
-import { useTranslation } from 'react-i18next';
-
-const { t } = useTranslation();
-<Button>{t('save')}</Button>
-```
-
 ---
 
-### Umfang der Änderungen
+### Date/Locale Handling
 
-Basierend auf meiner Analyse des Codes:
-
-| Kategorie | Anzahl Dateien | Beispiele |
-|-----------|----------------|-----------|
-| Navigation/Sidebar | 1 | "Mandate", "Neuer RfP", "Anbieter", "Auktionen" |
-| Header | 1 | "Keine Organisation", "Abmelden" |
-| Dashboard | 3 | "Übersicht", "Laden...", "Zur Anmeldung" |
-| RFP-Erstellung | 5 | "Erstellen", "Speichern", "Weiter" |
-| Provider/Anbieter | 4 | "Profil ansehen", "Bearbeiten", "Löschen" |
-| Mandates | 4 | "Phasen", "Arbeitspakete", "Budget" |
-| Proposals | 3 | "Angebotsvergleich", "Exportieren" |
-| Auctions | 5 | "Gebot abgeben", "Auktion starten" |
-| Budget | 4 | "Geschäftsjahr", "Allokation" |
-| Forms/Dialogs | ~20 | Alle Buttons, Labels, Validierungsmeldungen |
-| Toast-Messages | ~30 | Erfolgs-/Fehlermeldungen |
-| **Gesamt** | **~80** | |
-
----
-
-### Übersetzungsdateien-Struktur
-
-**Geplante Namespaces:**
-
-| Namespace | Inhalt |
-|-----------|--------|
-| `common` | Gemeinsame Wörter: Speichern, Abbrechen, Laden, etc. |
-| `navigation` | Sidebar-Menüpunkte |
-| `auth` | Anmelden, Abmelden, Registrieren |
-| `dashboard` | Dashboard-spezifische Texte |
-| `rfp` | RFP-Erstellung und -Verwaltung |
-| `providers` | Anbieter-bezogene Texte |
-| `mandates` | Mandate und Kanban-Board |
-| `proposals` | Angebotsvergleich |
-| `auctions` | Auktionen |
-| `budget` | Budget-Verwaltung |
-| `invoices` | Rechnungsverwaltung |
-| `validation` | Formular-Validierungsmeldungen |
-| `messages` | Toast-Nachrichten |
-
----
-
-### Technische Details
-
-**date-fns Locale-Handling:**
+Components using date formatting need dynamic locale switching:
 
 ```typescript
 import { useTranslation } from 'react-i18next';
@@ -272,52 +288,50 @@ import { de, enGB } from 'date-fns/locale';
 const { i18n } = useTranslation();
 const dateLocale = i18n.language === 'de' ? de : enGB;
 
-format(new Date(), 'dd.MM.yyyy', { locale: dateLocale });
-```
-
-**Intl.NumberFormat:**
-
-```typescript
-const currencyLocale = i18n.language === 'de' ? 'de-DE' : 'en-GB';
-new Intl.NumberFormat(currencyLocale, { style: 'currency', currency: 'EUR' });
+// Usage
+formatDistanceToNow(new Date(timestamp), { addSuffix: true, locale: dateLocale })
+new Date(date).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB')
 ```
 
 ---
 
-### Implementierungsreihenfolge
+### Implementation Order
 
-| Phase | Aktion | Aufwand |
-|-------|--------|---------|
-| 1 | Bibliotheken installieren, i18n-Setup | Klein |
-| 2 | LanguageSwitcher-Komponente erstellen | Klein |
-| 3 | Übersetzungsdateien erstellen (DE + EN) | Mittel |
-| 4 | Sidebar und Header migrieren | Klein |
-| 5 | Dashboard-Komponenten migrieren | Mittel |
-| 6 | RFP-Komponenten migrieren | Mittel |
-| 7 | Provider-Komponenten migrieren | Mittel |
-| 8 | Restliche Komponenten migrieren | Groß |
-| 9 | Toast-Messages und Validierung | Mittel |
-| 10 | Date/Currency-Formatierung | Klein |
+| Phase | Scope | Estimated Components |
+|-------|-------|---------------------|
+| 1 | SRM Module (current page) | ~10 components |
+| 2 | Budget Module | ~8 components |
+| 3 | Auctions Module | ~10 components |
+| 4 | Mandates/Matters | ~6 components |
+| 5 | Templates/Invoices/Proposals | ~10 components |
+| 6 | Common dialogs, forms, toasts | ~20 components |
 
 ---
 
-### Wichtige Hinweise
+### Technical Implementation
 
-1. **Kein Datenverlust**: Nur UI-Texte werden übersetzt, keine Datenbankänderungen
-2. **Abwärtskompatibel**: Deutsch bleibt Standard
-3. **Erweiterbar**: Weitere Sprachen können später einfach hinzugefügt werden
-4. **Persistenz**: Sprachauswahl wird im localStorage gespeichert
+For each component, the migration follows this pattern:
+
+```tsx
+// Before
+<CardTitle>Kanzleiprofil</CardTitle>
+<Button>Bearbeiten</Button>
+toast({ title: "Profil gespeichert" });
+
+// After
+import { useTranslation } from 'react-i18next';
+
+const { t, i18n } = useTranslation(['srm', 'common']);
+const dateLocale = i18n.language === 'de' ? de : enGB;
+
+<CardTitle>{t('srm:lawFirmProfile')}</CardTitle>
+<Button>{t('common:edit')}</Button>
+toast({ title: t('srm:profileSaved') });
+```
 
 ---
 
-### Nächste Schritte nach Genehmigung
+### Summary
 
-Da dies ein umfangreiches Projekt ist, empfehle ich eine **schrittweise Implementierung**:
-
-1. Zuerst: Setup + Grundstruktur + Navigation/Header
-2. Dann: Dashboard + RFP
-3. Dann: Provider + Mandates
-4. Zuletzt: Alle weiteren Komponenten
-
-Soll ich mit der Implementierung beginnen?
+This plan will ensure **100% UI translation coverage** when the user switches to English. All hardcoded German text will be replaced with translation keys that dynamically switch based on the language selector flag.
 
