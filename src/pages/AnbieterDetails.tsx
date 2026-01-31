@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { OrganizationGuard } from '@/components/shared/OrganizationGuard';
@@ -30,6 +31,7 @@ export default function AnbieterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation(['anbieter', 'providers', 'common']);
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(null);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
 
@@ -74,12 +76,12 @@ export default function AnbieterDetails() {
             <Card>
               <CardContent className="pt-6">
                 <p className="text-center text-muted-foreground">
-                  Anbieter nicht gefunden oder Fehler beim Laden.
+                  {t('anbieter:notFound')}
                 </p>
                 <div className="flex justify-center mt-4">
                   <Button onClick={() => navigate('/providers')} variant="outline">
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Zurück zur Übersicht
+                    {t('anbieter:backToOverview')}
                   </Button>
                 </div>
               </CardContent>
@@ -106,7 +108,7 @@ export default function AnbieterDetails() {
                   size="sm"
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Anbieter
+                  {t('providers:title')}
                 </Button>
                 <div className="flex items-center gap-2">
                   <Building2 className="h-6 w-6 text-muted-foreground" />
@@ -119,13 +121,13 @@ export default function AnbieterDetails() {
               {/* Tabs */}
               <Tabs defaultValue="profile" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-7">
-                  <TabsTrigger value="profile">Profil</TabsTrigger>
-                  <TabsTrigger value="rates">Rate Card</TabsTrigger>
-                  <TabsTrigger value="relationship">Beziehung</TabsTrigger>
-                  <TabsTrigger value="performance">Performance</TabsTrigger>
-                  <TabsTrigger value="assessments">Bewertungen</TabsTrigger>
-                  <TabsTrigger value="documents">Dokumente</TabsTrigger>
-                  <TabsTrigger value="reporting">Berichte</TabsTrigger>
+                  <TabsTrigger value="profile">{t('anbieter:profile')}</TabsTrigger>
+                  <TabsTrigger value="rates">{t('anbieter:rateCard')}</TabsTrigger>
+                  <TabsTrigger value="relationship">{t('anbieter:relationship')}</TabsTrigger>
+                  <TabsTrigger value="performance">{t('anbieter:performance')}</TabsTrigger>
+                  <TabsTrigger value="assessments">{t('anbieter:assessments')}</TabsTrigger>
+                  <TabsTrigger value="documents">{t('anbieter:documents')}</TabsTrigger>
+                  <TabsTrigger value="reporting">{t('anbieter:reporting')}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="profile">
@@ -151,7 +153,7 @@ export default function AnbieterDetails() {
                     <Card>
                       <CardHeader>
                         <div className="flex items-center justify-between">
-                          <CardTitle>Jahresgespräche</CardTitle>
+                          <CardTitle>{t('anbieter:annualReviews')}</CardTitle>
                           <CreateAnnualReviewDialog anbieter_id={anbieter.id} />
                         </div>
                       </CardHeader>
@@ -169,7 +171,7 @@ export default function AnbieterDetails() {
                   <Card>
                     <CardHeader>
                       <div className="flex items-center justify-between">
-                        <CardTitle>Bewertungen</CardTitle>
+                        <CardTitle>{t('anbieter:assessments')}</CardTitle>
                         <CreateAssessmentDialog anbieter_id={anbieter.id} />
                       </div>
                     </CardHeader>
