@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from 'react-i18next';
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -15,6 +16,7 @@ import { ProviderService } from "@/services/providerService";
 import { Provider, Rating, Benchmark } from "@/types/provider";
 
 const ProviderOverview = () => {
+  const { t } = useTranslation(['providers', 'common']);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [benchmarks, setBenchmarks] = useState<Benchmark[]>([]);
@@ -57,8 +59,8 @@ const ProviderOverview = () => {
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
-        title: "Fehler beim Laden der Daten",
-        description: "Die Anbieterübersicht konnte nicht geladen werden.",
+        title: t('common:error'),
+        description: t('providers:noProviders'),
         variant: "destructive"
       });
     } finally {
@@ -133,9 +135,9 @@ const ProviderOverview = () => {
               {/* Header */}
               <div className="flex justify-between items-start">
                 <div>
-                  <h1 className="text-3xl font-bold tracking-tight mb-2">Anbieterübersicht</h1>
+                  <h1 className="text-3xl font-bold tracking-tight mb-2">{t('providers:title')}</h1>
                   <p className="text-muted-foreground">
-                    Vergleichen Sie Kanzleiprofile mit Bewertungsmatrix und Benchmarking
+                    {t('providers:subtitle')}
                   </p>
                 </div>
                 <ProviderCrudDialog
@@ -144,14 +146,14 @@ const ProviderOverview = () => {
                   trigger={
                     <Button>
                       <Plus className="h-4 w-4 mr-2" />
-                      Neuer Anbieter
+                      {t('providers:addProvider')}
                     </Button>
                   }
                 />
               </div>
               
               <div className="flex gap-2">
-                <Badge variant="secondary">{filteredProviders.length} Anbieter</Badge>
+                <Badge variant="secondary">{filteredProviders.length} {t('providers:title')}</Badge>
                 <Badge variant="outline">{ratings.length} Bewertungen</Badge>
               </div>
 
@@ -189,7 +191,7 @@ const ProviderOverview = () => {
               {filteredProviders.length === 0 && (
                 <div className="text-center py-12">
                   <p className="text-muted-foreground">
-                    Keine Anbieter gefunden, die Ihren Filterkriterien entsprechen.
+                    {t('providers:noProviders')}
                   </p>
                 </div>
               )}
