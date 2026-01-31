@@ -4,10 +4,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { KPICard } from './KPICard';
 import { FileText } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export function ActiveRFPsCard() {
   const { user } = useAuth();
   const { activeOrg } = useOrganizationContext();
+  const { t } = useTranslation(['dashboard', 'common']);
 
   const { data: activeRFPCount, isLoading } = useQuery({
     queryKey: ['active-rfps-count', user?.id, activeOrg?.org_id],
@@ -41,10 +43,10 @@ export function ActiveRFPsCard() {
 
   return (
     <KPICard
-      title="Active RFPs"
+      title={t('dashboard:activeRfps')}
       value={isLoading ? "..." : activeRFPCount?.toString() || "0"}
       icon={FileText}
-      change={activeOrg ? `for ${activeOrg.org_name}` : "total"}
+      change={activeOrg ? `${t('common:for')} ${activeOrg.org_name}` : t('common:total_lowercase')}
       changeType="neutral"
     />
   );

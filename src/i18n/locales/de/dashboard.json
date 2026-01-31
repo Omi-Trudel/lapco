@@ -1,0 +1,15 @@
+{
+  "title": "Dashboard",
+  "welcome": "Willkommen",
+  "overview": "Übersicht",
+  "recentActivity": "Letzte Aktivitäten",
+  "activeMandates": "Aktive Mandate",
+  "activeRfps": "Aktive RfPs",
+  "lawFirmsOnPanel": "Law Firms on Panel",
+  "budgetOverview": "Budget-Übersicht",
+  "quickStart": "Schnellstart",
+  "createNewRfp": "Neuen RfP erstellen",
+  "viewAllMandates": "Alle Mandate anzeigen",
+  "noActiveMandates": "Keine aktiven Mandate",
+  "loadingDashboard": "Dashboard wird geladen..."
+}

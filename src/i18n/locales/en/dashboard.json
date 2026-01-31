@@ -1,0 +1,15 @@
+{
+  "title": "Dashboard",
+  "welcome": "Welcome",
+  "overview": "Overview",
+  "recentActivity": "Recent Activity",
+  "activeMandates": "Active Mandates",
+  "activeRfps": "Active RFPs",
+  "lawFirmsOnPanel": "Law Firms on Panel",
+  "budgetOverview": "Budget Overview",
+  "quickStart": "Quick Start",
+  "createNewRfp": "Create New RfP",
+  "viewAllMandates": "View All Mandates",
+  "noActiveMandates": "No active mandates",
+  "loadingDashboard": "Loading dashboard..."
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from 'react-i18next';
 import { 
   Home,
   LayoutDashboard, 
@@ -22,95 +23,98 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { isRouteVisible, CategoryKey } from "@/utils/navigationCategories";
 
-const navigationItems = [
+// Navigation items with translation keys
+const getNavigationItems = (t: (key: string) => string) => [
   {
-    title: "Home",
+    title: t('navigation:home'),
     icon: Home,
     href: "/home",
   },
   {
-    title: "Demo",
+    title: t('navigation:demo'),
     icon: Home,
     href: "/demo",
   },
   {
-    title: "Dashboard",
+    title: t('navigation:dashboard'),
     icon: LayoutDashboard,
     href: "/",
   },
   {
-    title: "Mandate",
+    title: t('navigation:mandates'),
     icon: FileText,
     href: "/mandates",
   },
   {
-    title: "Neuer RfP",
+    title: t('navigation:newRfp'),
     icon: FileText,
     href: "/rfp",
   },
   {
-    title: "Anbieter",
+    title: t('navigation:providers'),
     icon: Building2,
     href: "/providers",
   },
   {
-    title: "Kanzleiprofile",
+    title: t('navigation:lawFirmProfiles'),
     icon: Scale,
     href: "/kanzleiprofile",
   },
   {
-    title: "Rate Cards",
+    title: t('navigation:rateCards'),
     icon: Receipt,
     href: "/rate-cards",
   },
   {
-    title: "Auktionen",
+    title: t('navigation:auctions'),
     icon: TrendingUp,
     href: "/auctions",
   },
   {
-    title: "Angebotsvergleich",
+    title: t('navigation:proposalComparison'),
     icon: TrendingUp,
     href: "/proposals",
   },
   {
-    title: "Messages",
+    title: t('navigation:messages'),
     icon: MessageCircle,
     href: "/messages",
   },
   {
-    title: "KYC Portal",
+    title: t('navigation:kycPortal'),
     icon: Building2,
     href: "/kyc-portal",
   },
   {
-    title: "Invoices",
+    title: t('navigation:invoices'),
     icon: FileCheck,
     href: "/invoices",
   },
   {
-    title: "Budget",
+    title: t('navigation:budget'),
     icon: BarChart3,
     href: "/budget",
   },
   {
-    title: "Admin Panel",
+    title: t('navigation:adminPanel'),
     icon: Shield,
     href: "/admin",
   },
   {
-    title: "Law Firm Dashboard",
+    title: t('navigation:lawFirmDashboard'),
     icon: ExternalLink,
     href: "/external/dashboard",
   },
   {
-    title: "Einstellungen",
+    title: t('navigation:settings'),
     icon: Settings,
     href: "/settings",
   },
 ];
 
 export function Sidebar() {
+  const { t } = useTranslation(['navigation']);
+  const navigationItems = getNavigationItems(t);
   const location = useLocation();
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState<CategoryKey>('all');

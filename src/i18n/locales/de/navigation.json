@@ -1,0 +1,22 @@
+{
+  "home": "Home",
+  "demo": "Demo",
+  "dashboard": "Dashboard",
+  "mandates": "Mandate",
+  "newRfp": "Neuer RfP",
+  "providers": "Anbieter",
+  "lawFirmProfiles": "Kanzleiprofile",
+  "rateCards": "Rate Cards",
+  "auctions": "Auktionen",
+  "proposalComparison": "Angebotsvergleich",
+  "messages": "Messages",
+  "kycPortal": "KYC Portal",
+  "invoices": "Invoices",
+  "budget": "Budget",
+  "adminPanel": "Admin Panel",
+  "lawFirmDashboard": "Law Firm Dashboard",
+  "settings": "Einstellungen",
+  "organizationAdmin": "Organization Admin",
+  "logout": "Abmelden",
+  "login": "Anmelden"
+}

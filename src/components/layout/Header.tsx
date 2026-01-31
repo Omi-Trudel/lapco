@@ -6,10 +6,13 @@ import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Link } from 'react-router-dom';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from 'react-i18next';
 
 export function Header() {
   const { user, signOut } = useAuth();
   const { activeOrg } = useOrganizationContext();
+  const { t } = useTranslation(['navigation', 'common']);
   const { 
     isProvider, 
     anbieterOrganizations, 
@@ -51,7 +54,7 @@ export function Header() {
                 <span>
                   {showingAnbieterContext 
                     ? `${activeAnbieter?.name} (External Counsel)` 
-                    : activeOrg?.org_name || "Keine Organisation"}
+                    : activeOrg?.org_name || t('common:noOrganization')}
                 </span>
               </div>
             </div>
@@ -76,6 +79,8 @@ export function Header() {
                 <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-accent text-xs"></span>
               </Button>
               
+              <LanguageSwitcher />
+              
               <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <span>{user.email}</span>
               </div>
@@ -91,13 +96,13 @@ export function Header() {
                     <DropdownMenuItem asChild>
                       <Link to="/org-admin" className="flex items-center">
                         <Building2 className="h-4 w-4 mr-2" />
-                        Organization Admin
+                        {t('navigation:organizationAdmin')}
                       </Link>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem onClick={signOut}>
                     <LogOut className="mr-2 h-4 w-4" />
-                    Abmelden
+                    {t('navigation:logout')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -106,7 +111,7 @@ export function Header() {
 
           {!user && (
             <Button variant="default" asChild>
-              <a href="/auth">Anmelden</a>
+              <a href="/auth">{t('navigation:login')}</a>
             </Button>
           )}
         </div>
