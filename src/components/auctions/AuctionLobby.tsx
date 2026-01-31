@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,9 +18,12 @@ interface AuctionLobbyProps {
 }
 
 export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
   const [timeRemaining, setTimeRemaining] = useState(3600); // 1 hour in seconds
   const [isActive, setIsActive] = useState(false);
   const { participants, loading, loadParticipantsStatus, sendInvitations } = useAuctionIntegration();
+  
+  const lang = i18n.language === 'de' ? 'de' : 'en';
   
   // Load participants when auction data is available
   useEffect(() => {
@@ -56,7 +60,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
 
   const getActivityLabel = (activityType?: string) => {
     if (!activityType) return null;
-    const config = getActivityTypeConfig(activityType, 'de');
+    const config = getActivityTypeConfig(activityType, lang);
     return config.label;
   };
 
@@ -65,7 +69,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
       <Card>
         <CardContent className="pt-6">
           <p className="text-center text-muted-foreground">
-            Erstellen Sie zunächst eine Auktion im Setup-Tab
+            {t('auctions:lobby.createAuctionFirst')}
           </p>
         </CardContent>
       </Card>
@@ -82,7 +86,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               <Clock className="h-8 w-8 text-primary" />
               <div>
                 <p className="text-2xl font-bold">{formatTime(timeRemaining)}</p>
-                <p className="text-xs text-muted-foreground">Verbleibende Zeit</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:lobby.timeRemaining')}</p>
               </div>
             </div>
           </CardContent>
@@ -94,7 +98,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               <Users className="h-8 w-8 text-accent" />
               <div>
                 <p className="text-2xl font-bold">{participants.filter(p => p.status === "accessed").length}/{participants.length}</p>
-                <p className="text-xs text-muted-foreground">Aktive Teilnehmer</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:lobby.activeParticipants')}</p>
               </div>
             </div>
           </CardContent>
@@ -105,10 +109,10 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
             <div>
               <p className="text-2xl font-bold">
                 <Badge variant={isActive ? "default" : "secondary"}>
-                  {isActive ? "LIVE" : "BEREIT"}
+                  {isActive ? t('auctions:lobby.live') : t('auctions:lobby.ready')}
                 </Badge>
               </p>
-              <p className="text-xs text-muted-foreground">Auktionsstatus</p>
+              <p className="text-xs text-muted-foreground">{t('auctions:lobby.auctionStatus')}</p>
             </div>
           </CardContent>
         </Card>
@@ -117,7 +121,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
           <CardContent className="pt-6">
             <div>
               <p className="text-2xl font-bold">15</p>
-              <p className="text-xs text-muted-foreground">Gebote abgegeben</p>
+              <p className="text-xs text-muted-foreground">{t('auctions:lobby.bidsSubmitted')}</p>
             </div>
           </CardContent>
         </Card>
@@ -126,9 +130,9 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
       {/* Controls */}
       <Card>
         <CardHeader>
-          <CardTitle>Auktionssteuerung</CardTitle>
+          <CardTitle>{t('auctions:lobby.auctionControl')}</CardTitle>
           <CardDescription>
-            Starten, pausieren oder stoppen Sie die Auktion
+            {t('auctions:lobby.auctionControlDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -139,7 +143,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               className="flex items-center gap-2"
             >
               {isActive ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {isActive ? "Pausieren" : "Starten"}
+              {isActive ? t('auctions:lobby.pause') : t('auctions:lobby.start')}
             </Button>
             
             <Button
@@ -158,7 +162,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
               className="flex items-center gap-2"
             >
               <Mail className="h-4 w-4" />
-              {loading ? 'Sende...' : 'Einladungen senden'}
+              {loading ? t('auctions:lobby.sendingInvitations') : t('auctions:lobby.sendInvitations')}
             </Button>
           </div>
         </CardContent>
@@ -167,17 +171,17 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
       {/* Participants */}
       <Card>
         <CardHeader>
-          <CardTitle>Teilnehmer</CardTitle>
+          <CardTitle>{t('auctions:lobby.participants')}</CardTitle>
           <CardDescription>
-            Übersicht aller eingeladenen Bieter
+            {t('auctions:lobby.participantsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {loading ? (
-              <p className="text-center text-muted-foreground">Lade Teilnehmer...</p>
+              <p className="text-center text-muted-foreground">{t('auctions:lobby.loadingParticipants')}</p>
             ) : participants.length === 0 ? (
-              <p className="text-center text-muted-foreground">Keine Teilnehmer gefunden</p>
+              <p className="text-center text-muted-foreground">{t('auctions:lobby.noParticipantsFound')}</p>
             ) : (
               participants.map((participant: any) => (
                 <div key={participant.id} className="flex items-center justify-between p-3 border border-border rounded-lg">
@@ -190,8 +194,8 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {participant.last_access_at 
-                          ? `Zuletzt aktiv: ${new Date(participant.last_access_at).toLocaleString()}`
-                          : 'Noch nicht beigetreten'
+                          ? `${t('auctions:lobby.lastActive')}: ${new Date(participant.last_access_at).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB')}`
+                          : t('auctions:lobby.notJoinedYet')
                         }
                       </p>
                       {participant.latest_activity?.[0] && (
@@ -202,7 +206,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
                     </div>
                   </div>
                   <Badge variant={participant.status === "accessed" ? "default" : "secondary"}>
-                    {getParticipantStatusLabel(participant.status)}
+                    {getParticipantStatusLabel(participant.status, lang)}
                   </Badge>
                 </div>
               ))
@@ -214,12 +218,12 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
       {/* Progress Indicators */}
       <Card>
         <CardHeader>
-          <CardTitle>Auktionsfortschritt</CardTitle>
+          <CardTitle>{t('auctions:lobby.auctionProgress')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <div className="flex justify-between text-sm mb-2">
-              <span>Zeit verstrichen</span>
+              <span>{t('auctions:lobby.timeElapsed')}</span>
               <span>60%</span>
             </div>
             <Progress value={60} className="h-2" />
@@ -227,7 +231,7 @@ export function AuctionLobby({ auctionData }: AuctionLobbyProps) {
           
           <div>
             <div className="flex justify-between text-sm mb-2">
-              <span>Minimale Teilnehmerzahl erreicht</span>
+              <span>{t('auctions:lobby.minimumParticipantsReached')}</span>
               <span>✓</span>
             </div>
             <Progress value={100} className="h-2" />

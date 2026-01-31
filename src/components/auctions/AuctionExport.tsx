@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,12 +13,21 @@ interface AuctionExportProps {
 }
 
 export function AuctionExport({ auctionData }: AuctionExportProps) {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
   const [selectedExports, setSelectedExports] = useState<string[]>([
     "final_results",
     "bid_history",
     "audit_trail"
   ]);
   const [exportFormat, setExportFormat] = useState("pdf");
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
 
   // Mock auction results
   const auctionResults = {
@@ -35,10 +45,10 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       name: "Firma A",
       finalBid: 89000,
       phases: [
-        { name: "Untersuchung", amount: 22000 },
-        { name: "Schriftsätze", amount: 35000 },
-        { name: "Verhandlung", amount: 18000 },
-        { name: "Abschluss", amount: 14000 }
+        { name: t('auctions:comparison.investigation'), amount: 22000 },
+        { name: t('auctions:comparison.documents'), amount: 35000 },
+        { name: t('auctions:comparison.negotiation'), amount: 18000 },
+        { name: t('auctions:comparison.closing'), amount: 14000 }
       ]
     },
     finalRankings: [
@@ -52,32 +62,32 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
   const exportOptions = [
     {
       id: "final_results",
-      name: "Endergebnisse",
-      description: "Finale Rankings, Gewinner und Einsparungen",
+      name: t('auctions:export.finalResults'),
+      description: t('auctions:export.finalResultsDesc'),
       icon: <Award className="h-4 w-4" />
     },
     {
       id: "bid_history",
-      name: "Bieter-Chronik",
-      description: "Vollständige Historie aller Gebote",
+      name: t('auctions:export.bidHistory'),
+      description: t('auctions:export.bidHistoryDesc'),
       icon: <BarChart3 className="h-4 w-4" />
     },
     {
       id: "audit_trail",
-      name: "Audit-Trail",
-      description: "Unveränderbare Protokollierung aller Aktivitäten",
+      name: t('auctions:export.auditTrail'),
+      description: t('auctions:export.auditTrailDesc'),
       icon: <FileText className="h-4 w-4" />
     },
     {
       id: "participant_details",
-      name: "Teilnehmer-Details",
-      description: "Firmenmasken und Anonymisierung",
+      name: t('auctions:export.participantDetails'),
+      description: t('auctions:export.participantDetailsDesc'),
       icon: <Users className="h-4 w-4" />
     },
     {
       id: "time_analysis",
-      name: "Zeit-Analyse",
-      description: "Verlängerungen und Aktivitätsmuster",
+      name: t('auctions:export.timeAnalysis'),
+      description: t('auctions:export.timeAnalysisDesc'),
       icon: <Clock className="h-4 w-4" />
     }
   ];
@@ -101,7 +111,7 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       <Card>
         <CardContent className="pt-6">
           <p className="text-center text-muted-foreground">
-            Keine abgeschlossene Auktion verfügbar
+            {t('auctions:export.noCompletedAuction')}
           </p>
         </CardContent>
       </Card>
@@ -113,7 +123,7 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       {/* Auction Summary */}
       <Card>
         <CardHeader>
-          <CardTitle>Auktions-Zusammenfassung</CardTitle>
+          <CardTitle>{t('auctions:export.auctionSummary')}</CardTitle>
           <CardDescription>
             {auctionResults.title}
           </CardDescription>
@@ -121,38 +131,38 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="text-center">
-              <p className="text-3xl font-bold text-accent">€{auctionResults.savings.amount.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground">Ersparnis ({auctionResults.savings.percentage}%)</p>
+              <p className="text-3xl font-bold text-accent">{formatCurrency(auctionResults.savings.amount)}</p>
+              <p className="text-sm text-muted-foreground">{t('auctions:export.savings')} ({auctionResults.savings.percentage}%)</p>
             </div>
             <div className="text-center">
               <p className="text-3xl font-bold">{auctionResults.totalBids}</p>
-              <p className="text-sm text-muted-foreground">Gebote gesamt</p>
+              <p className="text-sm text-muted-foreground">{t('auctions:export.totalBids')}</p>
             </div>
             <div className="text-center">
               <p className="text-3xl font-bold">{auctionResults.participants}</p>
-              <p className="text-sm text-muted-foreground">Teilnehmer</p>
+              <p className="text-sm text-muted-foreground">{t('auctions:export.participants')}</p>
             </div>
             <div className="text-center">
               <p className="text-3xl font-bold">{auctionResults.duration}</p>
-              <p className="text-sm text-muted-foreground">Dauer</p>
+              <p className="text-sm text-muted-foreground">{t('auctions:export.duration')}</p>
             </div>
           </div>
 
           <Separator className="my-4" />
 
           <div>
-            <h3 className="font-semibold mb-3">Gewinner: {auctionResults.winner.name}</h3>
+            <h3 className="font-semibold mb-3">{t('auctions:export.winner')}: {auctionResults.winner.name}</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {auctionResults.winner.phases.map((phase, index) => (
                 <div key={index} className="bg-accent-soft p-3 rounded-lg text-center">
                   <p className="text-sm font-medium">{phase.name}</p>
-                  <p className="text-lg font-bold">€{phase.amount.toLocaleString()}</p>
+                  <p className="text-lg font-bold">{formatCurrency(phase.amount)}</p>
                 </div>
               ))}
             </div>
             <div className="mt-3 text-right">
               <p className="text-xl font-bold">
-                Gesamtsumme: €{auctionResults.winner.finalBid.toLocaleString()}
+                {t('auctions:export.totalAmount')}: {formatCurrency(auctionResults.winner.finalBid)}
               </p>
             </div>
           </div>
@@ -162,9 +172,9 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       {/* Final Rankings */}
       <Card>
         <CardHeader>
-          <CardTitle>Endranking</CardTitle>
+          <CardTitle>{t('auctions:export.finalRanking')}</CardTitle>
           <CardDescription>
-            Finale Platzierung aller Teilnehmer
+            {t('auctions:export.finalRankingDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -184,8 +194,8 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
                   <span className="font-medium">{result.firm}</span>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold">€{result.bid.toLocaleString()}</p>
-                  <p className="text-sm text-accent">-€{result.savings.toLocaleString()}</p>
+                  <p className="font-bold">{formatCurrency(result.bid)}</p>
+                  <p className="text-sm text-accent">-{formatCurrency(result.savings)}</p>
                 </div>
               </div>
             ))}
@@ -196,9 +206,9 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       {/* Export Options */}
       <Card>
         <CardHeader>
-          <CardTitle>Export-Optionen</CardTitle>
+          <CardTitle>{t('auctions:export.exportOptions')}</CardTitle>
           <CardDescription>
-            Wählen Sie die Daten aus, die Sie exportieren möchten
+            {t('auctions:export.exportOptionsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -230,7 +240,7 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
           <div className="flex items-center justify-between">
             <div>
               <label htmlFor="exportFormat" className="text-sm font-medium">
-                Export-Format:
+                {t('auctions:export.exportFormat')}:
               </label>
               <Select value={exportFormat} onValueChange={setExportFormat}>
                 <SelectTrigger className="w-32 ml-2">
@@ -252,7 +262,7 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
               disabled={selectedExports.length === 0}
             >
               <Download className="h-4 w-4" />
-              <span>Exportieren ({selectedExports.length} Dateien)</span>
+              <span>{t('auctions:export.exportButton', { count: selectedExports.length })}</span>
             </Button>
           </div>
         </CardContent>
@@ -261,46 +271,46 @@ export function AuctionExport({ auctionData }: AuctionExportProps) {
       {/* Compliance & Security */}
       <Card>
         <CardHeader>
-          <CardTitle>Compliance & Sicherheit</CardTitle>
+          <CardTitle>{t('auctions:export.compliance')}</CardTitle>
           <CardDescription>
-            Informationen zur Datenintegrität und Anonymisierung
+            {t('auctions:export.complianceDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-accent border-accent">
-                ✓ Audit-Trail unveränderbar
+                ✓ {t('auctions:export.auditTrailImmutable')}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                Alle Aktivitäten sind kryptographisch gesichert
+                {t('auctions:export.allActivitiesCryptographicallySecured')}
               </span>
             </div>
 
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-accent border-accent">
-                ✓ Anonymität gewährleistet
+                ✓ {t('auctions:export.anonymityGuaranteed')}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                Firmenmasken bleiben in allen Exporten erhalten
+                {t('auctions:export.firmMasksPreserved')}
               </span>
             </div>
 
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-accent border-accent">
-                ✓ DSGVO-konform
+                ✓ {t('auctions:export.gdprCompliant')}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                Alle Exporte entsprechen den Datenschutzbestimmungen
+                {t('auctions:export.allExportsCompliant')}
               </span>
             </div>
 
             <div className="flex items-center space-x-2">
               <Badge variant="outline" className="text-accent border-accent">
-                ✓ Tie-Breaker dokumentiert
+                ✓ {t('auctions:export.tieBreakerDocumented')}
               </Badge>
               <span className="text-sm text-muted-foreground">
-                Entscheidungen bei gleichen Geboten nachvollziehbar
+                {t('auctions:export.decisionsForEqualBids')}
               </span>
             </div>
           </div>

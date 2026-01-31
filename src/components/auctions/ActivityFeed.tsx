@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,13 +9,23 @@ interface ActivityFeedProps {
 }
 
 export function ActivityFeed({ auctionData }: ActivityFeedProps) {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
+
   // Mock activity data
   const activities = [
     {
       id: 1,
       type: "bid_update",
       firm: "Firma A",
-      action: "Gebot gesenkt um 5%",
+      action: t('auctions:activityFeed.bidReduced') + " 5%",
       amount: 89000,
       previousAmount: 93000,
       timestamp: "vor 23 Sekunden",
@@ -25,7 +36,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
       id: 2,
       type: "rank_change",
       firm: "Firma B",
-      action: "Rang gewechselt",
+      action: t('auctions:activityFeed.rankChanged'),
       newRank: 2,
       oldRank: 1,
       timestamp: "vor 1 Minute",
@@ -35,7 +46,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
       id: 3,
       type: "phase_bid",
       firm: "Firma C",
-      action: "Phase 'Verhandlung' angepasst",
+      action: t('auctions:activityFeed.phaseAdjusted', { phase: 'Verhandlung' }),
       amount: 19000,
       previousAmount: 20000,
       timestamp: "vor 2 Minuten",
@@ -44,22 +55,22 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
     {
       id: 4,
       type: "time_extension",
-      action: "Auktion um 5 Minuten verlängert",
+      action: t('auctions:activityFeed.auctionExtended'),
       timestamp: "vor 3 Minuten",
-      reason: "Gebot in letzten 5 Minuten"
+      reason: t('auctions:activityFeed.bidInLastMinutes')
     },
     {
       id: 5,
       type: "participant_join",
       firm: "Firma D",
-      action: "Der Auktion beigetreten",
+      action: t('auctions:activityFeed.joinedAuction'),
       timestamp: "vor 8 Minuten"
     },
     {
       id: 6,
       type: "bid_update",
       firm: "Firma B",
-      action: "Gebot gesenkt um 3%",
+      action: t('auctions:activityFeed.bidReduced') + " 3%",
       amount: 92000,
       previousAmount: 95000,
       timestamp: "vor 12 Minuten",
@@ -68,7 +79,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
     {
       id: 7,
       type: "auction_start",
-      action: "Auktion gestartet",
+      action: t('auctions:activityFeed.auctionStarted'),
       timestamp: "vor 45 Minuten"
     }
   ];
@@ -116,7 +127,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
       <Card>
         <CardContent className="pt-6">
           <p className="text-center text-muted-foreground">
-            Keine aktive Auktion verfügbar
+            {t('auctions:activityFeed.noActiveAuction')}
           </p>
         </CardContent>
       </Card>
@@ -133,7 +144,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
               <TrendingDown className="h-8 w-8 text-accent" />
               <div>
                 <p className="text-2xl font-bold">32</p>
-                <p className="text-xs text-muted-foreground">Gebote gesamt</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:activityFeed.totalBids')}</p>
               </div>
             </div>
           </CardContent>
@@ -145,7 +156,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
               <Clock className="h-8 w-8 text-destructive" />
               <div>
                 <p className="text-2xl font-bold">3</p>
-                <p className="text-xs text-muted-foreground">Verlängerungen</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:activityFeed.extensions')}</p>
               </div>
             </div>
           </CardContent>
@@ -157,7 +168,7 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
               <Award className="h-8 w-8 text-warning" />
               <div>
                 <p className="text-2xl font-bold">8</p>
-                <p className="text-xs text-muted-foreground">Rangwechsel</p>
+                <p className="text-xs text-muted-foreground">{t('auctions:activityFeed.rankChanges')}</p>
               </div>
             </div>
           </CardContent>
@@ -167,9 +178,9 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
       {/* Activity Feed */}
       <Card>
         <CardHeader>
-          <CardTitle>Live Activity Feed</CardTitle>
+          <CardTitle>{t('auctions:activityFeed.liveActivityFeed')}</CardTitle>
           <CardDescription>
-            Echtzeit-Updates aller Auktionsaktivitäten
+            {t('auctions:activityFeed.liveActivityDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -202,17 +213,17 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
                             {activity.previousAmount && (
                               <>
                                 <span className="line-through">
-                                  €{activity.previousAmount.toLocaleString()}
+                                  {formatCurrency(activity.previousAmount)}
                                 </span>
                                 {" → "}
                               </>
                             )}
                             <span className="font-medium text-foreground">
-                              €{activity.amount.toLocaleString()}
+                              {formatCurrency(activity.amount)}
                             </span>
                             {activity.previousAmount && (
                               <span className="text-accent ml-2">
-                                (-€{(activity.previousAmount - activity.amount).toLocaleString()})
+                                (-{formatCurrency(activity.previousAmount - activity.amount)})
                               </span>
                             )}
                           </div>
@@ -220,19 +231,19 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
 
                         {activity.type === "rank_change" && (
                           <div className="text-sm text-muted-foreground">
-                            Rang #{activity.oldRank} → #{activity.newRank}
+                            {t('auctions:bidderConsole.rank')} #{activity.oldRank} → #{activity.newRank}
                           </div>
                         )}
 
                         {activity.phase && (
                           <div className="text-sm text-muted-foreground">
-                            Phase: {activity.phase}
+                            {t('auctions:activityFeed.phase')}: {activity.phase}
                           </div>
                         )}
 
                         {activity.reason && (
                           <div className="text-sm text-muted-foreground">
-                            Grund: {activity.reason}
+                            {t('auctions:activityFeed.reason')}: {activity.reason}
                           </div>
                         )}
                       </div>
@@ -252,9 +263,9 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
       {/* Real-time Notifications */}
       <Card>
         <CardHeader>
-          <CardTitle>System-Benachrichtigungen</CardTitle>
+          <CardTitle>{t('auctions:activityFeed.systemNotifications')}</CardTitle>
           <CardDescription>
-            Wichtige Meldungen und Warnungen
+            {t('auctions:activityFeed.systemNotificationsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -262,9 +273,9 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
             <div className="flex items-center space-x-3 p-3 bg-destructive-soft border border-destructive/20 rounded-lg">
               <Clock className="h-5 w-5 text-destructive" />
               <div>
-                <p className="font-medium text-destructive">Zeit-Verlängerung aktiv</p>
+                <p className="font-medium text-destructive">{t('auctions:activityFeed.timeExtensionActive')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Auktion wurde automatisch um 5 Minuten verlängert aufgrund einer Aktivität in den letzten 5 Minuten
+                  {t('auctions:activityFeed.timeExtensionDesc')}
                 </p>
               </div>
             </div>
@@ -272,9 +283,9 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
             <div className="flex items-center space-x-3 p-3 bg-accent-soft border border-accent/20 rounded-lg">
               <TrendingDown className="h-5 w-5 text-accent" />
               <div>
-                <p className="font-medium text-accent">Neuer Tiefststand</p>
+                <p className="font-medium text-accent">{t('auctions:activityFeed.newLow')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Firma A hat ein neues niedrigstes Gebot von €89.000 abgegeben
+                  {t('auctions:activityFeed.newLowDesc', { firm: 'Firma A', amount: formatCurrency(89000) })}
                 </p>
               </div>
             </div>
@@ -282,9 +293,9 @@ export function ActivityFeed({ auctionData }: ActivityFeedProps) {
             <div className="flex items-center space-x-3 p-3 bg-warning-soft border border-warning/20 rounded-lg">
               <Award className="h-5 w-5 text-warning" />
               <div>
-                <p className="font-medium text-warning">Rangwechsel</p>
+                <p className="font-medium text-warning">{t('auctions:activityFeed.rankChange')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Führungsposition zwischen Firma A und Firma B gewechselt
+                  {t('auctions:activityFeed.rankChangeDesc', { firm1: 'Firma A', firm2: 'Firma B' })}
                 </p>
               </div>
             </div>

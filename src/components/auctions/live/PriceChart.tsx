@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ interface PriceChartProps {
 }
 
 export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
   const [hiddenBidders, setHiddenBidders] = useState<Set<string>>(new Set());
   const [autoScroll, setAutoScroll] = useState(true);
 
@@ -27,7 +29,11 @@ export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
   };
 
   const formatTooltipPrice = (price: number) => {
-    return `€${price.toLocaleString()}`;
+    return new Intl.NumberFormat(i18n.language === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(price);
   };
 
   const toggleBidderVisibility = (bidderId: string) => {
@@ -45,7 +51,7 @@ export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
 
     return (
       <div className="bg-card border rounded-lg p-3 shadow-lg">
-        <p className="font-medium mb-2">Zeit: {formatTime(label)}</p>
+        <p className="font-medium mb-2">{t('auctions:chart.time')}: {formatTime(label)}</p>
         {payload.map((entry: any, index: number) => {
           const bidder = bidders.find(b => b.id === entry.dataKey);
           if (!bidder) return null;
@@ -131,7 +137,7 @@ export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>Live Preisverlauf - {auction.project_name}</CardTitle>
+          <CardTitle>{t('auctions:chart.livePriceProgress')} - {auction.project_name}</CardTitle>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -139,7 +145,7 @@ export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
               onClick={() => setAutoScroll(!autoScroll)}
             >
               <RotateCcw className="h-4 w-4 mr-2" />
-              Auto-Scroll: {autoScroll ? 'An' : 'Aus'}
+              {t('auctions:chart.autoScroll')}: {autoScroll ? t('auctions:chart.on') : t('auctions:chart.off')}
             </Button>
           </div>
         </div>
@@ -158,12 +164,12 @@ export const PriceChart = ({ data, bidders, auction }: PriceChartProps) => {
                 scale="linear"
                 domain={['dataMin', autoScroll ? 'dataMax' : 'dataMax']}
                 tickFormatter={formatTime}
-                label={{ value: 'Zeit (mm:ss)', position: 'insideBottom', offset: -5 }}
+                label={{ value: t('auctions:chart.time'), position: 'insideBottom', offset: -5 }}
               />
               <YAxis 
                 domain={['dataMin - 50000', 'dataMax + 50000']}
                 tickFormatter={formatPrice}
-                label={{ value: 'Preis', angle: -90, position: 'insideLeft' }}
+                label={{ value: t('auctions:chart.price'), angle: -90, position: 'insideLeft' }}
               />
               <Tooltip content={<CustomTooltip />} />
               

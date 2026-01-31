@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -14,13 +15,17 @@ interface BidHistoryModalProps {
 }
 
 export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistoryModalProps) => {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
+
+  const lang = i18n.language === 'de' ? 'de-DE' : 'en-GB';
+
   const getBidder = (bidderId: string) => {
     return bidders.find(b => b.id === bidderId);
   };
 
   const formatTime = (timestamp: string) => {
     const date = new Date(timestamp);
-    return date.toLocaleString('de-DE', {
+    return date.toLocaleString(lang, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -31,7 +36,11 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
   };
 
   const formatPrice = (price: number) => {
-    return `€${price.toLocaleString()}`;
+    return new Intl.NumberFormat(lang, {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(price);
   };
 
   const sortedBids = [...bids].sort((a, b) => 
@@ -39,12 +48,17 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
   );
 
   const exportToCsv = () => {
-    const headers = ['Zeitstempel', 'Bieter', 'Gebot (EUR)', 'Notiz'];
+    const headers = [
+      i18n.language === 'de' ? 'Zeitstempel' : 'Timestamp', 
+      i18n.language === 'de' ? 'Bieter' : 'Bidder', 
+      i18n.language === 'de' ? 'Gebot (EUR)' : 'Bid (EUR)', 
+      i18n.language === 'de' ? 'Notiz' : 'Note'
+    ];
     const rows = sortedBids.map(bid => {
       const bidder = getBidder(bid.bidder_id);
       return [
         formatTime(bid.created_at),
-        bidder?.name || 'Unbekannt',
+        bidder?.name || (i18n.language === 'de' ? 'Unbekannt' : 'Unknown'),
         bid.price_eur.toString(),
         bid.note || ''
       ];
@@ -58,7 +72,7 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'gebotsverlauf.csv');
+    link.setAttribute('download', i18n.language === 'de' ? 'gebotsverlauf.csv' : 'bid-history.csv');
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -70,10 +84,10 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
       <DialogContent className="max-w-2xl max-h-[80vh]">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle>Gebotsverlauf</DialogTitle>
+            <DialogTitle>{t('auctions:historyModal.title')}</DialogTitle>
             <Button onClick={exportToCsv} variant="outline" size="sm">
               <Download className="h-4 w-4 mr-2" />
-              CSV Export
+              {t('auctions:historyModal.csvExport')}
             </Button>
           </div>
         </DialogHeader>
@@ -82,7 +96,7 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
           <div className="space-y-3">
             {sortedBids.length === 0 ? (
               <div className="text-center text-muted-foreground py-8">
-                Noch keine Gebote vorhanden
+                {t('auctions:historyModal.noBidsYet')}
               </div>
             ) : (
               sortedBids.map((bid, index) => {
@@ -109,10 +123,10 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
                         </Avatar>
                         
                         <div>
-                          <h4 className="font-semibold text-sm">{bidder?.name || 'Unbekannter Bieter'}</h4>
+                          <h4 className="font-semibold text-sm">{bidder?.name || (i18n.language === 'de' ? 'Unbekannter Bieter' : 'Unknown Bidder')}</h4>
                           {isLatest && (
                             <Badge variant="default" className="text-xs">
-                              Aktuell führend
+                              {t('auctions:historyModal.currentlyLeading')}
                             </Badge>
                           )}
                         </div>
@@ -131,14 +145,14 @@ export const BidHistoryModal = ({ open, onOpenChange, bids, bidders }: BidHistor
                     
                     {bid.note && (
                       <div className="mt-2 text-sm text-muted-foreground">
-                        <strong>Notiz:</strong> {bid.note}
+                        <strong>{t('auctions:historyModal.note')}:</strong> {bid.note}
                       </div>
                     )}
                     
                     {index < sortedBids.length - 1 && (
                       <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
                         <TrendingDown className="h-3 w-3" />
-                        Reduktion: {formatPrice(
+                        {t('auctions:historyModal.reduction')}: {formatPrice(
                           (sortedBids[index + 1]?.price_eur || 0) - bid.price_eur
                         )}
                       </div>

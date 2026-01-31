@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,6 +13,10 @@ interface BiddersSidebarProps {
 }
 
 export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: BiddersSidebarProps) => {
+  const { t, i18n } = useTranslation(['auctions', 'common']);
+
+  const lang = i18n.language === 'de' ? 'de-DE' : 'en-GB';
+
   const getLastBidTime = (bidderId: string) => {
     const bidderBids = bids
       .filter(bid => bid.bidder_id === bidderId)
@@ -33,7 +38,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
 
   const formatTime = (timestamp: string) => {
     const date = new Date(timestamp);
-    return date.toLocaleTimeString('de-DE', { 
+    return date.toLocaleTimeString(lang, { 
       hour: '2-digit', 
       minute: '2-digit',
       second: '2-digit'
@@ -41,7 +46,11 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
   };
 
   const formatPrice = (price: number) => {
-    return `€${price.toLocaleString()}`;
+    return new Intl.NumberFormat(lang, {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(price);
   };
 
   const sortedBidders = [...bidders].sort((a, b) => {
@@ -55,7 +64,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Crown className="h-5 w-5 text-yellow-500" />
-          Bieter-Ranking
+          {t('auctions:sidebar.bidderRanking')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -94,7 +103,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
                   <div>
                     <h4 className="font-semibold text-sm">{bidder.name}</h4>
                     <Badge variant={isLeader ? "default" : "secondary"} className="text-xs">
-                      Rang {index + 1}
+                      {t('auctions:bidderConsole.rank')} {index + 1}
                     </Badge>
                   </div>
                 </div>
@@ -102,7 +111,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
               
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Aktuelles Gebot:</span>
+                  <span className="text-sm text-muted-foreground">{t('auctions:sidebar.currentBid')}:</span>
                   <span className="font-mono font-bold text-lg">
                     {formatPrice(currentPrice)}
                   </span>
@@ -110,7 +119,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
                 
                 {delta !== 0 && (
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Abstand zum Führenden:</span>
+                    <span className="text-sm text-muted-foreground">{t('auctions:sidebar.distanceToLeader')}:</span>
                     <span className="font-mono text-sm text-red-600 flex items-center gap-1">
                       <TrendingDown className="h-3 w-3" />
                       +{formatPrice(delta)}
@@ -120,7 +129,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
                 
                 {lastBidTime && (
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Letztes Gebot:</span>
+                    <span className="text-sm text-muted-foreground">{t('auctions:sidebar.lastBid')}:</span>
                     <span className="font-mono text-xs flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {formatTime(lastBidTime)}
@@ -129,7 +138,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
                 )}
                 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Startpreis:</span>
+                  <span className="text-sm text-muted-foreground">{t('auctions:sidebar.startingPrice')}:</span>
                   <span className="font-mono text-sm text-muted-foreground">
                     {formatPrice(bidder.initial_price)}
                   </span>
@@ -138,7 +147,7 @@ export const BiddersSidebar = ({ bidders, currentPrices, leader, bids }: Bidders
               
               {bidder.contact && (
                 <div className="mt-3 pt-3 border-t border-border">
-                  <p className="text-xs text-muted-foreground">Kontakt verfügbar</p>
+                  <p className="text-xs text-muted-foreground">{t('auctions:sidebar.contactAvailable')}</p>
                 </div>
               )}
             </div>

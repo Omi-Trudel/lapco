@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
 import { CalendarDays, Clock, Users, Settings2 } from "lucide-react";
 import { useEligibleRFPs } from "@/hooks/useEligibleRFPs";
 import { useAuctionIntegration } from "@/hooks/useAuctionIntegration";
@@ -16,6 +15,7 @@ interface AuctionSetupProps {
 }
 
 export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
+  const { t } = useTranslation(['auctions', 'common']);
   const { rfps, loading: rfpsLoading, error: rfpsError } = useEligibleRFPs();
   const { createAuctionFromRFP, creating } = useAuctionIntegration();
   
@@ -87,28 +87,28 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Settings2 className="h-5 w-5" />
-              Grundeinstellungen
+              {t('auctions:setup.basicSettings')}
             </CardTitle>
             <CardDescription>
-              Konfigurieren Sie die grundlegenden Auktionsparameter
+              {t('auctions:setup.basicSettingsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="selectedRfp">RFP für Auktion auswählen</Label>
+              <Label htmlFor="selectedRfp">{t('auctions:setup.selectRfp')}</Label>
               <Select value={formData.selectedRfpId} onValueChange={(value) => setFormData({ ...formData, selectedRfpId: value })}>
                 <SelectTrigger>
-                  <SelectValue placeholder={rfpsLoading ? "Lade RFPs..." : "RFP auswählen"} />
+                  <SelectValue placeholder={rfpsLoading ? t('auctions:setup.loadingRfps') : t('auctions:setup.selectRfpPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {rfpsError ? (
-                    <SelectItem value="__error__" disabled>Fehler beim Laden der RFPs</SelectItem>
+                    <SelectItem value="__error__" disabled>{t('auctions:setup.errorLoadingRfps')}</SelectItem>
                   ) : rfps.length === 0 ? (
-                    <SelectItem value="__none__" disabled>Keine geeigneten RFPs verfügbar</SelectItem>
+                    <SelectItem value="__none__" disabled>{t('auctions:setup.noEligibleRfps')}</SelectItem>
                   ) : (
                     rfps.map((rfp) => (
                       <SelectItem key={rfp.id} value={rfp.id}>
-                        {rfp.mandate_title} - {rfp.rfp_title} ({rfp.invitation_count} Anbieter)
+                        {rfp.mandate_title} - {rfp.rfp_title} ({rfp.invitation_count} {t('auctions:setup.providers')})
                       </SelectItem>
                     ))
                   )}
@@ -120,19 +120,19 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
             </div>
 
             <div>
-              <Label htmlFor="title">Titel der Auktion</Label>
+              <Label htmlFor="title">{t('auctions:setup.auctionTitle')}</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="z.B. M&A-Transaktion Q1 2024"
+                placeholder={t('auctions:setup.auctionTitlePlaceholder')}
                 required
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="currency">Währung</Label>
+                <Label htmlFor="currency">{t('auctions:setup.currency')}</Label>
                 <Select value={formData.currency} onValueChange={(value) => setFormData({ ...formData, currency: value })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -146,7 +146,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
               </div>
 
               <div>
-                <Label htmlFor="timezone">Zeitzone</Label>
+                <Label htmlFor="timezone">{t('auctions:setup.timezone')}</Label>
                 <Select value={formData.timezone} onValueChange={(value) => setFormData({ ...formData, timezone: value })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -168,17 +168,17 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5" />
-              Zeitplan
+              {t('auctions:setup.schedule')}
             </CardTitle>
             <CardDescription>
-              Startzeit und Endzeit der Auktion
+              {t('auctions:setup.scheduleDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <Label htmlFor="startDate" className="flex items-center gap-2">
                 <Clock className="h-4 w-4" />
-                Startzeit
+                {t('auctions:setup.startTime')}
               </Label>
               <Input
                 id="startDate"
@@ -190,7 +190,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
             </div>
 
             <div>
-              <Label htmlFor="endDate">Endzeit</Label>
+              <Label htmlFor="endDate">{t('auctions:setup.endTime')}</Label>
               <Input
                 id="endDate"
                 type="datetime-local"
@@ -202,7 +202,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
 
             <div className="p-4 bg-primary-soft rounded-lg">
               <p className="text-sm text-primary">
-                <strong>Time-Extension aktiv:</strong> Jede Revision in den letzten 5 Minuten verlängert die Auktion um weitere 5 Minuten.
+                <strong>{t('auctions:setup.timeExtensionActive')}</strong> {t('auctions:setup.timeExtensionDesc')}
               </p>
             </div>
           </CardContent>
@@ -215,10 +215,10 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
-              Bieter auswählen
+              {t('auctions:setup.selectBidders')}
             </CardTitle>
             <CardDescription>
-              Wählen Sie die Bieter aus, die zur Auktion eingeladen werden sollen ({availableBidders.length} verfügbar)
+              {t('auctions:setup.selectBiddersDesc')} ({availableBidders.length} {t('auctions:setup.available')})
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -229,7 +229,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
                 size="sm"
                 onClick={() => setSelectedBidders(availableBidders.map(b => b.anbieter_id))}
               >
-                Alle auswählen
+                {t('auctions:setup.selectAll')}
               </Button>
               <Button
                 type="button"
@@ -237,7 +237,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
                 size="sm"
                 onClick={() => setSelectedBidders([])}
               >
-                Alle abwählen
+                {t('auctions:setup.deselectAll')}
               </Button>
             </div>
 
@@ -264,7 +264,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
 
             {selectedBidders.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Bitte wählen Sie mindestens einen Bieter aus.
+                {t('auctions:setup.selectAtLeastOneBidder')}
               </p>
             )}
           </CardContent>
@@ -274,36 +274,36 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
       {/* Auction Type */}
       <Card>
         <CardHeader>
-          <CardTitle>Auktionstyp & Sichtbarkeit</CardTitle>
+          <CardTitle>{t('auctions:setup.auctionTypeAndVisibility')}</CardTitle>
           <CardDescription>
-            Bestimmen Sie, welche Informationen für Bieter sichtbar sind
+            {t('auctions:setup.auctionTypeDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="auctionType">Auktionstyp</Label>
+            <Label htmlFor="auctionType">{t('auctions:setup.auctionType')}</Label>
             <Select value={formData.auctionType} onValueChange={(value) => setFormData({ ...formData, auctionType: value })}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="rank_only">Rank Only - Nur eigener Rang sichtbar</SelectItem>
-                <SelectItem value="rank_lowest">Rank + Lowest - Eigener Rang + niedrigstes Gebot</SelectItem>
-                <SelectItem value="rank_all">Rank + All - Eigener Rang + alle Gebote</SelectItem>
-                <SelectItem value="phase_rank_lowest">Phase Rank + Lowest - Pro Phase Rang + niedrigstes Phasengebot</SelectItem>
+                <SelectItem value="rank_only">{t('auctions:setup.rankOnly')}</SelectItem>
+                <SelectItem value="rank_lowest">{t('auctions:setup.rankLowest')}</SelectItem>
+                <SelectItem value="rank_all">{t('auctions:setup.rankAll')}</SelectItem>
+                <SelectItem value="phase_rank_lowest">{t('auctions:setup.phaseRankLowest')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
-            <Label htmlFor="comparisonValue">Vergleichswert</Label>
+            <Label htmlFor="comparisonValue">{t('auctions:setup.comparisonValue')}</Label>
             <Select value={formData.comparisonValue} onValueChange={(value) => setFormData({ ...formData, comparisonValue: value })}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="total_price">Total Price - Gesamtpreis</SelectItem>
-                <SelectItem value="comparison_value">Comparison Value - Nur vergleichsrelevante Items</SelectItem>
+                <SelectItem value="total_price">{t('auctions:setup.totalPrice')}</SelectItem>
+                <SelectItem value="comparison_value">{t('auctions:setup.comparisonValueOnly')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -318,7 +318,7 @@ export function AuctionSetup({ onAuctionCreate }: AuctionSetupProps) {
           size="lg"
           disabled={!formData.selectedRfpId || selectedBidders.length === 0 || creating}
         >
-          {creating ? 'Erstelle Auktion...' : 'Auktion erstellen'}
+          {creating ? t('auctions:setup.creatingAuction') : t('auctions:setup.createAuction')}
         </Button>
       </div>
     </form>

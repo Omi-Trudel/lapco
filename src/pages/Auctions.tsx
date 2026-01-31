@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { AuctionSetup } from "@/components/auctions/AuctionSetup";
@@ -12,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 
 export default function Auctions() {
+  const { t } = useTranslation(['auctions', 'common']);
   const [activeTab, setActiveTab] = useState("setup");
   const [auctionData, setAuctionData] = useState(null);
   const [showDemo, setShowDemo] = useState(false);
@@ -24,26 +26,26 @@ export default function Auctions() {
         <main className="p-6">
           <div className="mx-auto max-w-7xl">
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-foreground">Reverse Auctions</h1>
-              <p className="text-muted-foreground">Verwalten Sie Live-Auktionen für Rechtsmandate</p>
+              <h1 className="text-3xl font-bold text-foreground">{t('auctions:title')}</h1>
+              <p className="text-muted-foreground">{t('auctions:subtitle')}</p>
               <div className="mt-4">
                 <Button 
                   onClick={() => setShowDemo(true)}
                   className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                 >
-                  🔴 Live Auktion Demo ansehen
+                  🔴 {t('auctions:viewLiveDemo')}
                 </Button>
               </div>
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="grid w-full grid-cols-6">
-                <TabsTrigger value="setup">Setup</TabsTrigger>
-                <TabsTrigger value="lobby">Lobby</TabsTrigger>
-                <TabsTrigger value="bidder">Bieter</TabsTrigger>
-                <TabsTrigger value="comparison">Vergleich</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
-                <TabsTrigger value="export">Export</TabsTrigger>
+                <TabsTrigger value="setup">{t('auctions:tabs.setup')}</TabsTrigger>
+                <TabsTrigger value="lobby">{t('auctions:tabs.lobby')}</TabsTrigger>
+                <TabsTrigger value="bidder">{t('auctions:tabs.bidders')}</TabsTrigger>
+                <TabsTrigger value="comparison">{t('auctions:tabs.comparison')}</TabsTrigger>
+                <TabsTrigger value="activity">{t('auctions:tabs.activity')}</TabsTrigger>
+                <TabsTrigger value="export">{t('auctions:tabs.export')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="setup">
