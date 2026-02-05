@@ -1,9 +1,11 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Card } from "@/components/ui/card";
 import { NAVIGATION_CATEGORIES, CategoryKey } from "@/utils/navigationCategories";
 import { ArrowRight, Search, ShoppingCart, BarChart, TrendingUp, Users, Shield, Grid, ExternalLink } from "lucide-react";
+
 const CATEGORY_ICONS = {
   sourcing: Search,
   procurement: ShoppingCart,
@@ -14,51 +16,49 @@ const CATEGORY_ICONS = {
   all: Grid
 };
 
-// Route path to display name mapping
-const ROUTE_TITLES: Record<string, string> = {
-  '/providers': 'Anbieter',
-  '/kanzleiprofile': 'Kanzleiprofile',
-  '/rate-cards': 'Rate Cards',
-  '/budget': 'Budget',
-  '/mandates': 'Mandate',
-  '/rfp': 'Neuer RfP',
-  '/rfps': 'RfP Übersicht',
-  '/auctions': 'Auktionen',
-  '/proposals': 'Angebotsvergleich',
-  '/messages': 'Messages',
-  '/admin': 'Admin Panel',
-  '/kyc-portal': 'KYC Portal',
-  '/invoices': 'Rechnungen',
-  '/external/dashboard': 'Law Firm Dashboard',
-  '/settings': 'Einstellungen'
-};
-
 // Sprint 1 features to highlight
-const SPRINT_1_ROUTES = ['/providers',
-// Anbieter
-'/mandates',
-// Mandate
-'/rfp',
-// Neuer RfP
-'/auctions',
-// Auktionen
-'/proposals',
-// Angebotsvergleich
-'/admin' // Admin Panel (Vorlagen in Procurement)
-];
+const SPRINT_1_ROUTES = ['/providers', '/mandates', '/rfp', '/auctions', '/proposals', '/admin'];
 
 // Special route overrides for procurement category
-const PROCUREMENT_ROUTE_OVERRIDES: Record<string, {
-  title: string;
-  path: string;
-}> = {
-  '/admin': {
-    title: 'Vorlagen',
-    path: '/admin?tab=templates'
-  }
+const PROCUREMENT_ROUTE_OVERRIDES: Record<string, { path: string }> = {
+  '/admin': { path: '/admin?tab=templates' }
 };
+
 export default function Demo() {
+  const { t } = useTranslation('navigation');
   const navigate = useNavigate();
+
+  // Dynamic route titles using translation
+  const getRouteTitle = (route: string): string => {
+    const routeKeyMap: Record<string, string> = {
+      '/providers': 'providers',
+      '/kanzleiprofile': 'lawFirmProfiles',
+      '/rate-cards': 'rateCards',
+      '/budget': 'budget',
+      '/mandates': 'mandates',
+      '/rfp': 'newRfp',
+      '/rfps': 'rfpOverview',
+      '/auctions': 'auctions',
+      '/proposals': 'proposalComparison',
+      '/messages': 'messages',
+      '/admin': 'adminPanel',
+      '/kyc-portal': 'kycPortal',
+      '/invoices': 'invoices',
+      '/external/dashboard': 'lawFirmDashboard',
+      '/settings': 'settings'
+    };
+    
+    const key = routeKeyMap[route];
+    return key ? t(key) : route;
+  };
+
+  // Dynamic procurement override title using translation
+  const getProcurementOverrideTitle = (route: string): string | undefined => {
+    if (route === '/admin') {
+      return t('templates');
+    }
+    return undefined;
+  };
   const handleCategoryClick = (categoryKey: CategoryKey) => {
     localStorage.setItem('active_legal_category', categoryKey);
     const category = NAVIGATION_CATEGORIES[categoryKey];
@@ -105,12 +105,13 @@ export default function Demo() {
                           {/* Feature Links */}
                           {category.routes.length > 0 && <div className="pt-3 border-t border-border mt-2">
                               <ul className="space-y-1.5">
-                                {category.routes.map(route => {
+                          {category.routes.map(route => {
                             const override = key === 'procurement' ? PROCUREMENT_ROUTE_OVERRIDES[route] : undefined;
+                            const displayTitle = override ? getProcurementOverrideTitle(route) : getRouteTitle(route);
                             return <li key={route}>
                                     <button onClick={e => handleRouteClick(e, override?.path || route)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group">
                                       <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                      <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{override?.title || ROUTE_TITLES[route] || route}</span>
+                                      <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{displayTitle}</span>
                                     </button>
                                   </li>;
                           })}
@@ -147,7 +148,7 @@ export default function Demo() {
                               {category.routes.filter(r => r !== '/settings').map(route => <li key={route}>
                                   <button onClick={e => handleRouteClick(e, route)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group">
                                     <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{ROUTE_TITLES[route] || route}</span>
+                                    <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{getRouteTitle(route)}</span>
                                   </button>
                                 </li>)}
                             </ul>
