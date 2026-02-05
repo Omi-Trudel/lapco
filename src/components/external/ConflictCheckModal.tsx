@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export function ConflictCheckModal({
   onConfirm, 
   invitation 
 }: ConflictCheckModalProps) {
+  const { t } = useTranslation(['external', 'common']);
   const [conflictsCleared, setConflictsCleared] = useState(false);
   const [unableToClearConflicts, setUnableToClearConflicts] = useState(false);
   const [hasConflictIdentified, setHasConflictIdentified] = useState(false);
@@ -87,10 +89,10 @@ export function ConflictCheckModal({
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <Shield className="w-5 h-5 mr-2 text-blue-600" />
-            Conflict Check Required
+            {t('conflictCheck.modal.title')}
           </DialogTitle>
           <DialogDescription>
-            Please complete the conflict check before accessing this RFP: "{invitation?.invitation_title}"
+            {t('conflictCheck.modal.description', { title: invitation?.invitation_title })}
           </DialogDescription>
         </DialogHeader>
 
@@ -99,8 +101,7 @@ export function ConflictCheckModal({
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              As per professional standards, you must check for potential conflicts of interest 
-              before accepting this engagement. Please review all relevant entities and relationships.
+              {t('conflictCheck.modal.instructions')}
             </AlertDescription>
           </Alert>
 
@@ -115,7 +116,7 @@ export function ConflictCheckModal({
                 onCheckedChange={() => handleCheckboxChange('cleared')}
               />
               <Label htmlFor="conflicts-cleared" className="text-base font-medium">
-                We have cleared Conflicts
+                {t('conflictCheck.modal.clearedLabel')}
               </Label>
             </div>
 
@@ -127,7 +128,7 @@ export function ConflictCheckModal({
                 onCheckedChange={() => handleCheckboxChange('unable')}
               />
               <Label htmlFor="unable-to-clear" className="text-base font-medium">
-                We are unable to clear conflicts for this matter
+                {t('conflictCheck.modal.unableLabel')}
               </Label>
             </div>
 
@@ -139,7 +140,7 @@ export function ConflictCheckModal({
                 onCheckedChange={() => handleCheckboxChange('identified')}
               />
               <Label htmlFor="conflict-identified" className="text-base font-medium">
-                We have identified a potential conflict of interest and are unable to attend
+                {t('conflictCheck.modal.identifiedLabel')}
               </Label>
             </div>
           </div>
@@ -148,11 +149,11 @@ export function ConflictCheckModal({
           {hasConflictIdentified && (
             <div className="space-y-2">
               <Label htmlFor="conflict-details">
-                Please describe the conflict in detail:
+                {t('conflictCheck.modal.detailsLabel')}
               </Label>
               <Textarea
                 id="conflict-details"
-                placeholder="Describe the nature of the conflict, entities involved, and any relevant circumstances..."
+                placeholder={t('conflictCheck.modal.detailsPlaceholder')}
                 value={conflictDetails}
                 onChange={(e) => setConflictDetails(e.target.value)}
                 rows={4}
@@ -165,9 +166,9 @@ export function ConflictCheckModal({
             <Alert className="bg-green-50 border-green-200">
               <CheckCircle className="w-5 h-5 text-green-600" />
               <AlertDescription>
-                <p className="text-sm font-medium text-green-800">Conflicts Cleared</p>
+                <p className="text-sm font-medium text-green-800">{t('conflictCheck.modal.clearedSuccess')}</p>
                 <p className="text-sm text-green-700">
-                  You have confirmed that all conflicts have been cleared.
+                  {t('conflictCheck.modal.clearedSuccessDesc')}
                 </p>
               </AlertDescription>
             </Alert>
@@ -176,13 +177,13 @@ export function ConflictCheckModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t('conflictCheck.modal.cancel')}
           </Button>
           <Button 
             onClick={handleSubmit} 
             disabled={!canSubmit || isSubmitting}
           >
-            {isSubmitting ? 'Processing...' : 'Submit'}
+            {isSubmitting ? t('conflictCheck.modal.processing') : t('conflictCheck.modal.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

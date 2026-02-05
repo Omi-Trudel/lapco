@@ -1,0 +1,90 @@
+{
+  "title": "Vorlagen",
+  "subtitle": "Verwalten Sie Ihre Mandatsvorlagen nach Rechtsgebieten",
+  "newTemplate": "Neue Vorlage",
+  "filterByPracticeArea": "Rechtsgebiet filtern",
+  "allPracticeAreas": "Alle Rechtsgebiete",
+  "contracts": "Verträge",
+  "litigation": "Prozessführung",
+  "compliance": "Compliance",
+  "ma": "M&A",
+  
+  "tabs": {
+    "system": "System-Vorlagen",
+    "company": "Unternehmens-Vorlagen",
+    "personal": "Persönliche Vorlagen"
+  },
+  
+  "systemTemplates": {
+    "title": "System-Vorlagen",
+    "description": "Standardvorlagen des Systems",
+    "noTemplates": "Keine System-Vorlagen verfügbar"
+  },
+  
+  "companyTemplates": {
+    "title": "Unternehmens-Vorlagen",
+    "description": "Vorlagen für Ihr Unternehmen",
+    "noTemplates": "Keine Unternehmens-Vorlagen verfügbar"
+  },
+  
+  "personalTemplates": {
+    "title": "Persönliche Vorlagen",
+    "description": "Ihre persönlichen Vorlagen",
+    "noTemplates": "Keine persönlichen Vorlagen vorhanden"
+  },
+  
+  "createDialog": {
+    "title": "Neue Vorlage erstellen",
+    "description": "Erstellen Sie eine neue Mandatsvorlage",
+    "nameLabel": "Name der Vorlage",
+    "namePlaceholder": "z.B. Standard M&A Vorlage",
+    "descriptionLabel": "Beschreibung",
+    "descriptionPlaceholder": "Kurze Beschreibung der Vorlage",
+    "practiceAreaLabel": "Rechtsgebiet",
+    "practiceAreaPlaceholder": "Rechtsgebiet auswählen",
+    "cancel": "Abbrechen",
+    "create": "Vorlage erstellen"
+  },
+  
+  "card": {
+    "phases": "Phasen",
+    "workPackages": "Arbeitspakete",
+    "open": "Öffnen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "copy": "Kopieren"
+  },
+  
+  "status": {
+    "active": "Aktiv",
+    "draft": "Entwurf",
+    "archived": "Archiviert"
+  },
+  
+  "workflow": {
+    "backToTemplates": "Zurück",
+    "backToMandate": "Zum Mandat",
+    "save": "Speichern",
+    "saving": "Speichern...",
+    "editMatterWorkflow": "Bearbeiten Sie die Workflow-Struktur für dieses Mandat",
+    "editTemplateWorkflow": "Bearbeiten Sie die Workflow-Struktur für diese Vorlage",
+    "saveSuccess": "Vorlage erfolgreich gespeichert - Template-Isolation bewahrt",
+    "saveError": "Fehler beim Speichern der Vorlage",
+    "loadError": "Fehler beim Laden der Vorlage",
+    "hoursReset": "Stundensätze zurückgesetzt für {{count}} Arbeitspakete"
+  },
+  
+  "validation": {
+    "error": "Fehler",
+    "nameRequired": "Bitte geben Sie einen Namen ein",
+    "practiceAreaRequired": "Bitte wählen Sie ein Rechtsgebiet aus",
+    "success": "Erfolg",
+    "templateCreated": "Vorlage wurde erstellt"
+  },
+
+  "practiceAreas": {
+    "title": "Verfügbare Rechtsgebiete",
+    "description": "Übersicht der konfigurierten Rechtsgebiete für Vorlagen",
+    "noPracticeAreas": "Keine Rechtsgebiete konfiguriert"
+  }
+}

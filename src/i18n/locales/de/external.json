@@ -1,0 +1,192 @@
+{
+  "dashboard": {
+    "title": "RFP Dashboard",
+    "welcome": "Willkommen, {{name}}",
+    "workingAs": "Arbeiten als",
+    "repairBoards": "Boards reparieren",
+    "signOut": "Abmelden",
+    
+    "stats": {
+      "conflictChecks": "Konfliktprüfungen",
+      "activeRfps": "Aktive RFPs",
+      "submitted": "Eingereicht",
+      "conflicts": "Konflikte",
+      "successRate": "Erfolgsquote"
+    },
+    
+    "tabs": {
+      "conflictCheck": "Konfliktprüfungen",
+      "active": "Aktive RFPs",
+      "conflicts": "Konflikte",
+      "submitted": "Eingereicht"
+    }
+  },
+  
+  "conflictCheck": {
+    "title": "Konfliktprüfung",
+    "required": "Konfliktprüfung erforderlich",
+    "requiredDesc": "Bitte führen Sie die untenstehenden Konfliktprüfungen durch, bevor Sie auf die RFPs zugreifen. Dies ist ein Pflichtschritt.",
+    "noChecks": "Keine ausstehenden Konfliktprüfungen",
+    "noChecksDesc": "Alle Konfliktprüfungen wurden abgeschlossen. Sie können in der Registerkarte Aktiv auf Ihre RFPs zugreifen.",
+    "start": "Konfliktprüfung starten",
+    "complete": "Konfliktprüfung abgeschlossen",
+    "noConflictsIdentified": "Keine Konflikte identifiziert. Sie können jetzt auf die RFP zugreifen.",
+    
+    "modal": {
+      "title": "Konfliktprüfung erforderlich",
+      "description": "Bitte führen Sie die Konfliktprüfung durch, bevor Sie auf diese RFP zugreifen: \"{{title}}\"",
+      "instructions": "Gemäß den Berufsstandards müssen Sie vor der Annahme dieses Auftrags auf potenzielle Interessenkonflikte prüfen. Bitte überprüfen Sie alle relevanten Entitäten und Beziehungen.",
+      "clearedLabel": "Wir haben Konflikte geprüft und keine festgestellt",
+      "unableLabel": "Wir können für diese Angelegenheit keine Konflikte ausschließen",
+      "identifiedLabel": "Wir haben einen potenziellen Interessenkonflikt festgestellt und können nicht teilnehmen",
+      "detailsLabel": "Bitte beschreiben Sie den Konflikt im Detail:",
+      "detailsPlaceholder": "Beschreiben Sie die Art des Konflikts, die beteiligten Entitäten und alle relevanten Umstände...",
+      "clearedSuccess": "Konflikte geprüft",
+      "clearedSuccessDesc": "Sie haben bestätigt, dass alle Konflikte geprüft wurden.",
+      "processing": "Verarbeite...",
+      "submit": "Absenden",
+      "cancel": "Abbrechen"
+    },
+    
+    "status": {
+      "notRequired": "Nicht erforderlich",
+      "pending": "Ausstehend",
+      "completed": "Abgeschlossen",
+      "conflictIdentified": "Konflikt festgestellt"
+    }
+  },
+  
+  "rfpAccess": {
+    "title": "RFP-Angebot",
+    "description": "Angebotsanfrage",
+    "invited": "Eingeladen",
+    "deadline": "Frist",
+    "daysOverdue": "{{days}} Tage überfällig",
+    "daysRemaining": "{{days}} Tage verbleibend",
+    "progress": "Fortschritt",
+    "conflictCheckDone": "Konfliktprüfung ✓",
+    "rfpWork": "RFP-Arbeit",
+    "submission": "Einreichung",
+    
+    "status": {
+      "ready": "Bereit zum Start",
+      "readyDesc": "Konfliktprüfung abgeschlossen, bereit für die Angebotserstellung",
+      "inProgress": "In Bearbeitung",
+      "inProgressDesc": "Angebot wird derzeit bearbeitet",
+      "submitted": "Eingereicht",
+      "submittedDesc": "Angebot wurde eingereicht",
+      "completed": "Abgeschlossen",
+      "completedDesc": "RFP-Prozess abgeschlossen"
+    },
+    
+    "actions": {
+      "startProposal": "Angebot starten",
+      "continueWorking": "Weiterarbeiten",
+      "submitProposal": "Angebot einreichen",
+      "markAllFinal": "Alle als Final markieren",
+      "markingFinal": "Markiere als Final..."
+    }
+  },
+  
+  "board": {
+    "title": "RFP Board",
+    "loading": "Board wird geladen...",
+    "notAvailable": "Board oder RFP-Daten nicht verfügbar",
+    "backToDashboard": "Zurück zum Dashboard",
+    "submissionDeadline": "Einreichungsfrist",
+    "workPackageProgress": "Arbeitspaket-Fortschritt",
+    "totalWorkPackages": "Arbeitspakete gesamt",
+    "submitFullProposal": "Vollständiges Angebot einreichen (Demnächst)",
+    
+    "errors": {
+      "accessDenied": "Zugriff verweigert",
+      "invalidToken": "Ungültiger Zugriffstoken oder Einladung nicht gefunden",
+      "tokenMismatch": "Zugriffstoken stimmt nicht mit der angeforderten RFP oder Anbieter überein",
+      "boardNotFound": "Board nicht gefunden",
+      "boardNotFoundDesc": "Das Anbieter-Board für diese RFP wurde nicht gefunden",
+      "loadError": "Fehler beim Laden",
+      "loadErrorDesc": "Board-Daten konnten nicht geladen werden",
+      "saveInProgress": "Speichervorgang läuft",
+      "saveInProgressDesc": "Bitte warten Sie, bis der vorherige Speichervorgang abgeschlossen ist.",
+      "authMissing": "Authentifizierung oder RFP-Daten fehlen",
+      "saveFailed": "Speichern fehlgeschlagen"
+    }
+  },
+  
+  "workPackage": {
+    "description": "Beschreibung",
+    "noDescription": "Keine Beschreibung verfügbar",
+    "assumptions": "Annahmen",
+    "noAssumptions": "Keine Annahmen angegeben",
+    "inScope": "Im Umfang",
+    "outOfScope": "Außerhalb des Umfangs",
+    "pricing": "Preisgestaltung",
+    "hourlyRates": "Stundensätze pro Seniority-Level",
+    "hourlyRatesDesc": "Bitte geben Sie Ihre Stundensätze für die relevanten Seniority-Level ein.",
+    "indicativeAmount": "Indikativer Gesamtbetrag (optional)",
+    "indicativeAmountDesc": "Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.",
+    "indicativeNote": "Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.",
+    "fixedPrice": "Festpreis",
+    "questions": "Fragen",
+    "comments": "Kommentare",
+    "commentsPlaceholder": "Ihre Kommentare oder Anmerkungen...",
+    
+    "actions": {
+      "saveAsDraft": "Als Entwurf speichern",
+      "markAsFinal": "Als Final markieren",
+      "savedAsDraft": "Als Entwurf gespeichert",
+      "savedAsDraftDesc": "Ihre Änderungen wurden gespeichert.",
+      "markedAsFinal": "Als Final markiert",
+      "markedAsFinalDesc": "Ihr Arbeitspaket wurde als final markiert.",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "saveFailedDesc": "Fehler beim Speichern"
+    }
+  },
+  
+  "progress": {
+    "title": "Angebotsfortschritt",
+    "overdue": "Überfällig",
+    "daysLeft": "{{days}} Tage verbleibend",
+    "overallProgress": "Gesamtfortschritt",
+    "started": "begonnen",
+    "completedSubmissions": "Abgeschlossene Einreichungen",
+    "final": "final",
+    "notStarted": "Nicht begonnen",
+    "inProgress": "In Bearbeitung",
+    "completed": "Abgeschlossen",
+    "nextSteps": "Nächste Schritte",
+    "nextStepsDesc": "Sie haben {{count}} Arbeitspakete zu überprüfen. Beginnen Sie mit den frühesten Phasen, um den Projektfluss aufrechtzuerhalten.",
+    "remember": "Erinnerung",
+    "rememberDesc": "Sie haben {{count}} Entwürfe. Überprüfen und finalisieren Sie diese vor Ablauf der Frist.",
+    "excellent": "Ausgezeichnet",
+    "excellentDesc": "Sie haben Ihr Angebot eingereicht. Viel Erfolg!"
+  },
+  
+  "messages": {
+    "conflictReported": "Konflikt gemeldet",
+    "conflictReportedDesc": "Der Konflikt wurde gemeldet. Bitte kontaktieren Sie den Auftraggeber direkt, um diese Angelegenheit zu klären.",
+    "conflictComplete": "Konfliktprüfung abgeschlossen",
+    "conflictCompleteDesc": "Keine Konflikte identifiziert. Sie können jetzt mit der RFP fortfahren.",
+    "proposalSubmitted": "Angebot eingereicht",
+    "proposalSubmittedDesc": "Ihr Angebot wurde erfolgreich eingereicht.",
+    "boardRepairComplete": "Board-Reparatur abgeschlossen",
+    "boardRepairCompleteDesc": "{{repaired}}/{{total}} Boards repariert",
+    "repairFailed": "Reparatur fehlgeschlagen",
+    "repairFailedDesc": "Boards konnten nicht repariert werden",
+    "conflictIdentifiedTitle": "Konflikt festgestellt",
+    "conflictIdentifiedDesc": "Zugang gesperrt: Bitte wenden Sie sich an den Auftraggeber.",
+    "accessError": "Zugriffsfehler",
+    "accessErrorDesc": "Zugriff auf diese RFP konnte nicht verifiziert werden. Bitte versuchen Sie es erneut.",
+    "accessDeniedDesc": "Sie haben keine Berechtigung, auf diese RFP zuzugreifen. Bitte kontaktieren Sie den Support, wenn Sie glauben, dass dies ein Fehler ist.",
+    "accessRfpError": "Zugriff auf RFP-Board fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "loadError": "Fehler",
+    "loadErrorDesc": "RFP-Einladungen konnten nicht geladen werden"
+  },
+
+  "confirmSubmit": {
+    "title": "Angebot einreichen",
+    "description": "Möchten Sie Ihr Angebot wirklich einreichen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "cancel": "Abbrechen",
+    "submit": "Einreichen"
+  }
+}

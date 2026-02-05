@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,7 @@ interface RFPAccessCardProps {
 }
 
 export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submitting }: RFPAccessCardProps) {
+  const { t } = useTranslation(['external']);
   const { isProvider } = useUserProfile();
   const [isMarkingFinal, setIsMarkingFinal] = useState(false);
 
@@ -48,10 +50,10 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
       if (error) throw error;
 
       const updateCount = updatedSubmissions?.length || 0;
-      toast.success(`${updateCount} work packages marked as final`);
+      toast.success(`${updateCount} ${t('rfpAccess.actions.markAllFinal')}`);
     } catch (error) {
       console.error('Error marking work packages as final:', error);
-      toast.error('Failed to mark work packages as final: ' + error.message);
+      toast.error(t('board.errors.saveFailed') + ': ' + (error as Error).message);
     } finally {
       setIsMarkingFinal(false);
     }
@@ -61,38 +63,38 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
       case 'pending':
         return { 
           status: 'ready', 
-          label: 'Ready to Start', 
+          label: t('rfpAccess.status.ready'), 
           variant: 'default', 
           icon: FileText,
           progress: 25,
-          description: 'Conflict check completed, ready to begin proposal'
+          description: t('rfpAccess.status.readyDesc')
         };
       case 'accessed':
         return { 
           status: 'in_progress', 
-          label: 'In Progress', 
+          label: t('rfpAccess.status.inProgress'), 
           variant: 'secondary', 
           icon: Eye,
           progress: 60,
-          description: 'Currently working on proposal'
+          description: t('rfpAccess.status.inProgressDesc')
         };
       case 'submitted':
         return { 
           status: 'submitted', 
-          label: 'Submitted', 
+          label: t('rfpAccess.status.submitted'), 
           variant: 'default', 
           icon: Send,
           progress: 100,
-          description: 'Proposal has been submitted'
+          description: t('rfpAccess.status.submittedDesc')
         };
       case 'completed':
         return { 
           status: 'completed', 
-          label: 'Completed', 
+          label: t('rfpAccess.status.completed'), 
           variant: 'default', 
           icon: CheckCircle,
           progress: 100,
-          description: 'RFP process completed'
+          description: t('rfpAccess.status.completedDesc')
         };
       default:
         return { 
@@ -113,9 +115,9 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
     const now = new Date();
     const daysUntil = Math.ceil((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
     
-    if (daysUntil < 0) return { status: 'overdue', days: Math.abs(daysUntil), urgent: true };
-    if (daysUntil <= 2) return { status: 'urgent', days: daysUntil, urgent: true };
-    return { status: 'normal', days: daysUntil, urgent: false };
+    if (daysUntil < 0) return { status: 'overdue', days: Math.abs(daysUntil), urgent: true, label: t('rfpAccess.daysOverdue', { days: Math.abs(daysUntil) }) };
+    if (daysUntil <= 2) return { status: 'urgent', days: daysUntil, urgent: true, label: t('rfpAccess.daysRemaining', { days: daysUntil }) };
+    return { status: 'normal', days: daysUntil, urgent: false, label: t('rfpAccess.daysRemaining', { days: daysUntil }) };
   };
 
   const statusInfo = getStatusInfo();
@@ -132,10 +134,10 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
           <div className="space-y-1">
             <CardTitle className="text-lg flex items-center gap-2">
               <FileText className="w-5 h-5 text-blue-600" />
-              {invitation.invitation_title || 'RFP Proposal'}
+              {invitation.invitation_title || t('rfpAccess.title')}
             </CardTitle>
             <CardDescription className="text-sm">
-              {invitation.invitation_description || 'Request for Proposal'}
+              {invitation.invitation_description || t('rfpAccess.description')}
             </CardDescription>
           </div>
           <Badge variant={statusInfo.variant as any} className="flex items-center gap-1">
@@ -154,15 +156,13 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="w-4 h-4" />
-            <span>Invited: {new Date(invitation.invited_at).toLocaleDateString()}</span>
+            <span>{t('rfpAccess.invited')}: {new Date(invitation.invited_at).toLocaleDateString()}</span>
           </div>
           {deadlineStatus && (
             <div className={`flex items-center gap-2 ${deadlineStatus.urgent ? 'text-red-600' : 'text-muted-foreground'}`}>
               <Clock className="w-4 h-4" />
               <span>
-                Deadline: {deadlineStatus.status === 'overdue' 
-                  ? `${deadlineStatus.days} days overdue` 
-                  : `${deadlineStatus.days} days remaining`}
+                {t('rfpAccess.deadline')}: {deadlineStatus.label}
               </span>
             </div>
           )}
@@ -171,17 +171,17 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
         {/* Process Flow Indicator */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Progress</span>
+            <span>{t('rfpAccess.progress')}</span>
             <span>{statusInfo.progress}%</span>
           </div>
           <Progress value={statusInfo.progress} className="h-2" />
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span className="text-green-600">Conflict Check ✓</span>
+            <span className="text-green-600">{t('rfpAccess.conflictCheckDone')}</span>
             <span className={statusInfo.progress >= 60 ? 'text-blue-600 font-medium' : 'text-muted-foreground'}>
-              RFP Work
+              {t('rfpAccess.rfpWork')}
             </span>
             <span className={statusInfo.progress === 100 ? 'text-green-600 font-medium' : 'text-muted-foreground'}>
-              Submission
+              {t('rfpAccess.submission')}
             </span>
           </div>
         </div>
@@ -197,13 +197,13 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
             {invitation.status === 'pending' ? (
               <>
                 <FileText className="w-4 h-4 mr-2" />
-                Start Proposal
+                {t('rfpAccess.actions.startProposal')}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </>
             ) : (
               <>
                 <Eye className="w-4 h-4 mr-2" />
-                Continue Working
+                {t('rfpAccess.actions.continueWorking')}
               </>
             )}
           </Button>
@@ -216,7 +216,7 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
               disabled={submitting}
             >
               <Send className="w-4 h-4 mr-2" />
-              Submit Proposal
+              {t('rfpAccess.actions.submitProposal')}
             </Button>
           )}
           
@@ -227,7 +227,7 @@ export function RFPAccessCard({ invitation, onAccessRFP, onSubmitProposal, submi
               disabled={isMarkingFinal}
             >
               <Check className="w-4 h-4 mr-2" />
-              {isMarkingFinal ? 'Marking Final...' : 'Mark all Final'}
+              {isMarkingFinal ? t('rfpAccess.actions.markingFinal') : t('rfpAccess.actions.markAllFinal')}
             </Button>
           )}
         </div>

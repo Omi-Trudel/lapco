@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
@@ -15,6 +16,7 @@ export default function TemplateWorkflow() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useTranslation(['templates', 'common']);
   const [searchParams] = useSearchParams();
   const templateType = searchParams.get('templateType'); // 'matter', 'company', 'personal', 'system' or null
   const mandateId = searchParams.get('mandate');
@@ -35,7 +37,7 @@ export default function TemplateWorkflow() {
         if (id === '8a3676ad-b10f-4fd2-8040-30cf17323874' && templateType === 'personal') {
           const resetResult = await resetTemplateHourlyRates(id, 'personal');
           if (resetResult.success) {
-            toast.success(`Stundensätze zurückgesetzt für ${resetResult.updatedCount} Arbeitspakete`);
+            toast.success(t('workflow.hoursReset', { count: resetResult.updatedCount }));
           }
         }
 
@@ -114,7 +116,7 @@ export default function TemplateWorkflow() {
         setTemplateData(data);
       } catch (error) {
         console.error('Error loading template:', error);
-        toast.error('Fehler beim Laden der Vorlage');
+        toast.error(t('workflow.loadError'));
         if (templateType === 'matter') {
           navigate(`/mandates/${mandateId}`);
         } else {
@@ -175,10 +177,10 @@ export default function TemplateWorkflow() {
       if (response.error) throw new Error(response.error);
 
       setTemplateData({ ...templateData, phases: data });
-      toast.success('Vorlage erfolgreich gespeichert - Template-Isolation bewahrt');
+      toast.success(t('workflow.saveSuccess'));
     } catch (error) {
       console.error('Error saving template:', error);
-      toast.error('Fehler beim Speichern der Vorlage');
+      toast.error(t('workflow.saveError'));
     } finally {
       setSaving(false);
     }
@@ -226,7 +228,7 @@ export default function TemplateWorkflow() {
                   className="flex items-center gap-2"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  {templateType === 'matter' ? 'Zum Mandat' : 'Zurück'}
+                  {templateType === 'matter' ? t('workflow.backToMandate') : t('workflow.backToTemplates')}
                 </Button>
                 <div>
                   <h1 className="text-2xl font-bold text-legal-gray">
@@ -234,8 +236,8 @@ export default function TemplateWorkflow() {
                   </h1>
                   <p className="text-muted-foreground">
                     {templateType === 'matter' 
-                      ? 'Bearbeiten Sie die Workflow-Struktur für dieses Mandat'
-                      : 'Bearbeiten Sie die Workflow-Struktur für diese Vorlage'
+                      ? t('workflow.editMatterWorkflow')
+                      : t('workflow.editTemplateWorkflow')
                     }
                   </p>
                 </div>
@@ -248,7 +250,7 @@ export default function TemplateWorkflow() {
                   className="flex items-center gap-2"
                 >
                   <Save className="h-4 w-4" />
-                  {saving ? 'Speichern...' : 'Speichern'}
+                  {saving ? t('workflow.saving') : t('workflow.save')}
                 </Button>
               )}
             </div>

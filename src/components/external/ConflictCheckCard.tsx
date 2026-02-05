@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +26,7 @@ interface ConflictCheckCardProps {
 }
 
 export function ConflictCheckCard({ invitation, onStartConflictCheck }: ConflictCheckCardProps) {
+  const { t } = useTranslation(['external']);
   const { isProvider } = useUserProfile();
   const [isMarkingFinal, setIsMarkingFinal] = useState(false);
 
@@ -39,10 +41,10 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
 
       if (error) throw error;
 
-      toast.success('All work packages marked as final');
+      toast.success(t('rfpAccess.actions.markAllFinal'));
     } catch (error) {
       console.error('Error marking work packages as final:', error);
-      toast.error('Failed to mark work packages as final');
+      toast.error(t('board.errors.saveFailed'));
     } finally {
       setIsMarkingFinal(false);
     }
@@ -69,15 +71,15 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
           <div className="space-y-1">
             <CardTitle className="text-lg flex items-center gap-2">
               <Shield className="w-5 h-5 text-blue-600" />
-              Conflict Check
+              {t('conflictCheck.title')}
             </CardTitle>
             <CardDescription className="text-sm">
-              {invitation.invitation_title || 'RFP Proposal'}
+              {invitation.invitation_title || t('rfpAccess.title')}
             </CardDescription>
           </div>
           <Badge variant={conflictStatus.variant as any} className="flex items-center gap-1">
             <StatusIcon className="w-3 h-3" />
-            {conflictStatus.label}
+            {t(`conflictCheck.status.${conflictStatus.status === 'not_required' ? 'notRequired' : conflictStatus.status === 'conflict_identified' ? 'conflictIdentified' : conflictStatus.status}`)}
           </Badge>
         </div>
       </CardHeader>
@@ -91,15 +93,15 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="w-4 h-4" />
-            <span>Invited: {new Date(invitation.invited_at).toLocaleDateString()}</span>
+            <span>{t('rfpAccess.invited')}: {new Date(invitation.invited_at).toLocaleDateString()}</span>
           </div>
           {deadlineStatus && (
             <div className={`flex items-center gap-2 ${deadlineStatus.urgent ? 'text-red-600' : 'text-muted-foreground'}`}>
               <Clock className="w-4 h-4" />
               <span>
-                Deadline: {deadlineStatus.status === 'overdue' 
-                  ? `${deadlineStatus.days} days overdue` 
-                  : `${deadlineStatus.days} days remaining`}
+                {t('rfpAccess.deadline')}: {deadlineStatus.status === 'overdue' 
+                  ? t('rfpAccess.daysOverdue', { days: deadlineStatus.days })
+                  : t('rfpAccess.daysRemaining', { days: deadlineStatus.days })}
               </span>
             </div>
           )}
@@ -108,7 +110,7 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
         {/* Process Flow Indicator */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Progress</span>
+            <span>{t('rfpAccess.progress')}</span>
             <span>{isCompleted ? '100%' : isPending ? '0%' : '50%'}</span>
           </div>
           <Progress 
@@ -117,12 +119,12 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
           />
           <div className="flex justify-between text-xs text-muted-foreground">
             <span className={isPending ? 'text-orange-600 font-medium' : 'text-green-600'}>
-              Conflict Check
+              {t('conflictCheck.title')}
             </span>
             <span className={isCompleted && !hasConflict ? 'text-blue-600 font-medium' : 'text-muted-foreground'}>
-              RFP Access
+              {t('rfpAccess.rfpWork')}
             </span>
-            <span className="text-muted-foreground">Submission</span>
+            <span className="text-muted-foreground">{t('rfpAccess.submission')}</span>
           </div>
         </div>
 
@@ -134,7 +136,7 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
               onClick={() => onStartConflictCheck(invitation)}
             >
               <Shield className="w-4 h-4 mr-2" />
-              Start Conflict Check
+              {t('conflictCheck.start')}
             </Button>
           )}
           
@@ -145,7 +147,7 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
               disabled={isMarkingFinal}
             >
               <Check className="w-4 h-4 mr-2" />
-              {isMarkingFinal ? 'Marking Final...' : 'Mark all Final'}
+              {isMarkingFinal ? t('rfpAccess.actions.markingFinal') : t('rfpAccess.actions.markAllFinal')}
             </Button>
           )}
           
@@ -154,10 +156,10 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
               <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                 <div className="flex items-center gap-2 text-red-800">
                   <AlertCircle className="w-4 h-4" />
-                  <span className="text-sm font-medium">Conflict Identified</span>
+                  <span className="text-sm font-medium">{t('conflictCheck.status.conflictIdentified')}</span>
                 </div>
                 <p className="text-xs text-red-600 mt-1">
-                  Please contact the client directly to resolve this conflict.
+                  {t('messages.conflictReportedDesc')}
                 </p>
               </div>
             </div>
@@ -167,10 +169,10 @@ export function ConflictCheckCard({ invitation, onStartConflictCheck }: Conflict
             <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
               <div className="flex items-center gap-2 text-green-800">
                 <CheckCircle className="w-4 h-4" />
-                <span className="text-sm font-medium">Conflict Check Complete</span>
+                <span className="text-sm font-medium">{t('conflictCheck.complete')}</span>
               </div>
               <p className="text-xs text-green-600 mt-1">
-                No conflicts identified. You can now access the RFP.
+                {t('conflictCheck.noConflictsIdentified')}
               </p>
             </div>
           )}
