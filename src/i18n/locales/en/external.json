@@ -1,0 +1,192 @@
+{
+  "dashboard": {
+    "title": "RFP Dashboard",
+    "welcome": "Welcome, {{name}}",
+    "workingAs": "Working as",
+    "repairBoards": "Repair Boards",
+    "signOut": "Sign Out",
+    
+    "stats": {
+      "conflictChecks": "Conflict Checks",
+      "activeRfps": "Active RFPs",
+      "submitted": "Submitted",
+      "conflicts": "Conflicts",
+      "successRate": "Success Rate"
+    },
+    
+    "tabs": {
+      "conflictCheck": "Conflict Checks",
+      "active": "Active RFPs",
+      "conflicts": "Conflicts",
+      "submitted": "Submitted"
+    }
+  },
+  
+  "conflictCheck": {
+    "title": "Conflict Check",
+    "required": "Conflict Check Required",
+    "requiredDesc": "Please complete the conflict checks below before accessing the RFPs. This is a mandatory step.",
+    "noChecks": "No Pending Conflict Checks",
+    "noChecksDesc": "All conflict checks have been completed. You can access your RFPs in the Active tab.",
+    "start": "Start Conflict Check",
+    "complete": "Conflict Check Complete",
+    "noConflictsIdentified": "No conflicts identified. You can now access the RFP.",
+    
+    "modal": {
+      "title": "Conflict Check Required",
+      "description": "Please complete the conflict check before accessing this RFP: \"{{title}}\"",
+      "instructions": "As per professional standards, you must check for potential conflicts of interest before accepting this engagement. Please review all relevant entities and relationships.",
+      "clearedLabel": "We have cleared Conflicts",
+      "unableLabel": "We are unable to clear conflicts for this matter",
+      "identifiedLabel": "We have identified a potential conflict of interest and are unable to attend",
+      "detailsLabel": "Please describe the conflict in detail:",
+      "detailsPlaceholder": "Describe the nature of the conflict, entities involved, and any relevant circumstances...",
+      "clearedSuccess": "Conflicts Cleared",
+      "clearedSuccessDesc": "You have confirmed that all conflicts have been cleared.",
+      "processing": "Processing...",
+      "submit": "Submit",
+      "cancel": "Cancel"
+    },
+    
+    "status": {
+      "notRequired": "Not Required",
+      "pending": "Pending",
+      "completed": "Completed",
+      "conflictIdentified": "Conflict Identified"
+    }
+  },
+  
+  "rfpAccess": {
+    "title": "RFP Proposal",
+    "description": "Request for Proposal",
+    "invited": "Invited",
+    "deadline": "Deadline",
+    "daysOverdue": "{{days}} days overdue",
+    "daysRemaining": "{{days}} days remaining",
+    "progress": "Progress",
+    "conflictCheckDone": "Conflict Check ✓",
+    "rfpWork": "RFP Work",
+    "submission": "Submission",
+    
+    "status": {
+      "ready": "Ready to Start",
+      "readyDesc": "Conflict check completed, ready to begin proposal",
+      "inProgress": "In Progress",
+      "inProgressDesc": "Currently working on proposal",
+      "submitted": "Submitted",
+      "submittedDesc": "Proposal has been submitted",
+      "completed": "Completed",
+      "completedDesc": "RFP process completed"
+    },
+    
+    "actions": {
+      "startProposal": "Start Proposal",
+      "continueWorking": "Continue Working",
+      "submitProposal": "Submit Proposal",
+      "markAllFinal": "Mark all Final",
+      "markingFinal": "Marking Final..."
+    }
+  },
+  
+  "board": {
+    "title": "RFP Board",
+    "loading": "Board is loading...",
+    "notAvailable": "Board or RFP data not available",
+    "backToDashboard": "Back to Dashboard",
+    "submissionDeadline": "Submission Deadline",
+    "workPackageProgress": "Work Package Progress",
+    "totalWorkPackages": "Total Work Packages",
+    "submitFullProposal": "Submit Full Proposal (Coming Soon)",
+    
+    "errors": {
+      "accessDenied": "Access Denied",
+      "invalidToken": "Invalid access token or invitation not found",
+      "tokenMismatch": "Access token does not match the requested RFP or provider",
+      "boardNotFound": "Board not found",
+      "boardNotFoundDesc": "The provider board for this RFP was not found",
+      "loadError": "Error loading",
+      "loadErrorDesc": "Board data could not be loaded",
+      "saveInProgress": "Save operation in progress",
+      "saveInProgressDesc": "Please wait until the previous save operation is completed.",
+      "authMissing": "Authentication or RFP data missing",
+      "saveFailed": "Save failed"
+    }
+  },
+  
+  "workPackage": {
+    "description": "Description",
+    "noDescription": "No description available",
+    "assumptions": "Assumptions",
+    "noAssumptions": "No assumptions specified",
+    "inScope": "In Scope",
+    "outOfScope": "Out of Scope",
+    "pricing": "Pricing",
+    "hourlyRates": "Hourly Rates per Seniority Level",
+    "hourlyRatesDesc": "Please enter your hourly rates for the relevant seniority levels.",
+    "indicativeAmount": "Indicative Total Amount (optional)",
+    "indicativeAmountDesc": "You can provide an estimated total amount for this work package. This serves as a rough guide for the client and is not binding.",
+    "indicativeNote": "This amount is a non-binding estimate and serves only as a guide.",
+    "fixedPrice": "Fixed Price",
+    "questions": "Questions",
+    "comments": "Comments",
+    "commentsPlaceholder": "Your comments or notes...",
+    
+    "actions": {
+      "saveAsDraft": "Save as Draft",
+      "markAsFinal": "Mark as Final",
+      "savedAsDraft": "Saved as Draft",
+      "savedAsDraftDesc": "Your changes have been saved.",
+      "markedAsFinal": "Marked as Final",
+      "markedAsFinalDesc": "Your work package has been marked as final.",
+      "saveFailed": "Save failed",
+      "saveFailedDesc": "Error saving"
+    }
+  },
+  
+  "progress": {
+    "title": "Proposal Progress",
+    "overdue": "Overdue",
+    "daysLeft": "{{days}} days left",
+    "overallProgress": "Overall Progress",
+    "started": "started",
+    "completedSubmissions": "Completed Submissions",
+    "final": "final",
+    "notStarted": "Not Started",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "nextSteps": "Next steps",
+    "nextStepsDesc": "You have {{count}} work packages to review. Start with the earliest phases to maintain project flow.",
+    "remember": "Remember",
+    "rememberDesc": "You have {{count}} draft submissions. Review and finalize them before the deadline.",
+    "excellent": "Excellent",
+    "excellentDesc": "You have submitted your proposal. Good Luck!"
+  },
+  
+  "messages": {
+    "conflictReported": "Conflict Reported",
+    "conflictReportedDesc": "The conflict has been reported. Please contact the client directly to resolve this matter.",
+    "conflictComplete": "Conflict Check Complete",
+    "conflictCompleteDesc": "No conflicts identified. You can now proceed with the RFP.",
+    "proposalSubmitted": "Proposal Submitted",
+    "proposalSubmittedDesc": "Your proposal has been successfully submitted.",
+    "boardRepairComplete": "Board Repair Complete",
+    "boardRepairCompleteDesc": "Repaired {{repaired}}/{{total}} boards",
+    "repairFailed": "Repair Failed",
+    "repairFailedDesc": "Failed to repair boards",
+    "conflictIdentifiedTitle": "Conflict identified",
+    "conflictIdentifiedDesc": "Access blocked: Please contact the client.",
+    "accessError": "Access Error",
+    "accessErrorDesc": "Failed to verify access to this RFP. Please try again.",
+    "accessDeniedDesc": "You don't have permission to access this RFP. Please contact support if you believe this is an error.",
+    "accessRfpError": "Failed to access RFP board. Please try again.",
+    "loadError": "Error",
+    "loadErrorDesc": "Failed to load RFP invitations"
+  },
+
+  "confirmSubmit": {
+    "title": "Submit Proposal",
+    "description": "Are you sure you want to submit your proposal? This action cannot be undone.",
+    "cancel": "Cancel",
+    "submit": "Submit"
+  }
+}

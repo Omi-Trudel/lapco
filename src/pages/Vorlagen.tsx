@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { StandardBucket, StandardWorkPackage, TemplateData } from "@/types/workpackage";
@@ -59,6 +60,7 @@ export default function Vorlagen() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation(['templates', 'common']);
   const sb: any = supabase;
 
   const [matterTypes, setMatterTypes] = useState<MatterType[]>([]);
@@ -95,7 +97,7 @@ export default function Vorlagen() {
       .order("matter_name");
     
     if (matterErr) {
-      toast({ title: "Fehler beim Laden", description: matterErr.message, variant: "destructive" });
+      toast({ title: t('common:error'), description: matterErr.message, variant: "destructive" });
     } else {
       setMatterTypes(matterData || []);
     }
@@ -140,14 +142,14 @@ export default function Vorlagen() {
 
   const createTemplate = async () => {
     if (!newTemplate.name.trim()) {
-      toast({ title: "Fehler", description: "Bitte geben Sie einen Namen ein", variant: "destructive" });
+      toast({ title: t('validation.error'), description: t('validation.nameRequired'), variant: "destructive" });
       return;
     }
 
     if (!newTemplate.matter_type.trim()) {
       toast({ 
-        title: "Fehler", 
-        description: "Bitte wählen Sie ein Rechtsgebiet aus", 
+        title: t('validation.error'), 
+        description: t('validation.practiceAreaRequired'), 
         variant: "destructive" 
       });
       return;
@@ -169,12 +171,12 @@ export default function Vorlagen() {
 
       if (error) throw error;
 
-      toast({ title: "Erfolg", description: "Vorlage wurde erstellt" });
+      toast({ title: t('validation.success'), description: t('validation.templateCreated') });
       setIsCreating(false);
       setNewTemplate({ name: "", description: "", matter_type: "" });
       loadData();
     } catch (error: any) {
-      toast({ title: "Fehler", description: error.message, variant: "destructive" });
+      toast({ title: t('validation.error'), description: error.message, variant: "destructive" });
     }
   };
 
@@ -255,30 +257,30 @@ export default function Vorlagen() {
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-bold text-legal-gray">Vorlagen</h1>
+                <h1 className="text-3xl font-bold text-legal-gray">{t('title')}</h1>
                 <p className="text-muted-foreground">
-                  Verwalten Sie Ihre Mandatsvorlagen nach Rechtsgebieten
+                  {t('subtitle')}
                 </p>
               </div>
               <Button onClick={() => setIsCreating(true)}>
                 <Plus className="h-4 w-4 mr-2" />
-                Neue Vorlage
+                {t('newTemplate')}
               </Button>
             </div>
 
             {/* Matter Type Filter */}
             <div className="flex items-center gap-4">
-              <Label>Rechtsgebiet filtern:</Label>
+              <Label>{t('filterByPracticeArea')}:</Label>
               <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
                 <SelectTrigger className="w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Alle Rechtsgebiete</SelectItem>
-                  <SelectItem value="contract">Verträge</SelectItem>
-                  <SelectItem value="litigation">Prozessführung</SelectItem>
-                  <SelectItem value="compliance">Compliance</SelectItem>
-                  <SelectItem value="ma">M&A</SelectItem>
+                  <SelectItem value="all">{t('allPracticeAreas')}</SelectItem>
+                  <SelectItem value="contract">{t('contracts')}</SelectItem>
+                  <SelectItem value="litigation">{t('litigation')}</SelectItem>
+                  <SelectItem value="compliance">{t('compliance')}</SelectItem>
+                  <SelectItem value="ma">{t('ma')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -328,20 +330,20 @@ export default function Vorlagen() {
             {/* Templates Tabs */}
             <Tabs defaultValue="system" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="system">System-Vorlagen</TabsTrigger>
-                <TabsTrigger value="company">Unternehmens-Vorlagen</TabsTrigger>
-                <TabsTrigger value="personal">Persönliche Vorlagen</TabsTrigger>
+                <TabsTrigger value="system">{t('tabs.system')}</TabsTrigger>
+                <TabsTrigger value="company">{t('tabs.company')}</TabsTrigger>
+                <TabsTrigger value="personal">{t('tabs.personal')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="system" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>System-Vorlagen</CardTitle>
-                    <CardDescription>Standardvorlagen des Systems</CardDescription>
+                    <CardTitle>{t('systemTemplates.title')}</CardTitle>
+                    <CardDescription>{t('systemTemplates.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {filteredSystemTemplates.length === 0 ? (
-                      <p className="text-muted-foreground">Keine System-Vorlagen verfügbar</p>
+                      <p className="text-muted-foreground">{t('systemTemplates.noTemplates')}</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredSystemTemplates.map((template) => (
@@ -356,12 +358,12 @@ export default function Vorlagen() {
               <TabsContent value="company" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Unternehmens-Vorlagen</CardTitle>
-                    <CardDescription>Vorlagen für Ihr Unternehmen</CardDescription>
+                    <CardTitle>{t('companyTemplates.title')}</CardTitle>
+                    <CardDescription>{t('companyTemplates.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {filteredCompanyTemplates.length === 0 ? (
-                      <p className="text-muted-foreground">Keine Unternehmens-Vorlagen verfügbar</p>
+                      <p className="text-muted-foreground">{t('companyTemplates.noTemplates')}</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredCompanyTemplates.map((template) => (
@@ -376,12 +378,12 @@ export default function Vorlagen() {
               <TabsContent value="personal" className="space-y-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Persönliche Vorlagen</CardTitle>
-                    <CardDescription>Ihre persönlichen Vorlagen</CardDescription>
+                    <CardTitle>{t('personalTemplates.title')}</CardTitle>
+                    <CardDescription>{t('personalTemplates.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {filteredPersonalTemplates.length === 0 ? (
-                      <p className="text-muted-foreground">Keine persönlichen Vorlagen vorhanden</p>
+                      <p className="text-muted-foreground">{t('personalTemplates.noTemplates')}</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredPersonalTemplates.map((template) => (
@@ -398,39 +400,39 @@ export default function Vorlagen() {
             {isCreating && (
               <Card className="fixed inset-4 z-50 bg-background shadow-xl">
                 <CardHeader>
-                  <CardTitle>Neue Vorlage erstellen</CardTitle>
-                  <CardDescription>Erstellen Sie eine neue Mandatsvorlage</CardDescription>
+                  <CardTitle>{t('createDialog.title')}</CardTitle>
+                  <CardDescription>{t('createDialog.description')}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="name">Name der Vorlage</Label>
+                    <Label htmlFor="name">{t('createDialog.nameLabel')}</Label>
                     <Input
                       id="name"
                       value={newTemplate.name}
                       onChange={(e) => setNewTemplate(prev => ({ ...prev, name: e.target.value }))}
-                      placeholder="z.B. Standard M&A Vorlage"
+                      placeholder={t('createDialog.namePlaceholder')}
                     />
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="description">Beschreibung</Label>
+                    <Label htmlFor="description">{t('createDialog.descriptionLabel')}</Label>
                     <Textarea
                       id="description"
                       value={newTemplate.description}
                       onChange={(e) => setNewTemplate(prev => ({ ...prev, description: e.target.value }))}
-                      placeholder="Kurze Beschreibung der Vorlage"
+                      placeholder={t('createDialog.descriptionPlaceholder')}
                       rows={3}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="matter_type">Rechtsgebiet</Label>
+                    <Label htmlFor="matter_type">{t('createDialog.practiceAreaLabel')}</Label>
                     <Select 
                       value={newTemplate.matter_type} 
                       onValueChange={(value) => setNewTemplate(prev => ({ ...prev, matter_type: value }))}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Rechtsgebiet auswählen" />
+                        <SelectValue placeholder={t('createDialog.practiceAreaPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
                         {matterTypes.map((matterType) => (
@@ -444,10 +446,10 @@ export default function Vorlagen() {
 
                   <div className="flex justify-end gap-2 pt-4">
                     <Button variant="outline" onClick={() => setIsCreating(false)}>
-                      Abbrechen
+                      {t('createDialog.cancel')}
                     </Button>
                     <Button onClick={createTemplate}>
-                      Vorlage erstellen
+                      {t('createDialog.create')}
                     </Button>
                   </div>
                 </CardContent>

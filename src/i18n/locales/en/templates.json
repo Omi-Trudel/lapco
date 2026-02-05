@@ -1,0 +1,90 @@
+{
+  "title": "Templates",
+  "subtitle": "Manage your matter templates by practice areas",
+  "newTemplate": "New Template",
+  "filterByPracticeArea": "Filter by practice area",
+  "allPracticeAreas": "All Practice Areas",
+  "contracts": "Contracts",
+  "litigation": "Litigation",
+  "compliance": "Compliance",
+  "ma": "M&A",
+  
+  "tabs": {
+    "system": "System Templates",
+    "company": "Company Templates",
+    "personal": "Personal Templates"
+  },
+  
+  "systemTemplates": {
+    "title": "System Templates",
+    "description": "Default system templates",
+    "noTemplates": "No system templates available"
+  },
+  
+  "companyTemplates": {
+    "title": "Company Templates",
+    "description": "Templates for your organization",
+    "noTemplates": "No company templates available"
+  },
+  
+  "personalTemplates": {
+    "title": "Personal Templates",
+    "description": "Your personal templates",
+    "noTemplates": "No personal templates available"
+  },
+  
+  "createDialog": {
+    "title": "Create New Template",
+    "description": "Create a new matter template",
+    "nameLabel": "Template Name",
+    "namePlaceholder": "e.g. Standard M&A Template",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Brief description of the template",
+    "practiceAreaLabel": "Practice Area",
+    "practiceAreaPlaceholder": "Select practice area",
+    "cancel": "Cancel",
+    "create": "Create Template"
+  },
+  
+  "card": {
+    "phases": "Phases",
+    "workPackages": "Work Packages",
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "copy": "Copy"
+  },
+  
+  "status": {
+    "active": "Active",
+    "draft": "Draft",
+    "archived": "Archived"
+  },
+  
+  "workflow": {
+    "backToTemplates": "Back",
+    "backToMandate": "To Matter",
+    "save": "Save",
+    "saving": "Saving...",
+    "editMatterWorkflow": "Edit the workflow structure for this matter",
+    "editTemplateWorkflow": "Edit the workflow structure for this template",
+    "saveSuccess": "Template saved successfully - Template isolation preserved",
+    "saveError": "Error saving template",
+    "loadError": "Error loading template",
+    "hoursReset": "Hourly rates reset for {{count}} work packages"
+  },
+  
+  "validation": {
+    "error": "Error",
+    "nameRequired": "Please enter a name",
+    "practiceAreaRequired": "Please select a practice area",
+    "success": "Success",
+    "templateCreated": "Template was created"
+  },
+
+  "practiceAreas": {
+    "title": "Available Practice Areas",
+    "description": "Overview of configured practice areas for templates",
+    "noPracticeAreas": "No practice areas configured"
+  }
+}
