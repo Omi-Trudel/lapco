@@ -1,6 +1,9 @@
 {
   "profile": "Profile",
   "rateCard": "Rate Card",
+  "lawyers": "Lawyers",
+  "references": "References",
+  "awards": "Awards",
   "relationship": "Relationship",
   "performance": "Performance",
   "assessments": "Assessments",
@@ -8,5 +11,8 @@
   "reporting": "Reports",
   "annualReviews": "Annual Reviews",
   "backToOverview": "Back to Overview",
-  "notFound": "Provider not found or error loading"
+  "notFound": "Provider not found or error loading",
+  "noLawyers": "No lawyers have been added yet",
+  "noReferences": "No references have been added yet",
+  "noAwards": "No awards have been added yet"
 }

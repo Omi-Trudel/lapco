@@ -1,6 +1,9 @@
 {
   "profile": "Profil",
   "rateCard": "Rate Card",
+  "lawyers": "Anwälte",
+  "references": "Referenzen",
+  "awards": "Auszeichnungen",
   "relationship": "Beziehung",
   "performance": "Performance",
   "assessments": "Bewertungen",
@@ -8,5 +11,8 @@
   "reporting": "Berichte",
   "annualReviews": "Jahresgespräche",
   "backToOverview": "Zurück zur Übersicht",
-  "notFound": "Anbieter nicht gefunden oder Fehler beim Laden"
+  "notFound": "Anbieter nicht gefunden oder Fehler beim Laden",
+  "noLawyers": "Noch keine Anwälte hinzugefügt",
+  "noReferences": "Noch keine Referenzen hinzugefügt",
+  "noAwards": "Noch keine Auszeichnungen hinzugefügt"
 }

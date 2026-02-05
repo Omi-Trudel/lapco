@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Header } from '@/components/layout/Header';
@@ -26,6 +26,11 @@ import { TimelineManagement } from '@/components/srm/TimelineManagement';
 import { DocumentManagement } from '@/components/srm/DocumentManagement';
 import { KPIDashboard } from '@/components/srm/KPIDashboard';
 import { SRMReportingPanel } from '@/components/srm/SRMReportingPanel';
+import { LawyerCard } from '@/components/lawfirms/LawyerCard';
+import { CaseStudyCard } from '@/components/lawfirms/CaseStudyCard';
+import { AwardBadge } from '@/components/lawfirms/AwardBadge';
+import { LawFirmService } from '@/services/lawFirmService';
+import type { Lawyer, CaseStudy, Award } from '@/types/lawFirm';
 
 export default function AnbieterDetails() {
   const { id } = useParams();
@@ -49,6 +54,27 @@ export default function AnbieterDetails() {
       if (error) throw error;
       return data;
     },
+    enabled: !!id,
+  });
+
+  // Fetch lawyers for this anbieter
+  const { data: lawyers = [] } = useQuery<Lawyer[]>({
+    queryKey: ['anbieter-lawyers', id],
+    queryFn: () => LawFirmService.getLawyersByFirm(id!),
+    enabled: !!id,
+  });
+
+  // Fetch case studies for this anbieter
+  const { data: caseStudies = [] } = useQuery<CaseStudy[]>({
+    queryKey: ['anbieter-case-studies', id],
+    queryFn: () => LawFirmService.getCaseStudiesByFirm(id!),
+    enabled: !!id,
+  });
+
+  // Fetch awards for this anbieter
+  const { data: awards = [] } = useQuery<Award[]>({
+    queryKey: ['anbieter-awards', id],
+    queryFn: () => LawFirmService.getAwardsByFirm(id!),
     enabled: !!id,
   });
 
@@ -120,9 +146,12 @@ export default function AnbieterDetails() {
 
               {/* Tabs */}
               <Tabs defaultValue="profile" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-7">
+                <TabsList className="grid w-full grid-cols-10">
                   <TabsTrigger value="profile">{t('anbieter:profile')}</TabsTrigger>
                   <TabsTrigger value="rates">{t('anbieter:rateCard')}</TabsTrigger>
+                  <TabsTrigger value="lawyers">{t('anbieter:lawyers')} ({lawyers.length})</TabsTrigger>
+                  <TabsTrigger value="references">{t('anbieter:references')} ({caseStudies.length})</TabsTrigger>
+                  <TabsTrigger value="awards">{t('anbieter:awards')} ({awards.length})</TabsTrigger>
                   <TabsTrigger value="relationship">{t('anbieter:relationship')}</TabsTrigger>
                   <TabsTrigger value="performance">{t('anbieter:performance')}</TabsTrigger>
                   <TabsTrigger value="assessments">{t('anbieter:assessments')}</TabsTrigger>
@@ -136,6 +165,54 @@ export default function AnbieterDetails() {
 
                 <TabsContent value="rates">
                   <AnbieterRateCard anbieter={anbieter} />
+                </TabsContent>
+
+                <TabsContent value="lawyers">
+                  {lawyers.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {lawyers.map(lawyer => (
+                        <LawyerCard key={lawyer.id} lawyer={lawyer} firmId={anbieter.id} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Card>
+                      <CardContent className="pt-6 text-center text-muted-foreground">
+                        {t('anbieter:noLawyers')}
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="references">
+                  {caseStudies.length > 0 ? (
+                    <div className="space-y-4">
+                      {caseStudies.map(cs => (
+                        <CaseStudyCard key={cs.id} caseStudy={cs} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Card>
+                      <CardContent className="pt-6 text-center text-muted-foreground">
+                        {t('anbieter:noReferences')}
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="awards">
+                  {awards.length > 0 ? (
+                    <div className="flex flex-wrap gap-3">
+                      {awards.map(award => (
+                        <AwardBadge key={award.id} award={award} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Card>
+                      <CardContent className="pt-6 text-center text-muted-foreground">
+                        {t('anbieter:noAwards')}
+                      </CardContent>
+                    </Card>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="relationship">
