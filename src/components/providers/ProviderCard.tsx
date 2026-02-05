@@ -92,7 +92,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
   const performanceBadge = getPerformanceBadge(score);
 
   return (
-    <Card className="w-96 flex-shrink-0 shadow-card border hover:shadow-lg transition-shadow duration-300">
+    <Card className="flex flex-col h-full shadow-card border hover:shadow-lg transition-shadow duration-300">
       <CardHeader className="pb-4">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">

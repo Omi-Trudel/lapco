@@ -21,5 +21,20 @@
   "allSizes": "Alle Größen",
   "providerCreated": "Anbieter erfolgreich erstellt",
   "providerUpdated": "Anbieter erfolgreich aktualisiert",
-  "providerDeleted": "Anbieter erfolgreich gelöscht"
+  "providerDeleted": "Anbieter erfolgreich gelöscht",
+  "hero": {
+    "title": "Finden Sie den richtigen Anbieter für Ihr Mandat",
+    "subtitle": "Über {{count}} führende Rechtsdienstleister im Vergleich"
+  },
+  "searchProvider": "Anbieter suchen",
+  "selectSpecialization": "Spezialisierung wählen",
+  "selectCategory": "Kategorie wählen",
+  "featured": "Empfohlene Anbieter",
+  "stats": {
+    "providersInPortal": "Anbieter im Portal",
+    "specializationsCovered": "Spezialisierungen abgedeckt",
+    "ratingsAvailable": "Bewertungen verfügbar"
+  },
+  "browseSpecializations": "Spezialisierungen entdecken",
+  "allProviders": "Alle Anbieter"
 }

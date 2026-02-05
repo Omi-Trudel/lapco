@@ -21,5 +21,20 @@
   "allSizes": "All Sizes",
   "providerCreated": "Provider created successfully",
   "providerUpdated": "Provider updated successfully",
-  "providerDeleted": "Provider deleted successfully"
+  "providerDeleted": "Provider deleted successfully",
+  "hero": {
+    "title": "Find the Right Provider for Your Matter",
+    "subtitle": "Over {{count}} leading legal service providers to compare"
+  },
+  "searchProvider": "Search Providers",
+  "selectSpecialization": "Select Specialization",
+  "selectCategory": "Select Category",
+  "featured": "Recommended Providers",
+  "stats": {
+    "providersInPortal": "Providers in Portal",
+    "specializationsCovered": "Specializations Covered",
+    "ratingsAvailable": "Ratings Available"
+  },
+  "browseSpecializations": "Browse by Specialization",
+  "allProviders": "All Providers"
 }
