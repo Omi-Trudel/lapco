@@ -53,5 +53,25 @@
   "deadline": "Deadline",
   "completion": "Completion",
   "invitations": "Invitations",
-  "conflicts": "Conflicts"
+  "conflicts": "Conflicts",
+  "teamStaffing": {
+    "title": "Team Staffing",
+    "description": "Define the expected team composition for this matter",
+    "lawyerName": "Lawyer Name",
+    "seniorityLevel": "Seniority Level",
+    "legalArea": "Legal Area",
+    "currency": "Currency",
+    "hourlyRate": "Hourly Rate",
+    "workPackages": "Work Packages",
+    "addMember": "Add Team Member",
+    "removeMember": "Remove",
+    "placeholder": "To be filled by provider",
+    "noMembers": "No team members defined yet",
+    "selectCurrency": "Select currency",
+    "selectWorkPackages": "Assign work packages",
+    "wpSelected": "{{count}} selected",
+    "saveTeam": "Save Team",
+    "teamSaved": "Team staffing saved",
+    "requiredWhenNamed": "Required when name is entered"
+  }
 }
