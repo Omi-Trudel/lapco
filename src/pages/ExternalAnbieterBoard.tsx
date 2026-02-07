@@ -17,6 +17,7 @@ import { StandardWorkPackage, TemplateData } from '@/types/workpackage';
 import { WorkPackageService } from '@/services/workPackageService';
 import { SimpleBidderSubmissionService } from '@/services/SimpleBidderSubmissionService';
 import { EdgeDebugger } from '@/utils/edgeDebugger';
+import { ExternalTeamStaffingForm, TeamStaffingMember } from '@/components/external/ExternalTeamStaffingForm';
 
 interface RFPInfo {
   id: string;
@@ -48,6 +49,7 @@ export default function ExternalAnbieterBoard() {
   const [rfpInfo, setRFPInfo] = useState<RFPInfo | null>(null);
   const [templateData, setTemplateData] = useState<TemplateData | null>(null);
   const [rfpInvitationId, setRfpInvitationId] = useState<string | null>(null);
+  const [teamStaffing, setTeamStaffing] = useState<TeamStaffingMember[]>([]);
   
   // External drawer states
   const [selectedWorkPackage, setSelectedWorkPackage] = useState<StandardWorkPackage | null>(null);
@@ -225,6 +227,10 @@ export default function ExternalAnbieterBoard() {
       
       setTemplateData(templateData);
 
+      // Extract team staffing data from board
+      const teamStaffingData = boardJsonData?.team_staffing || [];
+      setTeamStaffing(teamStaffingData);
+
       console.log('🔧 [BOARD_LOAD] Board load completed successfully');
 
     } catch (error) {
@@ -355,11 +361,48 @@ export default function ExternalAnbieterBoard() {
     const totalWorkPackages = templateData?.workPackages.length || 0;
     return {
       totalWorkPackages,
-      submittedCount: 0, // Will be calculated from SimpleBidderSubmissionService if needed
-      progressPercentage: 0, // Will be calculated from SimpleBidderSubmissionService if needed
-      canSubmitProposal: false // Will be calculated from SimpleBidderSubmissionService if needed
+      submittedCount: 0,
+      progressPercentage: 0,
+      canSubmitProposal: false
     };
   }, [templateData?.workPackages.length]);
+
+  // Save team staffing back to anbieter board
+  const handleSaveTeamStaffing = useCallback(async (members: TeamStaffingMember[]) => {
+    if (!anbieterBoard || !rfpId || !anbieterId) {
+      return { success: false };
+    }
+
+    try {
+      const currentBoardData = anbieterBoard.board_data as any;
+      const updatedBoardData = {
+        ...currentBoardData,
+        team_staffing: members,
+      };
+
+      const { error } = await supabase
+        .from('anbieter_rfp_boards')
+        .update({ board_data: updatedBoardData, updated_at: new Date().toISOString() })
+        .eq('rfp_id', rfpId)
+        .eq('anbieter_id', anbieterId);
+
+      if (error) throw error;
+
+      // Update local state
+      setAnbieterBoard((prev) => prev ? { ...prev, board_data: updatedBoardData } : null);
+      setTeamStaffing(members);
+
+      return { success: true };
+    } catch (error) {
+      console.error('❌ [TEAM_SAVE] Error saving team staffing:', error);
+      toast({
+        title: "Fehler beim Speichern",
+        description: "Team-Besetzung konnte nicht gespeichert werden",
+        variant: "destructive",
+      });
+      return { success: false };
+    }
+  }, [anbieterBoard, rfpId, anbieterId, toast]);
 
   // Simple progress logging
   useEffect(() => {
@@ -463,6 +506,19 @@ export default function ExternalAnbieterBoard() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Team Staffing Form */}
+            {templateData && (
+              <ExternalTeamStaffingForm
+                initialMembers={teamStaffing}
+                workPackages={templateData.workPackages.map((wp) => ({
+                  id: wp.id,
+                  title: wp.title,
+                  bucket_id: wp.bucket_id,
+                }))}
+                onSave={handleSaveTeamStaffing}
+              />
+            )}
 
             {/* Template Workflow Board */}
             {templateData && (

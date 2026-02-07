@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { EnhancedQuestionEditor } from "@/components/shared/EnhancedQuestionEditor";
 import { Question } from "@/types/workpackage";
+import { RFPTeamStaffing, TeamStaffingMember } from "@/components/rfp/RFPTeamStaffing";
 
 interface RFPStructureProps {
   data: any;
@@ -54,6 +55,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   const [enableDEI, setEnableDEI] = useState(false);
   const [hasKanbanBoard, setHasKanbanBoard] = useState(false);
   const [kanbanTemplate, setKanbanTemplate] = useState<any>(null);
+  const [teamStaffing, setTeamStaffing] = useState<TeamStaffingMember[]>([]);
+  const [mandateWorkPackages, setMandateWorkPackages] = useState<{ id: string; title: string; bucket_id?: string }[]>([]);
 
   // Load existing data when component mounts or data changes
   useEffect(() => {
@@ -117,8 +120,15 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         setEnableDEI(data.enableDEI);
       }
 
+      // Load team staffing
+      if (data.teamStaffing) {
+        setTeamStaffing(data.teamStaffing);
+      }
+
       // Check for kanban board if mandate is selected
       checkForKanbanBoard();
+      // Load mandate work packages for team staffing multi-select
+      loadMandateWorkPackages();
     }
   }, [data, mandateTitle]);
 
@@ -157,6 +167,33 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       }
     } catch (error) {
       console.error("Error checking for kanban board:", error);
+    }
+  };
+
+  const loadMandateWorkPackages = async () => {
+    if (!data?.selectedMandate?.id) return;
+
+    try {
+      const { data: wps, error } = await supabase
+        .from("mandate_work_packages")
+        .select("work_package_id, title, bucket_id")
+        .eq("mandate_id", data.selectedMandate.id)
+        .order("position");
+
+      if (error) {
+        console.error("Error loading mandate work packages:", error);
+        return;
+      }
+
+      setMandateWorkPackages(
+        (wps || []).map((wp) => ({
+          id: wp.work_package_id,
+          title: wp.title,
+          bucket_id: wp.bucket_id || undefined,
+        }))
+      );
+    } catch (error) {
+      console.error("Error loading mandate work packages:", error);
     }
   };
 
@@ -211,7 +248,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       phases,
       questions,
       enableDEI,
-      deiQuestions: enableDEI ? deiQuestions : []
+      deiQuestions: enableDEI ? deiQuestions : [],
+      teamStaffing,
     };
     
     onSave?.(structureData);
@@ -228,7 +266,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       phases,
       questions,
       enableDEI,
-      deiQuestions: enableDEI ? deiQuestions : []
+      deiQuestions: enableDEI ? deiQuestions : [],
+      teamStaffing,
     };
     onNext(structureData);
   };
@@ -236,10 +275,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   return (
     <div className="space-y-6">
       <Tabs defaultValue="summary" className="w-full">
-        <TabsList className={`grid w-full ${hasKanbanBoard ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        <TabsList className={`grid w-full ${hasKanbanBoard ? 'grid-cols-5' : 'grid-cols-4'}`}>
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="pricing">Pricing</TabsTrigger>
           <TabsTrigger value="questions">Questions</TabsTrigger>
+          <TabsTrigger value="team">Team</TabsTrigger>
           {hasKanbanBoard && (
             <TabsTrigger value="kanban">Kanban</TabsTrigger>
           )}
@@ -518,6 +558,15 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Team Staffing Tab */}
+        <TabsContent value="team" className="space-y-6">
+          <RFPTeamStaffing
+            members={teamStaffing}
+            onChange={setTeamStaffing}
+            workPackages={mandateWorkPackages}
+          />
         </TabsContent>
 
         {/* Kanban Tab - Only show if mandate has kanban board */}

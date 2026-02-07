@@ -53,5 +53,25 @@
   "deadline": "Einreichungsfrist",
   "completion": "Fortschritt",
   "invitations": "Einladungen",
-  "conflicts": "Konflikte"
+  "conflicts": "Konflikte",
+  "teamStaffing": {
+    "title": "Team-Besetzung",
+    "description": "Definieren Sie die erwartete Teamzusammensetzung für dieses Mandat",
+    "lawyerName": "Name des Anwalts",
+    "seniorityLevel": "Seniorität",
+    "legalArea": "Rechtsgebiet",
+    "currency": "Währung",
+    "hourlyRate": "Stundensatz",
+    "workPackages": "Arbeitspakete",
+    "addMember": "Teammitglied hinzufügen",
+    "removeMember": "Entfernen",
+    "placeholder": "Wird vom Anbieter ausgefüllt",
+    "noMembers": "Noch keine Teammitglieder definiert",
+    "selectCurrency": "Währung wählen",
+    "selectWorkPackages": "Arbeitspakete zuordnen",
+    "wpSelected": "{{count}} ausgewählt",
+    "saveTeam": "Team speichern",
+    "teamSaved": "Team-Besetzung gespeichert",
+    "requiredWhenNamed": "Pflichtfeld wenn Name eingetragen"
+  }
 }

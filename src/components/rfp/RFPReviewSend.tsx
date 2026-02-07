@@ -274,7 +274,8 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         
         boardData = {
           phases: Array.from(phaseMap.values()),
-          work_packages: workPackagesArray
+          work_packages: workPackagesArray,
+          team_staffing: data.teamStaffing || []
         };
         
         console.log('✅ [RFP Board Generation] Board data built from customized mandate work packages');
