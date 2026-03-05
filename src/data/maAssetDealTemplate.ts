@@ -4,12 +4,12 @@
  * Asset Deal differs fundamentally from Share Deal:
  * - Buyer acquires individual assets/liabilities, not shares
  * - No automatic transfer of contracts, employees, or liabilities
- * - §613a BGB (Betriebsuebergang) governs employee transfer
- * - Each asset requires individual transfer (Einzelrechtsnachfolge)
+ * - §613a BGB (Transfer of Undertakings) governs employee transfer
+ * - Each asset requires individual transfer (singular succession)
  * - Broader consent requirements (contract assignments, permits, licenses)
  * - Purchase Price Allocation (PPA) for tax purposes
  * - No notarization for share transfer, but potentially for real estate
- * - VAT/Grunderwerbsteuer implications
+ * - VAT/Real Estate Transfer Tax implications
  * 
  * Compatible with: matter_templates.phases JSONB, WorkPackageService, TemplateWorkflowBoard
  */
@@ -20,7 +20,7 @@ const buckets: StandardBucket[] = [
   { id: "phase-pre-transaction", title: "Pre-Transaction", position: 0, color: "bg-slate-100 border-slate-300" },
   { id: "phase-loi-term-sheet", title: "LOI / Term Sheet", position: 1, color: "bg-emerald-100 border-emerald-300" },
   { id: "phase-due-diligence", title: "Due Diligence", position: 2, color: "bg-amber-100 border-amber-300" },
-  { id: "phase-apa-negotiation", title: "APA-Verhandlung", position: 3, color: "bg-purple-100 border-purple-300" },
+  { id: "phase-apa-negotiation", title: "APA Negotiation", position: 3, color: "bg-purple-100 border-purple-300" },
   { id: "phase-signing-conditions", title: "Signing & Conditions", position: 4, color: "bg-yellow-100 border-yellow-300" },
   { id: "phase-closing-post", title: "Closing & Post-Closing", position: 5, color: "bg-teal-100 border-teal-300" }
 ];
@@ -46,591 +46,591 @@ const workPackages: StandardWorkPackage[] = [
   // ═══ PHASE 1: PRE-TRANSACTION ═══
   {
     ...wpDefaults, id: "wp-1-1-engagement", title: "Engagement & Conflict Check",
-    description: "Mandatsannahme, Conflict-Pruefung und KYC des Mandanten",
+    description: "Mandate acceptance, conflict-of-interest review, and client KYC",
     bucket_id: "phase-pre-transaction", phase_id: "phase-pre-transaction", position: 0,
     in_scope: [
-      "Mandatsvereinbarung / Engagement Letter erstellen",
-      "Conflict-of-Interest-Pruefung (kanzleiintern)",
-      "KYC / Anti-Money-Laundering-Pruefung des Mandanten",
-      "Erstbesprechung und Erfassung der Transaktionsziele",
-      "Festlegung des internen Deal-Teams und Verantwortlichkeiten"
+      "Prepare engagement letter / mandate agreement",
+      "Conflict-of-interest check (firm-internal)",
+      "KYC / Anti-Money Laundering review of the client",
+      "Initial meeting and capture of transaction objectives",
+      "Define internal deal team and responsibilities"
     ],
     out_of_scope: [
-      "Markt-/Target-Screening und Identifikation von Zielgesellschaften",
-      "Vendor Due Diligence auf Kaeuferseite (Reverse DD)",
-      "Erstellung von Fairness Opinions oder Unternehmensbewertungen",
-      "Einholung von Finanzierungszusagen / Debt Advisory"
+      "Market / target screening and identification of target companies",
+      "Vendor due diligence on buyer side (reverse DD)",
+      "Preparation of fairness opinions or company valuations",
+      "Obtaining financing commitments / debt advisory"
     ],
-    assumptions: "1 Zielunternehmen, 1 Jurisdiktion, keine konzerninternen Konflikte",
+    assumptions: "1 target company, 1 jurisdiction, no intra-group conflicts",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-1-2-structuring", title: "Transaktionsstrukturierung (Asset Deal)",
-    description: "Strukturanalyse der Einzelrechtsnachfolge, Asset-Perimeter-Definition und steuerliche Optimierung",
+    ...wpDefaults, id: "wp-1-2-structuring", title: "Transaction Structuring (Asset Deal)",
+    description: "Structural analysis of singular succession, asset perimeter definition, and tax optimization",
     bucket_id: "phase-pre-transaction", phase_id: "phase-pre-transaction", position: 1,
     in_scope: [
-      "Analyse und Bestaetigung der Asset-Deal-Struktur",
-      "Definition des Asset-Perimeters (einzubeziehende/auszuschliessende Vermoegenswerte)",
-      "Steuerliche Strukturueberlegungen (USt, GrESt, AfA-Step-Up, PPA)",
-      "Pruefung der Notwendigkeit einer Kaeufergesellschaft (NewCo/SPV)",
-      "Identifikation regulatorischer Genehmigungserfordernisse",
-      "Erstellung eines vorlaeufigen Transaktionsfahrplans / Timeline",
-      "Erstbewertung der Consent-Anforderungen (Vertraege, Genehmigungen, Lizenzen)"
+      "Analysis and confirmation of asset deal structure",
+      "Definition of asset perimeter (assets to include/exclude)",
+      "Tax structuring considerations (VAT, RETT, depreciation step-up, PPA)",
+      "Assessment of need for buyer entity (NewCo/SPV)",
+      "Identification of regulatory approval requirements",
+      "Preparation of preliminary transaction timeline",
+      "Initial assessment of consent requirements (contracts, permits, licenses)"
     ],
     out_of_scope: [
-      "Steuerliche Detailgutachten und Tax Modelling",
-      "Alternative Strukturen (Share Deal, Verschmelzung, Spaltung)",
-      "Finanzierungsstrukturierung und Kreditvertragsverhandlung",
-      "Kartellrechtliche Vorab-Einschaetzung (Merger Filing Analysis)",
-      "Gruendung der Kaeufergesellschaft (NewCo/SPV)",
-      "Foreign Direct Investment (FDI) Screening-Analyse"
+      "Detailed tax opinions and tax modelling",
+      "Alternative structures (share deal, merger, demerger)",
+      "Financing structuring and credit agreement negotiation",
+      "Antitrust pre-assessment (merger filing analysis)",
+      "Incorporation of buyer entity (NewCo/SPV)",
+      "Foreign Direct Investment (FDI) screening analysis"
     ],
-    assumptions: "Asset Deal, 1 Geschaeftsbetrieb, deutsche Jurisdiktion, keine Umwandlung",
+    assumptions: "Asset deal, 1 business operation, German jurisdiction, no corporate transformation",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-1-3-nda", title: "NDA / Vertraulichkeitsvereinbarung",
-    description: "Pruefung, Verhandlung oder Erstellung der Vertraulichkeitsvereinbarung",
+    ...wpDefaults, id: "wp-1-3-nda", title: "NDA / Confidentiality Agreement",
+    description: "Review, negotiation, or drafting of the confidentiality agreement",
     bucket_id: "phase-pre-transaction", phase_id: "phase-pre-transaction", position: 2,
     in_scope: [
-      "Pruefung und Verhandlung des NDA (vom Verkaeufer vorgelegt)",
-      "Alternativ: Erstellung eines NDA-Entwurfs fuer den Kaeufer",
-      "Clean-Team- / Chinese-Wall-Regelungen integrieren",
-      "Beratung zu Vertraulichkeitspflichten und Sanktionen"
+      "Review and negotiation of NDA (provided by seller)",
+      "Alternatively: drafting of NDA on behalf of buyer",
+      "Integrate clean team / Chinese wall provisions",
+      "Advice on confidentiality obligations and sanctions"
     ],
     out_of_scope: [
-      "Multi-Party NDAs bei Konsortialstrukturen",
-      "Separate Datenraum-Nutzungsvereinbarungen",
-      "Standstill-Vereinbarungen",
-      "NDAs fuer mehrere Jurisdiktionen"
+      "Multi-party NDAs for consortium structures",
+      "Separate data room usage agreements",
+      "Standstill agreements",
+      "NDAs for multiple jurisdictions"
     ],
-    assumptions: "Bilaterales NDA, deutsches Recht, Standardkomplexitaet",
+    assumptions: "Bilateral NDA, German law, standard complexity",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
 
   // ═══ PHASE 2: LOI / TERM SHEET ═══
   {
     ...wpDefaults, id: "wp-2-1-loi", title: "LOI / Term Sheet Drafting (Asset Deal)",
-    description: "LOI mit Asset-Perimeter-Definition, selektiver Schuldenuebernahme und Purchase Price Allocation",
+    description: "LOI with asset perimeter definition, selective liability assumption, and Purchase Price Allocation",
     bucket_id: "phase-loi-term-sheet", phase_id: "phase-loi-term-sheet", position: 0,
     in_scope: [
-      "Erstellung oder Pruefung des Letter of Intent / Term Sheet",
-      "Definition des Asset-Perimeters (Assets, Liabilities, Contracts, Employees)",
-      "Kaufpreismechanik und Purchase Price Allocation (PPA) Grundsaetze",
-      "Regelung zur selektiven Schuldenuebernahme (Assumed Liabilities)",
-      "Exklusivitaetsklausel verhandeln (Zeitraum, Break Fee)",
-      "Regelung zum Betriebsuebergang nach §613a BGB (Mitarbeiteruebernahme)",
-      "Meilensteine und DD-Zeitraum festlegen"
+      "Drafting or review of Letter of Intent / Term Sheet",
+      "Definition of asset perimeter (assets, liabilities, contracts, employees)",
+      "Purchase price mechanics and Purchase Price Allocation (PPA) principles",
+      "Provisions for selective liability assumption (Assumed Liabilities)",
+      "Negotiate exclusivity clause (period, break fee)",
+      "Provisions for transfer of undertakings under §613a BGB (employee transfer)",
+      "Define milestones and DD period"
     ],
     out_of_scope: [
-      "Detaillierte Purchase Price Allocation (steuerliche Optimierung)",
-      "Earn-Out-Strukturierung und -Verhandlung",
-      "W&I-Versicherungsanbahnung",
-      "Konsortialvereinbarung zwischen Co-Investoren",
-      "Finanzierungszusagen / Commitment Letter-Pruefung"
+      "Detailed Purchase Price Allocation (tax optimization)",
+      "Earn-out structuring and negotiation",
+      "W&I insurance initiation",
+      "Consortium agreement between co-investors",
+      "Financing commitments / commitment letter review"
     ],
-    assumptions: "1 Geschaeftsbetrieb, bilaterale Verhandlung, keine Auktionsstruktur",
+    assumptions: "1 business operation, bilateral negotiation, no auction structure",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-2-2-auction", title: "Prozessbrief / Bieterverfahren",
-    description: "Beratung bei strukturierten Auktionsprozessen (nur bei Bieterverfahren)",
+    ...wpDefaults, id: "wp-2-2-auction", title: "Process Letter / Auction Process",
+    description: "Advisory in structured auction processes (only for auction procedures)",
     bucket_id: "phase-loi-term-sheet", phase_id: "phase-loi-term-sheet", position: 1,
     in_scope: [
-      "Pruefung und Kommentierung des Prozessbriefs des Verkaeufers",
-      "Beratung zur Bieterstrategie und taktischem Vorgehen",
-      "Erstellung des Indikativangebots (Non-Binding Offer)",
-      "Erstellung des verbindlichen Angebots (Binding Offer)"
+      "Review and commentary on seller's process letter",
+      "Advice on bidding strategy and tactical approach",
+      "Preparation of indicative offer (non-binding offer)",
+      "Preparation of binding offer"
     ],
     out_of_scope: [
-      "Financial Modelling fuer die Angebotserstellung",
-      "Koordination mit Co-Investoren oder Finanzierungspartnern"
+      "Financial modelling for offer preparation",
+      "Coordination with co-investors or financing partners"
     ],
-    assumptions: "Nur bei Auktionsprozessen. Standardmaessig Out of Scope.",
+    assumptions: "Only for auction processes. Out of scope by default.",
     ...pricingEmpty("cap"), currency: "EUR",
   },
 
   // ═══ PHASE 3: DUE DILIGENCE ═══
   {
-    ...wpDefaults, id: "wp-3-1-dd-planning", title: "DD-Planung & Koordination",
-    description: "Projektmanagement der Due-Diligence-Phase mit Fokus auf Asset-Perimeter",
+    ...wpDefaults, id: "wp-3-1-dd-planning", title: "DD Planning & Coordination",
+    description: "Project management of the due diligence phase with focus on asset perimeter",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 0,
     in_scope: [
-      "Erstellung der Due Diligence Request List (Asset-Deal-spezifisch)",
-      "Einrichtung und Verwaltung des Datenraum-Zugangs",
-      "Koordination der DD-Workstreams (Legal, Tax, Financial)",
-      "Regelmaessige Statusberichte und Issue-Tracking",
-      "Management Presentation / Expert Session Vorbereitung",
-      "Erstellung der vorlaeufigen Asset-/Liability-Liste fuer APA-Anlagen"
+      "Preparation of due diligence request list (asset-deal-specific)",
+      "Setup and management of data room access",
+      "Coordination of DD workstreams (legal, tax, financial)",
+      "Regular status reports and issue tracking",
+      "Management presentation / expert session preparation",
+      "Preparation of preliminary asset/liability list for APA schedules"
     ],
     out_of_scope: [
-      "Financial Due Diligence (durch WP-Gesellschaft)",
-      "Tax Due Diligence (durch Steuerberater)",
-      "Commercial / Market Due Diligence",
-      "Technical / IT / Operational Due Diligence",
-      "ESG / Sustainability Due Diligence"
+      "Financial due diligence (by auditing firm)",
+      "Tax due diligence (by tax advisors)",
+      "Commercial / market due diligence",
+      "Technical / IT / operational due diligence",
+      "ESG / sustainability due diligence"
     ],
-    assumptions: "1 Datenraum, 1 Jurisdiktion, Koordination mit bis zu 3 Beratern",
+    assumptions: "1 data room, 1 jurisdiction, coordination with up to 3 advisors",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-2-asset-perimeter-dd", title: "Asset-Perimeter & Eigentumsanalyse",
-    description: "Pruefung der Rechtsinhaberschaft, Belastungen und Uebertragbarkeit aller zu erwerbenden Vermoegenswerte",
+    ...wpDefaults, id: "wp-3-2-asset-perimeter-dd", title: "Asset Perimeter & Ownership Analysis",
+    description: "Review of legal ownership, encumbrances, and transferability of all assets to be acquired",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 1,
     in_scope: [
-      "Identifikation und Kategorisierung aller materiellen Vermoegenswerte",
-      "Pruefung der Rechtsinhaberschaft (Eigentum, Besitz, Nutzungsrechte)",
-      "Belastungen und Sicherungsrechte (Pfandrechte, Sicherungsuebereignung)",
-      "Pruefung von Eigentumsvorbehalten Dritter",
-      "Leasingvertraege und Mietkaufvereinbarungen",
-      "Inventar- und Anlageverzeichnis-Abgleich",
-      "Bewertung der Uebertragbarkeit einzelner Assets"
+      "Identification and categorization of all material assets",
+      "Review of legal ownership (title, possession, usage rights)",
+      "Encumbrances and security interests (pledges, security assignments)",
+      "Review of third-party retention of title",
+      "Leasing agreements and hire-purchase arrangements",
+      "Inventory and fixed asset register reconciliation",
+      "Assessment of transferability of individual assets"
     ],
     out_of_scope: [
-      "Technische Bewertung / Wertgutachten einzelner Assets",
-      "Bewertung immaterieller Vermoegenswerte (Brand Valuation)",
-      "Pruefung auslaendischer Vermoegenswerte",
-      "Bestandsaufnahme / Inventur vor Ort"
+      "Technical valuation / appraisals of individual assets",
+      "Valuation of intangible assets (brand valuation)",
+      "Review of foreign assets",
+      "Physical stocktaking / on-site inventory"
     ],
-    assumptions: "1 Geschaeftsbetrieb, deutsches Recht, kein auslaendisches Vermoegen",
+    assumptions: "1 business operation, German law, no foreign assets",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-3-contract-dd", title: "Vertragsrechtliche DD & Consent-Analyse",
-    description: "Review wesentlicher Vertraege mit Fokus auf Abtretbarkeit, Zustimmungserfordernisse und Novation",
+    ...wpDefaults, id: "wp-3-3-contract-dd", title: "Contract DD & Consent Analysis",
+    description: "Review of material contracts with focus on assignability, consent requirements, and novation",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 2,
     in_scope: [
-      "Review wesentlicher Kunden- und Lieferantenvertraege (Top 20 je)",
-      "Analyse der Abtretbarkeit und Zustimmungserfordernisse (Consents)",
-      "Identifikation nicht abtretbarer Vertraege (Novation erforderlich)",
-      "Pruefung von Wettbewerbsverboten und Exklusivitaetsklauseln",
-      "Kuendigungsrechte und Laufzeitregelungen bei Inhaberwechsel",
-      "Erstellung der Consent-Matrix (Vertrag, Zustimmungspflichtiger, Status)",
-      "Zusammenfassung im Contract Review Summary"
+      "Review of material customer and supplier contracts (top 20 each)",
+      "Analysis of assignability and consent requirements",
+      "Identification of non-assignable contracts (novation required)",
+      "Review of non-compete and exclusivity clauses",
+      "Termination rights and term provisions upon change of ownership",
+      "Preparation of consent matrix (contract, consent obligor, status)",
+      "Summary in contract review report"
     ],
     out_of_scope: [
-      "Vollstaendiger Review aller Vertraege unter der Wesentlichkeitsschwelle",
-      "Vertragspruefung in anderen Jurisdiktionen / Sprachen",
-      "Einholung der Drittpartei-Consents (erfolgt in Closing-Phase)",
-      "Nachverhandlung bestehender Vertraege",
-      "IT-Lizenzvertrags-Audit und Software-Uebertragbarkeit"
+      "Full review of all contracts below the materiality threshold",
+      "Contract review in other jurisdictions / languages",
+      "Obtaining third-party consents (occurs in closing phase)",
+      "Renegotiation of existing contracts",
+      "IT license contract audit and software transferability"
     ],
-    assumptions: "Bis zu 120 Material Contracts, Schwelle EUR 25.000 p.a. (niedriger als Share Deal wegen Einzeluebertragung)",
+    assumptions: "Up to 120 material contracts, threshold EUR 25,000 p.a. (lower than share deal due to individual transfer)",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-4-employment-dd", title: "Arbeitsrechtliche DD & §613a-Analyse",
-    description: "Pruefung der Arbeitsverhaeltnisse mit Schwerpunkt Betriebsuebergang nach §613a BGB",
+    ...wpDefaults, id: "wp-3-4-employment-dd", title: "Employment DD & §613a Analysis",
+    description: "Review of employment relationships with focus on transfer of undertakings under §613a BGB",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 3,
     in_scope: [
-      "Pruefung der Anwendbarkeit von §613a BGB (Betriebsuebergang)",
-      "Identifikation aller betroffenen Arbeitsverhaeltnisse",
-      "Pruefung der Arbeitsvertraege (Muster + individuelle Key Employees)",
-      "Analyse der Unterrichtungspflichten nach §613a Abs. 5 BGB",
-      "Bewertung des Widerspruchsrechts der Arbeitnehmer (§613a Abs. 6 BGB)",
-      "Betriebliche Altersversorgung (bAV) und Pensionsrueckstellungen",
-      "Bonusprogramme, Tantiemen und variable Verguetung",
-      "Geschaeftsfuehrer-/Leitungsvertraege (nicht von §613a erfasst)"
+      "Review of applicability of §613a BGB (transfer of undertakings)",
+      "Identification of all affected employment relationships",
+      "Review of employment contracts (template + individual key employees)",
+      "Analysis of notification obligations under §613a(5) BGB",
+      "Assessment of employees' right of objection (§613a(6) BGB)",
+      "Occupational pension schemes and pension provisions",
+      "Bonus programs, profit-sharing, and variable compensation",
+      "Managing director / executive service contracts (not covered by §613a)"
     ],
     out_of_scope: [
-      "Betriebsratsverhandlungen und Interessenausgleich / Sozialplan",
-      "Tarifvertragsanalyse und kollektivrechtliche Pruefung",
-      "Erstellung der §613a-Unterrichtungsschreiben (erfolgt in Signing-Phase)",
-      "Personalabbauplanung und Restrukturierungsberatung",
-      "Management Equity Programme (ESOP / VSOP / MIP)",
-      "Expat- / Entsendungsvertraege und Immigration"
+      "Works council negotiations and reconciliation of interests / social plan",
+      "Collective bargaining agreement analysis",
+      "Drafting of §613a notification letters (occurs in signing phase)",
+      "Workforce reduction planning and restructuring advisory",
+      "Management equity programs (ESOP / VSOP / MIP)",
+      "Expat / secondment agreements and immigration"
     ],
-    assumptions: "Betriebsuebergang i.S.d. §613a BGB liegt vor, 50-200 Mitarbeiter, kein Betriebsrat",
+    assumptions: "Transfer of undertakings under §613a BGB applies, 50–200 employees, no works council",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-5-ip-it-dd", title: "IP / IT Due Diligence & Uebertragbarkeit",
-    description: "Pruefung der IP-Inhaberschaft und Uebertragbarkeit immaterieller Vermoegenswerte",
+    ...wpDefaults, id: "wp-3-5-ip-it-dd", title: "IP / IT Due Diligence & Transferability",
+    description: "Review of IP ownership and transferability of intangible assets",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 4,
     in_scope: [
-      "Pruefung der Marken-, Patent- und Domainregistrierungen",
-      "Analyse der IP-Inhaberschaft und Uebertragbarkeit (Assignment)",
-      "Lizenzvertraege und deren Abtretbarkeit",
-      "Datenschutz-Compliance (DSGVO) und Datenuebertragung",
-      "Pruefung wesentlicher IT-Vertraege und SaaS-Lizenzen auf Uebertragbarkeit",
-      "Open-Source-Software-Compliance (Grundpruefung)",
-      "Domainnamen und Social-Media-Accounts"
+      "Review of trademark, patent, and domain registrations",
+      "Analysis of IP ownership and transferability (assignment)",
+      "License agreements and their assignability",
+      "Data protection compliance (GDPR) and data transfer",
+      "Review of material IT contracts and SaaS licenses for transferability",
+      "Open-source software compliance (basic review)",
+      "Domain names and social media accounts"
     ],
     out_of_scope: [
-      "Freedom-to-Operate-Gutachten (Patent)",
-      "Umfassende Cybersecurity Due Diligence",
-      "Software-Code-Audit / Technical DD",
-      "Datenmigrations-Planung",
-      "AI-Compliance-Pruefung (EU AI Act)"
+      "Freedom-to-operate opinions (patent)",
+      "Comprehensive cybersecurity due diligence",
+      "Software code audit / technical DD",
+      "Data migration planning",
+      "AI compliance review (EU AI Act)"
     ],
-    assumptions: "Standard-IP-Portfolio, alle IP beim Verkaeufer (nicht bei Dritten)",
+    assumptions: "Standard IP portfolio, all IP held by seller (not by third parties)",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-6-permits-licenses-dd", title: "Genehmigungen, Lizenzen & Oeffentliches Recht",
-    description: "Pruefung der Uebertragbarkeit oeffentlich-rechtlicher Genehmigungen und Lizenzen",
+    ...wpDefaults, id: "wp-3-6-permits-licenses-dd", title: "Permits, Licenses & Public Law",
+    description: "Review of transferability of public law permits and licenses",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 5,
     in_scope: [
-      "Inventar aller Genehmigungen, Lizenzen und Erlaubnisse",
-      "Pruefung der Uebertragbarkeit (personengebunden vs. sachgebunden)",
-      "Identifikation neu zu beantragender Genehmigungen",
-      "Gewerberechtliche Anforderungen fuer den Kaeufer",
-      "Branchenspezifische Regulierung (z.B. BImSchG, Handwerksordnung)",
-      "Zeitplan fuer Neubeantragungen und Uebergangsloesungen"
+      "Inventory of all permits, licenses, and authorizations",
+      "Review of transferability (personal vs. site-specific)",
+      "Identification of permits requiring new applications",
+      "Trade law requirements for the buyer",
+      "Industry-specific regulation (e.g., emissions control, trade regulations)",
+      "Timeline for new applications and transitional arrangements"
     ],
     out_of_scope: [
-      "Beantragung neuer Genehmigungen beim Kaeufer",
-      "Umweltrechtliche Detailgutachten",
-      "Regulatorische Lobbying-Beratung",
-      "Kartellrechtliche Genehmigungspruefung (separates WP)"
+      "Filing of new permit applications for the buyer",
+      "Detailed environmental law opinions",
+      "Regulatory lobbying advisory",
+      "Antitrust clearance review (separate work package)"
     ],
-    assumptions: "Deutsches Recht, keine hochregulierte Branche (Pharma, Banken)",
+    assumptions: "German law, no highly regulated industry (pharma, banking)",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-3-7-real-estate-dd", title: "Immobilienrechtliche DD",
-    description: "Pruefung der zu uebertragenden Immobilien (Grunderwerbsteuer-relevant bei Asset Deal)",
+    ...wpDefaults, id: "wp-3-7-real-estate-dd", title: "Real Estate Due Diligence",
+    description: "Review of real estate to be transferred (real estate transfer tax relevant in asset deals)",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 6,
     in_scope: [
-      "Grundbuchauszuege und Belastungen pruefen",
-      "Miet- und Pachtvertraege analysieren (Eintritt vs. Neuabschluss)",
-      "Grunderwerbsteuer-Analyse (GrESt bei Immobilienuebertragung)",
-      "Oeffentlich-rechtliche Beschraenkungen und Baurecht",
-      "Altlasten- und Umweltlasten-Ersteinschaetzung",
-      "Notarielle Beurkundungserfordernisse fuer Immobilientransfer"
+      "Review of land register extracts and encumbrances",
+      "Analysis of lease and tenancy agreements (assumption vs. new agreement)",
+      "Real estate transfer tax analysis (RETT on property transfer)",
+      "Public law restrictions and building regulations",
+      "Initial assessment of contamination and environmental liabilities",
+      "Notarization requirements for real estate transfer"
     ],
     out_of_scope: [
-      "Technische Gebaeudebewertung / Verkehrswertgutachten",
-      "Umweltgutachten (Phase I / Phase II Environmental Site Assessment)",
-      "Bewertung von Erbbaurechten",
-      "Verhandlung neuer Mietvertraege"
+      "Technical building valuation / market value appraisals",
+      "Environmental reports (Phase I / Phase II Environmental Site Assessment)",
+      "Assessment of hereditary building rights",
+      "Negotiation of new lease agreements"
     ],
-    assumptions: "Bis zu 3 Immobilien, GrESt-pflichtige Uebertragung. Optional aktivieren.",
+    assumptions: "Up to 3 properties, RETT-liable transfer. Optional activation.",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
     ...wpDefaults, id: "wp-3-8-litigation-compliance-dd", title: "Litigation & Compliance DD",
-    description: "Pruefung auf Haftungsrisiken, die trotz Asset-Struktur uebergehen koennten",
+    description: "Review of liability risks that may transfer despite the asset deal structure",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 7,
     in_scope: [
-      "Pruefung laufender und drohender Rechtsstreitigkeiten",
-      "Analyse produkthaftungsrechtlicher Risiken (Successor Liability)",
-      "Umwelthaftung und Altlasten-Risiken bei Standortuebertragung",
-      "Compliance-Management-System Grundpruefung",
-      "Anti-Korruptions- und Sanctions-Screening",
-      "Pruefung bestehender Versicherungspolicen und deren Uebertragbarkeit"
+      "Review of pending and threatened litigation",
+      "Analysis of product liability risks (successor liability)",
+      "Environmental liability and contamination risks upon site transfer",
+      "Compliance management system basic review",
+      "Anti-corruption and sanctions screening",
+      "Review of existing insurance policies and their transferability"
     ],
     out_of_scope: [
-      "Forensische Untersuchungen / Internal Investigations",
-      "Kartellrechtliche Compliance-Audits",
-      "Detaillierte Umweltgutachten und Bodensanierung",
-      "Steuerliche Haftungsanalyse (durch Steuerberater)",
-      "Geldwaesche-Praevention / AML-Audit"
+      "Forensic investigations / internal investigations",
+      "Antitrust compliance audits",
+      "Detailed environmental reports and soil remediation",
+      "Tax liability analysis (by tax advisors)",
+      "Anti-money laundering / AML audit"
     ],
-    assumptions: "Keine aktiven Gerichtsverfahren, Standard-Compliance-Niveau",
+    assumptions: "No active court proceedings, standard compliance level",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
     ...wpDefaults, id: "wp-3-9-dd-report", title: "DD Report & Red Flag Report",
-    description: "Erstellung des Legal DD Reports mit Asset-Deal-spezifischen Risiken und Consent-Matrix",
+    description: "Preparation of legal DD report with asset-deal-specific risks and consent matrix",
     bucket_id: "phase-due-diligence", phase_id: "phase-due-diligence", position: 8,
     in_scope: [
-      "Red Flag Report (Executive Summary der wesentlichen Risiken)",
-      "Vollstaendiger Legal Due Diligence Report",
-      "Consent-Matrix (alle Zustimmungserfordernisse mit Status)",
-      "Risikoklassifizierung (High / Medium / Low)",
-      "Asset-Perimeter-Empfehlung (aufzunehmende/auszuschliessende Assets)",
-      "Empfehlungen fuer APA-Schutzklauseln",
-      "§613a-Risikoanalyse und Empfehlungen"
+      "Red flag report (executive summary of material risks)",
+      "Full legal due diligence report",
+      "Consent matrix (all consent requirements with status)",
+      "Risk classification (high / medium / low)",
+      "Asset perimeter recommendation (assets to include/exclude)",
+      "Recommendations for APA protective clauses",
+      "§613a risk analysis and recommendations"
     ],
     out_of_scope: [
-      "Vendor Due Diligence Report",
-      "Integrierte DD-Reports (Legal + Financial + Tax)",
-      "Laufendes DD-Monitoring nach Report-Erstellung",
-      "Investment Committee Presentations"
+      "Vendor due diligence report",
+      "Integrated DD reports (legal + financial + tax)",
+      "Ongoing DD monitoring after report issuance",
+      "Investment committee presentations"
     ],
-    assumptions: "Standardformat, Executive Summary + Detailbericht + Consent-Matrix",
+    assumptions: "Standard format, executive summary + detailed report + consent matrix",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
 
-  // ═══ PHASE 4: APA-VERHANDLUNG ═══
+  // ═══ PHASE 4: APA NEGOTIATION ═══
   {
-    ...wpDefaults, id: "wp-4-1-apa-draft", title: "APA Drafting (Erstfassung)",
-    description: "Erstellung des Asset Purchase Agreement First Draft auf Kaeuferseite",
+    ...wpDefaults, id: "wp-4-1-apa-draft", title: "APA Drafting (First Draft)",
+    description: "Preparation of the Asset Purchase Agreement first draft on buyer side",
     bucket_id: "phase-apa-negotiation", phase_id: "phase-apa-negotiation", position: 0,
     in_scope: [
-      "Erstellung des Asset Purchase Agreement (First Draft Kaeuferseite)",
-      "Definition Kaufgegenstand (Purchased Assets & Excluded Assets)",
-      "Definition uebernommene Verbindlichkeiten (Assumed & Excluded Liabilities)",
-      "Kaufpreisbestimmung und Purchase Price Allocation (PPA)",
-      "Gewaehrleistungskatalog (Representations & Warranties) – Asset-Deal-spezifisch",
-      "Freistellungskatalog (Indemnities) fuer identifizierte DD-Risiken",
-      "Haftungsregelungen (Caps, Baskets, De Minimis, Time Limits)",
-      "§613a-Regelungen und Arbeitnehmeruebergangsklauseln",
-      "Vollzugsvoraussetzungen (Conditions Precedent)",
-      "Anlagen: Asset-Liste, Liability-Liste, Consent-Matrix, Mitarbeiterliste"
+      "Drafting of the Asset Purchase Agreement (first draft, buyer side)",
+      "Definition of purchased assets and excluded assets",
+      "Definition of assumed liabilities and excluded liabilities",
+      "Purchase price determination and Purchase Price Allocation (PPA)",
+      "Representations & warranties catalogue – asset-deal-specific",
+      "Indemnification catalogue for identified DD risks",
+      "Liability provisions (caps, baskets, de minimis, time limits)",
+      "§613a provisions and employee transfer clauses",
+      "Conditions precedent",
+      "Schedules: asset list, liability list, consent matrix, employee list"
     ],
     out_of_scope: [
-      "Earn-Out-Mechanik und Performance-basierte Kaufpreiskomponenten",
-      "W&I-Versicherungskonforme APA-Anpassung",
-      "Escrow-Vereinbarung und Treuhandkonto-Setup",
-      "Debt/Equity Commitment Letters",
-      "Steuerliche PPA-Optimierung (durch Steuerberater)"
+      "Earn-out mechanics and performance-based purchase price components",
+      "W&I insurance-compliant APA adjustments",
+      "Escrow agreement and escrow account setup",
+      "Debt/equity commitment letters",
+      "Tax PPA optimization (by tax advisors)"
     ],
-    assumptions: "Asset Deal, deutsches Recht, 1 Geschaeftsbetrieb, keine Earn-Out-Struktur",
+    assumptions: "Asset deal, German law, 1 business operation, no earn-out structure",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-4-2-apa-negotiation", title: "APA-Verhandlung (Markup-Runden)",
-    description: "Review der Verkaeufer-Markups, Verhandlung der Gewaehrleistungen, Haftung und Asset-Perimeter",
+    ...wpDefaults, id: "wp-4-2-apa-negotiation", title: "APA Negotiation (Markup Rounds)",
+    description: "Review of seller markups, negotiation of representations, liability, and asset perimeter",
     bucket_id: "phase-apa-negotiation", phase_id: "phase-apa-negotiation", position: 1,
     in_scope: [
-      "Review und Kommentierung der Verkaeufer-Markups",
-      "Verhandlung des Asset-Perimeters und der Liability-Abgrenzung",
-      "Verhandlung der Gewaehrleistungen und Freistellungen",
-      "Purchase Price Allocation Verhandlung",
-      "Verhandlung der Haftungsbeschraenkungen",
-      "§613a-Klauseln und Mitarbeiter-Uebergangsregelungen",
-      "Issues List fuehren und Eskalationsmanagement",
-      "Closing Conditions und Pre-Closing Covenants"
+      "Review and commentary on seller markups",
+      "Negotiation of asset perimeter and liability delineation",
+      "Negotiation of representations and indemnifications",
+      "Purchase Price Allocation negotiation",
+      "Negotiation of liability limitations",
+      "§613a clauses and employee transition provisions",
+      "Maintain issues list and escalation management",
+      "Closing conditions and pre-closing covenants"
     ],
     out_of_scope: [
-      "Verhandlungsrunden ueber die 5. Runde hinaus",
-      "Mediations- oder Schiedsverfahrensklausel-Verhandlung",
-      "Parallel-Verhandlung mit mehreren Verkaeufern",
-      "Verhandlungsfuehrung in fremder Jurisdiktion / Sprache"
+      "Negotiation rounds beyond the 5th round",
+      "Mediation or arbitration clause negotiation",
+      "Parallel negotiation with multiple sellers",
+      "Negotiation in a foreign jurisdiction / language"
     ],
-    assumptions: "Max. 5 Verhandlungsrunden, bilaterale Verhandlung",
+    assumptions: "Max. 5 negotiation rounds, bilateral negotiation",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-4-3-schedules", title: "APA-Anlagen & Asset-/Liability-Listen",
-    description: "Erstellung und Abstimmung der umfangreichen APA-Anlagen",
+    ...wpDefaults, id: "wp-4-3-schedules", title: "APA Schedules & Asset/Liability Lists",
+    description: "Preparation and coordination of comprehensive APA schedules",
     bucket_id: "phase-apa-negotiation", phase_id: "phase-apa-negotiation", position: 2,
     in_scope: [
-      "Purchased Assets Schedule (detaillierte Vermoegensaufstellung)",
-      "Excluded Assets Schedule (ausgeschlossene Vermoegenswerte)",
-      "Assumed Liabilities Schedule (uebernommene Verbindlichkeiten)",
-      "Excluded Liabilities Schedule (ausgeschlossene Verbindlichkeiten)",
-      "Assigned Contracts Schedule (zu uebertragende Vertraege)",
-      "Employee Schedule (uebergehende Mitarbeiter mit Konditionen)",
-      "Disclosure Schedules / Garantieanhaenge"
+      "Purchased assets schedule (detailed asset inventory)",
+      "Excluded assets schedule",
+      "Assumed liabilities schedule",
+      "Excluded liabilities schedule",
+      "Assigned contracts schedule (contracts to be transferred)",
+      "Employee schedule (transferring employees with terms)",
+      "Disclosure schedules / warranty annexes"
     ],
     out_of_scope: [
-      "Erstellung der Disclosure Schedules fuer den Verkaeufer",
-      "Inventar-Bewertung und Buchhalterische Abstimmung",
-      "Nachtragspruefung (Updated Schedules vor Closing)"
+      "Preparation of disclosure schedules for the seller",
+      "Inventory valuation and accounting reconciliation",
+      "Updated schedules review (updated schedules before closing)"
     ],
-    assumptions: "Verkaeufer liefert Erstfassungen, Kaeufer reviewt und kommentiert",
+    assumptions: "Seller provides initial drafts, buyer reviews and comments",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-4-4-ancillary", title: "Nebenvereinbarungen (Ancillary Documents)",
-    description: "TSA, Non-Compete, IP-Assignments, Mietvertragseintritt und Uebergabevereinbarungen",
+    ...wpDefaults, id: "wp-4-4-ancillary", title: "Ancillary Documents",
+    description: "TSA, non-compete, IP assignments, lease entry, and handover agreements",
     bucket_id: "phase-apa-negotiation", phase_id: "phase-apa-negotiation", position: 3,
     in_scope: [
-      "Transitional Services Agreement (TSA) – typisch umfangreicher als bei Share Deal",
-      "Wettbewerbsverbot / Non-Compete Agreement",
-      "IP Assignment Agreements (Marken, Patente, Domains)",
-      "Mietvertragseintritt oder -neuabschluss (Vermieter-Consent)",
-      "Arbeitnehmer-Unterrichtungsschreiben nach §613a Abs. 5 BGB (Entwurf)",
-      "Uebergabeprotokoll fuer physische Assets"
+      "Transitional Services Agreement (TSA) – typically more extensive than in share deals",
+      "Non-compete agreement",
+      "IP assignment agreements (trademarks, patents, domains)",
+      "Lease assumption or new lease agreement (landlord consent)",
+      "Employee notification letter under §613a(5) BGB (draft)",
+      "Handover protocol for physical assets"
     ],
     out_of_scope: [
-      "Shareholders' Agreement fuer neue Beteiligungsstruktur",
-      "Management-Beteiligungsprogramme (MIP / ESOP / VSOP)",
-      "Langfristige Supply Agreements mit dem Verkaeufer",
-      "IT-Migrationvereinbarungen und Datenmigrationsplanung",
-      "Langfristige Beratervertraege fuer Alt-Gesellschafter"
+      "Shareholders' agreement for new ownership structure",
+      "Management participation programs (MIP / ESOP / VSOP)",
+      "Long-term supply agreements with the seller",
+      "IT migration agreements and data migration planning",
+      "Long-term advisory agreements for former shareholders"
     ],
-    assumptions: "Bis zu 7 Nebendokumente (mehr als Share Deal wegen Einzeluebertragung)",
+    assumptions: "Up to 7 ancillary documents (more than share deal due to individual transfer)",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-4-5-wi-insurance", title: "W&I-Versicherung (RWI)",
-    description: "Koordination mit Broker/Underwriter und Abstimmung der W&I-Police mit APA",
+    ...wpDefaults, id: "wp-4-5-wi-insurance", title: "W&I Insurance (RWI)",
+    description: "Coordination with broker/underwriter and alignment of W&I policy with APA",
     bucket_id: "phase-apa-negotiation", phase_id: "phase-apa-negotiation", position: 4,
     in_scope: [
-      "Koordination mit W&I-Broker und Underwriter",
-      "Abstimmung APA-Gewaehrleistungskatalog mit W&I-Police",
-      "Review und Verhandlung der W&I-Polizierung",
-      "De-Briefing gegenueber Underwriter",
-      "Asset-Deal-spezifische Coverage-Anforderungen klaeren"
+      "Coordination with W&I broker and underwriter",
+      "Alignment of APA warranty catalogue with W&I policy",
+      "Review and negotiation of W&I policy",
+      "De-briefing with underwriter",
+      "Clarify asset-deal-specific coverage requirements"
     ],
     out_of_scope: [
-      "Broker-Auswahl und Beauty Contest",
-      "Verhandlung von Excess / Top-Up-Policies",
-      "Tax Opinion Letters fuer Steuergarantien"
+      "Broker selection and beauty contest",
+      "Negotiation of excess / top-up policies",
+      "Tax opinion letters for tax warranties"
     ],
-    assumptions: "Transaktionsvolumen groesser EUR 20 Mio. Standardmaessig Out of Scope.",
+    assumptions: "Transaction volume exceeding EUR 20m. Out of scope by default.",
     ...pricingEmpty("cap"), currency: "EUR",
   },
 
   // ═══ PHASE 5: SIGNING & CONDITIONS ═══
   {
-    ...wpDefaults, id: "wp-5-1-signing", title: "Signing Vorbereitung & Vollzug",
-    description: "Dokumentenpruefung, Signing-Durchfuehrung, ggf. notarielle Beurkundung fuer Immobilien",
+    ...wpDefaults, id: "wp-5-1-signing", title: "Signing Preparation & Execution",
+    description: "Document review, signing execution, notarization for real estate if applicable",
     bucket_id: "phase-signing-conditions", phase_id: "phase-signing-conditions", position: 0,
     in_scope: [
-      "Finale Dokumentenpruefung und Signing Checklist",
-      "Notarielle Beurkundung (nur bei Immobilien- oder GmbH-Anteilsuebertragung im Asset-Paket)",
-      "Signature Pages und Vollmachten vorbereiten",
-      "Signing-Protokoll und Dokumentenverteilung",
-      "Condition Precedent Tracking einrichten",
-      "§613a-Unterrichtungsschreiben finalisieren und Versand koordinieren"
+      "Final document review and signing checklist",
+      "Notarization (only for real estate or GmbH share transfer within asset package)",
+      "Prepare signature pages and powers of attorney",
+      "Signing protocol and document distribution",
+      "Set up condition precedent tracking",
+      "Finalize §613a notification letters and coordinate dispatch"
     ],
     out_of_scope: [
-      "Signing in mehreren Jurisdiktionen",
-      "Apostille- und Legalisierungsverfahren",
-      "Mitarbeiter-Informationsveranstaltungen durchfuehren"
+      "Signing in multiple jurisdictions",
+      "Apostille and legalization procedures",
+      "Conduct employee information events"
     ],
-    assumptions: "1 Signing-Termin, Notar nur bei Immobilien im Asset-Perimeter",
+    assumptions: "1 signing date, notary only if real estate is within asset perimeter",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-5-2-consent-management", title: "Consent Management & Drittpartei-Zustimmungen",
-    description: "Systematische Einholung aller erforderlichen Drittpartei-Zustimmungen",
+    ...wpDefaults, id: "wp-5-2-consent-management", title: "Consent Management & Third-Party Approvals",
+    description: "Systematic obtaining of all required third-party consents",
     bucket_id: "phase-signing-conditions", phase_id: "phase-signing-conditions", position: 1,
     in_scope: [
-      "Consent-Matrix aktualisieren und priorisieren",
-      "Entwurf der Consent-Anfragen an Vertragspartner",
-      "Koordination der Consent-Einholung mit Verkaeufer",
-      "Tracking und Eskalation ausstehender Consents",
-      "Beratung zu Alternativloesungen bei verweigerten Consents",
-      "Vermieter-Zustimmungen fuer Mietvertragseintritt"
+      "Update and prioritize consent matrix",
+      "Draft consent request letters to contract counterparties",
+      "Coordinate consent collection with seller",
+      "Track and escalate outstanding consents",
+      "Advise on alternative solutions for refused consents",
+      "Landlord consents for lease assumption"
     ],
     out_of_scope: [
-      "Direkte Verhandlung mit Drittparteien im Namen des Verkaeufers",
-      "Neuverhandlung der kommerziellen Konditionen bestehender Vertraege",
-      "Beantragung oeffentlich-rechtlicher Genehmigungen"
+      "Direct negotiation with third parties on behalf of seller",
+      "Renegotiation of commercial terms of existing contracts",
+      "Filing of public law permit applications"
     ],
-    assumptions: "20-40 Consent-Anfragen, Verkaeufer kooperiert aktiv",
+    assumptions: "20–40 consent requests, seller cooperates actively",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-5-3-merger-control", title: "Kartellrechtliche Fusionskontrolle",
-    description: "Merger Filing Vorbereitung und Einreichung beim Bundeskartellamt",
+    ...wpDefaults, id: "wp-5-3-merger-control", title: "Antitrust Merger Control",
+    description: "Merger filing preparation and submission to the competition authority",
     bucket_id: "phase-signing-conditions", phase_id: "phase-signing-conditions", position: 2,
     in_scope: [
-      "Merger Filing Vorbereitung und Einreichung",
-      "Formularvorbereitung und Marktabgrenzung",
-      "Korrespondenz mit der Kartellbehoerde",
-      "Freigabe-Monitoring und Fristenmanagement"
+      "Merger filing preparation and submission",
+      "Form preparation and market definition",
+      "Correspondence with the competition authority",
+      "Clearance monitoring and deadline management"
     ],
     out_of_scope: [
-      "Phase-II-Verfahren und Remedy-Verhandlung",
-      "Multi-Jurisdictional Filings (EU, auslaendische Behoerden)",
-      "Foreign Subsidy Regulation (FSR) Anmeldung",
-      "FDI / Investitionspruefung (AWV-Pruefung)"
+      "Phase II proceedings and remedy negotiation",
+      "Multi-jurisdictional filings (EU, foreign authorities)",
+      "Foreign Subsidy Regulation (FSR) notification",
+      "FDI / investment screening"
     ],
-    assumptions: "BKartA Phase I. Standardmaessig Out of Scope.",
+    assumptions: "Phase I clearance by national competition authority. Out of scope by default.",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
     ...wpDefaults, id: "wp-5-4-pre-closing", title: "Pre-Closing Covenants Monitoring",
-    description: "Ueberwachung der Interim-Pflichten und Vorbereitung der Asset-Uebergabe",
+    description: "Monitoring of interim obligations and preparation of asset handover",
     bucket_id: "phase-signing-conditions", phase_id: "phase-signing-conditions", position: 3,
     in_scope: [
-      "Ueberwachung der Ordinary Course of Business Covenants",
-      "Monitoring der Closing Conditions inkl. Consent-Status",
-      "Pruefung der §613a-Widerspruchsfrist (1 Monat nach Unterrichtung)",
-      "Beratung bei wesentlichen Geschaeftsvorfaellen im Interim",
-      "Vorbereitung der Asset-Uebergabeplanung"
+      "Monitoring of ordinary course of business covenants",
+      "Monitoring of closing conditions including consent status",
+      "Review of §613a objection period (1 month after notification)",
+      "Advisory on material business events during interim period",
+      "Preparation of asset handover planning"
     ],
     out_of_scope: [
-      "Operative Interimssteuerung des Geschaeftsbetriebs",
-      "MAC-Analyse und Ruecktrittsberatung",
-      "IT-Migrationsplanung und -durchfuehrung"
+      "Operational interim management of the business",
+      "MAC analysis and withdrawal advisory",
+      "IT migration planning and execution"
     ],
-    assumptions: "Interim-Periode 4-10 Wochen (laenger als Share Deal wegen Consents)",
+    assumptions: "Interim period 4–10 weeks (longer than share deal due to consents)",
     ...pricingEmpty("aufwand"), currency: "EUR",
   },
 
   // ═══ PHASE 6: CLOSING & POST-CLOSING ═══
   {
-    ...wpDefaults, id: "wp-6-1-closing", title: "Closing Mechanics & Asset-Uebertragung",
-    description: "Vollzug der Einzeluebertragungen, Kaufpreiszahlung und Uebergabeprotokoll",
+    ...wpDefaults, id: "wp-6-1-closing", title: "Closing Mechanics & Asset Transfer",
+    description: "Execution of individual transfers, purchase price payment, and handover protocol",
     bucket_id: "phase-closing-post", phase_id: "phase-closing-post", position: 0,
     in_scope: [
-      "Erstellung der Closing Agenda und Closing Checklist",
-      "Pruefung der Closing Conditions Erfuellung (CP Satisfaction)",
-      "Koordination der Kaufpreiszahlung / Funds Flow",
-      "Vollzug der Einzeluebertragungen (Asset Transfers)",
-      "Grundbuchliche Umschreibung (bei Immobilien)",
-      "Marken-/Patent-Umschreibung beim DPMA/EPA",
-      "Austausch der Closing Deliverables",
-      "Uebergabeprotokoll fuer physische Vermoegenswerte",
-      "Handelsregisteranmeldungen (falls Firma uebertragen wird)",
-      "Closing Binder / Bible zusammenstellen"
+      "Preparation of closing agenda and closing checklist",
+      "Review of closing conditions satisfaction (CP satisfaction)",
+      "Coordination of purchase price payment / funds flow",
+      "Execution of individual asset transfers",
+      "Land register transfer (for real estate)",
+      "Trademark / patent transfer at IP offices",
+      "Exchange of closing deliverables",
+      "Handover protocol for physical assets",
+      "Commercial register filings (if business name is transferred)",
+      "Compilation of closing binder / bible"
     ],
     out_of_scope: [
-      "Escrow-Einrichtung und Treuhandabwicklung",
-      "Multi-Jurisdictional Closing",
-      "Physische Inventur und Bestandsaufnahme am Closing-Tag",
-      "IT-System-Migration und Datenuebergabe"
+      "Escrow setup and escrow administration",
+      "Multi-jurisdictional closing",
+      "Physical inventory and stocktaking on closing day",
+      "IT system migration and data handover"
     ],
-    assumptions: "Simultanes Closing, 1 Jurisdiktion, physische Uebergabe separat koordiniert",
+    assumptions: "Simultaneous closing, 1 jurisdiction, physical handover coordinated separately",
     ...pricingEmpty("festpreis"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-6-2-ppa", title: "Post-Closing Kaufpreisanpassung & PPA",
-    description: "Completion Statement, Working Capital True-Up und finale Purchase Price Allocation",
+    ...wpDefaults, id: "wp-6-2-ppa", title: "Post-Closing Purchase Price Adjustment & PPA",
+    description: "Completion statement, working capital true-up, and final Purchase Price Allocation",
     bucket_id: "phase-closing-post", phase_id: "phase-closing-post", position: 1,
     in_scope: [
-      "Pruefung des Completion Statement / Closing Accounts",
-      "Working Capital True-Up Berechnung und Abstimmung",
-      "Beratung bei Meinungsverschiedenheiten ueber Inventarbewertung",
-      "Koordination mit Wirtschaftspruefer bei Streitigkeiten",
-      "Expert Determination Verfahren begleiten"
+      "Review of completion statement / closing accounts",
+      "Working capital true-up calculation and reconciliation",
+      "Advisory on disputes regarding inventory valuation",
+      "Coordination with auditors in case of disputes",
+      "Accompany expert determination proceedings"
     ],
     out_of_scope: [
-      "Schiedsverfahren ueber Purchase Price Adjustments",
-      "Earn-Out-Berechnung und -Streitigkeiten",
-      "Steuerliche PPA-Optimierung und Abschreibungsplanung",
-      "Accounting-Beratung zur Completion Statement"
+      "Arbitration proceedings on purchase price adjustments",
+      "Earn-out calculation and disputes",
+      "Tax PPA optimization and depreciation planning",
+      "Accounting advisory on completion statement"
     ],
-    assumptions: "Closing Accounts Mechanik, 60-90 Tage. Standardmaessig Out of Scope.",
+    assumptions: "Closing accounts mechanism, 60–90 days. Out of scope by default.",
     ...pricingEmpty("cap"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-6-3-post-closing-integration", title: "Post-Closing Rechtsintegration",
-    description: "Gesellschaftsrechtliche Integration, Vertragsumstellungen und Behoerdenanmeldungen",
+    ...wpDefaults, id: "wp-6-3-post-closing-integration", title: "Post-Closing Legal Integration",
+    description: "Corporate integration, contract transitions, and authority registrations",
     bucket_id: "phase-closing-post", phase_id: "phase-closing-post", position: 2,
     in_scope: [
-      "Gewerbeanmeldung und -ummeldung beim Kaeufer",
-      "Beantragung neuer Genehmigungen und Lizenzen",
-      "Umstellung von Versicherungspolicen",
-      "Nachtraeglich einzuholende Consents abarbeiten",
-      "Firmierung und Geschaeftsbezeichnung aktualisieren"
+      "Trade registration and re-registration for the buyer",
+      "Application for new permits and licenses",
+      "Transfer of insurance policies",
+      "Process outstanding consents",
+      "Update company name and business designation"
     ],
     out_of_scope: [
-      "Operative Integration Planning (PMI)",
-      "IT-System-Integration und Datenmigration",
-      "HR-Integration und Organisationsaufbau",
-      "Restrukturierung und Personalabbau",
-      "Regulatorische Genehmigungen in anderen Jurisdiktionen"
+      "Operational integration planning (PMI)",
+      "IT system integration and data migration",
+      "HR integration and organizational setup",
+      "Restructuring and workforce reduction",
+      "Regulatory approvals in other jurisdictions"
     ],
-    assumptions: "Grundlegende Rechtsintegration. Standardmaessig Out of Scope.",
+    assumptions: "Basic legal integration. Out of scope by default.",
     ...pricingEmpty("aufwand"), currency: "EUR",
   },
   {
-    ...wpDefaults, id: "wp-6-4-warranty", title: "Gewaehrleistungsmanagement",
-    description: "Monitoring von Gewaehrleistungsfristen und Geltendmachung von Anspruechen",
+    ...wpDefaults, id: "wp-6-4-warranty", title: "Warranty Management",
+    description: "Monitoring of warranty periods and enforcement of claims",
     bucket_id: "phase-closing-post", phase_id: "phase-closing-post", position: 3,
     in_scope: [
-      "Monitoring der Gewaehrleistungsfristen und Verjaehrung",
-      "Beratung bei Garantieverletzungen und Anspruechen",
-      "Freistellungsansprueche geltend machen (insb. Successor Liability)",
-      "Koordination mit W&I-Versicherer (falls vorhanden)",
-      "Pruefung nachtraeglich entdeckter Verbindlichkeiten (Excluded Liabilities)"
+      "Monitoring of warranty periods and limitation periods",
+      "Advisory on warranty breaches and claims",
+      "Assert indemnification claims (in particular successor liability)",
+      "Coordination with W&I insurer (if applicable)",
+      "Review of subsequently discovered liabilities (excluded liabilities)"
     ],
     out_of_scope: [
-      "Gerichtliche Durchsetzung von Gewaehrleistungsanspruechen",
-      "Schiedsverfahren / Mediation",
-      "Post-Closing Disputes und Litigation",
-      "Produkthaftungsklagen gegen den Kaeufer als Rechtsnachfolger"
+      "Judicial enforcement of warranty claims",
+      "Arbitration / mediation proceedings",
+      "Post-closing disputes and litigation",
+      "Product liability claims against buyer as legal successor"
     ],
-    assumptions: "Gewaehrleistungsfrist 18-24 Monate. Standardmaessig Out of Scope, Retainer empfohlen.",
+    assumptions: "Warranty period 18–24 months. Out of scope by default, retainer recommended.",
     ...pricingEmpty("aufwand"), currency: "EUR",
   },
 ];
@@ -639,6 +639,6 @@ export const MA_ASSET_DEAL_TEMPLATE: TemplateData = { buckets, workPackages };
 
 export const MA_ASSET_DEAL_META = {
   name: "M&A Buy-Side Asset Deal (Standard)",
-  description: "Standardvorgehensmodell fuer M&A-Mandate auf der Kaeuferseite bei Asset-Deal-Transaktionen. 6 Phasen, 28 Arbeitspakete mit Asset-Perimeter, §613a-Analyse, Consent-Management und Einzeluebertragungsmechanik.",
+  description: "Standard process model for M&A mandates on the buy-side in asset deal transactions. 6 phases, 28 work packages covering asset perimeter, §613a analysis, consent management, and singular succession mechanics.",
   mandate_type: "ma" as const
 };
