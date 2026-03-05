@@ -36,8 +36,8 @@ const wpDefaults = {
 
 const pricingEmpty = (type: "festpreis" | "cap" | "aufwand") => ({
   pricing_type: type,
-  fee_model: type === "festpreis" ? "Festpreis" : type === "cap" ? "Cap" : "Aufwand",
-  pricing: type === "festpreis" ? "Festpreis" : type === "cap" ? "Cap" : "Aufwand",
+  fee_model: (type === "festpreis" ? "Festpreis" : type === "cap" ? "Cap" : "Aufwand") as "Festpreis" | "Cap" | "Aufwand",
+  pricing: (type === "festpreis" ? "Festpreis" : type === "cap" ? "Cap" : "Aufwand") as "Festpreis" | "Cap" | "Aufwand",
   pricing_details: { currency: "EUR", hourly_rates: {}, total_amount: null, cap_amount: null },
 });
 
