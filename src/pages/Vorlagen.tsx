@@ -106,8 +106,10 @@ export default function Vorlagen() {
   }, [user, loading]);
 
   useEffect(() => {
-    autoSeedPanelRfp().then(() => loadData());
-  }, []);
+    if (user) {
+      autoSeedPanelRfp().then(() => loadData());
+    }
+  }, [user]);
 
   const loadData = async () => {
     // Load matter types
