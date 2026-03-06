@@ -18,7 +18,6 @@ import { Plus, Trash2, GripVertical, Upload } from "lucide-react";
 import { Question } from "@/types/workpackage";
 import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
 import { QuestionDocumentUpload } from "./QuestionDocumentUpload";
-import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
 
 interface EnhancedQuestionEditorProps {
   questions: Question[];
