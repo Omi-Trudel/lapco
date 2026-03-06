@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
-import { seedPanelRfpTemplate } from "@/utils/seedPanelRfpTemplate";
+
 
 interface MatterType {
   id: string;
