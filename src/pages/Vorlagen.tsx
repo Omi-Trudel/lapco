@@ -394,9 +394,20 @@ export default function Vorlagen() {
 
               <TabsContent value="company" className="space-y-4">
                 <Card>
-                  <CardHeader>
-                    <CardTitle>{t('companyTemplates.title')}</CardTitle>
-                    <CardDescription>{t('companyTemplates.description')}</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>{t('companyTemplates.title')}</CardTitle>
+                      <CardDescription>{t('companyTemplates.description')}</CardDescription>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSeedPanelRfp}
+                      disabled={isSeeding}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      {isSeeding ? "Wird erstellt..." : "Panel RFP Vorlage erstellen"}
+                    </Button>
                   </CardHeader>
                   <CardContent>
                     {filteredCompanyTemplates.length === 0 ? (
