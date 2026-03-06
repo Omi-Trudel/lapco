@@ -100,7 +100,8 @@ export class QuestionTypeValidator {
       id: question.id || `q_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       text: question.text || '',
       type: preservedType as 'text' | 'checkbox' | 'multiple_choice',
-      required: question.required || false
+      required: question.required || false,
+      document_upload_enabled: question.document_upload_enabled || false
     };
 
     // CRITICAL FIX: Ensure multiple choice has options - preserve existing or add defaults
