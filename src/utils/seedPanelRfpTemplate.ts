@@ -26,7 +26,7 @@ export async function seedPanelRfpTemplate(organizationId: string, userId: strin
       description: '9 Sections, 35 Work Packages, 267 Questions. Comprehensive panel review template for law firm selection across 3 tiers. Sources: Barclays Global Legal Panel Review, CLOC Panel RFP Template.',
       matter_type: 'panel',
       phases: PANEL_RFP_TEMPLATE,
-      status_template: 'active',
+      status: 'active',
       organization_id: organizationId,
       created_by: userId,
     })
