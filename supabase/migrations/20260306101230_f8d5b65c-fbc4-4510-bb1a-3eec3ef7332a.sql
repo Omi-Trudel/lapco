@@ -1,0 +1,1 @@
+ALTER TABLE public.mandate_work_packages ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1;

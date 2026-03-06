@@ -2758,6 +2758,7 @@ export type Database = {
           timesheet_code: string | null
           title: string
           updated_at: string
+          version: number | null
           wip_last_updated_at: string | null
           wip_total: number | null
           work_package_id: string
@@ -2791,6 +2792,7 @@ export type Database = {
           timesheet_code?: string | null
           title: string
           updated_at?: string
+          version?: number | null
           wip_last_updated_at?: string | null
           wip_total?: number | null
           work_package_id: string
@@ -2824,6 +2826,7 @@ export type Database = {
           timesheet_code?: string | null
           title?: string
           updated_at?: string
+          version?: number | null
           wip_last_updated_at?: string | null
           wip_total?: number | null
           work_package_id?: string
