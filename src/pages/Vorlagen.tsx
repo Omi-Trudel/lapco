@@ -70,13 +70,11 @@ export default function Vorlagen() {
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
   const [selectedMatterType, setSelectedMatterType] = useState<string>("all");
   const [isCreating, setIsCreating] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
 
-  const handleSeedPanelRfp = async () => {
+  // Auto-seed Panel RFP template on load
+  const autoSeedPanelRfp = useCallback(async () => {
     if (!user) return;
-    setIsSeeding(true);
     try {
-      // Get user's organization
       const { data: orgData } = await sb
         .from('organization_users')
         .select('organization_id')
@@ -84,29 +82,14 @@ export default function Vorlagen() {
         .limit(1)
         .single();
 
-      if (!orgData?.organization_id) {
-        toast({ title: "Fehler", description: "Keine Organisation gefunden", variant: "destructive" });
-        return;
+      if (orgData?.organization_id) {
+        await seedPanelRfpTemplate(orgData.organization_id, user.id);
       }
-
-      const result = await seedPanelRfpTemplate(orgData.organization_id, user.id);
-      if (result.success) {
-        toast({
-          title: result.alreadyExists ? "Vorlage existiert bereits" : "Vorlage erstellt",
-          description: result.alreadyExists
-            ? "Die Panel RFP Vorlage ist bereits vorhanden."
-            : "Law Firm Panel RFP Vorlage wurde als Unternehmensvorlage erstellt."
-        });
-        loadData();
-      } else {
-        toast({ title: "Fehler", description: (result as any).error?.message || "Unbekannter Fehler", variant: "destructive" });
-      }
-    } catch (err: any) {
-      toast({ title: "Fehler", description: err.message, variant: "destructive" });
-    } finally {
-      setIsSeeding(false);
+    } catch (err) {
+      console.error("Auto-seed Panel RFP failed:", err);
     }
-  };
+  }, [user]);
+
   // Form state for new template
   const [newTemplate, setNewTemplate] = useState({
     name: "",
@@ -123,7 +106,7 @@ export default function Vorlagen() {
   }, [user, loading]);
 
   useEffect(() => {
-    loadData();
+    autoSeedPanelRfp().then(() => loadData());
   }, []);
 
   const loadData = async () => {
@@ -318,6 +301,7 @@ export default function Vorlagen() {
                   <SelectItem value="litigation">{t('litigation')}</SelectItem>
                   <SelectItem value="compliance">{t('compliance')}</SelectItem>
                   <SelectItem value="ma">{t('ma')}</SelectItem>
+                  <SelectItem value="panel">Panel RFP</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -394,20 +378,9 @@ export default function Vorlagen() {
 
               <TabsContent value="company" className="space-y-4">
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle>{t('companyTemplates.title')}</CardTitle>
-                      <CardDescription>{t('companyTemplates.description')}</CardDescription>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleSeedPanelRfp}
-                      disabled={isSeeding}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      {isSeeding ? "Wird erstellt..." : "Panel RFP Vorlage erstellen"}
-                    </Button>
+                  <CardHeader>
+                    <CardTitle>{t('companyTemplates.title')}</CardTitle>
+                    <CardDescription>{t('companyTemplates.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {filteredCompanyTemplates.length === 0 ? (
