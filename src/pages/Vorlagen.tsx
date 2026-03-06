@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
+import { seedPanelRfpTemplate } from "@/utils/seedPanelRfpTemplate";
 
 interface MatterType {
   id: string;
