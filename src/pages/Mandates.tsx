@@ -198,7 +198,7 @@ export default function Mandates() {
     try {
       // Build base queries
       let companyQuery = sb.from("company_templates").select("*").eq("organization_id", activeOrgId).eq("status_template", "active");
-      let personalQuery = sb.from("personal_templates").select("*").eq("organization_id", activeOrgId).eq("owner_id", user.id).eq("status_template", "active");
+      let personalQuery = sb.from("personal_templates").select("*").eq("owner_id", user.id).eq("status_template", "active").or(`organization_id.eq.${activeOrgId},organization_id.is.null`);
 
       // Add matter type filter if provided
       if (matterType) {
