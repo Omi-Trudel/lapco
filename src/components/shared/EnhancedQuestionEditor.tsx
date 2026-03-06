@@ -14,8 +14,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Plus, Trash2, GripVertical, Upload } from "lucide-react";
 import { Question } from "@/types/workpackage";
+import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
+import { QuestionDocumentUpload } from "./QuestionDocumentUpload";
 import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
 
 interface EnhancedQuestionEditorProps {
@@ -25,6 +27,9 @@ interface EnhancedQuestionEditorProps {
   answers?: Record<string, any>;
   onAnswerChange?: (questionId: string, answer: any) => void;
   disabled?: boolean;
+  // Required for answer/view mode to load/upload documents
+  rfpInvitationId?: string;
+  workPackageId?: string;
 }
 
 export function EnhancedQuestionEditor({
@@ -33,7 +38,9 @@ export function EnhancedQuestionEditor({
   mode = 'edit',
   answers = {},
   onAnswerChange,
-  disabled = false
+  disabled = false,
+  rfpInvitationId,
+  workPackageId
 }: EnhancedQuestionEditorProps) {
   
   // Validate and fix questions on component load with change detection
