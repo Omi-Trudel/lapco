@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Header } from "@/components/layout/Header";
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
+import { seedPanelRfpTemplate } from "@/utils/seedPanelRfpTemplate";
 
 interface MatterType {
   id: string;
@@ -69,7 +70,43 @@ export default function Vorlagen() {
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
   const [selectedMatterType, setSelectedMatterType] = useState<string>("all");
   const [isCreating, setIsCreating] = useState(false);
-  
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const handleSeedPanelRfp = async () => {
+    if (!user) return;
+    setIsSeeding(true);
+    try {
+      // Get user's organization
+      const { data: orgData } = await sb
+        .from('organization_users')
+        .select('organization_id')
+        .eq('user_id', user.id)
+        .limit(1)
+        .single();
+
+      if (!orgData?.organization_id) {
+        toast({ title: "Fehler", description: "Keine Organisation gefunden", variant: "destructive" });
+        return;
+      }
+
+      const result = await seedPanelRfpTemplate(orgData.organization_id, user.id);
+      if (result.success) {
+        toast({
+          title: result.alreadyExists ? "Vorlage existiert bereits" : "Vorlage erstellt",
+          description: result.alreadyExists
+            ? "Die Panel RFP Vorlage ist bereits vorhanden."
+            : "Law Firm Panel RFP Vorlage wurde als Unternehmensvorlage erstellt."
+        });
+        loadData();
+      } else {
+        toast({ title: "Fehler", description: (result as any).error?.message || "Unbekannter Fehler", variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: "Fehler", description: err.message, variant: "destructive" });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
   // Form state for new template
   const [newTemplate, setNewTemplate] = useState({
     name: "",
@@ -357,9 +394,20 @@ export default function Vorlagen() {
 
               <TabsContent value="company" className="space-y-4">
                 <Card>
-                  <CardHeader>
-                    <CardTitle>{t('companyTemplates.title')}</CardTitle>
-                    <CardDescription>{t('companyTemplates.description')}</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>{t('companyTemplates.title')}</CardTitle>
+                      <CardDescription>{t('companyTemplates.description')}</CardDescription>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSeedPanelRfp}
+                      disabled={isSeeding}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      {isSeeding ? "Wird erstellt..." : "Panel RFP Vorlage erstellen"}
+                    </Button>
                   </CardHeader>
                   <CardContent>
                     {filteredCompanyTemplates.length === 0 ? (
