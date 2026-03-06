@@ -3473,6 +3473,53 @@ export type Database = {
         }
         Relationships: []
       }
+      question_document_uploads: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id: string
+          mime_type: string | null
+          question_id: string
+          rfp_invitation_id: string
+          uploaded_by: string
+          work_package_id: string
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size: number
+          id?: string
+          mime_type?: string | null
+          question_id: string
+          rfp_invitation_id: string
+          uploaded_by: string
+          work_package_id: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number
+          id?: string
+          mime_type?: string | null
+          question_id?: string
+          rfp_invitation_id?: string
+          uploaded_by?: string
+          work_package_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_document_uploads_rfp_invitation_id_fkey"
+            columns: ["rfp_invitation_id"]
+            isOneToOne: false
+            referencedRelation: "rfp_invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rating_criteria: {
         Row: {
           created_at: string

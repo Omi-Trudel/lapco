@@ -14,9 +14,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Plus, Trash2, GripVertical, Upload } from "lucide-react";
 import { Question } from "@/types/workpackage";
 import { QuestionTypeValidator } from "@/utils/questionTypeValidator";
+import { QuestionDocumentUpload } from "./QuestionDocumentUpload";
 
 interface EnhancedQuestionEditorProps {
   questions: Question[];
@@ -25,6 +26,9 @@ interface EnhancedQuestionEditorProps {
   answers?: Record<string, any>;
   onAnswerChange?: (questionId: string, answer: any) => void;
   disabled?: boolean;
+  // Required for answer/view mode to load/upload documents
+  rfpInvitationId?: string;
+  workPackageId?: string;
 }
 
 export function EnhancedQuestionEditor({
@@ -33,7 +37,9 @@ export function EnhancedQuestionEditor({
   mode = 'edit',
   answers = {},
   onAnswerChange,
-  disabled = false
+  disabled = false,
+  rfpInvitationId,
+  workPackageId
 }: EnhancedQuestionEditorProps) {
   
   // Validate and fix questions on component load with change detection
@@ -266,6 +272,19 @@ export function EnhancedQuestionEditor({
             />
             <Label className="text-xs">Pflichtfeld</Label>
           </div>
+
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id={`doc_upload_${question.id}`}
+              checked={question.document_upload_enabled || false}
+              onCheckedChange={(checked) => updateQuestion(question.id, 'document_upload_enabled', !!checked)}
+              disabled={disabled}
+            />
+            <Label htmlFor={`doc_upload_${question.id}`} className="text-xs flex items-center gap-1">
+              <Upload className="h-3 w-3" />
+              Dokument-Upload aktivieren
+            </Label>
+          </div>
         </div>
 
         {question.type === 'multiple_choice' && (
@@ -366,6 +385,17 @@ export function EnhancedQuestionEditor({
             </div>
           ))}
         </RadioGroup>
+      )}
+
+      {/* Document upload zone — shown when buyer enabled it */}
+      {question.document_upload_enabled && rfpInvitationId && workPackageId && (
+        <QuestionDocumentUpload
+          questionId={question.id}
+          workPackageId={workPackageId}
+          rfpInvitationId={rfpInvitationId}
+          mode={mode as 'answer' | 'view'}
+          disabled={disabled || mode === 'view'}
+        />
       )}
     </div>
   );

@@ -18,6 +18,7 @@ export interface Question {
   type: "text" | "checkbox" | "multiple_choice";
   options?: string[]; // For multiple choice questions
   required?: boolean;
+  document_upload_enabled?: boolean; // Buyer opt-in: allow bidder to upload document for this question
 }
 
 export interface StandardWorkPackage {
