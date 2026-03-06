@@ -70,7 +70,43 @@ export default function Vorlagen() {
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
   const [selectedMatterType, setSelectedMatterType] = useState<string>("all");
   const [isCreating, setIsCreating] = useState(false);
-  
+  const [isSeeding, setIsSeeding] = useState(false);
+
+  const handleSeedPanelRfp = async () => {
+    if (!user) return;
+    setIsSeeding(true);
+    try {
+      // Get user's organization
+      const { data: orgData } = await sb
+        .from('organization_users')
+        .select('organization_id')
+        .eq('user_id', user.id)
+        .limit(1)
+        .single();
+
+      if (!orgData?.organization_id) {
+        toast({ title: "Fehler", description: "Keine Organisation gefunden", variant: "destructive" });
+        return;
+      }
+
+      const result = await seedPanelRfpTemplate(orgData.organization_id, user.id);
+      if (result.success) {
+        toast({
+          title: result.alreadyExists ? "Vorlage existiert bereits" : "Vorlage erstellt",
+          description: result.alreadyExists
+            ? "Die Panel RFP Vorlage ist bereits vorhanden."
+            : "Law Firm Panel RFP Vorlage wurde als Unternehmensvorlage erstellt."
+        });
+        loadData();
+      } else {
+        toast({ title: "Fehler", description: (result as any).error?.message || "Unbekannter Fehler", variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: "Fehler", description: err.message, variant: "destructive" });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
   // Form state for new template
   const [newTemplate, setNewTemplate] = useState({
     name: "",
