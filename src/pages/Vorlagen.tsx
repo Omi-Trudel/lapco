@@ -71,24 +71,6 @@ export default function Vorlagen() {
   const [selectedMatterType, setSelectedMatterType] = useState<string>("all");
   const [isCreating, setIsCreating] = useState(false);
 
-  // Auto-seed Panel RFP template on load
-  const autoSeedPanelRfp = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data: orgData } = await sb
-        .from('organization_users')
-        .select('organization_id')
-        .eq('user_id', user.id)
-        .limit(1)
-        .single();
-
-      if (orgData?.organization_id) {
-        await seedPanelRfpTemplate(orgData.organization_id, user.id);
-      }
-    } catch (err) {
-      console.error("Auto-seed Panel RFP failed:", err);
-    }
-  }, [user]);
 
   // Form state for new template
   const [newTemplate, setNewTemplate] = useState({
@@ -107,7 +89,7 @@ export default function Vorlagen() {
 
   useEffect(() => {
     if (user) {
-      autoSeedPanelRfp().then(() => loadData());
+      loadData();
     }
   }, [user]);
 
