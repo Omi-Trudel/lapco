@@ -226,6 +226,7 @@ export class MandateWorkPackageService {
           text: q.text || '',
           type: q.type || 'text',
           required: q.required || false,
+          document_upload_enabled: q.document_upload_enabled || false,
           ...(q.options && { options: [...q.options] })
         })) as any : [], // Store full Question objects in JSONB
       assumptions: wp.assumptions,

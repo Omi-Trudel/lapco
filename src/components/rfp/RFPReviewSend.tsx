@@ -283,9 +283,69 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         console.log(`   - Work Packages: ${boardData.work_packages.length}`);
         
       } else {
-        // Fallback ONLY if no mandate work packages exist (rare edge case)
-        console.warn('⚠️ [RFP Board Generation] No mandate work packages found, falling back to legacy getMandateStructure');
-        boardData = await getMandateStructure(rfpData.mandate_id);
+        // Fallback: read from matter_templates.phases JSON (work packages may not yet be in individual table)
+        console.warn('⚠️ [RFP Board Generation] No mandate work packages found, falling back to matter_templates.phases JSON');
+        
+        const { data: matterTemplate, error: mtError } = await supabase
+          .from('matter_templates')
+          .select('phases')
+          .eq('mandate_id', rfpData.mandate_id)
+          .maybeSingle();
+        
+        if (mtError) {
+          console.error('❌ [RFP Board Generation] Error fetching matter_templates:', mtError);
+          throw mtError;
+        }
+        
+        if (matterTemplate?.phases) {
+          const phasesData = matterTemplate.phases as any;
+          const buckets = phasesData.buckets || [];
+          const workPackages = phasesData.workPackages || [];
+          
+          console.log(`✅ [RFP Board Generation] Found ${workPackages.length} work packages from matter_templates JSON`);
+          
+          // Build phases from buckets
+          const phases = buckets.map((b: any, idx: number) => ({
+            id: b.id,
+            name: b.name || b.title,
+            position: b.position ?? idx,
+            color: getPhaseColor(b.name || b.title),
+            title: b.title || b.name
+          }));
+          
+          // Map work packages preserving all fields including questions with document_upload_enabled
+          const wpArray = workPackages.map((wp: any, idx: number) => ({
+            id: wp.id,
+            title: wp.title,
+            description: wp.description || '',
+            bucket_id: wp.bucket_id,
+            phase_id: wp.phase_id || wp.bucket_id,
+            position: wp.position ?? idx,
+            status: wp.status || 'open',
+            in_scope: wp.in_scope || [],
+            out_of_scope: wp.out_of_scope || [],
+            assumptions: wp.assumptions || '',
+            questions: wp.questions || [],
+            pricing_type: wp.pricing_type || 'aufwand',
+            pricing_details: wp.pricing_details || {},
+            pricing: wp.pricing || wp.fee_model,
+            currency: wp.currency || 'EUR',
+            fee_model: wp.fee_model,
+            owner_id: wp.owner_id,
+            deadline: wp.deadline,
+            external_comments: wp.external_comments
+          }));
+          
+          boardData = {
+            phases,
+            work_packages: wpArray,
+            team_staffing: data.teamStaffing || []
+          };
+        } else {
+          // Last resort fallback to legacy phases table
+          console.warn('⚠️ [RFP Board Generation] No matter_templates found either, using legacy getMandateStructure');
+          boardData = await getMandateStructure(rfpData.mandate_id);
+        }
       }
 
 
