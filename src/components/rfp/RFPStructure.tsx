@@ -360,11 +360,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="outOfScope">Nicht im Leistungsumfang enthalten</Label>
+                <Label htmlFor="outOfScope">{t('structure.outOfScope')}</Label>
                 <RichTextEditor
                   value={summary.outOfScope}
                   onChange={(value) => setSummary(prev => ({ ...prev, outOfScope: value }))}
-                  placeholder="Zusammenfassung der nicht geforderten Leistungen, Details in den Arbeitspaketen..."
+                  placeholder={t('structure.outOfScopePlaceholder')}
                   rows={4}
                 />
               </div>
