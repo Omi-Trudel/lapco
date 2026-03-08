@@ -255,8 +255,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
     
     onSave?.(structureData);
     toast({
-      title: "Entwurf gespeichert",
-      description: "Ihre Änderungen wurden erfolgreich gespeichert.",
+      title: t('structure.draftSaved'),
+      description: t('structure.draftSavedDesc'),
     });
   };
 
