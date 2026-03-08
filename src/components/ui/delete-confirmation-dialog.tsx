@@ -25,7 +25,7 @@ export function DeleteConfirmationDialog({
   onConfirm,
   title = "Do you really want to delete the matter?",
   description = "This action cannot be undone. This will permanently delete the item.",
-  confirmText = "Löschen",
+  confirmText = "Delete",
   cancelText = "Cancel"
 }: DeleteConfirmationDialogProps) {
   const handleConfirm = () => {

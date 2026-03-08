@@ -11,5 +11,26 @@
   "createNewRfp": "Neuen RfP erstellen",
   "viewAllMandates": "Alle Mandate anzeigen",
   "noActiveMandates": "Keine aktiven Mandate",
-  "loadingDashboard": "Dashboard wird geladen..."
+  "loadingDashboard": "Dashboard wird geladen...",
+
+  "budgetByLegalAreas": "Budget nach Rechtsgebieten",
+  "spent": "Ausgegeben",
+  "available": "Verfügbar",
+  "categories": {
+    "maAdvisory": "M&A Beratung",
+    "employmentLaw": "Arbeitsrecht",
+    "ipPatents": "IP & Patente",
+    "compliance": "Compliance"
+  },
+
+  "quickStartActions": {
+    "rfps": "RfPs",
+    "rfpsDesc": "Übersicht aller Ausschreibungen",
+    "mandates": "Mandate",
+    "mandatesDesc": "Für spezifische rechtliche Angelegenheiten",
+    "proposalComparison": "Angebotsvergleich",
+    "proposalComparisonDesc": "Für mehrere bevorzugte Kanzleien",
+    "templates": "Vorlagen",
+    "templatesDesc": "Für Mandatsvorlagen verwalten"
+  }
 }

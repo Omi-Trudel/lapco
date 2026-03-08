@@ -2,43 +2,48 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, Euro } from "lucide-react";
-const budgetData = [{
-  category: "M&A Beratung",
-  spent: 1200000,
-  budget: 1500000,
-  percentage: 80,
-  trend: "up",
-  trendValue: "+15%"
-}, {
-  category: "Arbeitsrecht",
-  spent: 890000,
-  budget: 1100000,
-  percentage: 81,
-  trend: "down",
-  trendValue: "-8%"
-}, {
-  category: "IP & Patente",
-  spent: 450000,
-  budget: 600000,
-  percentage: 75,
-  trend: "up",
-  trendValue: "+12%"
-}, {
-  category: "Compliance",
-  spent: 223000,
-  budget: 563000,
-  percentage: 40,
-  trend: "down",
-  trendValue: "-5%"
-}];
+import { useTranslation } from "react-i18next";
+
 export function BudgetOverview() {
+  const { t } = useTranslation(['dashboard']);
+
+  const budgetData = [{
+    category: t('categories.maAdvisory'),
+    spent: 1200000,
+    budget: 1500000,
+    percentage: 80,
+    trend: "up",
+    trendValue: "+15%"
+  }, {
+    category: t('categories.employmentLaw'),
+    spent: 890000,
+    budget: 1100000,
+    percentage: 81,
+    trend: "down",
+    trendValue: "-8%"
+  }, {
+    category: t('categories.ipPatents'),
+    spent: 450000,
+    budget: 600000,
+    percentage: 75,
+    trend: "up",
+    trendValue: "+12%"
+  }, {
+    category: t('categories.compliance'),
+    spent: 223000,
+    budget: 563000,
+    percentage: 40,
+    trend: "down",
+    trendValue: "-5%"
+  }];
+
   const totalSpent = budgetData.reduce((sum, item) => sum + item.spent, 0);
   const totalBudget = budgetData.reduce((sum, item) => sum + item.budget, 0);
   return <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Budget nach Rechtsgebieten</CardTitle>
+        <CardTitle className="text-legal-gray">{t('budgetByLegalAreas')}</CardTitle>
         <Button variant="ghost" size="sm">
-          Details
+          {t('common:details')}
         </Button>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -47,7 +52,7 @@ export function BudgetOverview() {
             <div className="text-2xl font-bold text-legal-gray">
               €{(totalSpent / 1000).toFixed(0)}k
             </div>
-            <div className="text-xs text-muted-foreground">Ausgegeben</div>
+            <div className="text-xs text-muted-foreground">{t('spent')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-legal-gray">
@@ -59,7 +64,7 @@ export function BudgetOverview() {
             <div className="text-2xl font-bold text-accent">
               €{((totalBudget - totalSpent) / 1000).toFixed(0)}k
             </div>
-            <div className="text-xs text-muted-foreground">Verfügbar</div>
+            <div className="text-xs text-muted-foreground">{t('available')}</div>
           </div>
         </div>
 

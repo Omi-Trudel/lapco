@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ interface RFPStructureProps {
 export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFPStructureProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation(['rfp', 'common']);
   const [summary, setSummary] = useState({
     title: "",
     zusammenfassung: "",
@@ -198,10 +200,10 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   };
 
   const deiQuestions = [
-    "Wie setzt sich Ihr Projektteam bezüglich Diversität zusammen?",
-    "Welche konkreten DEI-Initiativen verfolgt Ihre Kanzlei?",
-    "Wie messen Sie den Erfolg Ihrer Diversitäts-Bemühungen?",
-    "Welche Rolle spielt Inklusion in Ihrer Mandatsbearbeitung?"
+    t('deiQuestions.q1'),
+    t('deiQuestions.q2'),
+    t('deiQuestions.q3'),
+    t('deiQuestions.q4'),
   ];
 
   const addObjective = () => {
@@ -254,8 +256,8 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
     
     onSave?.(structureData);
     toast({
-      title: "Entwurf gespeichert",
-      description: "Ihre Änderungen wurden erfolgreich gespeichert.",
+      title: t('structure.draftSaved'),
+      description: t('structure.draftSavedDesc'),
     });
   };
 
@@ -289,102 +291,98 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         <TabsContent value="summary" className="space-y-6">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Mandat-Zusammenfassung</CardTitle>
+              <CardTitle className="text-legal-gray">{t('structure.mandateSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {mandateTitle && (
                 <div className="space-y-2">
-                  <Label htmlFor="title">Titel des Mandats</Label>
+                  <Label htmlFor="title">{t('structure.mandateTitle')}</Label>
                   <div className="flex items-center gap-2 p-3 bg-muted/50 border border-border rounded-md">
                     <span className="text-sm text-foreground font-medium">{mandateTitle}</span>
                     <Badge variant="secondary" className="text-xs">
-                      Nur im Mandat editierbar
+                      {t('structure.editableOnlyInMandate')}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Der Titel kann nur auf der Mandat-Seite bearbeitet werden.
+                    {t('structure.titleEditNote')}
                   </p>
                 </div>
               )}
 
 
               <div className="space-y-2">
-                <Label htmlFor="zusammenfassung">Zusammenfassung</Label>
+                <Label htmlFor="zusammenfassung">{t('structure.summary')}</Label>
                 <RichTextEditor
                   value={summary.zusammenfassung}
                   onChange={(value) => setSummary(prev => ({ ...prev, zusammenfassung: value }))}
-                  placeholder="Kurze Zusammenfassung des RfP-Inhalts..."
+                  placeholder={t('structure.summaryPlaceholder')}
                   rows={3}
                 />
               </div>
 
             <div className="space-y-2">
-                <Label htmlFor="description">Ausgangssituation</Label>
+                <Label htmlFor="description">{t('structure.initialSituation')}</Label>
                 <RichTextEditor
                   value={summary.description}
                   onChange={(value) => setSummary(prev => ({ ...prev, description: value }))}
-                  placeholder="Detaillierte Beschreibung der Ausgangssituation..."
+                  placeholder={t('structure.initialSituationPlaceholder')}
                   rows={4}
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="goals">Zielsetzung</Label>
+                <Label htmlFor="goals">{t('structure.objectives')}</Label>
                 <RichTextEditor
                   value={summary.goals}
                   onChange={(value) => setSummary(prev => ({ ...prev, goals: value }))}
-                  placeholder="Detaillierte Beschreibung der Zielsetzung des Mandats..."
+                  placeholder={t('structure.objectivesPlaceholder')}
                   rows={4}
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="assumptions">Annahmen</Label>
+                <Label htmlFor="assumptions">{t('structure.assumptions')}</Label>
                 <RichTextEditor
                   value={summary.assumptions}
                   onChange={(value) => setSummary(prev => ({ ...prev, assumptions: value }))}
-                  placeholder="Detaillierte Beschreibung der Annahmen..."
+                  placeholder={t('structure.assumptionsPlaceholder')}
                   rows={4}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="inScope">Im Leistungsumfang enthalten</Label>
+                <Label htmlFor="inScope">{t('structure.inScope')}</Label>
                 <RichTextEditor
                   value={summary.inScope}
                   onChange={(value) => setSummary(prev => ({ ...prev, inScope: value }))}
-                  placeholder="Zusammenfassung der geforderten Leistungen, Details in den Arbeitspaketen..."
+                  placeholder={t('structure.inScopePlaceholder')}
                   rows={4}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="outOfScope">Nicht im Leistungsumfang enthalten</Label>
+                <Label htmlFor="outOfScope">{t('structure.outOfScope')}</Label>
                 <RichTextEditor
                   value={summary.outOfScope}
                   onChange={(value) => setSummary(prev => ({ ...prev, outOfScope: value }))}
-                  placeholder="Zusammenfassung der nicht geforderten Leistungen, Details in den Arbeitspaketen..."
+                  placeholder={t('structure.outOfScopePlaceholder')}
                   rows={4}
                 />
               </div>
 
               
               <div className="space-y-2">
-                <Label>Ziele und Erwartungen</Label>
+                <Label>{t('structure.goalsAndExpectations')}</Label>
                 {summary.objectives.map((objective, index) => (
                   <div key={index} className="flex gap-2">
                     <Input
                       value={objective}
                       onChange={(e) => updateObjective(index, e.target.value)}
-                      placeholder="Mandatsziel eingeben..."
+                      placeholder={t('structure.enterGoal')}
                       className="flex-1"
                     />
                     {summary.objectives.length > 1 && (
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => removeObjective(index)}
-                      >
+                      <Button variant="outline" size="icon" onClick={() => removeObjective(index)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -392,16 +390,16 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                 ))}
                 <Button variant="outline" onClick={addObjective} className="w-full">
                   <Plus className="h-4 w-4 mr-2" />
-                  Ziel hinzufügen
+                  {t('structure.addGoal')}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="special">Besondere Anforderungen</Label>
+                <Label htmlFor="special">{t('structure.specialRequirements')}</Label>
                 <RichTextEditor
                   value={summary.specialRequirements}
                   onChange={(value) => setSummary(prev => ({ ...prev, specialRequirements: value }))}
-                  placeholder="Compliance-Anforderungen, Deadlines, Stakeholder, etc."
+                  placeholder={t('structure.specialRequirementsPlaceholder')}
                   rows={3}
                 />
               </div>
@@ -415,36 +413,36 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Euro className="h-5 w-5" />
-                Preismodell
+                {t('structure.pricingModel')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <RadioGroup value={pricingModel} onValueChange={setPricingModel}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="gesamtpreis" id="gesamtpreis" />
-                  <Label htmlFor="gesamtpreis">Gesamtpreis (Festpreis für gesamtes Mandat)</Label>
+                  <Label htmlFor="gesamtpreis">{t('structure.totalPrice')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="phasenbasiert" id="phasenbasiert" />
-                  <Label htmlFor="phasenbasiert">Phasenbasierte Preisstruktur</Label>
+                  <Label htmlFor="phasenbasiert">{t('structure.phaseBased')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="stundenbasiert" id="stundenbasiert" />
-                  <Label htmlFor="stundenbasiert">Stundenbasierte Rate Cards</Label>
+                  <Label htmlFor="stundenbasiert">{t('structure.hourlyBased')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="afa" id="afa" />
-                  <Label htmlFor="afa">Alternative Fee Arrangements (AFA)</Label>
+                  <Label htmlFor="afa">{t('structure.afa')}</Label>
                 </div>
               </RadioGroup>
 
               {pricingModel === "phasenbasiert" && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-semibold text-legal-gray">Projektphasen</h4>
+                    <h4 className="font-semibold text-legal-gray">{t('structure.projectPhases')}</h4>
                     <Button variant="outline" onClick={addPhase}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Phase hinzufügen
+                      {t('structure.addPhase')}
                     </Button>
                   </div>
                   
@@ -454,7 +452,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         <div className="flex items-center gap-2">
                           <GripVertical className="h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="Phasenname"
+                            placeholder={t('structure.phaseName')}
                             value={phase.name}
                             onChange={(e) => updatePhase(index, "name", e.target.value)}
                             className="flex-1"
@@ -471,7 +469,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         </div>
                         
                         <RichTextEditor
-                          placeholder="Beschreibung der Phase und Deliverables"
+                          placeholder={t('structure.phaseDescription')}
                           value={phase.description}
                           onChange={(value) => updatePhase(index, "description", value)}
                           rows={2}
@@ -487,9 +485,9 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs">Dauer</Label>
+                            <Label className="text-xs">{t('structure.duration')}</Label>
                             <Input
-                              placeholder="Wochen"
+                              placeholder={t('structure.weeks')}
                               value={phase.duration}
                               onChange={(e) => updatePhase(index, "duration", e.target.value)}
                             />
@@ -508,7 +506,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         <TabsContent value="questions" className="space-y-6">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Fragen an Kanzleien</CardTitle>
+              <CardTitle className="text-legal-gray">{t('structure.questionsForFirms')}</CardTitle>
             </CardHeader>
             <CardContent>
               <EnhancedQuestionEditor
@@ -531,10 +529,10 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="dei-toggle" className="text-base font-medium">
-                    Diversity, Equity & Inclusion Fragen aktivieren
+                    {t('structure.enableDEI')}
                   </Label>
                   <p className="text-sm text-muted-foreground mt-1">
-                    4 standardisierte Fragen zur Bewertung der DEI-Bemühungen
+                    {t('structure.deiDescription')}
                   </p>
                 </div>
                 <Switch
@@ -596,7 +594,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         }}
                       >
                         <Kanban className="h-4 w-4 mr-2" />
-                        Kanban Board öffnen
+                        Kanban Board {t('structure.openKanbanBoard')}
                       </Button>
                     </div>
                     
@@ -633,13 +631,13 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       {/* Navigation */}
       <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
-          Zurück
+          <Button variant="outline" onClick={onPrev}>{t('common:back')}</Button>
         </Button>
         <Button variant="outline" onClick={handleSaveAsDraft}>
           Save as Draft
         </Button>
         <Button variant="professional" onClick={handleNext}>
-          Weiter
+          {t('common:next')}
         </Button>
       </div>
     </div>
