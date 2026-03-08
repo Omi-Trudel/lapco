@@ -199,10 +199,10 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
   };
 
   const deiQuestions = [
-    "Wie setzt sich Ihr Projektteam bezüglich Diversität zusammen?",
-    "Welche konkreten DEI-Initiativen verfolgt Ihre Kanzlei?",
-    "Wie messen Sie den Erfolg Ihrer Diversitäts-Bemühungen?",
-    "Welche Rolle spielt Inklusion in Ihrer Mandatsbearbeitung?"
+    t('deiQuestions.q1'),
+    t('deiQuestions.q2'),
+    t('deiQuestions.q3'),
+    t('deiQuestions.q4'),
   ];
 
   const addObjective = () => {
