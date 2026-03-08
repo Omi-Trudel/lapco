@@ -372,21 +372,17 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
 
               
               <div className="space-y-2">
-                <Label>Ziele und Erwartungen</Label>
+                <Label>{t('structure.goalsAndExpectations')}</Label>
                 {summary.objectives.map((objective, index) => (
                   <div key={index} className="flex gap-2">
                     <Input
                       value={objective}
                       onChange={(e) => updateObjective(index, e.target.value)}
-                      placeholder="Mandatsziel eingeben..."
+                      placeholder={t('structure.enterGoal')}
                       className="flex-1"
                     />
                     {summary.objectives.length > 1 && (
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => removeObjective(index)}
-                      >
+                      <Button variant="outline" size="icon" onClick={() => removeObjective(index)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -394,7 +390,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                 ))}
                 <Button variant="outline" onClick={addObjective} className="w-full">
                   <Plus className="h-4 w-4 mr-2" />
-                  Ziel hinzufügen
+                  {t('structure.addGoal')}
                 </Button>
               </div>
 
