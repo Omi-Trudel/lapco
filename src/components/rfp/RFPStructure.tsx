@@ -295,15 +295,15 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
             <CardContent className="space-y-4">
               {mandateTitle && (
                 <div className="space-y-2">
-                  <Label htmlFor="title">Titel des Mandats</Label>
+                  <Label htmlFor="title">{t('structure.mandateTitle')}</Label>
                   <div className="flex items-center gap-2 p-3 bg-muted/50 border border-border rounded-md">
                     <span className="text-sm text-foreground font-medium">{mandateTitle}</span>
                     <Badge variant="secondary" className="text-xs">
-                      Nur im Mandat editierbar
+                      {t('structure.editableOnlyInMandate')}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Der Titel kann nur auf der Mandat-Seite bearbeitet werden.
+                    {t('structure.titleEditNote')}
                   </p>
                 </div>
               )}
