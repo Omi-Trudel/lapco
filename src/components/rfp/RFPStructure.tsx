@@ -637,7 +637,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
           Save as Draft
         </Button>
         <Button variant="professional" onClick={handleNext}>
-          Weiter
+          {t('common:next')}
         </Button>
       </div>
     </div>
