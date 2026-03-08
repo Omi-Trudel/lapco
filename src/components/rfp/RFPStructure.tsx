@@ -529,10 +529,10 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="dei-toggle" className="text-base font-medium">
-                    Diversity, Equity & Inclusion Fragen aktivieren
+                    {t('structure.enableDEI')}
                   </Label>
                   <p className="text-sm text-muted-foreground mt-1">
-                    4 standardisierte Fragen zur Bewertung der DEI-Bemühungen
+                    {t('structure.deiDescription')}
                   </p>
                 </div>
                 <Switch
