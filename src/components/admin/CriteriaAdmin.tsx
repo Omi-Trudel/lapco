@@ -190,7 +190,7 @@ export const CriteriaAdmin = () => {
             <p className="text-sm text-muted-foreground mt-1">
               {t('admin:criteria.totalWeight')}: {totalWeight.toFixed(2)} 
               {totalWeight !== 1.0 && (
-                <span className="text-amber-600 ml-2">⚠️ {t('admin:criteria.shouldBeOne')}</span>
+                <span className="text-warning ml-2">⚠️ {t('admin:criteria.shouldBeOne')}</span>
               )}
             </p>
           </div>
