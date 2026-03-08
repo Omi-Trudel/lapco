@@ -395,11 +395,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="special">Besondere Anforderungen</Label>
+                <Label htmlFor="special">{t('structure.specialRequirements')}</Label>
                 <RichTextEditor
                   value={summary.specialRequirements}
                   onChange={(value) => setSummary(prev => ({ ...prev, specialRequirements: value }))}
-                  placeholder="Compliance-Anforderungen, Deadlines, Stakeholder, etc."
+                  placeholder={t('structure.specialRequirementsPlaceholder')}
                   rows={3}
                 />
               </div>
