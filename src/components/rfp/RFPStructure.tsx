@@ -594,7 +594,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         }}
                       >
                         <Kanban className="h-4 w-4 mr-2" />
-                        Kanban Board öffnen
+                        Kanban Board {t('structure.openKanbanBoard')}
                       </Button>
                     </div>
                     
