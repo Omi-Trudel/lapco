@@ -37,5 +37,17 @@
   "optional": "Optional",
   "noOrganization": "No Organization",
   "for": "for",
-  "total_lowercase": "total"
+  "total_lowercase": "total",
+  "active": "Active",
+  "inactive": "Inactive",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "select": "Select",
+  "remove": "Remove",
+  "add": "Add",
+  "update": "Update",
+  "noDescription": "No description",
+  "addNewItem": "Add new item...",
+  "fiscalYear": "Fiscal Year",
+  "selectFiscalYear": "Select fiscal year"
 }
