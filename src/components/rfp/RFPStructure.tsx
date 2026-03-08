@@ -31,6 +31,7 @@ interface RFPStructureProps {
 export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFPStructureProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation(['rfp', 'common']);
   const [summary, setSummary] = useState({
     title: "",
     zusammenfassung: "",
