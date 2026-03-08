@@ -2,33 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText, Building2, Calendar, Euro } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-
-const quickStartActions = [
-  {
-    title: "RfPs",
-    description: "Übersicht aller Ausschreibungen",
-    icon: Euro,
-    route: "/rfps"
-  },
-  {
-    title: "Mandate",
-    description: "Für spezifische rechtliche Angelegenheiten", 
-    icon: FileText,
-    route: "/mandates"
-  },
-  {
-    title: "Angebotsvergleich",
-    description: "Für mehrere bevorzugte Kanzleien",
-    icon: Building2,
-    route: "/proposal-comparison"
-  },
-  {
-    title: "Vorlagen",
-    description: "Für Mandatsvorlagen verwalten",
-    icon: Calendar,
-    route: "/admin?tab=templates"
-  }
-];
+import { useTranslation } from "react-i18next";
 
 interface QuickStartCardProps {
   title: string;
@@ -60,6 +34,34 @@ function QuickStartCard({ title, description, icon: Icon, onClick }: QuickStartC
 
 export function RFPQuickStart() {
   const navigate = useNavigate();
+  const { t } = useTranslation(['dashboard']);
+
+  const quickStartActions = [
+    {
+      title: t('quickStartActions.rfps'),
+      description: t('quickStartActions.rfpsDesc'),
+      icon: Euro,
+      route: "/rfps"
+    },
+    {
+      title: t('quickStartActions.mandates'),
+      description: t('quickStartActions.mandatesDesc'),
+      icon: FileText,
+      route: "/mandates"
+    },
+    {
+      title: t('quickStartActions.proposalComparison'),
+      description: t('quickStartActions.proposalComparisonDesc'),
+      icon: Building2,
+      route: "/proposal-comparison"
+    },
+    {
+      title: t('quickStartActions.templates'),
+      description: t('quickStartActions.templatesDesc'),
+      icon: Calendar,
+      route: "/admin?tab=templates"
+    }
+  ];
 
   return (
     <>
