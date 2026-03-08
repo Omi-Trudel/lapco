@@ -340,11 +340,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="assumptions">Annahmen</Label>
+                <Label htmlFor="assumptions">{t('structure.assumptions')}</Label>
                 <RichTextEditor
                   value={summary.assumptions}
                   onChange={(value) => setSummary(prev => ({ ...prev, assumptions: value }))}
-                  placeholder="Detaillierte Beschreibung der Annahmen..."
+                  placeholder={t('structure.assumptionsPlaceholder')}
                   rows={4}
                 />
               </div>
