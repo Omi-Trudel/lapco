@@ -506,7 +506,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         <TabsContent value="questions" className="space-y-6">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Fragen an Kanzleien</CardTitle>
+              <CardTitle className="text-legal-gray">{t('structure.questionsForFirms')}</CardTitle>
             </CardHeader>
             <CardContent>
               <EnhancedQuestionEditor
