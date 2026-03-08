@@ -310,11 +310,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
 
 
               <div className="space-y-2">
-                <Label htmlFor="zusammenfassung">Zusammenfassung</Label>
+                <Label htmlFor="zusammenfassung">{t('structure.summary')}</Label>
                 <RichTextEditor
                   value={summary.zusammenfassung}
                   onChange={(value) => setSummary(prev => ({ ...prev, zusammenfassung: value }))}
-                  placeholder="Kurze Zusammenfassung des RfP-Inhalts..."
+                  placeholder={t('structure.summaryPlaceholder')}
                   rows={3}
                 />
               </div>
