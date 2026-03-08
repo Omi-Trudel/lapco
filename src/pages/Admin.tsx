@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { CriteriaAdmin } from "@/components/admin/CriteriaAdmin";
@@ -47,6 +48,7 @@ export default function Admin() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { t } = useTranslation(['admin', 'common']);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isRepairing, setIsRepairing] = useState(false);
   const [isSubmittingD2, setIsSubmittingD2] = useState(false);
@@ -96,7 +98,6 @@ export default function Admin() {
   const loadData = async () => {
     setLoadingData(true);
     try {
-      // Load ratings with provider names
       const { data: ratingsData } = await supabase
         .from('bewertungen')
         .select(`
@@ -105,7 +106,6 @@ export default function Admin() {
         `)
         .order('created_at', { ascending: false });
 
-      // Load benchmarks
       const { data: benchmarksData } = await supabase
         .from('benchmark')
         .select('*')
@@ -116,8 +116,8 @@ export default function Admin() {
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Laden der Daten",
+        title: t('common:error'),
+        description: t('admin:common.errorLoadingData'),
         variant: "destructive",
       });
     } finally {
@@ -138,8 +138,8 @@ export default function Admin() {
       if (error) throw error;
 
       toast({
-        title: "Erfolg", 
-        description: "Benchmark erfolgreich erstellt",
+        title: t('common:success'), 
+        description: t('admin:benchmarks.created'),
       });
       setNewBenchmark({
         category: '',
@@ -150,8 +150,8 @@ export default function Admin() {
     } catch (error) {
       console.error('Error creating benchmark:', error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Erstellen des Benchmarks", 
+        title: t('common:error'),
+        description: t('admin:benchmarks.createError'), 
         variant: "destructive",
       });
     }
@@ -167,15 +167,15 @@ export default function Admin() {
       if (error) throw error;
 
       toast({
-        title: "Erfolg",
-        description: "Benchmark gelöscht",
+        title: t('common:success'),
+        description: t('admin:benchmarks.deleted'),
       });
       loadData();
     } catch (error) {
       console.error('Error deleting benchmark:', error);
       toast({
-        title: "Fehler", 
-        description: "Fehler beim Löschen des Benchmarks",
+        title: t('common:error'), 
+        description: t('admin:benchmarks.deleteError'),
         variant: "destructive",
       });
     }
@@ -184,19 +184,18 @@ export default function Admin() {
   const handleRepairBoards = async () => {
     setIsRepairing(true);
     try {
-      // Run both repair utilities
       const templateResult = await repairAnbieterBoards();
       const idResult = await runBoardRepair();
       
       toast({
-        title: "Board-Reparatur abgeschlossen",
-        description: `Template-Reparatur: ${templateResult.repaired}/${templateResult.total} | ID-Reparatur: ${idResult.repaired}/${idResult.total}`,
+        title: t('admin:maintenance.boardRepairComplete'),
+        description: t('admin:maintenance.boardRepairResult', { templateRepaired: templateResult.repaired, templateTotal: templateResult.total, idRepaired: idResult.repaired, idTotal: idResult.total }),
       });
     } catch (error) {
       console.error('Board repair failed:', error);
       toast({
-        title: "Fehler bei der Reparatur",
-        description: "Board-Reparatur fehlgeschlagen. Siehe Konsole für Details.",
+        title: t('admin:maintenance.repairError'),
+        description: t('admin:maintenance.repairFailed'),
         variant: "destructive",
       });
     } finally {
@@ -210,14 +209,14 @@ export default function Admin() {
       const result = await runAllMandatesWorkPackageRepair();
       
       toast({
-        title: "Work Package ID-Reparatur abgeschlossen",
-        description: `${result.repaired} von ${result.total} Arbeitspaketen repariert`,
+        title: t('admin:maintenance.wpRepairComplete'),
+        description: t('admin:maintenance.wpRepairResult', { repaired: result.repaired, total: result.total }),
       });
     } catch (error) {
       console.error('Work package repair failed:', error);
       toast({
-        title: "Fehler bei der Reparatur",
-        description: "Work Package ID-Reparatur fehlgeschlagen. Siehe Konsole für Details.",
+        title: t('admin:maintenance.repairError'),
+        description: t('admin:maintenance.wpRepairFailed'),
         variant: "destructive",
       });
     } finally {
@@ -235,8 +234,8 @@ export default function Admin() {
       if (mErr) throw mErr;
       if (!mandates || mandates.length === 0) {
         toast({
-          title: "Nicht gefunden",
-          description: "Kein Mandat mit Titel 'D2' gefunden.",
+          title: t('admin:maintenance.notFound'),
+          description: t('admin:maintenance.noD2Mandate'),
           variant: "destructive",
         });
         return;
@@ -252,8 +251,8 @@ export default function Admin() {
       const rfpIds = (rfpsData || []).map(r => r.id);
       if (rfpIds.length === 0) {
         toast({
-          title: "Keine RFPs",
-          description: "Für Mandat 'D2' wurden keine RFPs gefunden.",
+          title: t('admin:maintenance.noRfps'),
+          description: t('admin:maintenance.noRfpsForD2'),
           variant: "destructive",
         });
         return;
@@ -284,14 +283,14 @@ export default function Admin() {
       const submissionsCount = submissionsRes.status === 'fulfilled' ? (submissionsRes.value.data?.length || 0) : 0;
 
       toast({
-        title: "Status gesetzt",
-        description: `Einladungen: ${invCount} | Boards: ${boardsCount} | Submissions: ${submissionsCount}`,
+        title: t('admin:maintenance.statusSet'),
+        description: t('admin:maintenance.statusSetResult', { inv: invCount, boards: boardsCount, submissions: submissionsCount }),
       });
     } catch (error) {
       console.error('Error setting D2 submitted:', error);
       toast({
-        title: "Fehler",
-        description: "Status konnte nicht gesetzt werden.",
+        title: t('common:error'),
+        description: t('admin:maintenance.statusSetFailed'),
         variant: "destructive",
       });
     } finally {
@@ -304,7 +303,7 @@ export default function Admin() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="text-muted-foreground">Laden...</p>
+          <p className="text-muted-foreground">{t('common:loading')}</p>
         </div>
       </div>
     );
@@ -316,7 +315,7 @@ export default function Admin() {
         <Alert className="max-w-md">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Sie haben keine Berechtigung für diese Seite.
+            {t('admin:noPermission')}
           </AlertDescription>
         </Alert>
       </div>
@@ -331,18 +330,18 @@ export default function Admin() {
         <main className="flex-1 p-6">
           <div className="space-y-6">
             <div>
-              <h1 className="text-3xl font-bold text-legal-gray">Admin Panel</h1>
+              <h1 className="text-3xl font-bold text-legal-gray">{t('admin:title')}</h1>
               <p className="text-muted-foreground">
-                Verwaltung von Anbietern, Bewertungen und Benchmarks
+                {t('admin:subtitle')}
               </p>
             </div>
 
             {/* System Maintenance Section */}
             <Card className="mb-6">
               <CardHeader>
-                <CardTitle>System-Wartung</CardTitle>
+                <CardTitle>{t('admin:maintenance.title')}</CardTitle>
                 <CardDescription>
-                  Reparatur-Tools für Anbieter-Boards und Datenintegrität
+                  {t('admin:maintenance.description')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -352,37 +351,37 @@ export default function Admin() {
                     disabled={isRepairing}
                     variant="outline"
                   >
-                    {isRepairing ? "Repariere..." : "Anbieter-Boards reparieren"}
+                    {isRepairing ? t('admin:maintenance.repairing') : t('admin:maintenance.repairBoards')}
                   </Button>
                   <Button 
                     onClick={handleRepairWorkPackageIds}
                     disabled={isRepairingWorkPackages}
                     variant="outline"
                   >
-                    {isRepairingWorkPackages ? "Repariere..." : "Work Package IDs reparieren"}
+                    {isRepairingWorkPackages ? t('admin:maintenance.repairing') : t('admin:maintenance.repairWorkPackages')}
                   </Button>
                   <Button 
                     onClick={handleSetD2Submitted}
                     disabled={isSubmittingD2}
                     variant="outline"
                   >
-                    {isSubmittingD2 ? "Setze Status..." : "D2 auf 'submitted' setzen"}
+                    {isSubmittingD2 ? t('admin:maintenance.settingStatus') : t('admin:maintenance.setD2Submitted')}
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Behebt Template-Daten und UUID-Formatprobleme | Konvertiert wp-prefixed IDs zu UUIDs | Setzt D2-Status auf 'submitted'
+                  {t('admin:maintenance.statusDescription')}
                 </p>
               </CardContent>
             </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "criteria"} className="space-y-6">
           <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="criteria">Bewertungskriterien</TabsTrigger>
-            <TabsTrigger value="benchmarks">Benchmarks ({benchmarks.length})</TabsTrigger>
-            <TabsTrigger value="templates">Vorlagen</TabsTrigger>
-            <TabsTrigger value="email">E-Mail</TabsTrigger>
-            <TabsTrigger value="org-units">Organisationseinheiten</TabsTrigger>
-            <TabsTrigger value="invoice-diagnostics">Invoice Diagnostics</TabsTrigger>
+            <TabsTrigger value="criteria">{t('admin:tabs.criteria')}</TabsTrigger>
+            <TabsTrigger value="benchmarks">{t('admin:tabs.benchmarks')} ({benchmarks.length})</TabsTrigger>
+            <TabsTrigger value="templates">{t('admin:tabs.templates')}</TabsTrigger>
+            <TabsTrigger value="email">{t('admin:tabs.email')}</TabsTrigger>
+            <TabsTrigger value="org-units">{t('admin:tabs.orgUnits')}</TabsTrigger>
+            <TabsTrigger value="invoice-diagnostics">{t('admin:tabs.invoiceDiagnostics')}</TabsTrigger>
           </TabsList>
 
               <TabsContent value="criteria" className="space-y-6">
@@ -394,21 +393,21 @@ export default function Admin() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Plus className="h-5 w-5" />
-                      Neuen Benchmark hinzufügen
+                      {t('admin:benchmarks.addNew')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
-                      <Label htmlFor="benchmark-category">Kategorie</Label>
+                      <Label htmlFor="benchmark-category">{t('admin:benchmarks.category')}</Label>
                       <Input
                         id="benchmark-category"
                         value={newBenchmark.category}
                         onChange={(e) => setNewBenchmark({...newBenchmark, category: e.target.value})}
-                        placeholder="z.B. Fachkompetenz"
+                        placeholder={t('admin:benchmarks.categoryPlaceholder')}
                       />
                     </div>
                     <div>
-                      <Label htmlFor="benchmark-stars">Durchschnittliche Sterne</Label>
+                      <Label htmlFor="benchmark-stars">{t('admin:benchmarks.averageStars')}</Label>
                       <Input
                         id="benchmark-stars"
                         type="number"
@@ -420,7 +419,7 @@ export default function Admin() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="benchmark-peer">Peer Group Durchschnitt</Label>
+                      <Label htmlFor="benchmark-peer">{t('admin:benchmarks.peerGroupAvg')}</Label>
                       <Input
                         id="benchmark-peer"
                         type="number"
@@ -432,7 +431,7 @@ export default function Admin() {
                       />
                     </div>
                     <Button onClick={handleCreateBenchmark} className="w-full">
-                      Benchmark erstellen
+                      {t('admin:benchmarks.create')}
                     </Button>
                   </CardContent>
                 </Card>
@@ -452,7 +451,7 @@ export default function Admin() {
                               {benchmark.peer_group_avg && (
                                 <Badge variant="secondary" className="flex items-center gap-1">
                                   <BarChart3 className="h-3 w-3" />
-                                  Peer: {benchmark.peer_group_avg.toFixed(1)}
+                                  {t('admin:benchmarks.peer')}: {benchmark.peer_group_avg.toFixed(1)}
                                 </Badge>
                               )}
                             </div>

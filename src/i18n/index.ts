@@ -33,6 +33,8 @@ import templatesEN from './locales/en/templates.json';
 import templatesDE from './locales/de/templates.json';
 import externalEN from './locales/en/external.json';
 import externalDE from './locales/de/external.json';
+import adminEN from './locales/en/admin.json';
+import adminDE from './locales/de/admin.json';
 
 const resources = {
   en: {
@@ -50,7 +52,8 @@ const resources = {
     invoices: invoicesEN,
     proposals: proposalsEN,
     templates: templatesEN,
-    external: externalEN
+    external: externalEN,
+    admin: adminEN
   },
   de: {
     common: commonDE,
@@ -67,7 +70,8 @@ const resources = {
     invoices: invoicesDE,
     proposals: proposalsDE,
     templates: templatesDE,
-    external: externalDE
+    external: externalDE,
+    admin: adminDE
   }
 };
 

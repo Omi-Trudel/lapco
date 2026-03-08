@@ -37,5 +37,17 @@
   "optional": "Optional",
   "noOrganization": "Keine Organisation",
   "for": "für",
-  "total_lowercase": "gesamt"
+  "total_lowercase": "gesamt",
+  "active": "Aktiv",
+  "inactive": "Inaktiv",
+  "enabled": "Aktiviert",
+  "disabled": "Deaktiviert",
+  "select": "Auswählen",
+  "remove": "Entfernen",
+  "add": "Hinzufügen",
+  "update": "Aktualisieren",
+  "noDescription": "Keine Beschreibung",
+  "addNewItem": "Neuen Punkt hinzufügen...",
+  "fiscalYear": "Geschäftsjahr",
+  "selectFiscalYear": "Geschäftsjahr wählen"
 }
