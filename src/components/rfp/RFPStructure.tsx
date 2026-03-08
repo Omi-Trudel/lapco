@@ -290,7 +290,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
         <TabsContent value="summary" className="space-y-6">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Mandat-Zusammenfassung</CardTitle>
+              <CardTitle className="text-legal-gray">{t('structure.mandateSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {mandateTitle && (
