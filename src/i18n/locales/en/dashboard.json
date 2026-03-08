@@ -11,5 +11,26 @@
   "createNewRfp": "Create New RfP",
   "viewAllMandates": "View All Mandates",
   "noActiveMandates": "No active mandates",
-  "loadingDashboard": "Loading dashboard..."
+  "loadingDashboard": "Loading dashboard...",
+
+  "budgetByLegalAreas": "Budget by Legal Areas",
+  "spent": "Spent",
+  "available": "Available",
+  "categories": {
+    "maAdvisory": "M&A Advisory",
+    "employmentLaw": "Employment Law",
+    "ipPatents": "IP & Patents",
+    "compliance": "Compliance"
+  },
+
+  "quickStartActions": {
+    "rfps": "RfPs",
+    "rfpsDesc": "Overview of all tenders",
+    "mandates": "Mandates",
+    "mandatesDesc": "For specific legal matters",
+    "proposalComparison": "Proposal Comparison",
+    "proposalComparisonDesc": "For multiple preferred law firms",
+    "templates": "Templates",
+    "templatesDesc": "Manage mandate templates"
+  }
 }
