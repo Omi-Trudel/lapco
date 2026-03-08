@@ -439,10 +439,10 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               {pricingModel === "phasenbasiert" && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-semibold text-legal-gray">Projektphasen</h4>
+                    <h4 className="font-semibold text-legal-gray">{t('structure.projectPhases')}</h4>
                     <Button variant="outline" onClick={addPhase}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Phase hinzufügen
+                      {t('structure.addPhase')}
                     </Button>
                   </div>
                   
