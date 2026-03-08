@@ -469,7 +469,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         </div>
                         
                         <RichTextEditor
-                          placeholder="Beschreibung der Phase und Deliverables"
+                          placeholder={t('structure.phaseDescription')}
                           value={phase.description}
                           onChange={(value) => updatePhase(index, "description", value)}
                           rows={2}
