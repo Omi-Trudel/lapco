@@ -631,7 +631,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
       {/* Navigation */}
       <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
-          Zurück
+          <Button variant="outline" onClick={onPrev}>{t('common:back')}</Button>
         </Button>
         <Button variant="outline" onClick={handleSaveAsDraft}>
           Save as Draft
