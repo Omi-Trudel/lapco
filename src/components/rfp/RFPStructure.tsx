@@ -350,11 +350,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="inScope">Im Leistungsumfang enthalten</Label>
+                <Label htmlFor="inScope">{t('structure.inScope')}</Label>
                 <RichTextEditor
                   value={summary.inScope}
                   onChange={(value) => setSummary(prev => ({ ...prev, inScope: value }))}
-                  placeholder="Zusammenfassung der geforderten Leistungen, Details in den Arbeitspaketen..."
+                  placeholder={t('structure.inScopePlaceholder')}
                   rows={4}
                 />
               </div>
