@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Upload, FileText, Zap, AlertCircle, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 interface AISmartScopingProps {
   data: any;
@@ -19,26 +20,18 @@ interface AISmartScopingProps {
 
 export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingProps) {
   const { toast } = useToast();
+  const { t } = useTranslation(['rfp', 'common']);
   const [useAI, setUseAI] = useState(false);
   const [briefText, setBriefText] = useState("");
   const [documents, setDocuments] = useState<File[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedStructure, setGeneratedStructure] = useState<any>(null);
 
-  // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      // Load RFP data
-      if (data.useAI !== undefined) {
-        setUseAI(data.useAI);
-      }
-      if (data.briefText) {
-        setBriefText(data.briefText);
-      }
-      if (data.generatedStructure) {
-        setGeneratedStructure(data.generatedStructure);
-      }
-      // Note: documents array would need special handling for File objects
+      if (data.useAI !== undefined) setUseAI(data.useAI);
+      if (data.briefText) setBriefText(data.briefText);
+      if (data.generatedStructure) setGeneratedStructure(data.generatedStructure);
     }
   }, [data]);
 
@@ -54,8 +47,8 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
   const generateStructure = async () => {
     if (!briefText && documents.length === 0) {
       toast({
-        title: "Eingabe erforderlich",
-        description: "Bitte geben Sie einen Text ein oder laden Sie Dokumente hoch.",
+        title: t('aiScoping.inputRequired'),
+        description: t('aiScoping.inputRequiredDesc'),
         variant: "destructive",
       });
       return;
@@ -63,7 +56,6 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
 
     setIsGenerating(true);
     
-    // Simulate AI processing
     setTimeout(() => {
       const mockStructure = {
         summary: {
@@ -112,69 +104,59 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
       setIsGenerating(false);
       
       toast({
-        title: "KI-Analyse abgeschlossen",
-        description: "Ihre RFP-Struktur wurde erfolgreich generiert.",
+        title: t('aiScoping.analysisComplete'),
+        description: t('aiScoping.analysisCompleteDesc'),
       });
     }, 3000);
   };
 
   const handleNext = () => {
-    // Handle next step
-    // Remove startWithStep from data to allow normal progression
     const { startWithStep, ...dataWithoutStartStep } = data || {};
     const nextData = {
-      ...dataWithoutStartStep, // Preserve existing data but exclude startWithStep
+      ...dataWithoutStartStep,
       useAI,
       briefText,
       documents: documents.map(d => d.name),
       generatedStructure
     };
-    // Pass data to next step
     onNext(nextData);
   };
 
   return (
     <div className="space-y-6">
-      {/* AI Toggle */}
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <Zap className="h-5 w-5 text-warning" />
-            AI Smart Scoping
+            {t('aiScoping.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="ai-scoping" className="text-base font-medium">
-                KI-gestützte RFP-Strukturierung aktivieren
+                {t('aiScoping.enableAI')}
               </Label>
               <p className="text-sm text-muted-foreground mt-1">
-                Lassen Sie die KI eine maßgeschneiderte RFP-Struktur basierend auf Ihren Eingaben erstellen
+                {t('aiScoping.enableAIDesc')}
               </p>
             </div>
-            <Switch
-              id="ai-scoping"
-              checked={useAI}
-              onCheckedChange={setUseAI}
-            />
+            <Switch id="ai-scoping" checked={useAI} onCheckedChange={setUseAI} />
           </div>
         </CardContent>
       </Card>
 
-      {/* AI Input Section */}
       {useAI && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="text-legal-gray">Eingaben für KI-Analyse</CardTitle>
+            <CardTitle className="text-legal-gray">{t('aiScoping.inputsTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Text Input */}
             <div className="space-y-2">
-              <Label htmlFor="brief-text">Beschreibung des Mandats</Label>
+              <Label htmlFor="brief-text">{t('aiScoping.mandateDescription')}</Label>
               <Textarea
                 id="brief-text"
-                placeholder="Beschreiben Sie das rechtliche Problem, die gewünschten Ergebnisse und besondere Anforderungen..."
+                placeholder={t('aiScoping.mandateDescPlaceholder')}
                 value={briefText}
                 onChange={(e) => setBriefText(e.target.value)}
                 rows={6}
@@ -182,51 +164,28 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
               />
             </div>
 
-            {/* Document Upload */}
             <div className="space-y-2">
-              <Label>Relevante Dokumente (optional)</Label>
+              <Label>{t('aiScoping.relevantDocuments')}</Label>
               <div className="border-2 border-dashed border-input rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
-                <input
-                  type="file"
-                  multiple
-                  accept=".pdf,.doc,.docx,.txt"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  id="document-upload"
-                />
+                <input type="file" multiple accept=".pdf,.doc,.docx,.txt" onChange={handleFileUpload} className="hidden" id="document-upload" />
                 <label htmlFor="document-upload" className="cursor-pointer">
                   <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">
-                    Klicken Sie hier oder ziehen Sie Dateien herein
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    PDF, DOC, DOCX, TXT (max. 10MB pro Datei)
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('aiScoping.clickOrDrag')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('aiScoping.fileTypes')}</p>
                 </label>
               </div>
 
-              {/* Uploaded Documents */}
               {documents.length > 0 && (
                 <div className="space-y-2">
                   {documents.map((doc, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between p-2 bg-secondary rounded-lg"
-                    >
+                    <div key={index} className="flex items-center justify-between p-2 bg-secondary rounded-lg">
                       <div className="flex items-center gap-2">
                         <FileText className="h-4 w-4 text-primary" />
                         <span className="text-sm">{doc.name}</span>
-                        <Badge variant="outline" className="text-xs">
-                          {(doc.size / 1024 / 1024).toFixed(1)} MB
-                        </Badge>
+                        <Badge variant="outline" className="text-xs">{(doc.size / 1024 / 1024).toFixed(1)} MB</Badge>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeDocument(index)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        Entfernen
+                      <Button variant="ghost" size="sm" onClick={() => removeDocument(index)} className="text-destructive hover:text-destructive">
+                        {t('aiScoping.remove')}
                       </Button>
                     </div>
                   ))}
@@ -234,22 +193,16 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
               )}
             </div>
 
-            {/* Generate Button */}
-            <Button
-              variant="professional"
-              onClick={generateStructure}
-              disabled={isGenerating || (!briefText && documents.length === 0)}
-              className="w-full"
-            >
+            <Button variant="professional" onClick={generateStructure} disabled={isGenerating || (!briefText && documents.length === 0)} className="w-full">
               {isGenerating ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  KI generiert Struktur...
+                  {t('aiScoping.generating')}
                 </>
               ) : (
                 <>
                   <Zap className="h-4 w-4 mr-2" />
-                  RFP-Struktur generieren
+                  {t('aiScoping.generateStructure')}
                 </>
               )}
             </Button>
@@ -257,13 +210,12 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
         </Card>
       )}
 
-      {/* Generated Structure Preview */}
       {generatedStructure && (
         <Card className="shadow-card">
           <CardHeader>
             <CardTitle className="text-legal-gray flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-accent" />
-              Generierte RFP-Struktur
+              {t('aiScoping.generatedStructure')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -271,22 +223,19 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
               <div className="flex items-start gap-2">
                 <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-accent">Vorschau der KI-Analyse</p>
-                  <p className="text-xs text-accent/80">
-                    Die Struktur kann im nächsten Schritt angepasst werden
-                  </p>
+                  <p className="text-sm font-medium text-accent">{t('aiScoping.aiPreview')}</p>
+                  <p className="text-xs text-accent/80">{t('aiScoping.canBeAdjusted')}</p>
                 </div>
               </div>
             </div>
 
             <div className="grid gap-4">
               <div>
-                <h4 className="font-semibold text-legal-gray mb-2">Mandat-Zusammenfassung</h4>
+                <h4 className="font-semibold text-legal-gray mb-2">{t('aiScoping.mandateSummary')}</h4>
                 <p className="text-sm text-muted-foreground">{generatedStructure.summary.description}</p>
               </div>
-
               <div>
-                <h4 className="font-semibold text-legal-gray mb-2">Identifizierte Phasen</h4>
+                <h4 className="font-semibold text-legal-gray mb-2">{t('aiScoping.identifiedPhases')}</h4>
                 <div className="space-y-2">
                   {generatedStructure.phases.map((phase: any, index: number) => (
                     <div key={index} className="p-3 border rounded-lg">
@@ -299,43 +248,26 @@ export function AISmartScoping({ data, onNext, onPrev, onSave }: AISmartScopingP
                   ))}
                 </div>
               </div>
-
               <div>
-                <h4 className="font-semibold text-legal-gray mb-2">Geschätztes Budget</h4>
-                <Badge className="bg-primary text-primary-foreground">
-                  {generatedStructure.estimatedBudget}
-                </Badge>
+                <h4 className="font-semibold text-legal-gray mb-2">{t('aiScoping.estimatedBudget')}</h4>
+                <Badge className="bg-primary text-primary-foreground">{generatedStructure.estimatedBudget}</Badge>
               </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Navigation */}
       <div className="flex justify-between items-center">
-        <Button variant="outline" onClick={onPrev}>
-          Zurück
-        </Button>
+        <Button variant="outline" onClick={onPrev}>{t('common:back')}</Button>
         {onSave && (
           <Button variant="outline" onClick={() => {
             const { startWithStep, ...dataWithoutStartStep } = data || {};
-            onSave?.({
-              ...dataWithoutStartStep,
-              useAI,
-              briefText,
-              documents: documents.map(d => d.name),
-              generatedStructure
-            });
+            onSave?.({ ...dataWithoutStartStep, useAI, briefText, documents: documents.map(d => d.name), generatedStructure });
           }}>
             Save as Draft
           </Button>
         )}
-        <Button
-          variant="professional"
-          onClick={handleNext}
-        >
-          Weiter
-        </Button>
+        <Button variant="professional" onClick={handleNext}>{t('common:next')}</Button>
       </div>
     </div>
   );
