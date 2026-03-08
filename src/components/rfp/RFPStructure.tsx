@@ -485,9 +485,9 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-xs">Dauer</Label>
+                            <Label className="text-xs">{t('structure.duration')}</Label>
                             <Input
-                              placeholder="Wochen"
+                              placeholder={t('structure.weeks')}
                               value={phase.duration}
                               onChange={(e) => updatePhase(index, "duration", e.target.value)}
                             />
