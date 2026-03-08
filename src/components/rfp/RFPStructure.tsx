@@ -452,7 +452,7 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
                         <div className="flex items-center gap-2">
                           <GripVertical className="h-4 w-4 text-muted-foreground" />
                           <Input
-                            placeholder="Phasenname"
+                            placeholder={t('structure.phaseName')}
                             value={phase.name}
                             onChange={(e) => updatePhase(index, "name", e.target.value)}
                             className="flex-1"
