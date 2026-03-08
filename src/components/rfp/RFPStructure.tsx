@@ -330,11 +330,11 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="goals">Zielsetzung</Label>
+                <Label htmlFor="goals">{t('structure.objectives')}</Label>
                 <RichTextEditor
                   value={summary.goals}
                   onChange={(value) => setSummary(prev => ({ ...prev, goals: value }))}
-                  placeholder="Detaillierte Beschreibung der Zielsetzung des Mandats..."
+                  placeholder={t('structure.objectivesPlaceholder')}
                   rows={4}
                 />
               </div>
