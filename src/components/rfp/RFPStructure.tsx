@@ -413,26 +413,26 @@ export function RFPStructure({ data, mandateTitle, onNext, onPrev, onSave }: RFP
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Euro className="h-5 w-5" />
-                Preismodell
+                {t('structure.pricingModel')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <RadioGroup value={pricingModel} onValueChange={setPricingModel}>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="gesamtpreis" id="gesamtpreis" />
-                  <Label htmlFor="gesamtpreis">Gesamtpreis (Festpreis für gesamtes Mandat)</Label>
+                  <Label htmlFor="gesamtpreis">{t('structure.totalPrice')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="phasenbasiert" id="phasenbasiert" />
-                  <Label htmlFor="phasenbasiert">Phasenbasierte Preisstruktur</Label>
+                  <Label htmlFor="phasenbasiert">{t('structure.phaseBased')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="stundenbasiert" id="stundenbasiert" />
-                  <Label htmlFor="stundenbasiert">Stundenbasierte Rate Cards</Label>
+                  <Label htmlFor="stundenbasiert">{t('structure.hourlyBased')}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="afa" id="afa" />
-                  <Label htmlFor="afa">Alternative Fee Arrangements (AFA)</Label>
+                  <Label htmlFor="afa">{t('structure.afa')}</Label>
                 </div>
               </RadioGroup>
 
