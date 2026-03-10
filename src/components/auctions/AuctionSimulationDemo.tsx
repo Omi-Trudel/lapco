@@ -237,7 +237,8 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
         if (newTime === 5) {
           const firstBidder = bidders.find(b => b.personality === 'aggressive');
           if (firstBidder) {
-            const newBid = firstBidder.currentBid - 5000;
+            const openingDrop = firstBidder.currentBid * (firstBidder.minDecrementPct + Math.random() * (firstBidder.maxDecrementPct - firstBidder.minDecrementPct));
+            const newBid = Math.round((firstBidder.currentBid - openingDrop) / 1000) * 1000;
             
             setBidders(current => current.map(bidder => 
               bidder.id === firstBidder.id 
