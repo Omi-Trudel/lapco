@@ -18,8 +18,8 @@ interface DemoBidder {
   avatar: string;
   personality: 'aggressive' | 'conservative' | 'strategic';
   floorPrice: number;
-  minDecrement: number;
-  maxDecrement: number;
+  minDecrementPct: number; // minimum % decrement per step
+  maxDecrementPct: number; // maximum % decrement per step
   responseDelay: number; // seconds
   dropoutThreshold: number; // margin percentage below which they drop out
 }
@@ -44,46 +44,46 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     id: 'BigLaw',
     name: 'BigLaw & Associates',
     color: '#3B82F6',
-    currentBid: 720000,
+    currentBid: 835000,
     lastActivity: 'Just now',
     status: 'online',
     avatar: 'BL',
-    personality: 'strategic', // Waits and responds tactically
-    floorPrice: 698000,
-    minDecrement: 2000,
-    maxDecrement: 4000,
-    responseDelay: 45, // seconds
-    dropoutThreshold: 0.15 // drops out at 15% margin
+    personality: 'strategic',
+    floorPrice: 745000,
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.10,
+    responseDelay: 45,
+    dropoutThreshold: 0.12
   },
   {
     id: 'meridian',
     name: 'Meridian Legal Partners',
     color: '#10B981',
-    currentBid: 715000,
+    currentBid: 785000,
     lastActivity: '30s ago',
     status: 'waiting',
     avatar: 'ML',
-    personality: 'aggressive', // Quick responses, large cuts
+    personality: 'aggressive',
     floorPrice: 460000,
-    minDecrement: 8000,
-    maxDecrement: 20000,
-    responseDelay: 20, // seconds
-    dropoutThreshold: 0.05 // drops out at 5% margin
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.13,
+    responseDelay: 20,
+    dropoutThreshold: 0.03
   },
   {
     id: 'newlaw',
     name: 'newlaw Challengers',
     color: '#F59E0B',
-    currentBid: 710000,
+    currentBid: 695000,
     lastActivity: '1m ago',
     status: 'waiting',
     avatar: 'NL',
-    personality: 'conservative', // Slower, smaller cuts
-    floorPrice: 693000,
-    minDecrement: 1000,
-    maxDecrement: 3000,
-    responseDelay: 60, // seconds
-    dropoutThreshold: 0.20 // drops out at 20% margin
+    personality: 'conservative',
+    floorPrice: 630000,
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.10,
+    responseDelay: 60,
+    dropoutThreshold: 0.10
   }
 ];
 
