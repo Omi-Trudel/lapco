@@ -44,14 +44,14 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     id: 'BigLaw',
     name: 'BigLaw & Associates',
     color: '#3B82F6',
-    currentBid: 520000,
+    currentBid: 720000,
     lastActivity: 'Just now',
     status: 'online',
     avatar: 'BL',
     personality: 'strategic', // Waits and responds tactically
-    floorPrice: 440000,
-    minDecrement: 3000,
-    maxDecrement: 8000,
+    floorPrice: 698000,
+    minDecrement: 2000,
+    maxDecrement: 4000,
     responseDelay: 45, // seconds
     dropoutThreshold: 0.15 // drops out at 15% margin
   },
@@ -59,29 +59,29 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     id: 'meridian',
     name: 'Meridian Legal Partners',
     color: '#10B981',
-    currentBid: 515000,
+    currentBid: 715000,
     lastActivity: '30s ago',
     status: 'waiting',
     avatar: 'ML',
     personality: 'aggressive', // Quick responses, large cuts
-    floorPrice: 430000,
-    minDecrement: 5000,
-    maxDecrement: 15000,
+    floorPrice: 460000,
+    minDecrement: 8000,
+    maxDecrement: 20000,
     responseDelay: 20, // seconds
-    dropoutThreshold: 0.10 // drops out at 10% margin
+    dropoutThreshold: 0.05 // drops out at 5% margin
   },
   {
     id: 'newlaw',
     name: 'newlaw Challengers',
     color: '#F59E0B',
-    currentBid: 510000,
+    currentBid: 710000,
     lastActivity: '1m ago',
     status: 'waiting',
     avatar: 'NL',
     personality: 'conservative', // Slower, smaller cuts
-    floorPrice: 460000,
-    minDecrement: 2000,
-    maxDecrement: 5000,
+    floorPrice: 693000,
+    minDecrement: 1000,
+    maxDecrement: 3000,
     responseDelay: 60, // seconds
     dropoutThreshold: 0.20 // drops out at 20% margin
   }
