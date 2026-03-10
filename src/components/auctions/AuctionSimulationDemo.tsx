@@ -142,28 +142,23 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
   };
 
   // Calculate competitive bid response
-  const calculateCompetitiveBid = (bidder: DemoBidder, currentLeaderBid: number, timeInAuction: number): number => {
-    // Get phase multiplier (more aggressive as time progresses)
-    const phaseMultiplier = timeInAuction > 90 ? 1.5 : timeInAuction > 60 ? 1.2 : 1.0;
-    
-    // Calculate bid decrement based on personality
-    const baseDecrement = bidder.minDecrement + 
-      Math.random() * (bidder.maxDecrement - bidder.minDecrement);
-    const decrement = Math.floor(baseDecrement * phaseMultiplier);
+  const calculateCompetitiveBid = (bidder: DemoBidder, currentLeaderBid: number, _timeInAuction: number): number => {
+    // Percentage-based decrement (8-13% of current bid, realistic auction behavior)
+    const pctDecrement = bidder.minDecrementPct + 
+      Math.random() * (bidder.maxDecrementPct - bidder.minDecrementPct);
+    const decrement = Math.floor(bidder.currentBid * pctDecrement);
     
     let newBid: number;
     
-    // NEW: If bidder is "unterboten" (their bid is higher than leader), first match the leader
+    // If bidder is above the leader, undercut the leader by the percentage
     if (bidder.currentBid > currentLeaderBid) {
-      // Match the current leader's price
-      newBid = currentLeaderBid;
+      newBid = currentLeaderBid - Math.floor(currentLeaderBid * pctDecrement * 0.5);
     } else {
-      // Already at leader price or below, now undercut
-      newBid = currentLeaderBid - decrement;
+      newBid = bidder.currentBid - decrement;
     }
     
     // Ensure we don't go below floor price
-    newBid = Math.max(newBid, bidder.floorPrice + 1000);
+    newBid = Math.max(newBid, bidder.floorPrice);
     
     // Round to nearest 1000
     newBid = Math.round(newBid / 1000) * 1000;
