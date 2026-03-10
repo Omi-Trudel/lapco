@@ -18,8 +18,8 @@ interface DemoBidder {
   avatar: string;
   personality: 'aggressive' | 'conservative' | 'strategic';
   floorPrice: number;
-  minDecrement: number;
-  maxDecrement: number;
+  minDecrementPct: number; // minimum % decrement per step
+  maxDecrementPct: number; // maximum % decrement per step
   responseDelay: number; // seconds
   dropoutThreshold: number; // margin percentage below which they drop out
 }
@@ -44,46 +44,46 @@ const INITIAL_BIDDERS: DemoBidder[] = [
     id: 'BigLaw',
     name: 'BigLaw & Associates',
     color: '#3B82F6',
-    currentBid: 720000,
+    currentBid: 835000,
     lastActivity: 'Just now',
     status: 'online',
     avatar: 'BL',
-    personality: 'strategic', // Waits and responds tactically
-    floorPrice: 698000,
-    minDecrement: 2000,
-    maxDecrement: 4000,
-    responseDelay: 45, // seconds
-    dropoutThreshold: 0.15 // drops out at 15% margin
+    personality: 'strategic',
+    floorPrice: 745000,
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.10,
+    responseDelay: 45,
+    dropoutThreshold: 0.12
   },
   {
     id: 'meridian',
     name: 'Meridian Legal Partners',
     color: '#10B981',
-    currentBid: 715000,
+    currentBid: 785000,
     lastActivity: '30s ago',
     status: 'waiting',
     avatar: 'ML',
-    personality: 'aggressive', // Quick responses, large cuts
+    personality: 'aggressive',
     floorPrice: 460000,
-    minDecrement: 8000,
-    maxDecrement: 20000,
-    responseDelay: 20, // seconds
-    dropoutThreshold: 0.05 // drops out at 5% margin
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.13,
+    responseDelay: 20,
+    dropoutThreshold: 0.03
   },
   {
     id: 'newlaw',
     name: 'newlaw Challengers',
     color: '#F59E0B',
-    currentBid: 710000,
+    currentBid: 695000,
     lastActivity: '1m ago',
     status: 'waiting',
     avatar: 'NL',
-    personality: 'conservative', // Slower, smaller cuts
-    floorPrice: 693000,
-    minDecrement: 1000,
-    maxDecrement: 3000,
-    responseDelay: 60, // seconds
-    dropoutThreshold: 0.20 // drops out at 20% margin
+    personality: 'conservative',
+    floorPrice: 630000,
+    minDecrementPct: 0.08,
+    maxDecrementPct: 0.10,
+    responseDelay: 60,
+    dropoutThreshold: 0.10
   }
 ];
 
@@ -142,28 +142,23 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
   };
 
   // Calculate competitive bid response
-  const calculateCompetitiveBid = (bidder: DemoBidder, currentLeaderBid: number, timeInAuction: number): number => {
-    // Get phase multiplier (more aggressive as time progresses)
-    const phaseMultiplier = timeInAuction > 90 ? 1.5 : timeInAuction > 60 ? 1.2 : 1.0;
-    
-    // Calculate bid decrement based on personality
-    const baseDecrement = bidder.minDecrement + 
-      Math.random() * (bidder.maxDecrement - bidder.minDecrement);
-    const decrement = Math.floor(baseDecrement * phaseMultiplier);
+  const calculateCompetitiveBid = (bidder: DemoBidder, currentLeaderBid: number, _timeInAuction: number): number => {
+    // Percentage-based decrement (8-13% of current bid, realistic auction behavior)
+    const pctDecrement = bidder.minDecrementPct + 
+      Math.random() * (bidder.maxDecrementPct - bidder.minDecrementPct);
+    const decrement = Math.floor(bidder.currentBid * pctDecrement);
     
     let newBid: number;
     
-    // NEW: If bidder is "unterboten" (their bid is higher than leader), first match the leader
+    // If bidder is above the leader, undercut the leader by the percentage
     if (bidder.currentBid > currentLeaderBid) {
-      // Match the current leader's price
-      newBid = currentLeaderBid;
+      newBid = currentLeaderBid - Math.floor(currentLeaderBid * pctDecrement * 0.5);
     } else {
-      // Already at leader price or below, now undercut
-      newBid = currentLeaderBid - decrement;
+      newBid = bidder.currentBid - decrement;
     }
     
     // Ensure we don't go below floor price
-    newBid = Math.max(newBid, bidder.floorPrice + 1000);
+    newBid = Math.max(newBid, bidder.floorPrice);
     
     // Round to nearest 1000
     newBid = Math.round(newBid / 1000) * 1000;
@@ -176,24 +171,31 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     const newReactions: PendingReaction[] = [];
     
     bidders.forEach(bidder => {
-      // Skip the bidder who just bid
       if (bidder.id === biddingBidderId) return;
+      if (bidder.status === 'dropped') return;
       
-      // All bidders always respond (removed dropout and probabilistic logic)
-      const willRespond = true;
-      
-      if (willRespond) {
-        // Add some randomness to response delay
-        const delayVariance = bidder.responseDelay * 0.3;
-        const actualDelay = bidder.responseDelay + 
-          (Math.random() - 0.5) * 2 * delayVariance;
-        
-        newReactions.push({
-          bidderId: bidder.id,
-          triggerTime: currentTime + actualDelay,
-          executed: false
-        });
+      // Check if bidder should drop out (realistic: hit floor or margin too thin)
+      if (shouldDropOut(bidder, newLeaderBid)) {
+        setBidders(current => current.map(b => 
+          b.id === bidder.id ? { ...b, status: 'dropped' as const } : b
+        ));
+        setEvents(current => [
+          `${bidder.name} steigt aus der Auktion aus`,
+          ...current.slice(0, 4)
+        ]);
+        return;
       }
+      
+      // Add some randomness to response delay
+      const delayVariance = bidder.responseDelay * 0.3;
+      const actualDelay = bidder.responseDelay + 
+        (Math.random() - 0.5) * 2 * delayVariance;
+      
+      newReactions.push({
+        bidderId: bidder.id,
+        triggerTime: currentTime + actualDelay,
+        executed: false
+      });
     });
     
     setPendingReactions(prev => [...prev, ...newReactions]);
@@ -235,7 +237,8 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
         if (newTime === 5) {
           const firstBidder = bidders.find(b => b.personality === 'aggressive');
           if (firstBidder) {
-            const newBid = firstBidder.currentBid - 5000;
+            const openingDrop = firstBidder.currentBid * (firstBidder.minDecrementPct + Math.random() * (firstBidder.maxDecrementPct - firstBidder.minDecrementPct));
+            const newBid = Math.round((firstBidder.currentBid - openingDrop) / 1000) * 1000;
             
             setBidders(current => current.map(bidder => 
               bidder.id === firstBidder.id 
