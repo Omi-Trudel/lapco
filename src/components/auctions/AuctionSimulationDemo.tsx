@@ -171,24 +171,31 @@ export function AuctionSimulationDemo({ open, onOpenChange }: AuctionSimulationD
     const newReactions: PendingReaction[] = [];
     
     bidders.forEach(bidder => {
-      // Skip the bidder who just bid
       if (bidder.id === biddingBidderId) return;
+      if (bidder.status === 'dropped') return;
       
-      // All bidders always respond (removed dropout and probabilistic logic)
-      const willRespond = true;
-      
-      if (willRespond) {
-        // Add some randomness to response delay
-        const delayVariance = bidder.responseDelay * 0.3;
-        const actualDelay = bidder.responseDelay + 
-          (Math.random() - 0.5) * 2 * delayVariance;
-        
-        newReactions.push({
-          bidderId: bidder.id,
-          triggerTime: currentTime + actualDelay,
-          executed: false
-        });
+      // Check if bidder should drop out (realistic: hit floor or margin too thin)
+      if (shouldDropOut(bidder, newLeaderBid)) {
+        setBidders(current => current.map(b => 
+          b.id === bidder.id ? { ...b, status: 'dropped' as const } : b
+        ));
+        setEvents(current => [
+          `${bidder.name} steigt aus der Auktion aus`,
+          ...current.slice(0, 4)
+        ]);
+        return;
       }
+      
+      // Add some randomness to response delay
+      const delayVariance = bidder.responseDelay * 0.3;
+      const actualDelay = bidder.responseDelay + 
+        (Math.random() - 0.5) * 2 * delayVariance;
+      
+      newReactions.push({
+        bidderId: bidder.id,
+        triggerTime: currentTime + actualDelay,
+        executed: false
+      });
     });
     
     setPendingReactions(prev => [...prev, ...newReactions]);
