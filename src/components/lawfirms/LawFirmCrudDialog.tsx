@@ -866,7 +866,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Content wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteContent'))) {
       await LawFirmCrudService.deleteThoughtLeadership(id);
       onRefresh();
     }
