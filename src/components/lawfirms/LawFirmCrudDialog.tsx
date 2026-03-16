@@ -171,7 +171,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
       };
 
       if (mode === "create") {
-        await LawFirmCrudService.createLawFirm(lawFirmData);
+        await LawFirmCrudService.createLawFirm(lawFirmData, activeOrgId || undefined);
       } else if (firmId) {
         await LawFirmCrudService.updateLawFirm(firmId, lawFirmData);
       }
