@@ -12,6 +12,7 @@ import { ArrowLeft, Building2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AnbieterProfile } from '@/components/anbieter/AnbieterProfile';
 import { AnbieterRateCard } from '@/components/anbieter/AnbieterRateCard';
+import { InvitationEmailsEditor } from '@/components/anbieter/InvitationEmailsEditor';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useToast } from '@/hooks/use-toast';
 import { PerformanceOverview } from '@/components/srm/PerformanceOverview';
