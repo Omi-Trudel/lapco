@@ -604,10 +604,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
               </div>
               <div>
-                <Label htmlFor="mandate_type">Mandatstyp</Label>
+                <Label htmlFor="mandate_type">{t('rfp:startpoint.mandateType')}</Label>
                 <Select value={mandateType} onValueChange={setMandateType}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Mandatstyp auswählen" />
+                    <SelectValue placeholder={t('rfp:startpoint.selectMandateType')} />
                   </SelectTrigger>
                   <SelectContent>
                     {matterTypes.map((matterType) => (
