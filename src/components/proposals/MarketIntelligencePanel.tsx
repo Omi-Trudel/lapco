@@ -153,9 +153,9 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
       {outliers.length > 0 && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-warning" />
-              Markt-Ausreißer
+              {t('proposals:marketIntelligence.marketOutliers')}
             </CardTitle>
           </CardHeader>
           <CardContent>
