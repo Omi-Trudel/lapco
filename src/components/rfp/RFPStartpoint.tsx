@@ -522,7 +522,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
               <h3 className="font-semibold text-legal-gray mb-3">{t('rfp:startpoint.mandateDetails')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Titel</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.title')}</Label>
                   <p className="text-sm">{selectedMandate.title}</p>
                 </div>
                 <div>
