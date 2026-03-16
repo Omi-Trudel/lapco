@@ -99,7 +99,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
               <div className="text-xl font-semibold">{formatCurrency(priceSpread)}</div>
             </div>
             <div className="text-center p-4 bg-success/10 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Einsparpotenzial</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.savingsPotential')}</div>
               <div className="text-xl font-semibold text-success">
                 {formatPercentage(savingsPotential)}
               </div>
