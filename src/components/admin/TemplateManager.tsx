@@ -92,6 +92,7 @@ const TemplateManager: React.FC = () => {
       const { data: companyData } = await supabase.
       from('company_templates').
       select('*').
+      order('sort_order', { ascending: true, nullsFirst: false }).
       order('created_at', { ascending: false });
 
       // Load personal templates
@@ -260,8 +261,27 @@ const TemplateManager: React.FC = () => {
   const handleMoveTemplate = async (
     template: Template,
     sourceType: 'company' | 'personal',
-    targetType: 'company' | 'personal'
+    targetType: 'company' | 'personal',
+    destinationIndex: number
   ) => {
+    // Optimistic UI update
+    const prevCompany = [...companyTemplates];
+    const prevPersonal = [...personalTemplates];
+
+    if (sourceType === 'company' && targetType === 'personal') {
+      const newCompany = companyTemplates.filter(t => t.id !== template.id);
+      const newPersonal = Array.from(personalTemplates);
+      newPersonal.splice(destinationIndex, 0, template);
+      setCompanyTemplates(newCompany);
+      setPersonalTemplates(newPersonal);
+    } else if (sourceType === 'personal' && targetType === 'company') {
+      const newPersonal = personalTemplates.filter(t => t.id !== template.id);
+      const newCompany = Array.from(companyTemplates);
+      newCompany.splice(destinationIndex, 0, template);
+      setPersonalTemplates(newPersonal);
+      setCompanyTemplates(newCompany);
+    }
+
     try {
       const targetTable = `${targetType}_templates`;
       const sourceTable = `${sourceType}_templates`;
@@ -272,12 +292,12 @@ const TemplateManager: React.FC = () => {
         matter_type: template.matter_type,
         phases: template.phases,
         status_template: template.status_template || 'active',
+        sort_order: destinationIndex,
       };
 
       if (targetType === 'personal') {
         const { data: userData } = await supabase.auth.getUser();
         templateData.owner_id = userData.user?.id;
-        templateData.sort_order = personalTemplates.length;
         if (sourceType === 'company') {
           templateData.source_company_template_id = template.id;
         }
@@ -287,9 +307,11 @@ const TemplateManager: React.FC = () => {
       }
 
       // Insert into target
-      const { error: insertError } = await supabase
+      const { data: inserted, error: insertError } = await supabase
         .from(targetTable as any)
-        .insert(templateData);
+        .insert(templateData)
+        .select()
+        .single();
       if (insertError) throw insertError;
 
       // Delete from source
@@ -299,6 +321,36 @@ const TemplateManager: React.FC = () => {
         .eq('id', template.id);
       if (deleteError) throw deleteError;
 
+      // Recalculate sort_order for all items in destination list
+      const destinationList = targetType === 'company'
+        ? companyTemplates.filter(t => t.id !== template.id)
+        : personalTemplates.filter(t => t.id !== template.id);
+
+      // Build the final ordered list with the new item at the right position
+      const finalList = Array.from(destinationList);
+      finalList.splice(destinationIndex, 0, { ...template, id: (inserted as any).id });
+
+      const sortUpdates = finalList.map((t, index) =>
+        supabase
+          .from(targetTable as any)
+          .update({ sort_order: index })
+          .eq('id', t.id)
+      );
+      await Promise.all(sortUpdates);
+
+      // Also recalculate sort_order for remaining source items
+      const sourceList = sourceType === 'company'
+        ? prevCompany.filter(t => t.id !== template.id)
+        : prevPersonal.filter(t => t.id !== template.id);
+
+      const sourceSortUpdates = sourceList.map((t, index) =>
+        supabase
+          .from(sourceTable as any)
+          .update({ sort_order: index })
+          .eq('id', t.id)
+      );
+      await Promise.all(sourceSortUpdates);
+
       toast.success(
         `Vorlage zu ${targetType === 'company' ? 'Unternehmensvorlagen' : 'persönlichen Vorlagen'} verschoben`
       );
@@ -306,6 +358,9 @@ const TemplateManager: React.FC = () => {
     } catch (error) {
       console.error('Error moving template:', error);
       toast.error('Fehler beim Verschieben der Vorlage');
+      // Rollback optimistic update
+      setCompanyTemplates(prevCompany);
+      setPersonalTemplates(prevPersonal);
       loadData();
     }
   };
@@ -343,7 +398,7 @@ const TemplateManager: React.FC = () => {
     if (source.droppableId === 'company' && destination.droppableId === 'personal') {
       const template = companyTemplates.find((t) => t.id === draggableId);
       if (template) {
-        await handleMoveTemplate(template, 'company', 'personal');
+        await handleMoveTemplate(template, 'company', 'personal', destination.index);
       }
       return;
     }
@@ -352,7 +407,7 @@ const TemplateManager: React.FC = () => {
     if (source.droppableId === 'personal' && destination.droppableId === 'company') {
       const template = personalTemplates.find((t) => t.id === draggableId);
       if (template) {
-        await handleMoveTemplate(template, 'personal', 'company');
+        await handleMoveTemplate(template, 'personal', 'company', destination.index);
       }
       return;
     }
