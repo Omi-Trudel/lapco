@@ -140,10 +140,10 @@ const handler = async (req: Request): Promise<Response> => {
       };
     }
 
-    // Get provider details including contact information
+    // Get provider details including contact information and invitation emails
     const { data: providers, error: providersError } = await supabase
       .from('anbieter')
-      .select('id, name, ansprechpartner')
+      .select('id, name, ansprechpartner, invitation_emails')
       .in('id', selectedProviders);
 
     if (providersError) {
