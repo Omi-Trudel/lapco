@@ -105,7 +105,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
               </div>
             </div>
             <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Angebote eingegangen</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.proposalsReceived')}</div>
               <div className="text-xl font-semibold">
                 {submittedProposals.length}/{proposals.length}
               </div>
