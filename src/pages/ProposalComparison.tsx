@@ -123,9 +123,10 @@ export default function ProposalComparison() {
           } else if (submissionData.hourly_rates) {
             feeModel = 'Aufwand';
             hoursEstimate = submissionData.hours_estimate;
-            const indicative = submissionData.indicative_amount 
-              || submissionData.indikative_gesamtsumme 
-              || submissionData.estimated_total;
+            const subData = submissionData as any;
+            const indicative = subData.indicative_amount 
+              || subData.indikative_gesamtsumme 
+              || subData.estimated_total;
             if (indicative) {
               itemPrice = typeof indicative === 'number' ? indicative : parseFloat(String(indicative)) || null;
             }
