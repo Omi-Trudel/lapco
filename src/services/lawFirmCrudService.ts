@@ -96,7 +96,7 @@ export interface ThoughtLeadershipInput {
 export class LawFirmCrudService {
   // ==================== PROFILE OPERATIONS ====================
   
-  static async createLawFirm(data: CreateLawFirmData): Promise<ServiceResult<string>> {
+  static async createLawFirm(data: CreateLawFirmData, organizationId?: string): Promise<ServiceResult<string>> {
     try {
       // Create basic provider in anbieter table
       const { data: anbieter, error: anbieterError } = await supabase
