@@ -1228,32 +1228,32 @@ export default function Mandates() {
                      </div>
                    </FormItem>} />
 
-               {form.watch("confidential") && <FormField control={form.control} name="access_users" render={({
-              field
-            }) => <FormItem>
-                       <FormLabel>Zugriff gewähren für</FormLabel>
-                       <FormControl>
-                         <div className="space-y-2">
-                           <div className="text-xs text-muted-foreground mb-2">
-                             Wählen Sie Benutzer aus, die Zugriff auf dieses vertrauliche Mandat haben sollen:
-                           </div>
-                            {organizationUsers.map(user => <div key={user.user_id} className="flex items-center space-x-2">
-                                <Checkbox checked={Array.isArray(field.value) && field.value.includes(user.user_id)} onCheckedChange={checked => {
-                      const currentValues = Array.isArray(field.value) ? field.value : [];
-                      if (checked) {
-                        field.onChange([...currentValues, user.user_id]);
-                      } else {
-                        field.onChange(currentValues.filter(id => id !== user.user_id));
-                      }
-                    }} />
-                                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                  {user.display_name} ({user.email})
-                                </label>
-                              </div>)}
-                         </div>
-                       </FormControl>
-                       <FormMessage />
-                     </FormItem>} />}
+                <FormField control={form.control} name="access_users" render={({
+               field
+             }) => <FormItem>
+                        <FormLabel>Zugriff gewähren für</FormLabel>
+                        <FormControl>
+                          <div className="space-y-2">
+                            <div className="text-xs text-muted-foreground mb-2">
+                              Wählen Sie Benutzer aus, die Zugriff auf dieses Mandat haben sollen:
+                            </div>
+                             {organizationUsers.map(user => <div key={user.user_id} className="flex items-center space-x-2">
+                                 <Checkbox checked={Array.isArray(field.value) && field.value.includes(user.user_id)} onCheckedChange={checked => {
+                       const currentValues = Array.isArray(field.value) ? field.value : [];
+                       if (checked) {
+                         field.onChange([...currentValues, user.user_id]);
+                       } else {
+                         field.onChange(currentValues.filter(id => id !== user.user_id));
+                       }
+                     }} />
+                                 <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                   {user.display_name} ({user.email})
+                                 </label>
+                               </div>)}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>} />
                
                <div className="flex justify-end space-x-2">
                 <Button type="button" variant="outline" onClick={() => {
