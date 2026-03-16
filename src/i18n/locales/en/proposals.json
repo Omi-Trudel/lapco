@@ -111,6 +111,31 @@
   "exportDialog": {
     "noSelection": "No selection",
     "selectAtLeastOne": "Please select at least one export option",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "title": "Export Proposals",
+    "description": "Select the desired data and export format for the proposal comparison.",
+    "exportContents": "Export Contents",
+    "exportFormat": "Export Format",
+    "exportPreview": "Export Preview",
+    "proposals": "Proposals",
+    "selectedContents": "Selected Contents",
+    "format": "Format",
+    "compliance": "Compliance",
+    "anonymized": "Anonymized",
+    "exportButton": "Export",
+    "exportSuccess": "Export successful",
+    "fileGenerated": "File \"{{fileName}}\" was generated.",
+    "summaryRankings": "Summary & Rankings",
+    "summaryRankingsDesc": "Overview of all proposals with metrics",
+    "detailedPricing": "Detailed Pricing",
+    "detailedPricingDesc": "All work packages and prices per firm",
+    "rateMatrix": "Rate Matrix",
+    "rateMatrixDesc": "Complete rate cards of all providers",
+    "termsConditions": "Terms & Conditions",
+    "termsConditionsDesc": "Payment terms, caps, exclusions",
+    "comparisonMetrics": "Comparison Metrics",
+    "comparisonMetricsDesc": "Comparison value, delta analysis",
+    "auditTrail": "Audit Trail",
+    "auditTrailDesc": "Submission times and completeness"
   }
 }
