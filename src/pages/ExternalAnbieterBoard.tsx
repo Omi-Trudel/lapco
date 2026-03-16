@@ -399,8 +399,8 @@ export default function ExternalAnbieterBoard() {
     } catch (error) {
       console.error('❌ [TEAM_SAVE] Error saving team staffing:', error);
       toast({
-        title: "Fehler beim Speichern",
-        description: "Team-Besetzung konnte nicht gespeichert werden",
+        title: t('common:error'),
+        description: t('common:teamStaffingSaveError'),
         variant: "destructive",
       });
       return { success: false };
