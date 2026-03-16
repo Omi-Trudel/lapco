@@ -101,8 +101,8 @@ export default function ExternalAnbieterBoard() {
       if (invitationError || !invitation) {
         console.error('🔧 [BOARD_LOAD] Invalid access token or invitation not found:', invitationError);
         toast({
-          title: "Zugriff verweigert",
-          description: "Ungültiger Zugriffstoken oder Einladung nicht gefunden",
+          title: t('external:board.errors.accessDenied'),
+          description: t('external:board.errors.invalidToken'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
