@@ -34,7 +34,6 @@ const formatOptions = [
   { value: 'pdf', label: 'PDF Summary (.pdf)', icon: FileText }
 ];
 
-export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }: ExportDialogProps) {
   const [selectedExports, setSelectedExports] = useState<string[]>(['summary', 'detailed']);
   const [exportFormat, setExportFormat] = useState('xlsx');
   const { toast } = useToast();
