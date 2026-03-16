@@ -542,8 +542,8 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   </p>
                 </div>
                 <div className="md:col-span-2">
-                  <Label className="text-xs font-medium text-muted-foreground">Beschreibung</Label>
-                  <p className="text-sm">{selectedMandate.description || "Keine Beschreibung verfügbar"}</p>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.description')}</Label>
+                  <p className="text-sm">{selectedMandate.description || t('rfp:startpoint.noDescriptionAvailable')}</p>
                 </div>
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">Zuletzt aktualisiert</Label>
