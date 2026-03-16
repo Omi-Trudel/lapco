@@ -195,21 +195,30 @@ const handler = async (req: Request): Promise<Response> => {
     // Send emails to each provider
     for (const provider of providers) {
       try {
-        let contactEmail = null;
         let contactName = null;
+        let recipientEmails: string[] = [];
 
-        // Parse contact information from ansprechpartner field
+        // Use invitation_emails if available, otherwise fall back to ansprechpartner
+        const invEmails = provider.invitation_emails as string[] | null;
+        if (invEmails && invEmails.length > 0) {
+          recipientEmails = [...invEmails];
+          console.log(`Using ${invEmails.length} invitation_emails for provider:`, provider.name);
+        }
+
+        // Parse contact information from ansprechpartner field (fallback or for contactName)
         if (provider.ansprechpartner) {
           try {
             const contactData = JSON.parse(provider.ansprechpartner);
-            contactEmail = contactData.email;
             contactName = contactData.name;
+            if (recipientEmails.length === 0 && contactData.email) {
+              recipientEmails = [contactData.email];
+            }
           } catch (e) {
             console.warn("Failed to parse contact data for provider:", provider.id);
           }
         }
 
-        if (!contactEmail) {
+        if (recipientEmails.length === 0) {
           console.warn("No email found for provider:", provider.name);
           emailsFailed.push({
             provider: provider.name,
@@ -217,6 +226,8 @@ const handler = async (req: Request): Promise<Response> => {
           });
           continue;
         }
+
+        const contactEmail = recipientEmails[0]; // primary for placeholders
 
         // Replace placeholders in template
         let emailSubject = template.subject;
