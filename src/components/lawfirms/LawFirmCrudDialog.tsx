@@ -270,7 +270,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   </div>
 
                   <div>
-                    <Label htmlFor="description">Beschreibung</Label>
+                    <Label htmlFor="description">{t('common:description')}</Label>
                     <Textarea
                       id="description"
                       value={description}
