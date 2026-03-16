@@ -230,7 +230,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Lightbulb className="h-5 w-5 text-primary" />
-            Wichtige Erkenntnisse
+            {t('proposals:marketIntelligence.keyInsights')}
           </CardTitle>
         </CardHeader>
         <CardContent>
