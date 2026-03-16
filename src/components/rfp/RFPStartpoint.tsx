@@ -284,7 +284,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
     const currentIsFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
     // Validate form before proceeding
     if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
-      toast.error("Bitte füllen Sie alle Felder aus");
+      toast.error(t('rfp:startpoint.fillAllFields'));
       return;
     }
 
