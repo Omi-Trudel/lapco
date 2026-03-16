@@ -30,6 +30,7 @@ interface Anbieter {
   afa_rate?: number;
   mandate_count?: number;
   ansprechpartner?: string;
+  invitation_emails?: string[];
 }
 
 export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsProps) {
@@ -80,7 +81,8 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
         specialties: Array.isArray(item.specialties) ? item.specialties as string[] : [],
         afa_rate: item.afa_rate,
         mandate_count: item.mandate_count,
-        ansprechpartner: item.ansprechpartner
+        ansprechpartner: item.ansprechpartner,
+        invitation_emails: Array.isArray(item.invitation_emails) ? item.invitation_emails as string[] : [],
       })) || [];
 
       setAnbieter(formattedData);
@@ -359,26 +361,54 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
         </TabsContent>
       </Tabs>
 
-      {/* Selected Summary */}
+      {/* Selected Summary with Invitation Emails */}
       {selectedFirms.length > 0 && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="text-legal-gray">Ausgewählte Kanzleien</CardTitle>
+            <CardTitle className="text-legal-gray flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Ausgewählte Kanzleien & Empfänger
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-4">
               <Badge className="bg-primary text-primary-foreground">
                 {selectedFirms.length} ausgewählt
               </Badge>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-3">
               {selectedFirms.map(firmId => {
                 const firm = anbieter.find(f => f.id === firmId);
-                return firm ? (
-                  <Badge key={firmId} variant="outline">
-                    {firm.name}
-                  </Badge>
-                ) : null;
+                if (!firm) return null;
+                const emails = firm.invitation_emails && firm.invitation_emails.length > 0
+                  ? firm.invitation_emails
+                  : (() => {
+                      try {
+                        const parsed = JSON.parse(firm.ansprechpartner || '{}');
+                        return parsed.email ? [parsed.email] : [];
+                      } catch { return []; }
+                    })();
+                return (
+                  <div key={firmId} className="flex items-start gap-3 p-3 rounded-md border border-border">
+                    <div className="flex-1">
+                      <p className="font-medium text-foreground">{firm.name}</p>
+                      {emails.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {emails.map(email => (
+                            <Badge key={email} variant="outline" className="text-xs gap-1">
+                              <Mail className="h-3 w-3" />
+                              {email}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-destructive mt-1">
+                          Keine E-Mail-Adresse hinterlegt
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
               })}
             </div>
           </CardContent>

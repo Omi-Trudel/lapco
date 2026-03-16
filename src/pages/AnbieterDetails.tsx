@@ -12,6 +12,7 @@ import { ArrowLeft, Building2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AnbieterProfile } from '@/components/anbieter/AnbieterProfile';
 import { AnbieterRateCard } from '@/components/anbieter/AnbieterRateCard';
+import { InvitationEmailsEditor } from '@/components/anbieter/InvitationEmailsEditor';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useToast } from '@/hooks/use-toast';
 import { PerformanceOverview } from '@/components/srm/PerformanceOverview';
@@ -160,7 +161,10 @@ export default function AnbieterDetails() {
                 </TabsList>
 
                 <TabsContent value="profile">
-                  <AnbieterProfile anbieter={anbieter} />
+                  <div className="space-y-6">
+                    <AnbieterProfile anbieter={anbieter} />
+                    <InvitationEmailsEditor anbieterId={anbieter.id} />
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="rates">

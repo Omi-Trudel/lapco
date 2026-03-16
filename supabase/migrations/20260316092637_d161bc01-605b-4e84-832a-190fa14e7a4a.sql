@@ -1,0 +1,1 @@
+ALTER TABLE public.anbieter ADD COLUMN IF NOT EXISTS invitation_emails TEXT[] DEFAULT '{}';

@@ -140,10 +140,10 @@ const handler = async (req: Request): Promise<Response> => {
       };
     }
 
-    // Get provider details including contact information
+    // Get provider details including contact information and invitation emails
     const { data: providers, error: providersError } = await supabase
       .from('anbieter')
-      .select('id, name, ansprechpartner')
+      .select('id, name, ansprechpartner, invitation_emails')
       .in('id', selectedProviders);
 
     if (providersError) {
@@ -195,21 +195,30 @@ const handler = async (req: Request): Promise<Response> => {
     // Send emails to each provider
     for (const provider of providers) {
       try {
-        let contactEmail = null;
         let contactName = null;
+        let recipientEmails: string[] = [];
 
-        // Parse contact information from ansprechpartner field
+        // Use invitation_emails if available, otherwise fall back to ansprechpartner
+        const invEmails = provider.invitation_emails as string[] | null;
+        if (invEmails && invEmails.length > 0) {
+          recipientEmails = [...invEmails];
+          console.log(`Using ${invEmails.length} invitation_emails for provider:`, provider.name);
+        }
+
+        // Parse contact information from ansprechpartner field (fallback or for contactName)
         if (provider.ansprechpartner) {
           try {
             const contactData = JSON.parse(provider.ansprechpartner);
-            contactEmail = contactData.email;
             contactName = contactData.name;
+            if (recipientEmails.length === 0 && contactData.email) {
+              recipientEmails = [contactData.email];
+            }
           } catch (e) {
             console.warn("Failed to parse contact data for provider:", provider.id);
           }
         }
 
-        if (!contactEmail) {
+        if (recipientEmails.length === 0) {
           console.warn("No email found for provider:", provider.name);
           emailsFailed.push({
             provider: provider.name,
@@ -217,6 +226,8 @@ const handler = async (req: Request): Promise<Response> => {
           });
           continue;
         }
+
+        const contactEmail = recipientEmails[0]; // primary for placeholders
 
         // Replace placeholders in template
         let emailSubject = template.subject;
@@ -336,26 +347,33 @@ const handler = async (req: Request): Promise<Response> => {
         const fromName = (senderInfo?.name || "RFP System").trim();
         const fromAddress = `${fromName} <${fromEmailOnly}>`;
 
-        const emailResponse = await resend.emails.send({
-          from: fromAddress,
-          to: [contactEmail],
-          subject: emailSubject,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
-            ${emailBody.replace(/\n/g, '<br>')}
-          </div>`,
-        });
+        // Send to all recipient emails
+        for (const toEmail of recipientEmails) {
+          const emailResponse = await resend.emails.send({
+            from: fromAddress,
+            to: [toEmail],
+            subject: emailSubject,
+            html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
+              ${emailBody.replace(/\n/g, '<br>')}
+            </div>`,
+          });
 
-        if (emailResponse.error) {
-          console.error("Resend error for", contactEmail, emailResponse.error);
-          throw new Error(emailResponse.error.message || "Failed to send email");
+          if (emailResponse.error) {
+            console.error("Resend error for", toEmail, emailResponse.error);
+            emailsFailed.push({
+              provider: provider.name,
+              reason: `${toEmail}: ${emailResponse.error.message || "Failed to send email"}`
+            });
+            continue;
+          }
+
+          console.log("Email sent successfully to:", toEmail, emailResponse.data);
+          emailsSent.push({
+            provider: provider.name,
+            email: toEmail,
+            messageId: emailResponse.data?.id || null,
+          });
         }
-
-        console.log("Email sent successfully to:", contactEmail, emailResponse.data);
-        emailsSent.push({
-          provider: provider.name,
-          email: contactEmail,
-          messageId: emailResponse.data?.id || null,
-        });
 
       } catch (error) {
         console.error("Failed to send email to provider:", provider.name, error);
