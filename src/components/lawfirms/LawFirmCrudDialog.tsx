@@ -510,12 +510,12 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Name des Praxisbereichs"
+                placeholder={t('providers:lawFirm.practiceAreaName')}
               />
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Beschreibung"
+                placeholder={t('common:description')}
                 rows={3}
               />
               <div className="flex gap-2">
