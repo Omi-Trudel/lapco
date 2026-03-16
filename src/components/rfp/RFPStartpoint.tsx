@@ -123,7 +123,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       
       if (ownerError) {
         console.error("Error loading owner mandates:", ownerError);
-        toast.error("Fehler beim Laden der Mandate");
+        toast.error(t('rfp:startpoint.errorLoadingMandates'));
         return;
       }
 
