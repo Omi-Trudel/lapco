@@ -459,7 +459,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !name.trim() || !description.trim()) {
-      toast.error("Bitte alle Felder ausfüllen");
+      toast.error(t('providers:lawFirm.fillAllFields'));
       return;
     }
 
