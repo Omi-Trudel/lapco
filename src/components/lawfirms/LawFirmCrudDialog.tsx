@@ -924,12 +924,12 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel"
+                placeholder={t('providers:lawFirm.contentTitle')}
               />
               <Input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="URL (optional)"
+                placeholder={t('providers:lawFirm.urlOptional')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
