@@ -141,8 +141,8 @@ const formatOptions = [
     const fileName = `angebote_vergleich_${new Date().toISOString().split('T')[0]}.${exportFormat}`;
     
     toast({
-      title: "Export erfolgreich",
-      description: `Datei "${fileName}" wurde generiert.`,
+      title: t('proposals:exportDialog.exportSuccess'),
+      description: t('proposals:exportDialog.fileGenerated', { fileName }),
     });
 
     onOpenChange(false);
