@@ -826,18 +826,18 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Auszeichnung hinzufügen
+              {t('providers:lawFirm.addAward')}
             </Button>
           )}
         </>
