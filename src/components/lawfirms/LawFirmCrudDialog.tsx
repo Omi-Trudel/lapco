@@ -661,7 +661,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Referenz wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteReference'))) {
       await LawFirmCrudService.deleteCaseStudy(id);
       onRefresh();
     }
