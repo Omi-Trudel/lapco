@@ -21,8 +21,8 @@ import {
   FileText, 
   Building2, 
   Users, 
+  User,
   Settings,
-  Edit,
   Trash2,
   Copy,
   AlertCircle
