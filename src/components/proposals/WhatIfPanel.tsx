@@ -26,6 +26,7 @@ const formatCurrency = (amount: number) => {
 };
 
 export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPanelProps) {
+  const { t } = useTranslation(['proposals', 'common']);
   const [hoursModifier, setHoursModifier] = useState(100); // Percentage
   const [selectedPhase, setSelectedPhase] = useState<string>('');
   const [customHours, setCustomHours] = useState<Record<string, number>>({});
