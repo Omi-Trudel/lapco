@@ -335,9 +335,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (error) throw error;
 
       if (currentMandateId) {
-        toast.success(`Mandat erfolgreich aktualisiert! ID: ${data.id}`);
+        toast.success(t('rfp:startpoint.mandateUpdated', { id: data.id }));
       } else {
-        toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
+        toast.success(t('rfp:startpoint.mandateCreated', { id: data.id }));
         // Set the current mandate ID for future updates
         setCurrentMandateId(data.id);
       }
