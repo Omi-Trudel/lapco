@@ -497,10 +497,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                     <div className="flex flex-col w-full">
                       <div className="font-semibold">{mandate.title}</div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {mandate.description || "Keine Beschreibung"}
+                        {mandate.description || t('common:noDescription')}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Typ: {mandate.matter_type_id || "Nicht definiert"}
+                        {t('common:type')}: {mandate.matter_type_id || t('rfp:startpoint.notDefined')}
                       </div>
                     </div>
                     {selectedMandate?.id === mandate.id && <span className="ml-auto">✓</span>}
