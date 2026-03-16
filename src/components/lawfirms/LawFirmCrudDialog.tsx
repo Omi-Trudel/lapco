@@ -643,6 +643,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
 }
 
 function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [industry, setIndustry] = useState("");
