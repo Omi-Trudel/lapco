@@ -805,23 +805,23 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
               <Input
                 value={awardName}
                 onChange={(e) => setAwardName(e.target.value)}
-                placeholder="Name der Auszeichnung"
+                placeholder={t('providers:lawFirm.awardName')}
               />
               <Input
                 value={awardingBody}
                 onChange={(e) => setAwardingBody(e.target.value)}
-                placeholder="Vergabestelle"
+                placeholder={t('providers:lawFirm.awardingBody')}
               />
               <Input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Kategorie"
+                placeholder={t('providers:category')}
               />
               <Input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(parseInt(e.target.value))}
-                placeholder="Jahr"
+                placeholder={t('providers:lawFirm.year')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
