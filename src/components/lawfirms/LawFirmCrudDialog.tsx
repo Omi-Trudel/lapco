@@ -562,7 +562,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Anwalt wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteLawyer'))) {
       await LawFirmCrudService.deleteLawyer(id);
       onRefresh();
     }
