@@ -239,12 +239,12 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
               <TabsContent value="overview" className="space-y-4 pr-4">
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="name">Name *</Label>
+                    <Label htmlFor="name">{t('common:name')} *</Label>
                     <Input
                       id="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Kanzleiname"
+                      placeholder={t('providers:lawFirm.firmName')}
                     />
                   </div>
 
