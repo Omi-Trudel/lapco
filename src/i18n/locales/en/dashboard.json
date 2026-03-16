@@ -32,5 +32,23 @@
     "proposalComparisonDesc": "For multiple preferred law firms",
     "templates": "Templates",
     "templatesDesc": "Manage mandate templates"
+  },
+
+  "recentActivities": {
+    "title": "Current RFPs",
+    "viewAll": "View all activities",
+    "proposalPending": "Proposal pending",
+    "proposalReceived": "Proposal received",
+    "completed": "Completed",
+    "deadlineExpiring": "Deadline expiring",
+    "hoursAgo": "{{count}} hours ago",
+    "daysAgo": "{{count}} days ago"
+  },
+
+  "activeMandatesSection": {
+    "title": "Proposals submitted",
+    "noMandatesYet": "No active matters yet.",
+    "viewAllMandates": "View all matters",
+    "loadFailed": "Loading failed"
   }
 }

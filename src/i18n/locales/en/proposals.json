@@ -26,7 +26,10 @@
     "invited": "Invited",
     "submitted": "Submitted",
     "inProgress": "In Progress",
-    "providers": "Providers"
+    "providers": "Providers",
+    "draft": "Draft",
+    "notProvided": "Not Provided",
+    "providersSelected": "Providers Selected"
   },
   
   "proposalActions": {
@@ -52,5 +55,62 @@
     "totalBidValue": "Total Bid Value",
     "cancel": "Cancel",
     "confirm": "Award Mandate"
+  },
+
+  "whatIf": {
+    "title": "What-If Simulator",
+    "description": "Simulate changes to hour estimates and see the impact on total costs",
+    "globalHoursModification": "Global Hours Modification",
+    "hoursMultiplier": "Hours Multiplier",
+    "standard": "Standard",
+    "simulationResults": "Simulation Results",
+    "reset": "Reset",
+    "original": "Original",
+    "simulation": "Simulation",
+    "difference": "Difference",
+    "adjustWorkPackages": "Adjust Individual Work Packages"
+  },
+
+  "marketIntelligence": {
+    "title": "Market Intelligence",
+    "averagePrice": "Average Price",
+    "priceRange": "Price Range",
+    "savingsPotential": "Savings Potential",
+    "proposalsReceived": "Proposals Received",
+    "bestValue": "Best Value",
+    "marketOutliers": "Market Outliers",
+    "negotiationOpportunities": "Negotiation Opportunities",
+    "potentialSavings": "Potential Savings",
+    "negotiationRecommended": "Negotiation recommended",
+    "keyInsights": "Key Insights",
+    "complete": "complete",
+    "providersSubmitted": "of {{total}} providers have submitted their proposals.",
+    "highPriceSpread": "High price spread of {{percentage}} indicates significant negotiation opportunities.",
+    "outlierProposals": "proposal(s) deviate significantly from the market average.",
+    "suitableForNegotiation": "provider(s) could be suitable for negotiations."
+  },
+
+  "comparisonTable": {
+    "loadingComparison": "Loading comparison data...",
+    "noComparisonData": "No comparison data available",
+    "selectRfp": "Please select an RFP.",
+    "errorLoadingRfp": "Error loading RFP data.",
+    "notSpecified": "Not specified",
+    "providersSelected": "Providers selected",
+    "hourlyRates": "Hourly Rates",
+    "conditions": "Conditions",
+    "workPackageComparison": "Work Package Comparison",
+    "phaseWorkPackage": "Phase / Work Package",
+    "workPackages": "Work Packages",
+    "questions": "Questions",
+    "fixedPrice": "Fixed Price",
+    "hours": "hrs.",
+    "phases": "Phases"
+  },
+
+  "exportDialog": {
+    "noSelection": "No selection",
+    "selectAtLeastOne": "Please select at least one export option",
+    "cancel": "Cancel"
   }
 }

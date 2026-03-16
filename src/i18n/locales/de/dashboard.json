@@ -32,5 +32,23 @@
     "proposalComparisonDesc": "Für mehrere bevorzugte Kanzleien",
     "templates": "Vorlagen",
     "templatesDesc": "Für Mandatsvorlagen verwalten"
+  },
+
+  "recentActivities": {
+    "title": "Aktuelle Ausschreibungen",
+    "viewAll": "Alle Aktivitäten anzeigen",
+    "proposalPending": "Angebot ausstehend",
+    "proposalReceived": "Angebot eingegangen",
+    "completed": "Abgeschlossen",
+    "deadlineExpiring": "Frist läuft ab",
+    "hoursAgo": "vor {{count}} Stunden",
+    "daysAgo": "vor {{count}} Tagen"
+  },
+
+  "activeMandatesSection": {
+    "title": "Proposals submitted",
+    "noMandatesYet": "Noch keine aktiven Mandate.",
+    "viewAllMandates": "Alle Mandate anzeigen",
+    "loadFailed": "Laden fehlgeschlagen"
   }
 }
