@@ -348,8 +348,8 @@ export default function ExternalAnbieterBoard() {
       console.error('❌ [BOARD_SAVE] Exception:', error);
       console.error('❌ [BOARD_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       toast({
-        title: "❌ Speichern fehlgeschlagen",
-        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        title: t('external:board.errors.saveFailed'),
+        description: error instanceof Error ? error.message : t('common:unknownError'),
         variant: "destructive"
       });
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
