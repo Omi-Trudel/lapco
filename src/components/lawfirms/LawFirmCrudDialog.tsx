@@ -743,6 +743,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
 }
 
 function AwardsTab({ firmId, awards, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [awardName, setAwardName] = useState("");
   const [awardingBody, setAwardingBody] = useState("");
