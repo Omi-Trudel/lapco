@@ -293,7 +293,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error("Sie müssen angemeldet sein, um ein Mandat zu erstellen");
+        toast.error(t('rfp:startpoint.mustBeLoggedIn'));
         return;
       }
 
