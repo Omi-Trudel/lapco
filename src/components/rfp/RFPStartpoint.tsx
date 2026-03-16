@@ -701,14 +701,14 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 disabled={!isFormValid || isSaving}
                 onClick={handleCreateOrUpdateMandate}
               >
-                {isSaving ? "Speichere..." : (currentMandateId ? "Aktualisieren" : "Speichern")}
+                {isSaving ? t('rfp:startpoint.saving') : (currentMandateId ? t('rfp:startpoint.updating') : t('common:save'))}
               </Button>
               {currentMandateId && (
                 <Button variant="secondary" onClick={handleNewMandate}>
-                  Neues Mandat
+                  {t('rfp:startpoint.newMandate')}
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t('common:cancel')}</Button>
             </div>
           </CardContent>
         </Card>
