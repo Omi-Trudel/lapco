@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useOrganizationContext } from '@/providers/OrganizationProvider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -14,6 +15,7 @@ export function OrganizationGuard({
   requiredRole, 
   fallback 
 }: OrganizationGuardProps) {
+  const { t } = useTranslation('common');
   const { activeOrg, loading, error } = useOrganizationContext();
 
   if (loading) {
@@ -24,7 +26,7 @@ export function OrganizationGuard({
     return (
       <Alert>
         <AlertDescription>
-          Fehler beim Laden der Organisation: {error}
+          {t('errorLoadingOrg')}: {error}
         </AlertDescription>
       </Alert>
     );
@@ -34,17 +36,15 @@ export function OrganizationGuard({
     return fallback || (
       <Alert>
         <AlertDescription>
-          Keine aktive Organisation gefunden. Bitte kontaktieren Sie den Administrator.
+          {t('noActiveOrgFound')}
         </AlertDescription>
       </Alert>
     );
   }
 
-  // Check role requirements
   if (requiredRole) {
     const userRole = activeOrg.user_role;
     
-    // Special handling for systemadmin - they have access to everything
     if (userRole === 'systemadmin') {
       return <>{children}</>;
     }
@@ -57,7 +57,7 @@ export function OrganizationGuard({
       return fallback || (
         <Alert>
           <AlertDescription>
-            Unzureichende Berechtigung. Diese Aktion erfordert die Rolle "{requiredRole}".
+            {t('insufficientRole', { role: requiredRole })}
           </AlertDescription>
         </Alert>
       );

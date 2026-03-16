@@ -111,6 +111,31 @@
   "exportDialog": {
     "noSelection": "Keine Auswahl",
     "selectAtLeastOne": "Bitte wählen Sie mindestens eine Export-Option aus",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "title": "Angebote exportieren",
+    "description": "Wählen Sie die gewünschten Daten und das Exportformat für den Angebotsvergleich.",
+    "exportContents": "Export-Inhalte",
+    "exportFormat": "Exportformat",
+    "exportPreview": "Export-Vorschau",
+    "proposals": "Angebote",
+    "selectedContents": "Gewählte Inhalte",
+    "format": "Format",
+    "compliance": "Compliance",
+    "anonymized": "Anonymisiert",
+    "exportButton": "Exportieren",
+    "exportSuccess": "Export erfolgreich",
+    "fileGenerated": "Datei \"{{fileName}}\" wurde generiert.",
+    "summaryRankings": "Zusammenfassung & Rankings",
+    "summaryRankingsDesc": "Übersicht aller Angebote mit Metriken",
+    "detailedPricing": "Detaillierte Preisaufstellung",
+    "detailedPricingDesc": "Alle Arbeitspakete und Preise je Kanzlei",
+    "rateMatrix": "Stundensätze-Matrix",
+    "rateMatrixDesc": "Vollständige Rate Cards aller Anbieter",
+    "termsConditions": "Konditionen & Bedingungen",
+    "termsConditionsDesc": "Zahlungsbedingungen, Caps, Ausschlüsse",
+    "comparisonMetrics": "Vergleichsmetriken",
+    "comparisonMetricsDesc": "Comparison Value, Delta-Analyse",
+    "auditTrail": "Audit-Trail",
+    "auditTrailDesc": "Einreichungszeiten und Vollständigkeit"
   }
 }

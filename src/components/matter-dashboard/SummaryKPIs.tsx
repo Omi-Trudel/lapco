@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { KPICard } from '@/components/dashboard/KPICard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FileText, Euro, TrendingUp, Users } from 'lucide-react';
@@ -9,6 +10,8 @@ interface SummaryKPIsProps {
 }
 
 export function SummaryKPIs({ kpis, isLoading }: SummaryKPIsProps) {
+  const { t } = useTranslation('common');
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -20,12 +23,8 @@ export function SummaryKPIs({ kpis, isLoading }: SummaryKPIsProps) {
   }
 
   const formatCurrency = (amount: number) => {
-    if (amount >= 1000000) {
-      return `€${(amount / 1000000).toFixed(1)}M`;
-    }
-    if (amount >= 1000) {
-      return `€${(amount / 1000).toFixed(0)}k`;
-    }
+    if (amount >= 1000000) return `€${(amount / 1000000).toFixed(1)}M`;
+    if (amount >= 1000) return `€${(amount / 1000).toFixed(0)}k`;
     return `€${amount.toFixed(0)}`;
   };
 
@@ -50,15 +49,15 @@ export function SummaryKPIs({ kpis, isLoading }: SummaryKPIsProps) {
       <KPICard
         title="Billed"
         value={formatCurrency(kpis?.total_wip || 0)}
-        change={`${kpis?.wip_budget_ratio.toFixed(0)}% des Budgets`}
+        change={`${kpis?.wip_budget_ratio.toFixed(0)}% ${t('ofBudget')}`}
         changeType={kpis && kpis.wip_budget_ratio > 90 ? "negative" : kpis && kpis.wip_budget_ratio > 70 ? "neutral" : "positive"}
         icon={TrendingUp}
       />
       
       <KPICard
-        title="Bieter"
+        title="Bidders"
         value={`${kpis?.total_bids_submitted || 0} / ${kpis?.total_bidders_invited || 0}`}
-        change="Eingereicht / Eingeladen"
+        change={t('submittedSlashInvited')}
         changeType="neutral"
         icon={Users}
       />
