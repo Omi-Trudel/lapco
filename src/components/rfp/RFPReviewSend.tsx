@@ -12,8 +12,10 @@ import {
   AlertCircle, Mail
 } from "lucide-react";
 import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { de, enUS } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "@/hooks/useAuth";
 
 interface RFPReviewSendProps {
   data: any;
@@ -32,13 +34,15 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
   const [isTesting, setIsTesting] = useState(false);
   const [firmNames, setFirmNames] = useState<Record<string, string>>({});
   const { toast } = useToast();
+  const { t, i18n } = useTranslation('rfp');
+  const { user } = useAuth();
+
+  const dateFnsLocale = i18n.language === 'de' ? de : enUS;
 
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      // Load RFP data
       // RFPReviewSend is mainly a read-only component that displays all collected data
-      // No specific state needs to be restored here as it displays data from props
     }
   }, [data]);
 
@@ -75,14 +79,13 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
   const handleExportPDF = () => {
     toast({
-      title: "PDF Export",
-      description: "RFP wird als PDF generiert...",
+      title: t('reviewSend.pdfExport'),
+      description: t('reviewSend.pdfGenerating'),
     });
-    // Simulate PDF generation
     setTimeout(() => {
       toast({
-        title: "PDF erstellt",
-        description: "RFP wurde erfolgreich als PDF exportiert.",
+        title: t('reviewSend.pdfCreated'),
+        description: t('reviewSend.pdfCreatedDesc'),
       });
     }, 2000);
   };
@@ -94,8 +97,8 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       const selectedProviders: string[] = (data.selectedFirms || []).filter(Boolean);
       if (!selectedProviders.length) {
         toast({
-          title: "Keine Kanzleien ausgewählt",
-          description: "Bitte wählen Sie mindestens eine Kanzlei aus.",
+          title: t('reviewSend.noFirmsSelected'),
+          description: t('reviewSend.noFirmsSelectedDesc'),
           variant: "destructive",
         });
         return;
@@ -127,8 +130,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         rfpId: rfpId,
         baseUrl: window.location.origin,
         selectedProviders,
-        templateId: '122db296-d9d7-4cd7-8651-7798b6ebc8c8', // Explicit template ID for "Einladung RfP"
-        // Optional: Name wird in der Edge Function mit Fallback versehen
+        templateId: '122db296-d9d7-4cd7-8651-7798b6ebc8c8',
         senderInfo: {
           name: data.currentUserName || undefined,
           company: data.organizationName || undefined,
@@ -153,13 +155,12 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             .eq('id', data.selectedMandate.id);
         } catch (updateError) {
           console.error('Error updating mandate status to rfpd:', updateError);
-          // Don't fail the entire process if status update fails
         }
       }
 
       toast({
-        title: sent > 0 ? "RFP versendet" : "Versand abgeschlossen",
-        description: `Gesendet: ${sent} | Fehlgeschlagen: ${failed}`,
+        title: sent > 0 ? t('reviewSend.rfpSent') : t('reviewSend.sendComplete'),
+        description: t('reviewSend.sentCount', { sent, failed }),
         variant: failed > 0 && sent === 0 ? "destructive" : "default",
       });
 
@@ -167,15 +168,15 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       if (sent > 0) {
         setTimeout(() => {
           navigate('/rfps');
-        }, 1500); // Give user time to see the success message
+        }, 1500);
       }
 
       onNext({ sent: true, sentAt: new Date(), result: sendResult });
     } catch (err: any) {
       console.error('RFP send failed', err);
       toast({
-        title: "Fehler beim Versand",
-        description: err?.message || 'Bitte erneut versuchen.',
+        title: t('reviewSend.sendError'),
+        description: err?.message || t('reviewSend.tryAgain'),
         variant: "destructive",
       });
     } finally {
@@ -185,7 +186,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
   const generateAnbieterBoards = async (selectedProviders: string[]) => {
     try {
-      // Get the mandate data for this RFP
       const { data: rfpData, error: rfpError } = await supabase
         .from('rfps')
         .select('mandate_id')
@@ -194,7 +194,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       if (rfpError) throw rfpError;
 
-      // Get the mandate data to check if it has a template
       const { data: mandateData, error: mandateError } = await supabase
         .from('mandates')
         .select('template_id')
@@ -205,8 +204,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
       let boardData;
 
-      // CRITICAL FIX: Query mandate_work_packages for buyer's customizations
-      // This is the ONLY correct source for RFP data - it contains all customizations
       console.log('🔧 [RFP Board Generation] Fetching customized mandate work packages for mandate:', rfpData.mandate_id);
       
       const { data: mandateWorkPackages, error: wpError } = await supabase
@@ -223,12 +220,10 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       if (mandateWorkPackages && mandateWorkPackages.length > 0) {
         console.log(`✅ [RFP Board Generation] Found ${mandateWorkPackages.length} customized work packages`);
         
-        // Build phases map from bucket_id
         const phaseMap = new Map();
         const workPackagesArray: any[] = [];
         
         mandateWorkPackages.forEach((wp, index) => {
-          // Build phases/buckets map
           if (wp.bucket_id && !phaseMap.has(wp.bucket_id)) {
             phaseMap.set(wp.bucket_id, {
               id: wp.bucket_id,
@@ -239,7 +234,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             });
           }
           
-          // Map work package with ALL buyer customizations
           workPackagesArray.push({
             id: wp.work_package_id,
             title: wp.title,
@@ -248,26 +242,18 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             phase_id: wp.phase_id,
             position: wp.position || index,
             status: wp.status || 'open',
-            
-            // CRITICAL: Preserve ALL buyer customizations
             in_scope: wp.in_scope || [],
             out_of_scope: wp.out_of_scope || [],
             assumptions: wp.assumptions || '',
-            questions: wp.questions || [], // ← KEY FIELD for questionnaire
-            
-            // Pricing data from buyer's customization
+            questions: wp.questions || [],
             pricing_type: wp.pricing_type || 'aufwand',
             pricing_details: wp.pricing_details || {},
             pricing: wp.pricing || wp.fee_model,
             currency: wp.currency || 'EUR',
             fee_model: wp.fee_model,
-            
-            // Additional fields
             owner_id: wp.owner_id,
             deadline: wp.deadline,
             external_comments: wp.external_comments,
-            
-            // Preserve original mandate work package ID for traceability
             mandate_work_package_id: wp.id
           });
         });
@@ -283,7 +269,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         console.log(`   - Work Packages: ${boardData.work_packages.length}`);
         
       } else {
-        // Fallback: read from matter_templates.phases JSON (work packages may not yet be in individual table)
         console.warn('⚠️ [RFP Board Generation] No mandate work packages found, falling back to matter_templates.phases JSON');
         
         const { data: matterTemplate, error: mtError } = await supabase
@@ -304,7 +289,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
           
           console.log(`✅ [RFP Board Generation] Found ${workPackages.length} work packages from matter_templates JSON`);
           
-          // Build phases from buckets
           const phases = buckets.map((b: any, idx: number) => ({
             id: b.id,
             name: b.name || b.title,
@@ -313,7 +297,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             title: b.title || b.name
           }));
           
-          // Map work packages preserving all fields including questions with document_upload_enabled
           const wpArray = workPackages.map((wp: any, idx: number) => ({
             id: wp.id,
             title: wp.title,
@@ -342,16 +325,12 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             team_staffing: data.teamStaffing || []
           };
         } else {
-          // Last resort fallback to legacy phases table
           console.warn('⚠️ [RFP Board Generation] No matter_templates found either, using legacy getMandateStructure');
           boardData = await getMandateStructure(rfpData.mandate_id);
         }
       }
 
-
-      // Create Anbieter-specific boards for each selected provider
       const boardPromises = selectedProviders.map(async (anbieterId) => {
-        // Generate access token directly using database function
         const { data: tokenData, error: tokenError } = await supabase
           .rpc('generate_access_token');
 
@@ -366,7 +345,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             rfp_id: rfpId,
             anbieter_id: anbieterId,
             board_data: boardData,
-            access_token: tokenData, // Use generated token directly
+            access_token: tokenData,
             status: 'pending'
           });
 
@@ -379,21 +358,20 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       await Promise.all(boardPromises);
       
       toast({
-        title: "Anbieter-Boards erstellt",
-        description: `${selectedProviders.length} individuelle Kanban-Boards wurden generiert.`,
+        title: t('reviewSend.boardsCreated'),
+        description: t('reviewSend.boardsCreatedDesc', { count: selectedProviders.length }),
       });
     } catch (error) {
       console.error('Error generating Anbieter boards:', error);
       toast({
-        title: "Fehler bei Board-Erstellung",
-        description: "Anbieter-Boards konnten nicht erstellt werden.",
+        title: t('reviewSend.boardCreationError'),
+        description: t('reviewSend.boardCreationErrorDesc'),
         variant: "destructive",
       });
       throw error;
     }
   };
 
-  // Helper function to get mandate structure from database
   const getMandateStructure = async (mandateId: string) => {
     const { data: phasesData, error: phasesError } = await supabase
       .from('phases')
@@ -439,7 +417,6 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
     };
   };
 
-  // Helper function to get phase colors
   const getPhaseColor = (phaseName: string) => {
     const colorMap: Record<string, string> = {
       preparation: '#3B82F6',
@@ -455,18 +432,23 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
   const handleSendTest = async () => {
     try {
       setIsTesting(true);
+      const testEmail = user?.email || '';
+      if (!testEmail) {
+        toast({ title: t('reviewSend.testEmailError'), description: t('reviewSend.tryAgain'), variant: 'destructive' });
+        return;
+      }
       const { data, error } = await supabase.functions.invoke('send-test-email', {
         body: {
-          to: 'achim.tschauder@365forlegal.com',
-          fromEmail: 'achim.tschauder@365forlegal.com',
-          fromName: '365forlegal',
+          to: testEmail,
+          fromEmail: testEmail,
+          fromName: 'eRfP',
         },
       });
       if (error) throw error;
-      toast({ title: 'Test-E-Mail gesendet', description: 'Bitte Posteingang prüfen.' });
+      toast({ title: t('reviewSend.testEmailSent'), description: t('reviewSend.checkInbox') });
     } catch (err: any) {
       console.error('Test email failed', err);
-      toast({ title: 'Fehler beim Testversand', description: err.message || 'Bitte erneut versuchen.', variant: 'destructive' });
+      toast({ title: t('reviewSend.testEmailError'), description: err.message || t('reviewSend.tryAgain'), variant: 'destructive' });
     } finally {
       setIsTesting(false);
     }
@@ -474,12 +456,12 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
   const getCompletionStatus = () => {
     const checks = [
-      { name: "Startpunkt gewählt", completed: !!data.startpunktGewaehlt },
-      { name: "Struktur definiert", completed: !!(data.summary?.title || data.selectedMandate?.title) },
-      { name: "Preismodell festgelegt", completed: !!data.pricingModel },
-      { name: "Fragen erstellt", completed: !!data.questions?.length },
-      { name: "Einstellungen konfiguriert", completed: !!data.deadline },
-      { name: "Kanzleien ausgewählt", completed: !!(data.selectedFirms?.length || data.manualEmails?.length) }
+      { name: t('reviewSend.startpointSelected'), completed: !!data.startpunktGewaehlt },
+      { name: t('reviewSend.structureDefined'), completed: !!(data.summary?.title || data.selectedMandate?.title) },
+      { name: t('reviewSend.pricingSet'), completed: !!data.pricingModel },
+      { name: t('reviewSend.questionsCreated'), completed: !!data.questions?.length },
+      { name: t('reviewSend.settingsConfigured'), completed: !!data.deadline },
+      { name: t('reviewSend.firmsSelected'), completed: !!(data.selectedFirms?.length || data.manualEmails?.length) }
     ];
     
     const completed = checks.filter(check => check.completed).length;
@@ -498,10 +480,10 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             <div className="flex items-center justify-between">
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Eye className="h-5 w-5" />
-                RFP Vorschau (Kanzlei-Sicht)
+                {t('reviewSend.rfpPreview')}
               </CardTitle>
               <Button variant="outline" onClick={() => setIsPreviewMode(false)}>
-                Bearbeiten
+                {t('reviewSend.edit')}
               </Button>
             </div>
           </CardHeader>
@@ -515,17 +497,17 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                 {data.summary?.title || "Request for Proposal"}
               </h1>
               <p className="text-muted-foreground">
-                Einreichungsfrist: {data.deadline ? format(data.deadline, "PPP", { locale: de }) : "Nicht festgelegt"}
+                {t('reviewSend.submissionDeadline')}: {data.deadline ? format(data.deadline, "PPP", { locale: dateFnsLocale }) : t('reviewSend.notSet')}
               </p>
             </div>
 
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-legal-gray">Mandat-Zusammenfassung</h2>
+              <h2 className="text-lg font-semibold text-legal-gray">{t('reviewSend.mandateSummary')}</h2>
               <p className="text-sm leading-relaxed">{data.summary?.description}</p>
               
               {data.summary?.objectives && (
                 <div>
-                  <h3 className="font-medium text-legal-gray mb-2">Ziele:</h3>
+                  <h3 className="font-medium text-legal-gray mb-2">{t('reviewSend.goals')}:</h3>
                   <ul className="list-disc list-inside space-y-1 text-sm">
                     {data.summary.objectives.filter(Boolean).map((obj: string, index: number) => (
                       <li key={index}>{obj}</li>
@@ -537,14 +519,14 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
             {data.phases && data.phases.length > 0 && (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold text-legal-gray">Projektphasen</h2>
+                <h2 className="text-lg font-semibold text-legal-gray">{t('reviewSend.projectPhases')}</h2>
                 {data.phases.map((phase: any, index: number) => (
                   <Card key={index} className="p-4 border">
                     <h3 className="font-medium mb-2">{phase.name}</h3>
                     <p className="text-sm text-muted-foreground mb-2">{phase.description}</p>
                     <div className="flex gap-4 text-xs">
-                      {phase.budget && <span>Budget: {phase.budget}</span>}
-                      {phase.duration && <span>Dauer: {phase.duration}</span>}
+                      {phase.budget && <span>{t('structure.budget')}: {phase.budget}</span>}
+                      {phase.duration && <span>{t('structure.duration')}: {phase.duration}</span>}
                     </div>
                   </Card>
                 ))}
@@ -553,7 +535,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
             {data.questions && data.questions.length > 0 && (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold text-legal-gray">Fragen</h2>
+                <h2 className="text-lg font-semibold text-legal-gray">{t('reviewSend.questions')}</h2>
                 {data.questions.map((question: any, index: number) => (
                   <div key={index} className="p-4 bg-secondary rounded-lg">
                     <div className="flex items-start justify-between mb-2">
@@ -562,7 +544,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
                         <Badge variant="outline" className="text-xs">{question.type}</Badge>
                         {question.required && (
                           <Badge className="bg-destructive text-destructive-foreground text-xs">
-                            Pflicht
+                            {t('reviewSend.required')}
                           </Badge>
                         )}
                       </div>
@@ -576,33 +558,33 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
 
         <div className="flex justify-between">
           <Button variant="outline" onClick={() => setIsPreviewMode(false)}>
-            Zurück zur Bearbeitung
+            {t('reviewSend.backToEdit')}
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleExportPDF}>
               <Download className="h-4 w-4 mr-2" />
-              Als PDF exportieren
+              {t('reviewSend.exportAsPdf')}
             </Button>
             <Button variant="outline" onClick={handleSendTest} disabled={isTesting}>
               {isTesting ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Sende Test...
+                  {t('reviewSend.sendingTest')}
                 </>
               ) : (
-                <>Test-E-Mail senden</>
+                <>{t('reviewSend.sendTestEmail')}</>
               )}
             </Button>
             <Button variant="professional" onClick={handleSend} disabled={isSending}>
               {isSending ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Wird gesendet...
+                  {t('reviewSend.sending')}
                 </>
               ) : (
                 <>
                   <Send className="h-4 w-4 mr-2" />
-                  RFP versenden
+                  {t('reviewSend.rfpSend')}
                 </>
               )}
             </Button>
@@ -619,14 +601,14 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <CheckCircle className="h-5 w-5" />
-            RFP-Status
+            {t('reviewSend.rfpStatus')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between mb-4">
-            <span className="text-sm font-medium">Vollständigkeit</span>
+            <span className="text-sm font-medium">{t('reviewSend.completeness')}</span>
             <Badge className={isComplete ? "bg-accent text-accent-foreground" : "bg-warning text-warning-foreground"}>
-              {status.completed}/{status.total} abgeschlossen
+              {status.completed}/{status.total} {t('reviewSend.completed')}
             </Badge>
           </div>
           
@@ -650,61 +632,61 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       {/* Summary Overview */}
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Übersicht</TabsTrigger>
-          <TabsTrigger value="content">Inhalte</TabsTrigger>
-          <TabsTrigger value="recipients">Empfänger</TabsTrigger>
-          <TabsTrigger value="settings">Einstellungen</TabsTrigger>
+          <TabsTrigger value="overview">{t('reviewSend.overview')}</TabsTrigger>
+          <TabsTrigger value="content">{t('reviewSend.content')}</TabsTrigger>
+          <TabsTrigger value="recipients">{t('reviewSend.recipients')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('reviewSend.settings')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">RFP Zusammenfassung</CardTitle>
+              <CardTitle className="text-legal-gray">{t('reviewSend.rfpSummary')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Titel:</span>
-                    <span className="text-sm">{data.summary?.title || "Nicht festgelegt"}</span>
+                    <span className="font-medium">{t('reviewSend.titleLabel')}:</span>
+                    <span className="text-sm">{data.summary?.title || t('reviewSend.notSet')}</span>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <Euro className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Preismodell:</span>
-                    <Badge variant="outline">{data.pricingModel || "Nicht festgelegt"}</Badge>
+                    <span className="font-medium">{t('reviewSend.pricingModelLabel')}:</span>
+                    <Badge variant="outline">{data.pricingModel || t('reviewSend.notSet')}</Badge>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <Target className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Fragen:</span>
-                    <span className="text-sm">{data.questions?.length || 0} Fragen</span>
+                    <span className="font-medium">{t('reviewSend.questionsLabel')}:</span>
+                    <span className="text-sm">{t('reviewSend.questionsCount', { count: data.questions?.length || 0 })}</span>
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Deadline:</span>
+                    <span className="font-medium">{t('reviewSend.deadlineLabel')}:</span>
                     <span className="text-sm">
-                      {data.deadline ? format(data.deadline, "PPP", { locale: de }) : "Nicht festgelegt"}
+                      {data.deadline ? format(data.deadline, "PPP", { locale: dateFnsLocale }) : t('reviewSend.notSet')}
                     </span>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-primary" />
-                    <span className="font-medium">Kanzleien:</span>
+                    <span className="font-medium">{t('reviewSend.firmsLabel')}:</span>
                     <span className="text-sm">
-                      {(data.selectedFirms?.length || 0) + (data.manualEmails?.filter((e: string) => e.trim()).length || 0)} ausgewählt
+                      {(data.selectedFirms?.length || 0) + (data.manualEmails?.filter((e: string) => e.trim()).length || 0)} {t('reviewSend.selected')}
                     </span>
                   </div>
                   
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-primary" />
-                    <span className="font-medium">DEI-Modul:</span>
+                    <span className="font-medium">{t('reviewSend.deiModuleLabel')}:</span>
                     <Badge variant={data.enableDEI ? "default" : "outline"}>
-                      {data.enableDEI ? "Aktiviert" : "Deaktiviert"}
+                      {data.enableDEI ? t('reviewSend.enabled') : t('reviewSend.disabled')}
                     </Badge>
                   </div>
                 </div>
@@ -716,15 +698,15 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         <TabsContent value="content" className="space-y-4">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Inhaltsübersicht</CardTitle>
+              <CardTitle className="text-legal-gray">{t('reviewSend.contentOverview')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <h4 className="font-medium mb-2">Zusammenfassung:</h4>
+                <h4 className="font-medium mb-2">{t('reviewSend.summaryLabel')}:</h4>
                 <p className="text-sm text-muted-foreground p-3 bg-secondary rounded">
                   {data.summary?.zusammenfassung ? 
                     data.summary.zusammenfassung.replace(/<[^>]*>/g, '') : 
-                    "Keine Zusammenfassung verfügbar"}
+                    t('reviewSend.noSummaryAvailable')}
                 </p>
               </div>
               
@@ -737,17 +719,17 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Mail className="h-5 w-5" />
-                Empfänger-Details
+                {t('reviewSend.recipientDetails')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {data.selectedFirms && data.selectedFirms.length > 0 && (
                 <div>
-                  <h4 className="font-medium mb-2">Ausgewählte Kanzleien:</h4>
+                  <h4 className="font-medium mb-2">{t('reviewSend.selectedFirms')}:</h4>
                   <div className="flex flex-wrap gap-2">
                     {data.selectedFirms.map((firmId: string) => (
                       <Badge key={firmId} variant="outline">
-                        {firmNames[firmId] || `Kanzlei #${firmId}`}
+                        {firmNames[firmId] || t('reviewSend.firmFallback', { id: firmId })}
                       </Badge>
                     ))}
                   </div>
@@ -756,7 +738,7 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
               
               {data.manualEmails && data.manualEmails.filter((e: string) => e.trim()).length > 0 && (
                 <div>
-                  <h4 className="font-medium mb-2">Manuelle E-Mails:</h4>
+                  <h4 className="font-medium mb-2">{t('reviewSend.manualEmails')}:</h4>
                   <div className="space-y-1">
                     {data.manualEmails.filter((e: string) => e.trim()).map((email: string, index: number) => (
                       <div key={index} className="text-sm p-2 bg-secondary rounded">
@@ -773,31 +755,31 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         <TabsContent value="settings" className="space-y-4">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="text-legal-gray">Konfiguration</CardTitle>
+              <CardTitle className="text-legal-gray">{t('reviewSend.configuration')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="font-medium">Konfliktprüfung:</span>
+                  <span className="font-medium">{t('reviewSend.conflictCheck')}:</span>
                   <Badge variant={data.conflictCheck ? "default" : "outline"} className="ml-2">
-                    {data.conflictCheck ? "Aktiviert" : "Deaktiviert"}
+                    {data.conflictCheck ? t('reviewSend.enabled') : t('reviewSend.disabled')}
                   </Badge>
                 </div>
                 
                 <div>
-                  <span className="font-medium">Reverse Auction:</span>
+                  <span className="font-medium">{t('reviewSend.reverseAuction')}:</span>
                   <Badge variant={data.auctionEnabled ? "default" : "outline"} className="ml-2">
-                    {data.auctionEnabled ? "Aktiviert" : "Deaktiviert"}
+                    {data.auctionEnabled ? t('reviewSend.enabled') : t('reviewSend.disabled')}
                   </Badge>
                 </div>
                 
                 <div>
-                  <span className="font-medium">Kategorie:</span>
-                  <span className="ml-2">{data.tracking?.category || "Nicht festgelegt"}</span>
+                  <span className="font-medium">{t('reviewSend.categoryLabel')}:</span>
+                  <span className="ml-2">{data.tracking?.category || t('reviewSend.notSet')}</span>
                 </div>
                 
                 <div>
-                  <span className="font-medium">Priorität:</span>
+                  <span className="font-medium">{t('reviewSend.priorityLabel')}:</span>
                   <Badge variant="outline" className="ml-2">
                     {data.tracking?.priority || "Medium"}
                   </Badge>
@@ -811,33 +793,33 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
       {/* Actions */}
       <div className="flex justify-between">
         <Button variant="outline" onClick={onPrev}>
-          Zurück
+          {t('reviewSend.back')}
         </Button>
         
         <div className="flex gap-2">
           {onSave && (
             <Button variant="outline" onClick={() => onSave?.()}>
-              Save as Draft
+              {t('reviewSend.saveAsDraft')}
             </Button>
           )}
           
           <Button variant="outline" onClick={handlePreview}>
             <Eye className="h-4 w-4 mr-2" />
-            Vorschau
+            {t('reviewSend.preview')}
           </Button>
           
           <Button variant="outline" onClick={handleExportPDF}>
             <Download className="h-4 w-4 mr-2" />
-            PDF Export
+            {t('reviewSend.pdfExport')}
           </Button>
           <Button variant="outline" onClick={handleSendTest} disabled={isTesting}>
             {isTesting ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                Sende Test...
+                {t('reviewSend.sendingTest')}
               </>
             ) : (
-              <>Test-E-Mail senden</>
+              <>{t('reviewSend.sendTestEmail')}</>
             )}
           </Button>
           
@@ -849,12 +831,12 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
             {isSending ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                Wird gesendet...
+                {t('reviewSend.sending')}
               </>
             ) : (
               <>
                 <Send className="h-4 w-4 mr-2" />
-                RFP versenden
+                {t('reviewSend.rfpSend')}
               </>
             )}
           </Button>

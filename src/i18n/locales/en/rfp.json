@@ -246,7 +246,8 @@
     "testEmailSent": "Test email sent",
     "checkInbox": "Please check your inbox.",
     "testEmailError": "Error sending test",
-    "back": "Back"
+    "back": "Back",
+    "saveAsDraft": "Save as Draft"
   },
 
   "aiScoping": {

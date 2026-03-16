@@ -246,7 +246,8 @@
     "testEmailSent": "Test-E-Mail gesendet",
     "checkInbox": "Bitte Posteingang prüfen.",
     "testEmailError": "Fehler beim Testversand",
-    "back": "Zurück"
+    "back": "Zurück",
+    "saveAsDraft": "Als Entwurf speichern"
   },
 
   "aiScoping": {
