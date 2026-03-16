@@ -413,6 +413,19 @@ const TemplateManager: React.FC = () => {
       }
       return;
     }
+
+    // Copy from system to company (admin only)
+    if (source.droppableId === 'system' && destination.droppableId === 'company') {
+      if (!isAdmin) {
+        toast.error('Nur Administratoren können Systemvorlagen kopieren');
+        return;
+      }
+      const template = systemTemplates.find((t) => t.id === draggableId);
+      if (template) {
+        await handleCopyTemplate(template, 'system', 'company');
+      }
+      return;
+    }
   };
 
   const handleCopyTemplate = async (template: Template, sourceType: string, targetType: 'company' | 'personal') => {
