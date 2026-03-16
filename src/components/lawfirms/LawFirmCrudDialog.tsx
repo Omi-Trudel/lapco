@@ -549,7 +549,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !name.trim() || !title.trim()) {
-      toast.error("Bitte Name und Titel eingeben");
+      toast.error(t('providers:lawFirm.enterNameAndTitle'));
       return;
     }
 
