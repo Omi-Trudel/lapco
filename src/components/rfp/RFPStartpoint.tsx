@@ -595,12 +595,12 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       {showForm && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="text-legal-gray">Neues Mandat erstellen</CardTitle>
+          <CardTitle className="text-legal-gray">{t('rfp:startpoint.newMandateTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="title">Titel</Label>
+                <Label htmlFor="title">{t('rfp:startpoint.mandateTitle')}</Label>
                 <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
               </div>
               <div>
