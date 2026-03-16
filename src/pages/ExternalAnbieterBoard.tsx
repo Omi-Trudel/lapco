@@ -44,6 +44,8 @@ export default function ExternalAnbieterBoard() {
   const navigate = useNavigate();
   const { externalUser } = useExternalAuth();
   const { toast } = useToast();
+  const { t, i18n } = useTranslation(['external', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
   
   const [loading, setLoading] = useState(true);
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
