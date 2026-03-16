@@ -60,8 +60,13 @@ export default function TemplateWorkflow() {
             error = 'No matter template found';
           }
         } else {
-          // For all non-matter templates, user should have edit rights by default
-          setIsReadOnly(false);
+          // For company templates, only admins can edit
+          // For personal templates, only the owner can edit (RLS enforces this)
+          if (templateType === 'company') {
+            setIsReadOnly(!isAdmin);
+          } else {
+            setIsReadOnly(false);
+          }
           // Use consolidated service for template loading
           const tableMap = {
             personal: 'personal_templates',
