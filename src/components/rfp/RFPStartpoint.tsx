@@ -350,7 +350,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       
     } catch (error) {
       console.error("Error saving mandate:", error);
-      toast.error("Fehler beim Speichern des Mandats");
+      toast.error(t('rfp:startpoint.errorSavingMandate'));
     } finally {
       setIsSaving(false);
     }
