@@ -462,7 +462,7 @@ const TemplateManager: React.FC = () => {
         phases: template.phases,
         status_template: 'active',
         created_by: userId,
-        organization_id: organizationId
+        organization_id: activeOrgId
       };
 
       // Add source reference
