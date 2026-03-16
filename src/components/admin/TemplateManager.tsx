@@ -633,7 +633,7 @@ const TemplateManager: React.FC = () => {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  {(type === 'personal' || type === 'company') && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
+                  {((type === 'personal') || (type === 'company' && isAdmin)) && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
