@@ -619,10 +619,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="lead_counsel">Lead Counsel</Label>
+                <Label htmlFor="lead_counsel">{t('rfp:startpoint.leadCounsel')}</Label>
                 <Select value={leadCounsel} onValueChange={setLeadCounsel}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Lead Counsel auswählen" />
+                    <SelectValue placeholder={t('rfp:startpoint.selectLeadCounsel')} />
                   </SelectTrigger>
                   <SelectContent>
                     {profiles.map((profile) => (
