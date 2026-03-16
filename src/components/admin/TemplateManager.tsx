@@ -398,7 +398,7 @@ const TemplateManager: React.FC = () => {
     if (source.droppableId === 'company' && destination.droppableId === 'personal') {
       const template = companyTemplates.find((t) => t.id === draggableId);
       if (template) {
-        await handleMoveTemplate(template, 'company', 'personal');
+        await handleMoveTemplate(template, 'company', 'personal', destination.index);
       }
       return;
     }
@@ -407,7 +407,7 @@ const TemplateManager: React.FC = () => {
     if (source.droppableId === 'personal' && destination.droppableId === 'company') {
       const template = personalTemplates.find((t) => t.id === draggableId);
       if (template) {
-        await handleMoveTemplate(template, 'personal', 'company');
+        await handleMoveTemplate(template, 'personal', 'company', destination.index);
       }
       return;
     }
