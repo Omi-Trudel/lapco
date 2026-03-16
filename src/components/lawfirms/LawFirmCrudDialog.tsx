@@ -226,12 +226,12 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-6">
-              <TabsTrigger value="overview">Überblick</TabsTrigger>
-              <TabsTrigger value="practice">Praxis</TabsTrigger>
-              <TabsTrigger value="lawyers">Anwälte</TabsTrigger>
-              <TabsTrigger value="cases">Referenzen</TabsTrigger>
-              <TabsTrigger value="awards">Awards</TabsTrigger>
-              <TabsTrigger value="thought">Content</TabsTrigger>
+              <TabsTrigger value="overview">{t('providers:lawFirm.overview')}</TabsTrigger>
+              <TabsTrigger value="practice">{t('providers:lawFirm.practice')}</TabsTrigger>
+              <TabsTrigger value="lawyers">{t('providers:lawFirm.lawyers')}</TabsTrigger>
+              <TabsTrigger value="cases">{t('providers:lawFirm.cases')}</TabsTrigger>
+              <TabsTrigger value="awards">{t('providers:lawFirm.awards')}</TabsTrigger>
+              <TabsTrigger value="thought">{t('providers:lawFirm.thought')}</TabsTrigger>
             </TabsList>
 
             <ScrollArea className="h-[60vh] mt-4">
