@@ -221,7 +221,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
         {loading && mode === "edit" ? (
           <div className="flex items-center justify-center py-12">
-            <LoadingSpinner size="lg" text="Lade Daten..." />
+            <LoadingSpinner size="lg" text={t('providers:lawFirm.loadingData')} />
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
