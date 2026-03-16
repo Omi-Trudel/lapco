@@ -21,8 +21,8 @@ import {
   FileText, 
   Building2, 
   Users, 
+  User,
   Settings,
-  Edit,
   Trash2,
   Copy,
   AlertCircle
@@ -500,8 +500,8 @@ function TemplateCard({ template, type }: { template: Template; type: string }) 
 
           <div className="flex items-center gap-1 pt-2">
             <Button size="sm" variant="outline" className="flex-1">
-              <Edit className="h-3 w-3 mr-1" />
-              Bearbeiten
+              <User className="h-3 w-3 mr-1" />
+              Profil
             </Button>
             <Button size="sm" variant="outline">
               <Copy className="h-3 w-3" />
