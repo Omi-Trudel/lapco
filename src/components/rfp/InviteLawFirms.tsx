@@ -30,6 +30,7 @@ interface Anbieter {
   afa_rate?: number;
   mandate_count?: number;
   ansprechpartner?: string;
+  invitation_emails?: string[];
 }
 
 export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsProps) {
