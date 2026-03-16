@@ -156,10 +156,10 @@ const formatOptions = [
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Download className="h-5 w-5" />
-            Angebote exportieren
+            {t('proposals:exportDialog.title')}
           </DialogTitle>
           <DialogDescription>
-            Wählen Sie die gewünschten Daten und das Exportformat für den Angebotsvergleich.
+            {t('proposals:exportDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
