@@ -581,10 +581,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           <CardContent>
             <div className="text-center py-6">
               <p className="text-muted-foreground mb-4">
-                Wählen Sie ein aktives Mandat aus oder erstellen Sie ein neues.
+                {t('rfp:startpoint.selectOrCreate')}
               </p>
               <Button variant="outline" onClick={() => setShowForm(true)}>
-                <Plus className="h-4 w-4 mr-2" /> Neues Mandat erstellen
+                <Plus className="h-4 w-4 mr-2" /> {t('rfp:startpoint.createNewMandate')}
               </Button>
             </div>
           </CardContent>
