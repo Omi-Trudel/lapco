@@ -476,6 +476,12 @@ export function ExternalWorkPackageDrawer({
                   title="In Scope"
                   items={mode === 'buyer' ? inScope : (workPackage.in_scope || [])}
                   onItemsChange={setInScope}
+                  onMoveItem={mode === 'buyer' ? (index) => {
+                    const moved = inScope[index];
+                    setInScope(prev => prev.filter((_, i) => i !== index));
+                    setOutOfScope(prev => [...prev, moved]);
+                  } : undefined}
+                  moveTooltip="Move to Out of Scope"
                   placeholder="Neuen In-Scope Punkt hinzufügen..."
                   readOnly={mode === 'bidder'}
                   icon={<CheckCircle className="h-4 w-4 text-success" />}
@@ -485,6 +491,12 @@ export function ExternalWorkPackageDrawer({
                   title="Out of Scope"
                   items={mode === 'buyer' ? outOfScope : (workPackage.out_of_scope || [])}
                   onItemsChange={setOutOfScope}
+                  onMoveItem={mode === 'buyer' ? (index) => {
+                    const moved = outOfScope[index];
+                    setOutOfScope(prev => prev.filter((_, i) => i !== index));
+                    setInScope(prev => [...prev, moved]);
+                  } : undefined}
+                  moveTooltip="Move to In Scope"
                   placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
                   readOnly={mode === 'bidder'}
                   icon={<div className="h-4 w-4 rounded-full border-2 border-muted" />}

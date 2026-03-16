@@ -909,6 +909,15 @@ export function EnhancedWorkPackageDrawer({
                         title=""
                         items={editedWorkPackage.out_of_scope || []}
                         onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, out_of_scope: items } : null)}
+                        onMoveItem={isReadOnly ? undefined : (index) => {
+                          setEditedWorkPackage(prev => {
+                            if (!prev) return null;
+                            const outOfScope = [...(prev.out_of_scope || [])];
+                            const [moved] = outOfScope.splice(index, 1);
+                            return { ...prev, out_of_scope: outOfScope, in_scope: [...(prev.in_scope || []), moved] };
+                          });
+                        }}
+                        moveTooltip="Move to In Scope"
                         placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
                         readOnly={isReadOnly}
                       />
