@@ -125,10 +125,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                   />
                   <ProviderCrudDialog
                     mode="delete"
-                    provider={{
-                      ...provider,
-                      specialties: provider.specialties.map(s => s.name)
-                    } as any}
+                    provider={provider}
                     onSuccess={onUpdate}
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
