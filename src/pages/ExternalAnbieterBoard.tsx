@@ -294,8 +294,8 @@ export default function ExternalAnbieterBoard() {
     if (!externalUser || !rfpInvitationId) {
       console.error('❌ [BOARD_SAVE] Missing authentication data!');
       toast({
-        title: "❌ Fehler", 
-        description: "Authentifizierung oder RFP-Daten fehlen",
+        title: t('common:error'), 
+        description: t('external:board.errors.authMissing'),
         variant: "destructive",
       });
       return { success: false, error: 'Missing auth or RFP data' };
