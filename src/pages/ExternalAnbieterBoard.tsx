@@ -430,10 +430,10 @@ export default function ExternalAnbieterBoard() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-destructive mb-4">Board oder RFP-Daten nicht verfügbar</p>
+          <p className="text-destructive mb-4">{t('external:board.notAvailable')}</p>
           <Button onClick={() => navigate('/external/dashboard')} variant="outline">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Zurück zum Dashboard
+            {t('external:board.backToDashboard')}
           </Button>
         </div>
       </div>
