@@ -762,7 +762,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Auszeichnung wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteAward'))) {
       await LawFirmCrudService.deleteAward(id);
       onRefresh();
     }
