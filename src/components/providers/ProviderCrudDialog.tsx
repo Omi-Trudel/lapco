@@ -42,6 +42,7 @@ interface ProviderCrudDialogProps {
 
 export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: ProviderCrudDialogProps) => {
   const { t } = useTranslation(['providers', 'common']);
+  const { activeOrgId } = useOrganizationContext();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingRatings, setLoadingRatings] = useState(false);
