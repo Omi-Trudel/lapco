@@ -125,8 +125,8 @@ const formatOptions = [
   const handleExport = () => {
     if (selectedExports.length === 0) {
       toast({
-        title: "Keine Auswahl",
-        description: "Bitte wählen Sie mindestens eine Export-Option aus.",
+        title: t('proposals:exportDialog.noSelection'),
+        description: t('proposals:exportDialog.selectAtLeastOne'),
         variant: "destructive"
       });
       return;
