@@ -481,7 +481,7 @@ export default function ExternalAnbieterBoard() {
                     {rfpInfo.deadline && (
                       <div className="flex items-center text-muted-foreground">
                         <Clock className="w-4 h-4 mr-2" />
-                        Einreichungsfrist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
+                        {t('external:board.submissionDeadline')}: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: dateLocale })}
                       </div>
                     )}
                   </div>
