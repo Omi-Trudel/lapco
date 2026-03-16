@@ -394,11 +394,31 @@ export default function MandateBoard() {
             )}
 
             {/* Template Workflow Board */}
-            {templateData ? (
+            {templateMissing ? (
+              <Alert variant="destructive" className="my-6">
+                <AlertTriangle className="h-5 w-5" />
+                <AlertTitle>Vorlage nicht gefunden</AlertTitle>
+                <AlertDescription className="flex flex-col gap-3">
+                  <p>
+                    Die Vorlage für dieses Mandat konnte nicht geladen werden. 
+                    Das Kanban-Board kann ohne verknüpfte Vorlage nicht angezeigt werden.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setTemplateMissing(false); loadData(); }}>
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Erneut versuchen
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => navigate("/mandates")}>
+                      Zurück zu Mandaten
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ) : templateData ? (
               <TemplateWorkflowBoard
                 templateId={matterTemplateId || 'mandate-board'}
                 templateData={templateData}
-                mandateId={id} // Pass mandateId for individual work package storage
+                mandateId={id}
                 onSave={handleTemplateSave}
                 readOnly={false}
               />

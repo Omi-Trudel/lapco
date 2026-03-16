@@ -158,6 +158,21 @@ export function RFPReviewSend({ data, rfpId, onNext, onPrev, onSave }: RFPReview
         }
       }
 
+      // BUG-A4-01 FIX: Update RFP status to 'sent' after successful email dispatch
+      if (sent > 0 && rfpId) {
+        try {
+          await supabase
+            .from('rfps')
+            .update({ 
+              status: 'sent',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', rfpId);
+        } catch (updateError) {
+          console.error('Error updating RFP status to sent:', updateError);
+        }
+      }
+
       toast({
         title: sent > 0 ? t('reviewSend.rfpSent') : t('reviewSend.sendComplete'),
         description: t('reviewSend.sentCount', { sent, failed }),
