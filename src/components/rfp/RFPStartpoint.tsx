@@ -428,7 +428,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (error) throw error;
     } catch (error) {
       console.error("Error setting mandate rfp_status:", error);
-      toast.error("Fehler beim Starten des RFP-Prozesses");
+      toast.error(t('rfp:startpoint.errorStartingRfp'));
       return;
     }
     
