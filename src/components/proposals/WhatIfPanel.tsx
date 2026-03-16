@@ -75,12 +75,12 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-[600px] sm:max-w-[600px]">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
+         <SheetTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            What-If Simulator
+            {t('proposals:whatIf.title')}
           </SheetTitle>
           <SheetDescription>
-            Simulieren Sie Änderungen an Stundenschätzungen und sehen Sie die Auswirkungen auf die Gesamtkosten
+            {t('proposals:whatIf.description')}
           </SheetDescription>
         </SheetHeader>
 
