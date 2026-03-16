@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { RatingMatrix } from "./RatingMatrix";
 import { useTranslation } from "react-i18next";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
 
 interface Provider {
   id: string;
