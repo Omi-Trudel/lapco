@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
 
 interface LawFirmCrudDialogProps {
   mode: "create" | "edit";
