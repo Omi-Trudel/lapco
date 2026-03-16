@@ -723,8 +723,8 @@ const TemplateManager: React.FC = () => {
                   </Button>
               }
                 
-                {/* Delete button for ALL template types */}
-                <AlertDialog>
+                {/* Delete button: personal always, company/system only for admins */}
+                {(type === 'personal' || (type !== 'personal' && isAdmin)) && <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
                     variant="ghost"
