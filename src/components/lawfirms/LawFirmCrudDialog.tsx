@@ -532,7 +532,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Praxisbereich hinzufügen
+              {t('providers:lawFirm.addPracticeArea')}
             </Button>
           )}
         </>
