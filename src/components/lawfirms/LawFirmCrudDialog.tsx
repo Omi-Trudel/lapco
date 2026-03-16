@@ -648,7 +648,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !title.trim() || !industry.trim()) {
-      toast.error("Bitte Titel und Branche eingeben");
+      toast.error(t('providers:lawFirm.enterTitleAndIndustry'));
       return;
     }
 
