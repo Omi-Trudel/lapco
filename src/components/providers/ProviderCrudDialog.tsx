@@ -10,6 +10,7 @@ import { X, Plus, Edit, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { RatingMatrix } from "./RatingMatrix";
+import { useTranslation } from "react-i18next";
 
 interface Provider {
   id: string;
@@ -39,6 +40,7 @@ interface ProviderCrudDialogProps {
 }
 
 export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: ProviderCrudDialogProps) => {
+  const { t } = useTranslation(['providers', 'common']);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingRatings, setLoadingRatings] = useState(false);
@@ -76,7 +78,6 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
   // Load available specializations and size categories
   const loadDropdownData = async () => {
     try {
-      // Load specializations
       const { data: specializationsData, error: specializationsError } = await supabase
         .from('specializations')
         .select('name')
@@ -86,7 +87,6 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
       if (specializationsError) throw specializationsError;
       setAvailableSpecializations(specializationsData?.map(s => s.name) || []);
 
-      // Load size categories
       const { data: sizeCategoriesData, error: sizeCategoriesError } = await supabase
         .from('size_categories')
         .select('name')
@@ -130,7 +130,6 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     if (newOpen) {
       loadRatings();
     } else {
-      // Reset state when closing
       setRatings([]);
       setSelectedSpecialty("");
     }
@@ -154,16 +153,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
   };
 
   const saveRatings = async (providerId: string) => {
-    // Get current user
     const { data: { user } } = await supabase.auth.getUser();
     
-    // Delete existing ratings for this provider
     await supabase
       .from('bewertungen')
       .delete()
       .eq('anbieter_id', providerId);
 
-    // Insert new ratings
     if (ratings.length > 0) {
       const ratingsToInsert = ratings
         .filter(rating => rating.stars > 0)
@@ -216,12 +212,11 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
         if (error) throw error;
 
-        // Save ratings for the new provider
         await saveRatings(newProvider.id);
 
         toast({
-          title: "Anbieter erstellt",
-          description: "Der neue Anbieter wurde erfolgreich erstellt."
+          title: t('providers:crud.created'),
+          description: t('providers:crud.createdDesc')
         });
       } else if (mode === "edit" && provider) {
         const contactData = formData.contact_name || formData.contact_email 
@@ -248,15 +243,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
         if (error) throw error;
 
-        // Save ratings for the existing provider
         await saveRatings(provider.id);
 
         toast({
-          title: "Anbieter aktualisiert",
-          description: "Die Anbieterinformationen wurden erfolgreich aktualisiert."
+          title: t('providers:crud.updated'),
+          description: t('providers:crud.updatedDesc')
         });
       } else if (mode === "delete" && provider) {
-        // Delete ratings first
         await supabase
           .from('bewertungen')
           .delete()
@@ -270,8 +263,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
         if (error) throw error;
 
         toast({
-          title: "Anbieter gelöscht",
-          description: "Der Anbieter wurde erfolgreich gelöscht."
+          title: t('providers:crud.deleted'),
+          description: t('providers:crud.deletedDesc')
         });
       }
 
@@ -280,8 +273,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
     } catch (error) {
       console.error('Error:', error);
       toast({
-        title: "Fehler",
-        description: "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+        title: t('common:error'),
+        description: t('common:errorOccurred'),
         variant: "destructive"
       });
     } finally {
@@ -291,9 +284,9 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
   const getDialogTitle = () => {
     switch (mode) {
-      case "create": return "Neuen Anbieter erstellen";
-      case "edit": return "Anbieter bearbeiten";
-      case "delete": return "Anbieter löschen";
+      case "create": return t('providers:crud.createTitle');
+      case "edit": return t('providers:crud.editTitle');
+      case "delete": return t('providers:crud.deleteTitle');
     }
   };
 
@@ -310,19 +303,18 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
         {mode === "delete" ? (
           <div className="py-4">
             <p className="text-muted-foreground mb-4">
-              Sind Sie sicher, dass Sie den Anbieter "{provider?.name}" löschen möchten? 
-              Diese Aktion kann nicht rückgängig gemacht werden.
+              {t('providers:crud.deleteConfirm', { name: provider?.name })}
             </p>
             <div className="flex gap-3 justify-end">
               <Button variant="outline" onClick={() => setOpen(false)}>
-                Abbrechen
+                {t('common:cancel')}
               </Button>
               <Button 
                 variant="destructive" 
                 onClick={handleSubmit}
                 disabled={loading}
               >
-                {loading ? "Lösche..." : "Löschen"}
+                {loading ? t('common:deleting') : t('common:delete')}
               </Button>
             </div>
           </div>
@@ -330,7 +322,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Name *</Label>
+                <Label htmlFor="name">{t('common:name')} *</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -339,10 +331,10 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="size_desc">Größe</Label>
+                <Label htmlFor="size_desc">{t('providers:crud.sizeCategory')}</Label>
                 <Select value={formData.size_desc} onValueChange={(value) => setFormData(prev => ({ ...prev, size_desc: value }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Größenkategorie auswählen" />
+                    <SelectValue placeholder={t('providers:crud.selectSizeCategory')} />
                   </SelectTrigger>
                   <SelectContent>
                     {availableSizeCategories.map((category) => (
@@ -356,13 +348,13 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="category">Kategorie</Label>
+              <Label htmlFor="category">{t('providers:category')}</Label>
               <Select 
                 value={formData.category} 
                 onValueChange={(value) => setFormData(prev => ({ ...prev, category: value as "panel_1st_tier" | "panel_2nd_tier" }))}
               >
                 <SelectTrigger className="bg-background border-border">
-                  <SelectValue placeholder="Kategorie auswählen..." />
+                  <SelectValue placeholder={t('providers:crud.selectCategory')} />
                 </SelectTrigger>
                 <SelectContent className="bg-background border-border z-50">
                   <SelectItem value="panel_1st_tier">Panel 1st Tier</SelectItem>
@@ -385,11 +377,11 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             {/* Contact Details Section */}
             <div className="space-y-4 p-4 border rounded-lg bg-muted/10">
               <div className="space-y-2">
-                <Label className="text-base font-semibold">Kontaktdetails</Label>
+                <Label className="text-base font-semibold">{t('providers:crud.contactDetails')}</Label>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="contact_name">Ansprechpartner Name</Label>
+                  <Label htmlFor="contact_name">{t('providers:crud.contactName')}</Label>
                   <Input
                     id="contact_name"
                     value={formData.contact_name}
@@ -398,13 +390,12 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="contact_email">E-Mail</Label>
+                  <Label htmlFor="contact_email">{t('providers:crud.contactEmail')}</Label>
                   <Input
                     id="contact_email"
                     type="email"
                     value={formData.contact_email}
                     onChange={(e) => {
-                      // Handle email input change
                       setFormData(prev => ({ ...prev, contact_email: e.target.value }));
                     }}
                     placeholder="max.mustermann@firma.de"
@@ -415,7 +406,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Beschreibung</Label>
+              <Label htmlFor="description">{t('common:description')}</Label>
               <Textarea
                 id="description"
                 value={formData.description}
@@ -437,7 +428,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="mandate_count">Anzahl Mandatierungen</Label>
+                <Label htmlFor="mandate_count">{t('providers:crud.mandateCount')}</Label>
                 <Input
                   id="mandate_count"
                   type="number"
@@ -449,11 +440,11 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             </div>
 
             <div className="space-y-2">
-              <Label>Spezialisierungen</Label>
+              <Label>{t('providers:specializations')}</Label>
               <div className="flex gap-2 mb-2">
                 <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
                   <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Bitte wählen" />
+                    <SelectValue placeholder={t('providers:crud.selectPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {availableSpecializations
@@ -494,7 +485,7 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             <div className="pt-4 border-t">
               {loadingRatings ? (
                 <div className="text-center py-4">
-                  <div className="text-sm text-muted-foreground">Lade Bewertungen...</div>
+                  <div className="text-sm text-muted-foreground">{t('providers:crud.loadingRatings')}</div>
                 </div>
               ) : (
                 <RatingMatrix
@@ -506,10 +497,10 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
 
             <div className="flex gap-3 justify-end pt-4">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                Abbrechen
+                {t('common:cancel')}
               </Button>
               <Button type="submit" disabled={loading}>
-                {loading ? (mode === "create" ? "Erstelle..." : "Speichere...") : (mode === "create" ? "Erstellen" : "Speichern")}
+                {loading ? (mode === "create" ? t('common:creating') : t('common:saving')) : (mode === "create" ? t('common:create') : t('common:save'))}
               </Button>
             </div>
           </form>

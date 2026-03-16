@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
 import { useProviderContext } from "@/providers/ProviderContextProvider";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
+import { useTranslation } from "react-i18next";
 
 const templates = [
   {
@@ -72,6 +73,7 @@ interface RFPStartpointProps {
 
 export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['rfp', 'common']);
   const { toast: toastHook } = useToast();
   const { activeInhouseOrgId, loading: orgLoading } = useProviderContext();
   const [selectedOption, setSelectedOption] = useState<string>("");
@@ -121,7 +123,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       
       if (ownerError) {
         console.error("Error loading owner mandates:", ownerError);
-        toast.error("Fehler beim Laden der Mandate");
+        toast.error(t('rfp:startpoint.errorLoadingMandates'));
         return;
       }
 
@@ -189,7 +191,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       setActiveMandates(uniqueMandates);
     } catch (error) {
       console.error("Error in loadActiveMandates:", error);
-      toast.error("Fehler beim Laden der Mandate");
+      toast.error(t('rfp:startpoint.errorLoadingMandates'));
     }
   };
 
@@ -282,7 +284,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
     const currentIsFormValid = title.trim() && description.trim() && leadCounsel && mandateType;
     // Validate form before proceeding
     if (!title.trim() || !description.trim() || !leadCounsel || !mandateType) {
-      toast.error("Bitte füllen Sie alle Felder aus");
+      toast.error(t('rfp:startpoint.fillAllFields'));
       return;
     }
 
@@ -291,7 +293,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error("Sie müssen angemeldet sein, um ein Mandat zu erstellen");
+        toast.error(t('rfp:startpoint.mustBeLoggedIn'));
         return;
       }
 
@@ -333,9 +335,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (error) throw error;
 
       if (currentMandateId) {
-        toast.success(`Mandat erfolgreich aktualisiert! ID: ${data.id}`);
+        toast.success(t('rfp:startpoint.mandateUpdated', { id: data.id }));
       } else {
-        toast.success(`Mandat erfolgreich erstellt! ID: ${data.id}`);
+        toast.success(t('rfp:startpoint.mandateCreated', { id: data.id }));
         // Set the current mandate ID for future updates
         setCurrentMandateId(data.id);
       }
@@ -348,7 +350,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       
     } catch (error) {
       console.error("Error saving mandate:", error);
-      toast.error("Fehler beim Speichern des Mandats");
+      toast.error(t('rfp:startpoint.errorSavingMandate'));
     } finally {
       setIsSaving(false);
     }
@@ -368,7 +370,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const handleTemplateSelect = async (template: any) => {
     setSelectedKanbanTemplate(template);
     setSelectedKanbanTemplateId(template.id);
-    toast.success(`Template "${template.name}" ausgewählt`);
+    toast.success(t('rfp:startpoint.templateSelected', { name: template.name }));
   };
 
   const createMatterTemplate = async (selectedTemplate: any, mandateId: string) => {
@@ -412,7 +414,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
 
   const handleNext = async () => {
     if (!selectedMandate) {
-      toast.error("Bitte wählen Sie ein Mandat aus, bevor Sie fortfahren.");
+      toast.error(t('rfp:startpoint.selectMandateBefore'));
       return;
     }
 
@@ -426,7 +428,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       if (error) throw error;
     } catch (error) {
       console.error("Error setting mandate rfp_status:", error);
-      toast.error("Fehler beim Starten des RFP-Prozesses");
+      toast.error(t('rfp:startpoint.errorStartingRfp'));
       return;
     }
     
@@ -439,7 +441,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         window.location.href = `/template-workflow/${matterTemplate.id}?type=matter&mandate=${currentMandateId}`;
         return;
       } catch (error) {
-        toast.error("Fehler beim Erstellen der Mandatsvorlage");
+        toast.error(t('rfp:startpoint.errorCreatingTemplate'));
         return;
       }
     } else if (selectedOption === "template" && selectedTemplate) {
@@ -476,11 +478,11 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       {/* Mandat auswählen */}
       <Card className="shadow-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-legal-gray">Mandat auswählen</CardTitle>
+          <CardTitle className="text-legal-gray">{t('rfp:startpoint.selectMandate')}</CardTitle>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="professional">
-                {selectedMandate ? selectedMandate.title : "Mandat auswählen"}
+                {selectedMandate ? selectedMandate.title : t('rfp:startpoint.selectMandate')}
                 <ChevronDown className="h-4 w-4 ml-2" />
               </Button>
             </DropdownMenuTrigger>
@@ -495,10 +497,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                     <div className="flex flex-col w-full">
                       <div className="font-semibold">{mandate.title}</div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {mandate.description || "Keine Beschreibung"}
+                        {mandate.description || t('common:noDescription')}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        Typ: {mandate.matter_type_id || "Nicht definiert"}
+                        {t('common:type')}: {mandate.matter_type_id || t('rfp:startpoint.notDefined')}
                       </div>
                     </div>
                     {selectedMandate?.id === mandate.id && <span className="ml-auto">✓</span>}
@@ -506,7 +508,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 ))
               ) : (
                 <div className="px-2 py-2 text-sm text-muted-foreground">
-                  Keine aktiven Mandate gefunden
+                  {t('rfp:startpoint.noActiveMandates')}
                 </div>
               )}
             </DropdownMenuContent>
@@ -517,10 +519,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         {selectedMandate && (
           <CardContent className="space-y-4">
             <div className="bg-muted/50 p-4 rounded-lg">
-              <h3 className="font-semibold text-legal-gray mb-3">Mandats-Details</h3>
+              <h3 className="font-semibold text-legal-gray mb-3">{t('rfp:startpoint.mandateDetails')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Titel</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.title')}</Label>
                   <p className="text-sm">{selectedMandate.title}</p>
                 </div>
                 <div>
@@ -528,25 +530,25 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   <p className="text-sm">{getMatterTypeDisplayName(selectedMandate.matter_type)}</p>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Status</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('common:status')}</Label>
                   <Badge variant="outline" className="text-xs">
                     {selectedMandate.status}
                   </Badge>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Erstellt am</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.createdAt')}</Label>
                   <p className="text-sm">
-                    {new Date(selectedMandate.created_at).toLocaleDateString('de-DE')}
+                    {new Date(selectedMandate.created_at).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB')}
                   </p>
                 </div>
                 <div className="md:col-span-2">
-                  <Label className="text-xs font-medium text-muted-foreground">Beschreibung</Label>
-                  <p className="text-sm">{selectedMandate.description || "Keine Beschreibung verfügbar"}</p>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.description')}</Label>
+                  <p className="text-sm">{selectedMandate.description || t('rfp:startpoint.noDescriptionAvailable')}</p>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Zuletzt aktualisiert</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.lastUpdated')}</Label>
                   <p className="text-sm">
-                    {new Date(selectedMandate.updated_at).toLocaleDateString('de-DE')}
+                    {new Date(selectedMandate.updated_at).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB')}
                   </p>
                 </div>
               </div>
@@ -565,10 +567,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   });
                 }}
               >
-                RFP für dieses Mandat erstellen
+                {t('rfp:startpoint.createRfpForMandate')}
               </Button>
               <Button variant="outline" onClick={() => setSelectedMandate(null)}>
-                Auswahl aufheben
+                {t('rfp:startpoint.clearSelection')}
               </Button>
             </div>
           </CardContent>
@@ -579,10 +581,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           <CardContent>
             <div className="text-center py-6">
               <p className="text-muted-foreground mb-4">
-                Wählen Sie ein aktives Mandat aus oder erstellen Sie ein neues.
+                {t('rfp:startpoint.selectOrCreate')}
               </p>
               <Button variant="outline" onClick={() => setShowForm(true)}>
-                <Plus className="h-4 w-4 mr-2" /> Neues Mandat erstellen
+                <Plus className="h-4 w-4 mr-2" /> {t('rfp:startpoint.createNewMandate')}
               </Button>
             </div>
           </CardContent>
@@ -593,19 +595,19 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       {showForm && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="text-legal-gray">Neues Mandat erstellen</CardTitle>
+          <CardTitle className="text-legal-gray">{t('rfp:startpoint.newMandateTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="title">Titel</Label>
+                <Label htmlFor="title">{t('rfp:startpoint.mandateTitle')}</Label>
                 <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
               </div>
               <div>
-                <Label htmlFor="mandate_type">Mandatstyp</Label>
+                <Label htmlFor="mandate_type">{t('rfp:startpoint.mandateType')}</Label>
                 <Select value={mandateType} onValueChange={setMandateType}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Mandatstyp auswählen" />
+                    <SelectValue placeholder={t('rfp:startpoint.selectMandateType')} />
                   </SelectTrigger>
                   <SelectContent>
                     {matterTypes.map((matterType) => (
@@ -617,26 +619,26 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="lead_counsel">Lead Counsel</Label>
+                <Label htmlFor="lead_counsel">{t('rfp:startpoint.leadCounsel')}</Label>
                 <Select value={leadCounsel} onValueChange={setLeadCounsel}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Lead Counsel auswählen" />
+                    <SelectValue placeholder={t('rfp:startpoint.selectLeadCounsel')} />
                   </SelectTrigger>
                   <SelectContent>
                     {profiles.map((profile) => (
                       <SelectItem key={profile.user_id} value={profile.user_id}>
-                        {profile.display_name || 'Unbenannter Benutzer'}
+                        {profile.display_name || t('rfp:startpoint.unnamedUser')}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label htmlFor="template_selection">Vorlage auswählen</Label>
+                <Label htmlFor="template_selection">{t('rfp:startpoint.selectTemplate')}</Label>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full justify-between">
-                      {selectedRfpTemplate ? selectedRfpTemplate.name : "Vorlage auswählen"}
+                      {selectedRfpTemplate ? selectedRfpTemplate.name : t('rfp:startpoint.selectTemplate')}
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -647,14 +649,14 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                           onClick={() => setSelectedRfpTemplate(null)}
                           className="text-muted-foreground"
                         >
-                          Keine Vorlage verwenden
+                          {t('rfp:startpoint.noTemplateUsed')}
                         </DropdownMenuItem>
                         <div className="border-t my-1" />
                       </>
                     )}
                     {companyTemplates.length > 0 && (
                       <>
-                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
+                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('rfp:startpoint.companyTemplates')}</div>
                         {companyTemplates.map((template) => (
                           <DropdownMenuItem 
                             key={template.id} 
@@ -670,7 +672,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                     {personalTemplates.length > 0 && (
                       <>
                         {companyTemplates.length > 0 && <div className="border-t my-1" />}
-                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Persönliche Vorlagen</div>
+                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('rfp:startpoint.personalTemplates')}</div>
                         {personalTemplates.map((template) => (
                           <DropdownMenuItem 
                             key={template.id} 
@@ -684,14 +686,14 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                       </>
                     )}
                     {companyTemplates.length === 0 && personalTemplates.length === 0 && (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">Keine Vorlagen verfügbar</div>
+                      <div className="px-2 py-2 text-sm text-muted-foreground">{t('rfp:startpoint.noTemplatesAvailable')}</div>
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
               <div>
-                <Label htmlFor="description">Beschreibung</Label>
-                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+                <Label htmlFor="description">{t('rfp:startpoint.description')}</Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('rfp:startpoint.shortDescription')} rows={3} />
               </div>
             </div>
             <div className="flex gap-3">
@@ -699,14 +701,14 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 disabled={!isFormValid || isSaving}
                 onClick={handleCreateOrUpdateMandate}
               >
-                {isSaving ? "Speichere..." : (currentMandateId ? "Aktualisieren" : "Speichern")}
+                {isSaving ? t('rfp:startpoint.saving') : (currentMandateId ? t('rfp:startpoint.updating') : t('common:save'))}
               </Button>
               {currentMandateId && (
                 <Button variant="secondary" onClick={handleNewMandate}>
-                  Neues Mandat
+                  {t('rfp:startpoint.newMandate')}
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t('common:cancel')}</Button>
             </div>
           </CardContent>
         </Card>
@@ -834,7 +836,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           onClick={handleNext}
           disabled={!selectedOption || !selectedMandate || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate) || (selectedOption === "template" && selectedKanbanTemplate && !currentMandateId)}
         >
-          Weiter
+          {t('common:next')}
         </Button>
       </div>
     </div>

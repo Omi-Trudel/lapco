@@ -15,6 +15,7 @@ import { LawFirmCrudService, type CreateLawFirmData, type PracticeAreaInput, typ
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 interface LawFirmCrudDialogProps {
   mode: "create" | "edit";
@@ -24,6 +25,7 @@ interface LawFirmCrudDialogProps {
 }
 
 export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmCrudDialogProps) {
+  const { t } = useTranslation(['providers', 'common']);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -128,7 +130,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
     } catch (error: any) {
       console.error("Error loading firm data:", error);
-      toast.error("Fehler beim Laden der Daten");
+      toast.error(t('providers:lawFirm.errorLoading'));
     } finally {
       setLoading(false);
     }
@@ -136,7 +138,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
   const handleSave = async () => {
     if (!name.trim()) {
-      toast.error("Bitte Name eingeben");
+      toast.error(t('providers:lawFirm.enterName'));
       return;
     }
 
@@ -213,23 +215,23 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Neue Kanzlei hinzufügen" : "Kanzlei bearbeiten"}
+            {mode === "create" ? t('providers:lawFirm.createTitle') : t('providers:lawFirm.editTitle')}
           </DialogTitle>
         </DialogHeader>
 
         {loading && mode === "edit" ? (
           <div className="flex items-center justify-center py-12">
-            <LoadingSpinner size="lg" text="Lade Daten..." />
+            <LoadingSpinner size="lg" text={t('providers:lawFirm.loadingData')} />
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-6">
-              <TabsTrigger value="overview">Überblick</TabsTrigger>
-              <TabsTrigger value="practice">Praxis</TabsTrigger>
-              <TabsTrigger value="lawyers">Anwälte</TabsTrigger>
-              <TabsTrigger value="cases">Referenzen</TabsTrigger>
-              <TabsTrigger value="awards">Awards</TabsTrigger>
-              <TabsTrigger value="thought">Content</TabsTrigger>
+              <TabsTrigger value="overview">{t('providers:lawFirm.overview')}</TabsTrigger>
+              <TabsTrigger value="practice">{t('providers:lawFirm.practice')}</TabsTrigger>
+              <TabsTrigger value="lawyers">{t('providers:lawFirm.lawyers')}</TabsTrigger>
+              <TabsTrigger value="cases">{t('providers:lawFirm.cases')}</TabsTrigger>
+              <TabsTrigger value="awards">{t('providers:lawFirm.awards')}</TabsTrigger>
+              <TabsTrigger value="thought">{t('providers:lawFirm.thought')}</TabsTrigger>
             </TabsList>
 
             <ScrollArea className="h-[60vh] mt-4">
@@ -237,12 +239,12 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
               <TabsContent value="overview" className="space-y-4 pr-4">
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="name">Name *</Label>
+                    <Label htmlFor="name">{t('common:name')} *</Label>
                     <Input
                       id="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Kanzleiname"
+                      placeholder={t('providers:lawFirm.firmName')}
                     />
                   </div>
 
@@ -268,7 +270,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   </div>
 
                   <div>
-                    <Label htmlFor="description">Beschreibung</Label>
+                    <Label htmlFor="description">{t('common:description')}</Label>
                     <Textarea
                       id="description"
                       value={description}
@@ -279,36 +281,36 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   </div>
 
                   <div>
-                    <Label htmlFor="slogan">Slogan</Label>
+                    <Label htmlFor="slogan">{t('providers:lawFirm.slogan')}</Label>
                     <Input
                       id="slogan"
                       value={slogan}
                       onChange={(e) => setSlogan(e.target.value)}
-                      placeholder="Kanzlei-Slogan"
+                      placeholder={t('providers:lawFirm.firmSlogan')}
                     />
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="sizeDesc">Größe</Label>
+                      <Label htmlFor="sizeDesc">{t('providers:lawFirm.size')}</Label>
                       <Select value={sizeDesc} onValueChange={setSizeDesc}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Wählen" />
+                          <SelectValue placeholder={t('providers:lawFirm.select')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="boutique">Boutique</SelectItem>
-                          <SelectItem value="mittelgroß">Mittelgroß</SelectItem>
-                          <SelectItem value="groß">Groß</SelectItem>
-                          <SelectItem value="international">International</SelectItem>
+                          <SelectItem value="boutique">{t('providers:lawFirm.boutique')}</SelectItem>
+                          <SelectItem value="mittelgroß">{t('providers:lawFirm.medium')}</SelectItem>
+                          <SelectItem value="groß">{t('providers:lawFirm.large')}</SelectItem>
+                          <SelectItem value="international">{t('providers:lawFirm.international')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div>
-                      <Label htmlFor="category">Kategorie</Label>
+                      <Label htmlFor="category">{t('providers:category')}</Label>
                       <Select value={category} onValueChange={setCategory}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Wählen" />
+                          <SelectValue placeholder={t('providers:lawFirm.select')} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="tier_1">1st Tier</SelectItem>
@@ -331,7 +333,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="foundedYear">Gründungsjahr</Label>
+                      <Label htmlFor="foundedYear">{t('providers:lawFirm.foundedYear')}</Label>
                       <Input
                         id="foundedYear"
                         type="number"
@@ -342,7 +344,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                     </div>
 
                     <div>
-                      <Label htmlFor="employeeCount">Mitarbeiter</Label>
+                      <Label htmlFor="employeeCount">{t('providers:lawFirm.employees')}</Label>
                       <Input
                         id="employeeCount"
                         type="number"
@@ -353,7 +355,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                     </div>
 
                     <div>
-                      <Label htmlFor="ansprechpartner">Ansprechpartner</Label>
+                      <Label htmlFor="ansprechpartner">{t('providers:lawFirm.contactPerson')}</Label>
                       <Input
                         id="ansprechpartner"
                         value={ansprechpartner}
@@ -366,7 +368,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   <Separator />
 
                   <div className="space-y-2">
-                    <Label>Social Media</Label>
+                    <Label>{t('providers:lawFirm.socialMedia')}</Label>
                     <div className="space-y-2">
                       <Input
                         value={linkedIn}
@@ -438,10 +440,10 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
         <div className="flex justify-end gap-2 pt-4 border-t">
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSave} disabled={loading}>
-            {loading ? <LoadingSpinner size="sm" /> : "Speichern"}
+            {loading ? <LoadingSpinner size="sm" /> : t('common:save')}
           </Button>
         </div>
       </DialogContent>
@@ -451,13 +453,14 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
 // Sub-components for each tab
 function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
   const handleAdd = async () => {
     if (!firmId || !name.trim() || !description.trim()) {
-      toast.error("Bitte alle Felder ausfüllen");
+      toast.error(t('providers:lawFirm.fillAllFields'));
       return;
     }
 
@@ -469,7 +472,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Praxisbereich wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeletePractice'))) {
       await LawFirmCrudService.deletePracticeArea(id);
       onRefresh();
     }
@@ -479,7 +482,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Praxisbereiche hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.practiceAreas') })}
         </div>
       )}
 
@@ -508,29 +511,29 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Name des Praxisbereichs"
+                placeholder={t('providers:lawFirm.practiceAreaName')}
               />
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Beschreibung"
+                placeholder={t('common:description')}
                 rows={3}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Praxisbereich hinzufügen
+              {t('providers:lawFirm.addPracticeArea')}
             </Button>
           )}
         </>
@@ -540,6 +543,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
 }
 
 function LawyersTab({ firmId, lawyers, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
@@ -547,7 +551,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !name.trim() || !title.trim()) {
-      toast.error("Bitte Name und Titel eingeben");
+      toast.error(t('providers:lawFirm.enterNameAndTitle'));
       return;
     }
 
@@ -560,7 +564,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Anwalt wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteLawyer'))) {
       await LawFirmCrudService.deleteLawyer(id);
       onRefresh();
     }
@@ -570,7 +574,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Anwälte hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.lawyersType') })}
         </div>
       )}
 
@@ -607,29 +611,29 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel / Position"
+                placeholder={t('providers:lawFirm.titlePosition')}
               />
               <Input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="E-Mail (optional)"
+                placeholder={t('providers:lawFirm.emailOptional')}
                 type="email"
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Anwalt hinzufügen
+              {t('providers:lawFirm.addLawyer')}
             </Button>
           )}
         </>
@@ -639,6 +643,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
 }
 
 function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [industry, setIndustry] = useState("");
@@ -646,7 +651,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !title.trim() || !industry.trim()) {
-      toast.error("Bitte Titel und Branche eingeben");
+      toast.error(t('providers:lawFirm.enterTitleAndIndustry'));
       return;
     }
 
@@ -659,7 +664,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Referenz wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteReference'))) {
       await LawFirmCrudService.deleteCaseStudy(id);
       onRefresh();
     }
@@ -669,7 +674,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Referenzen hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.references') })}
         </div>
       )}
 
@@ -701,34 +706,34 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel der Referenz"
+                placeholder={t('providers:lawFirm.referenceTitle')}
               />
               <Input
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                placeholder="Branche"
+                placeholder={t('providers:lawFirm.industry')}
               />
               <Input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(parseInt(e.target.value))}
-                placeholder="Jahr"
+                placeholder={t('providers:lawFirm.year')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Referenz hinzufügen
+              {t('providers:lawFirm.addReference')}
             </Button>
           )}
         </>
@@ -738,6 +743,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
 }
 
 function AwardsTab({ firmId, awards, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [awardName, setAwardName] = useState("");
   const [awardingBody, setAwardingBody] = useState("");
@@ -746,7 +752,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !awardName.trim() || !awardingBody.trim() || !category.trim()) {
-      toast.error("Bitte alle Pflichtfelder ausfüllen");
+      toast.error(t('providers:lawFirm.fillRequiredFields'));
       return;
     }
 
@@ -760,7 +766,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Auszeichnung wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteAward'))) {
       await LawFirmCrudService.deleteAward(id);
       onRefresh();
     }
@@ -770,7 +776,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Auszeichnungen hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.awardsType') })}
         </div>
       )}
 
@@ -803,39 +809,39 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
               <Input
                 value={awardName}
                 onChange={(e) => setAwardName(e.target.value)}
-                placeholder="Name der Auszeichnung"
+                placeholder={t('providers:lawFirm.awardName')}
               />
               <Input
                 value={awardingBody}
                 onChange={(e) => setAwardingBody(e.target.value)}
-                placeholder="Vergabestelle"
+                placeholder={t('providers:lawFirm.awardingBody')}
               />
               <Input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Kategorie"
+                placeholder={t('providers:category')}
               />
               <Input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(parseInt(e.target.value))}
-                placeholder="Jahr"
+                placeholder={t('providers:lawFirm.year')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Auszeichnung hinzufügen
+              {t('providers:lawFirm.addAward')}
             </Button>
           )}
         </>
@@ -845,6 +851,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
 }
 
 function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [type, setType] = useState<any>("article");
   const [title, setTitle] = useState("");
@@ -852,7 +859,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !title.trim()) {
-      toast.error("Bitte Titel eingeben");
+      toast.error(t('providers:lawFirm.enterTitle'));
       return;
     }
 
@@ -864,7 +871,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Content wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeleteContent'))) {
       await LawFirmCrudService.deleteThoughtLeadership(id);
       onRefresh();
     }
@@ -874,7 +881,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Content hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.contentType') })}
         </div>
       )}
 
@@ -912,38 +919,38 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="article">Artikel</SelectItem>
-                  <SelectItem value="whitepaper">Whitepaper</SelectItem>
-                  <SelectItem value="webinar">Webinar</SelectItem>
-                  <SelectItem value="podcast">Podcast</SelectItem>
-                  <SelectItem value="event">Event</SelectItem>
+                  <SelectItem value="article">{t('providers:lawFirm.article')}</SelectItem>
+                  <SelectItem value="whitepaper">{t('providers:lawFirm.whitepaper')}</SelectItem>
+                  <SelectItem value="webinar">{t('providers:lawFirm.webinar')}</SelectItem>
+                  <SelectItem value="podcast">{t('providers:lawFirm.podcast')}</SelectItem>
+                  <SelectItem value="event">{t('providers:lawFirm.event')}</SelectItem>
                 </SelectContent>
               </Select>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel"
+                placeholder={t('providers:lawFirm.contentTitle')}
               />
               <Input
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="URL (optional)"
+                placeholder={t('providers:lawFirm.urlOptional')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
                   <Save className="h-4 w-4 mr-2" />
-                  Speichern
+                  {t('common:save')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setAdding(false)}>
                   <X className="h-4 w-4 mr-2" />
-                  Abbrechen
+                  {t('common:cancel')}
                 </Button>
               </div>
             </Card>
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Content hinzufügen
+              {t('providers:lawFirm.addContent')}
             </Button>
           )}
         </>

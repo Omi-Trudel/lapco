@@ -9,7 +9,8 @@ import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enGB } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import { Progress } from '@/components/ui/progress';
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { UniversalWorkPackageDrawer } from '@/components/shared/UniversalWorkPackageDrawer';
@@ -43,6 +44,8 @@ export default function ExternalAnbieterBoard() {
   const navigate = useNavigate();
   const { externalUser } = useExternalAuth();
   const { toast } = useToast();
+  const { t, i18n } = useTranslation(['external', 'common']);
+  const dateLocale = i18n.language === 'de' ? de : enGB;
   
   const [loading, setLoading] = useState(true);
   const [anbieterBoard, setAnbieterBoard] = useState<AnbieterBoard | null>(null);
@@ -98,8 +101,8 @@ export default function ExternalAnbieterBoard() {
       if (invitationError || !invitation) {
         console.error('🔧 [BOARD_LOAD] Invalid access token or invitation not found:', invitationError);
         toast({
-          title: "Zugriff verweigert",
-          description: "Ungültiger Zugriffstoken oder Einladung nicht gefunden",
+          title: t('external:board.errors.accessDenied'),
+          description: t('external:board.errors.invalidToken'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
@@ -115,8 +118,8 @@ export default function ExternalAnbieterBoard() {
           actualAnbieter: invitation.anbieter_id 
         });
         toast({
-          title: "Zugriff verweigert",
-          description: "Zugriffstoken stimmt nicht mit der angeforderten RFP oder Anbieter überein",
+          title: t('external:board.errors.accessDenied'),
+          description: t('external:board.errors.tokenMismatch'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
@@ -145,8 +148,8 @@ export default function ExternalAnbieterBoard() {
       if (boardError || !boardData) {
         console.error('🔧 [BOARD_LOAD] Board not found:', boardError);
         toast({
-          title: "Board nicht gefunden",
-          description: "Das Anbieter-Board für diese RFP wurde nicht gefunden",
+          title: t('external:board.errors.boardNotFound'),
+          description: t('external:board.errors.boardNotFoundDesc'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
@@ -236,8 +239,8 @@ export default function ExternalAnbieterBoard() {
     } catch (error) {
       console.error('🔧 [BOARD_LOAD] Error loading board data:', error);
       toast({
-        title: "Fehler beim Laden",
-        description: "Board-Daten konnten nicht geladen werden",
+        title: t('external:board.errors.loadError'),
+        description: t('external:board.errors.loadErrorDesc'),
         variant: "destructive",
       });
     } finally {
@@ -291,8 +294,8 @@ export default function ExternalAnbieterBoard() {
     if (!externalUser || !rfpInvitationId) {
       console.error('❌ [BOARD_SAVE] Missing authentication data!');
       toast({
-        title: "❌ Fehler", 
-        description: "Authentifizierung oder RFP-Daten fehlen",
+        title: t('common:error'), 
+        description: t('external:board.errors.authMissing'),
         variant: "destructive",
       });
       return { success: false, error: 'Missing auth or RFP data' };
@@ -302,8 +305,8 @@ export default function ExternalAnbieterBoard() {
     if (saveOperationRef.current) {
       console.warn('⏳ [BOARD_SAVE] Save already in progress!');
       toast({
-        title: "⏳ Speichervorgang läuft",
-        description: "Bitte warten Sie, bis der vorherige Speichervorgang abgeschlossen ist.",
+        title: t('external:board.errors.saveInProgress'),
+        description: t('external:board.errors.saveInProgressDesc'),
         variant: "default"
       });
       return { success: false, error: 'Save in progress' };
@@ -345,8 +348,8 @@ export default function ExternalAnbieterBoard() {
       console.error('❌ [BOARD_SAVE] Exception:', error);
       console.error('❌ [BOARD_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       toast({
-        title: "❌ Speichern fehlgeschlagen",
-        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        title: t('external:board.errors.saveFailed'),
+        description: error instanceof Error ? error.message : t('common:unknownError'),
         variant: "destructive"
       });
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -396,8 +399,8 @@ export default function ExternalAnbieterBoard() {
     } catch (error) {
       console.error('❌ [TEAM_SAVE] Error saving team staffing:', error);
       toast({
-        title: "Fehler beim Speichern",
-        description: "Team-Besetzung konnte nicht gespeichert werden",
+        title: t('common:error'),
+        description: t('common:teamStaffingSaveError'),
         variant: "destructive",
       });
       return { success: false };
@@ -417,7 +420,7 @@ export default function ExternalAnbieterBoard() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Board wird geladen...</p>
+          <p className="text-muted-foreground">{t('external:board.loading')}</p>
         </div>
       </div>
     );
@@ -427,10 +430,10 @@ export default function ExternalAnbieterBoard() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-destructive mb-4">Board oder RFP-Daten nicht verfügbar</p>
+          <p className="text-destructive mb-4">{t('external:board.notAvailable')}</p>
           <Button onClick={() => navigate('/external/dashboard')} variant="outline">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Zurück zum Dashboard
+            {t('external:board.backToDashboard')}
           </Button>
         </div>
       </div>
@@ -478,7 +481,7 @@ export default function ExternalAnbieterBoard() {
                     {rfpInfo.deadline && (
                       <div className="flex items-center text-muted-foreground">
                         <Clock className="w-4 h-4 mr-2" />
-                        Einreichungsfrist: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: de })}
+                        {t('external:board.submissionDeadline')}: {format(new Date(rfpInfo.deadline), 'dd.MM.yyyy HH:mm', { locale: dateLocale })}
                       </div>
                     )}
                   </div>
@@ -487,21 +490,21 @@ export default function ExternalAnbieterBoard() {
                 {/* Progress Section */}
                 <div className="mt-6 p-4 bg-muted/50 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Work Package Progress</span>
+                    <span className="text-sm font-medium">{t('external:board.workPackageProgress')}</span>
                     <span className="text-sm text-muted-foreground">
                       {progressData.progressPercentage.toFixed(0)}%
                     </span>
                   </div>
                   <Progress value={progressData.progressPercentage} className="mb-2" />
                   <div className="flex justify-between text-sm">
-                    <span>Total Work Packages: {progressData.totalWorkPackages}</span>
+                    <span>{t('external:board.totalWorkPackages')}: {progressData.totalWorkPackages}</span>
                   </div>
                   <Button 
                     size="sm" 
                     disabled={true}
                     className="w-full mt-4"
                   >
-                    Submit Full Proposal (Coming Soon)
+                    {t('external:board.submitFullProposal')}
                   </Button>
                 </div>
               </CardContent>
