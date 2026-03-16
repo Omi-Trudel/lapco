@@ -686,7 +686,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                       </>
                     )}
                     {companyTemplates.length === 0 && personalTemplates.length === 0 && (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">Keine Vorlagen verfügbar</div>
+                      <div className="px-2 py-2 text-sm text-muted-foreground">{t('rfp:startpoint.noTemplatesAvailable')}</div>
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
