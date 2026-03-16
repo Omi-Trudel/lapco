@@ -252,10 +252,10 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
             {outliers.length > 0 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-warning rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  <strong>{outliers.length}</strong> Angebot(e) weichen deutlich vom Marktdurchschnitt ab.
-                </span>
-              </div>
+              <span>
+                <strong>{outliers.length}</strong> {t('proposals:marketIntelligence.outlierProposals')}
+              </span>
+            </div>
             )}
             {negotiationOpportunities.length > 0 && (
               <div className="flex items-start gap-2">
