@@ -536,9 +536,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   </Badge>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Erstellt am</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.createdAt')}</Label>
                   <p className="text-sm">
-                    {new Date(selectedMandate.created_at).toLocaleDateString('de-DE')}
+                    {new Date(selectedMandate.created_at).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB')}
                   </p>
                 </div>
                 <div className="md:col-span-2">
