@@ -772,7 +772,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Auszeichnungen hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.awardsType') })}
         </div>
       )}
 
