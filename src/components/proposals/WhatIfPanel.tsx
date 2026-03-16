@@ -92,7 +92,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Stunden-Multiplikator: {hoursModifier}%</Label>
+                <Label>{t('proposals:whatIf.hoursMultiplier')}: {hoursModifier}%</Label>
                 <Slider
                   value={[hoursModifier]}
                   onValueChange={(value) => setHoursModifier(value[0])}
