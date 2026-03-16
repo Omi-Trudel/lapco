@@ -260,10 +260,10 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
             {negotiationOpportunities.length > 0 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  <strong>{negotiationOpportunities.length}</strong> Anbieter könnten für Verhandlungen geeignet sein.
-                </span>
-              </div>
+              <span>
+                <strong>{negotiationOpportunities.length}</strong> {t('proposals:marketIntelligence.suitableForNegotiation')}
+              </span>
+            </div>
             )}
           </div>
         </CardContent>

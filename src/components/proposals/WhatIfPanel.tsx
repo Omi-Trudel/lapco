@@ -165,7 +165,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Custom Hours Override */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Einzelne Arbeitspakete anpassen</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.adjustWorkPackages')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">

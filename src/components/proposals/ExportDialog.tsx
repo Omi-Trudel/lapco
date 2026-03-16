@@ -250,11 +250,11 @@ const formatOptions = [
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleExport} disabled={selectedExports.length === 0}>
             <Download className="h-4 w-4 mr-2" />
-            Exportieren
+            {t('proposals:exportDialog.exportButton')}
           </Button>
         </DialogFooter>
       </DialogContent>
