@@ -166,7 +166,10 @@ export default function RFPCreation() {
     const currentMandateId = mandateId || newData.mandateId;
     // Save RFP data to database
     if (!currentMandateId && !rfpId) {
-      // No mandateId available and no existing RFP id, cannot create
+      // No mandateId yet — persist locally so Step 1 data isn't lost
+      const updatedData = { ...rfpData, ...newData };
+      setRFPData(updatedData);
+      console.info('[RFP] No mandateId yet, data saved locally only');
       return;
     }
 
