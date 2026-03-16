@@ -914,11 +914,11 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="article">Artikel</SelectItem>
-                  <SelectItem value="whitepaper">Whitepaper</SelectItem>
-                  <SelectItem value="webinar">Webinar</SelectItem>
-                  <SelectItem value="podcast">Podcast</SelectItem>
-                  <SelectItem value="event">Event</SelectItem>
+                  <SelectItem value="article">{t('providers:lawFirm.article')}</SelectItem>
+                  <SelectItem value="whitepaper">{t('providers:lawFirm.whitepaper')}</SelectItem>
+                  <SelectItem value="webinar">{t('providers:lawFirm.webinar')}</SelectItem>
+                  <SelectItem value="podcast">{t('providers:lawFirm.podcast')}</SelectItem>
+                  <SelectItem value="event">{t('providers:lawFirm.event')}</SelectItem>
                 </SelectContent>
               </Select>
               <Input
