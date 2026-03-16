@@ -73,6 +73,7 @@ interface RFPStartpointProps {
 
 export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['rfp', 'common']);
   const { toast: toastHook } = useToast();
   const { activeInhouseOrgId, loading: orgLoading } = useProviderContext();
   const [selectedOption, setSelectedOption] = useState<string>("");
