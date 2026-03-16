@@ -567,10 +567,10 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   });
                 }}
               >
-                RFP für dieses Mandat erstellen
+                {t('rfp:startpoint.createRfpForMandate')}
               </Button>
               <Button variant="outline" onClick={() => setSelectedMandate(null)}>
-                Auswahl aufheben
+                {t('rfp:startpoint.clearSelection')}
               </Button>
             </div>
           </CardContent>
