@@ -609,12 +609,12 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel / Position"
+                placeholder={t('providers:lawFirm.titlePosition')}
               />
               <Input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="E-Mail (optional)"
+                placeholder={t('providers:lawFirm.emailOptional')}
                 type="email"
               />
               <div className="flex gap-2">
