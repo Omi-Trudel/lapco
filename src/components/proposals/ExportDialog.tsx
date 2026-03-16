@@ -167,7 +167,7 @@ const formatOptions = [
           {/* Export Options */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Export-Inhalte</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportContents')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {exportOptions.map(option => (
