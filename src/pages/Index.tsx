@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
 import { useSavingsStats } from "@/hooks/useSavingsStats";
+import { useBudget } from "@/hooks/useBudget";
 import { 
   Euro, 
   FileText, 
@@ -31,6 +32,14 @@ const Index = () => {
   const navigate = useNavigate();
   const { dashboardStats, isLoading: isLoadingStats } = useDashboardStats();
   const { savingsStats, isLoading: isSavingsLoading } = useSavingsStats();
+  const { data: budgets, isLoading: isBudgetLoading } = useBudget();
+
+  // Derive budget total from real data
+  const activeBudget = budgets?.[0];
+  const budgetTotal = activeBudget?.total_budget || 0;
+  const budgetDisplay = budgetTotal >= 1000
+    ? `€${(budgetTotal / 1000).toFixed(0)}k`
+    : `€${budgetTotal}`;
 
   useEffect(() => {
     if (!loading && !user) {
@@ -86,15 +95,15 @@ const Index = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <KPICard
                     title="Budget"
-                    value="€3,763k"
-                    change="accepted proposals"
+                    value={isBudgetLoading ? "..." : budgetDisplay}
+                    change={activeBudget ? `FY ${activeBudget.fiscal_year}` : "Kein Budget"}
                     changeType="neutral"
                     icon={Euro}
                   />
                   <KPICard
                     title="Savings"
-                    value="€473k"
-                    change="12 RFPs mit Einsparungen"
+                    value={isSavingsLoading ? "..." : savingsStats.formattedTotalSavings}
+                    change={`${savingsStats.savingsCount} RFPs mit Einsparungen`}
                     changeType="positive"
                     icon={TrendingUp}
                   />
