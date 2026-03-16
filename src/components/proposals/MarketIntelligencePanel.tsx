@@ -244,10 +244,10 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
             {savingsPotential > 20 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-success rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  Hohe Preisspanne von <strong>{formatPercentage(savingsPotential)}</strong> deutet auf signifikante Verhandlungschancen hin.
-                </span>
-              </div>
+              <span>
+                {t('proposals:marketIntelligence.highPriceSpread', { percentage: formatPercentage(savingsPotential) })}
+              </span>
+            </div>
             )}
             {outliers.length > 0 && (
               <div className="flex items-start gap-2">
