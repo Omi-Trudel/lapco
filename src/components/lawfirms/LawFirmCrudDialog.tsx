@@ -333,7 +333,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="foundedYear">Gründungsjahr</Label>
+                      <Label htmlFor="foundedYear">{t('providers:lawFirm.foundedYear')}</Label>
                       <Input
                         id="foundedYear"
                         type="number"
