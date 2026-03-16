@@ -228,20 +228,20 @@ const formatOptions = [
             <CardContent>
               <div className="text-sm space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Angebote:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.proposals')}:</span>
                   <span className="font-medium">{proposals.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Gewählte Inhalte:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.selectedContents')}:</span>
                   <span className="font-medium">{selectedExports.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Format:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.format')}:</span>
                   <span className="font-medium">{selectedFormatOption?.label}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Compliance:</span>
-                  <span className="font-medium text-accent">Anonymisiert</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.compliance')}:</span>
+                  <span className="font-medium text-accent">{t('proposals:exportDialog.anonymized')}</span>
                 </div>
               </div>
             </CardContent>
