@@ -75,7 +75,7 @@ const ProviderOverview = () => {
       if (filterCategory !== "all" && provider.category !== filterCategory) {
         return false;
       }
-      if (filterSpecialty !== "all" && !provider.specialties.some(s => s.name === filterSpecialty)) {
+      if (filterSpecialty !== "all" && !provider.specialties.some(s => s === filterSpecialty)) {
         return false;
       }
       return true;

@@ -1,9 +1,3 @@
-export interface Specialty {
-  id: string;
-  name: string;
-  category?: string;
-}
-
 export interface Provider {
   id: string;
   name: string;
@@ -11,7 +5,7 @@ export interface Provider {
   description?: string;
   size_desc?: string;
   category?: any;
-  specialties: Specialty[];
+  specialties: string[];
   afa_rate: number;
   mandate_count: number;
   ansprechpartner?: string;

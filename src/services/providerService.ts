@@ -213,7 +213,7 @@ export class ProviderService {
       if (filters.specialties && filters.specialties.length > 0 && 
           !provider.specialties.some(s => 
             filters.specialties!.some(filter => 
-              (typeof s === 'string' ? s : s.name).toLowerCase().includes(filter.toLowerCase())
+              s.toLowerCase().includes(filter.toLowerCase())
             )
           )) {
         return false;
