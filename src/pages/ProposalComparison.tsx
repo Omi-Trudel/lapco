@@ -123,7 +123,20 @@ export default function ProposalComparison() {
           } else if (submissionData.hourly_rates) {
             feeModel = 'Aufwand';
             hoursEstimate = submissionData.hours_estimate;
+            const indicative = submissionData.indicative_amount 
+              || submissionData.indikative_gesamtsumme 
+              || submissionData.estimated_total;
+            if (indicative) {
+              itemPrice = typeof indicative === 'number' ? indicative : parseFloat(String(indicative)) || null;
+            }
             Object.assign(rateMatrix, submissionData.hourly_rates);
+          }
+          
+          if (submissionData.cap_amount) {
+            feeModel = 'Cap';
+            itemPrice = typeof submissionData.cap_amount === 'number' 
+              ? submissionData.cap_amount 
+              : parseFloat(String(submissionData.cap_amount)) || null;
           }
           
           items.push({
