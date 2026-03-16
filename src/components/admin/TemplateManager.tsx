@@ -92,6 +92,7 @@ const TemplateManager: React.FC = () => {
       const { data: companyData } = await supabase.
       from('company_templates').
       select('*').
+      order('sort_order', { ascending: true, nullsFirst: false }).
       order('created_at', { ascending: false });
 
       // Load personal templates
