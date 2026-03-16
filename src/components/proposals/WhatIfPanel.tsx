@@ -88,7 +88,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Global Hours Modifier */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Globale Stundenmodifikation</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.globalHoursModification')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
