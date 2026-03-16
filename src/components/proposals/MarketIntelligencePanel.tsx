@@ -25,6 +25,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
   benchmarks,
   matterType
 }) => {
+  const { t } = useTranslation(['proposals']);
   // Calculate market insights
   const submittedProposals = proposals.filter(p => p.status === 'submitted');
   const prices = submittedProposals
