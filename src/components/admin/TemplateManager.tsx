@@ -16,6 +16,7 @@ import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useOrganizationAdmin } from '@/hooks/useOrganizationAdmin';
+import { useOrganization } from '@/providers/OrganizationProvider';
 
 
 // Types
@@ -44,6 +45,7 @@ interface Template {
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
   const { isAdmin } = useOrganizationAdmin();
+  const { activeOrgId } = useOrganization();
 
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
@@ -450,26 +452,30 @@ const TemplateManager: React.FC = () => {
         templateName = copyName;
       }
 
-      const templateData = {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+
+      const templateData: Record<string, any> = {
         name: templateName,
         description: template.description,
         matter_type: template.matter_type,
         phases: template.phases,
-        status_template: 'active'
+        status_template: 'active',
+        created_by: userId,
+        organization_id: activeOrgId
       };
 
       // Add source reference
       if (sourceType === 'system') {
-        (templateData as any).source_system_template_id = template.id;
+        templateData.source_system_template_id = template.id;
       } else if (sourceType === 'company') {
-        (templateData as any).source_company_template_id = template.id;
+        templateData.source_company_template_id = template.id;
       }
 
       // Add ownership fields
       if (targetType === 'personal') {
-        const { data: userData } = await supabase.auth.getUser();
-        (templateData as any).owner_id = userData.user?.id;
-        (templateData as any).sort_order = personalTemplates.length;
+        templateData.owner_id = userId;
+        templateData.sort_order = personalTemplates.length;
       }
 
       const { error } = await supabase.
