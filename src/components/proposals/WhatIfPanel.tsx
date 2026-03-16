@@ -113,10 +113,10 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Results */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">Simulationsergebnisse</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.simulationResults')}</CardTitle>
               <Button variant="outline" size="sm" onClick={resetModifiers}>
                 <RotateCcw className="h-4 w-4 mr-1" />
-                Zurücksetzen
+                {t('proposals:whatIf.reset')}
               </Button>
             </CardHeader>
             <CardContent>
