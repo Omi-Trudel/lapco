@@ -110,6 +110,7 @@ export type Database = {
           deleted_by: string | null
           description: string | null
           id: string
+          invitation_emails: string[] | null
           logo_url: string | null
           mandate_count: number | null
           name: string
@@ -137,6 +138,7 @@ export type Database = {
           deleted_by?: string | null
           description?: string | null
           id?: string
+          invitation_emails?: string[] | null
           logo_url?: string | null
           mandate_count?: number | null
           name: string
@@ -164,6 +166,7 @@ export type Database = {
           deleted_by?: string | null
           description?: string | null
           id?: string
+          invitation_emails?: string[] | null
           logo_url?: string | null
           mandate_count?: number | null
           name?: string
