@@ -195,9 +195,9 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
       {negotiationOpportunities.length > 0 && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
               <Target className="h-5 w-5 text-primary" />
-              Verhandlungschancen
+              {t('proposals:marketIntelligence.negotiationOpportunities')}
             </CardTitle>
           </CardHeader>
           <CardContent>
