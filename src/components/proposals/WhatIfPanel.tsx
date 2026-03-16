@@ -103,7 +103,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>50% (-50%)</span>
-                  <span>100% (Standard)</span>
+                  <span>100% ({t('proposals:whatIf.standard')})</span>
                   <span>200% (+100%)</span>
                 </div>
               </div>
