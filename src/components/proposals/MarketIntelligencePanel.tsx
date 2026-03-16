@@ -238,7 +238,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
             <div className="flex items-start gap-2">
               <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
               <span>
-                <strong>{submittedProposals.length}</strong> von <strong>{proposals.length}</strong> Anbietern haben ihre Angebote eingereicht.
+                <strong>{submittedProposals.length}</strong> {t('proposals:marketIntelligence.providersSubmitted', { total: proposals.length })}
               </span>
             </div>
             {savingsPotential > 20 && (
