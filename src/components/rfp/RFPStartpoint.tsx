@@ -649,7 +649,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                           onClick={() => setSelectedRfpTemplate(null)}
                           className="text-muted-foreground"
                         >
-                          Keine Vorlage verwenden
+                          {t('rfp:startpoint.noTemplateUsed')}
                         </DropdownMenuItem>
                         <div className="border-t my-1" />
                       </>
