@@ -378,7 +378,7 @@ export default function Admin() {
           <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="criteria">{t('admin:tabs.criteria')}</TabsTrigger>
             <TabsTrigger value="benchmarks">{t('admin:tabs.benchmarks')} ({benchmarks.length})</TabsTrigger>
-            <TabsTrigger value="templates">{t('admin:tabs.templates')}</TabsTrigger>
+            <TabsTrigger value="templates" className="data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground">{t('admin:tabs.templates')}</TabsTrigger>
             <TabsTrigger value="email">{t('admin:tabs.email')}</TabsTrigger>
             <TabsTrigger value="org-units">{t('admin:tabs.orgUnits')}</TabsTrigger>
             <TabsTrigger value="invoice-diagnostics">{t('admin:tabs.invoiceDiagnostics')}</TabsTrigger>
