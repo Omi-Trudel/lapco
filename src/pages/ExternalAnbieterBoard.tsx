@@ -118,8 +118,8 @@ export default function ExternalAnbieterBoard() {
           actualAnbieter: invitation.anbieter_id 
         });
         toast({
-          title: "Zugriff verweigert",
-          description: "Zugriffstoken stimmt nicht mit der angeforderten RFP oder Anbieter überein",
+          title: t('external:board.errors.accessDenied'),
+          description: t('external:board.errors.tokenMismatch'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
