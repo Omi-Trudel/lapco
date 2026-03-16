@@ -81,7 +81,8 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
         specialties: Array.isArray(item.specialties) ? item.specialties as string[] : [],
         afa_rate: item.afa_rate,
         mandate_count: item.mandate_count,
-        ansprechpartner: item.ansprechpartner
+        ansprechpartner: item.ansprechpartner,
+        invitation_emails: Array.isArray(item.invitation_emails) ? item.invitation_emails as string[] : [],
       })) || [];
 
       setAnbieter(formattedData);
