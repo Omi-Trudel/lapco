@@ -453,6 +453,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
 // Sub-components for each tab
 function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
