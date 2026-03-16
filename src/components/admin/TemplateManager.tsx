@@ -45,6 +45,7 @@ interface Template {
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
   const { isAdmin } = useOrganizationAdmin();
+  const { activeOrgId } = useOrganization();
 
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
