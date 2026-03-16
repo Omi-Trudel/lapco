@@ -115,7 +115,7 @@ export class MandateService {
       title: mandateData.title.trim(),
       description: mandateData.description?.trim() || null,
       confidential: mandateData.confidential || false,
-      status: 'active' as const
+      status: 'open' as const
     };
 
     const { data, error } = await SupabaseService.insert<Mandate>(
