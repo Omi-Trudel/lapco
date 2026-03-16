@@ -519,7 +519,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         {selectedMandate && (
           <CardContent className="space-y-4">
             <div className="bg-muted/50 p-4 rounded-lg">
-              <h3 className="font-semibold text-legal-gray mb-3">Mandats-Details</h3>
+              <h3 className="font-semibold text-legal-gray mb-3">{t('rfp:startpoint.mandateDetails')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">Titel</Label>
