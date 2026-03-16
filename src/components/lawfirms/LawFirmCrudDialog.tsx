@@ -631,7 +631,7 @@ function LawyersTab({ firmId, lawyers, onRefresh }: any) {
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Anwalt hinzufügen
+              {t('providers:lawFirm.addLawyer')}
             </Button>
           )}
         </>
