@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useOrganizationAdmin } from '@/hooks/useOrganizationAdmin';
 
 
 // Types
@@ -42,6 +43,7 @@ interface Template {
 
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useOrganizationAdmin();
 
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
@@ -631,7 +633,7 @@ const TemplateManager: React.FC = () => {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  {(type === 'personal' || type === 'company') && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
+                  {((type === 'personal') || (type === 'company' && isAdmin)) && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
@@ -676,8 +678,8 @@ const TemplateManager: React.FC = () => {
               
               
               <div className="flex items-center gap-1 flex-wrap">
-                {/* Show Bearbeiten button for company and personal templates */}
-                {(type === 'company' || type === 'personal') &&
+                {/* Show Edit button: personal always, company only for admins */}
+                {(type === 'personal' || (type === 'company' && isAdmin)) &&
               <Button
                 variant="ghost"
                 size="sm"
@@ -721,8 +723,8 @@ const TemplateManager: React.FC = () => {
                   </Button>
               }
                 
-                {/* Delete button for ALL template types */}
-                <AlertDialog>
+                {/* Delete button: personal always, company/system only for admins */}
+                {(type === 'personal' || (type !== 'personal' && isAdmin)) && <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
                     variant="ghost"
@@ -750,7 +752,7 @@ const TemplateManager: React.FC = () => {
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
-                </AlertDialog>
+                </AlertDialog>}
               </div>
             </CardContent>
           </Card>

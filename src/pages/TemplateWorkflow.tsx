@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ConsolidatedDataService, ConsolidatedTemplateService } from "@/services/unified";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrganizationAdmin } from "@/hooks/useOrganizationAdmin";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ export default function TemplateWorkflow() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isAdmin } = useOrganizationAdmin();
   const { t } = useTranslation(['templates', 'common']);
   const [searchParams] = useSearchParams();
   const templateType = searchParams.get('templateType'); // 'matter', 'company', 'personal', 'system' or null
@@ -58,8 +60,13 @@ export default function TemplateWorkflow() {
             error = 'No matter template found';
           }
         } else {
-          // For all non-matter templates, user should have edit rights by default
-          setIsReadOnly(false);
+          // For company templates, only admins can edit
+          // For personal templates, only the owner can edit (RLS enforces this)
+          if (templateType === 'company') {
+            setIsReadOnly(!isAdmin);
+          } else {
+            setIsReadOnly(false);
+          }
           // Use consolidated service for template loading
           const tableMap = {
             personal: 'personal_templates',
@@ -128,7 +135,7 @@ export default function TemplateWorkflow() {
     };
 
     loadTemplate();
-  }, [id, user, templateType, mandateId]);
+  }, [id, user, templateType, mandateId, isAdmin]);
 
   const handleSave = async (data: TemplateData) => {
     if (!templateData) return;
