@@ -656,7 +656,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                     )}
                     {companyTemplates.length > 0 && (
                       <>
-                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
+                        <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('rfp:startpoint.companyTemplates')}</div>
                         {companyTemplates.map((template) => (
                           <DropdownMenuItem 
                             key={template.id} 
