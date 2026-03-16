@@ -292,16 +292,16 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="sizeDesc">Größe</Label>
+                      <Label htmlFor="sizeDesc">{t('providers:lawFirm.size')}</Label>
                       <Select value={sizeDesc} onValueChange={setSizeDesc}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Wählen" />
+                          <SelectValue placeholder={t('providers:lawFirm.select')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="boutique">Boutique</SelectItem>
-                          <SelectItem value="mittelgroß">Mittelgroß</SelectItem>
-                          <SelectItem value="groß">Groß</SelectItem>
-                          <SelectItem value="international">International</SelectItem>
+                          <SelectItem value="boutique">{t('providers:lawFirm.boutique')}</SelectItem>
+                          <SelectItem value="mittelgroß">{t('providers:lawFirm.medium')}</SelectItem>
+                          <SelectItem value="groß">{t('providers:lawFirm.large')}</SelectItem>
+                          <SelectItem value="international">{t('providers:lawFirm.international')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
