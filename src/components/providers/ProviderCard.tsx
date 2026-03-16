@@ -41,13 +41,6 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
   const [isRatingMatrixOpen, setIsRatingMatrixOpen] = useState(false);
   const [criteria, setCriteria] = useState<RatingCriteria[]>([]);
 
-  console.log('🎯 DEBUG: ProviderCard rendering for:', provider.name);
-  console.log('📊 DEBUG: Provider stats in card:', {
-    invited_count: provider.invited_count,
-    participated_count: provider.participated_count,
-    won_count: provider.won_count
-  });
-
   useEffect(() => {
     loadCriteria();
   }, []);
@@ -83,10 +76,10 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
   };
 
   const getPerformanceBadge = (score: number) => {
-    if (score >= 4.5) return { label: "Top Performer", variant: "default" as const };
-    if (score >= 4.0) return { label: t('providers:category') === 'Category' ? "Strong" : "Stark", variant: "secondary" as const };
-    if (score >= 3.5) return { label: t('providers:category') === 'Category' ? "Solid" : "Solide", variant: "outline" as const };
-    return { label: t('providers:category') === 'Category' ? "Development Potential" : "Entwicklungspotential", variant: "outline" as const };
+    if (score >= 4.5) return { label: t('providers:topPerformer'), variant: "default" as const };
+    if (score >= 4.0) return { label: t('providers:strong'), variant: "secondary" as const };
+    if (score >= 3.5) return { label: t('providers:solid'), variant: "outline" as const };
+    return { label: t('providers:developmentPotential'), variant: "outline" as const };
   };
 
   const performanceBadge = getPerformanceBadge(score);
@@ -189,15 +182,15 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm">
               <Mail className="h-4 w-4 text-muted-foreground" />
-              <span>{provider.invited_count || 0} Eingeladen</span>
+              <span>{provider.invited_count || 0} {t('providers:invited')}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <CheckCircle className="h-4 w-4 text-muted-foreground" />
-              <span>{provider.participated_count || 0} Teilgenommen</span>
+              <span>{provider.participated_count || 0} {t('providers:participated')}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
               <Trophy className="h-4 w-4 text-muted-foreground" />
-              <span>{provider.won_count || 0} Gewonnen</span>
+              <span>{provider.won_count || 0} {t('providers:won')}</span>
             </div>
           </div>
         </div>
@@ -220,7 +213,7 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
             variant="ghost" 
             className="w-full justify-between p-3 h-auto bg-background border-t hover:bg-muted/50 rounded-none"
           >
-            <span className="font-medium text-sm">Bewertungsmatrix</span>
+            <span className="font-medium text-sm">{t('providers:ratingMatrix')}</span>
             {isRatingMatrixOpen ? (
               <ChevronUp className="h-4 w-4" />
             ) : (
@@ -233,14 +226,14 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
           <CardContent className="pt-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="font-medium text-sm">Bewertungsdetails</h4>
+                <h4 className="font-medium text-sm">{t('providers:ratingDetails')}</h4>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowRadar(!showRadar)}
                   className="text-xs"
                 >
-                  {showRadar ? "Tabelle" : "Radar"}
+                  {showRadar ? t('providers:table') : t('providers:radar')}
                 </Button>
               </div>
 

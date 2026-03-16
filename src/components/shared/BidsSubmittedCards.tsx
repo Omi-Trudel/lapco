@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useTranslation } from "react-i18next";
 import { 
   Target, 
   Calendar, 
@@ -42,18 +43,20 @@ interface BidsSubmittedCardsProps {
 
 export function BidsSubmittedCards({ 
   items, 
-  title = "RfPs closed",
+  title,
   onViewItem,
   onAuctionClick,
   showSeparator = true 
 }: BidsSubmittedCardsProps) {
+  const { t } = useTranslation('common');
+
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      open: { label: "Offen", variant: "outline" as const, color: "text-orange-600" },
-      sent: { label: "Versendet", variant: "default" as const, color: "text-green-600" },
-      pending: { label: "Ausstehend", variant: "secondary" as const, color: "text-blue-600" },
-      closed: { label: "Geschlossen", variant: "outline" as const, color: "text-gray-600" },
-      ready_for_auction: { label: "Auktionsbereit", variant: "default" as const, color: "text-emerald-600" }
+      open: { label: t('statusOpen'), variant: "outline" as const, color: "text-orange-600" },
+      sent: { label: t('sent'), variant: "default" as const, color: "text-green-600" },
+      pending: { label: t('pending'), variant: "secondary" as const, color: "text-blue-600" },
+      closed: { label: t('closed'), variant: "outline" as const, color: "text-gray-600" },
+      ready_for_auction: { label: t('auctionReady'), variant: "default" as const, color: "text-emerald-600" }
     };
     
     return statusConfig[status as keyof typeof statusConfig] || statusConfig.open;
@@ -76,7 +79,7 @@ export function BidsSubmittedCards({
     <div className="space-y-4">
       <h2 className="text-lg font-semibold text-emerald-600 flex items-center gap-2">
         <Target className="h-5 w-5" />
-        {title} ({items.length})
+        {title || t('rfpsClosed')} ({items.length})
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => {
@@ -91,7 +94,7 @@ export function BidsSubmittedCards({
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
                     <CardTitle className="text-lg text-foreground line-clamp-2">
-                      {stepData.summary?.title || item.mandate?.title || "Unbenannter RFP"}
+                      {stepData.summary?.title || item.mandate?.title || t('untitledRfp')}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
                       {item.mandate?.title}
@@ -107,7 +110,7 @@ export function BidsSubmittedCards({
                 {/* Progress */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Fortschritt</span>
+                    <span className="text-muted-foreground">{t('progress')}</span>
                     <span className="font-medium">{completion}%</span>
                   </div>
                   <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -126,7 +129,7 @@ export function BidsSubmittedCards({
                   </div>
                   <div className="flex items-center gap-1">
                     <Building2 className="h-3 w-3" />
-                    <span>{item.mandate?.matter_type || "Unbekannt"}</span>
+                    <span>{item.mandate?.matter_type || t('unknown')}</span>
                   </div>
                 </div>
 
@@ -135,16 +138,16 @@ export function BidsSubmittedCards({
                   <div className="flex items-center justify-between text-xs mb-2">
                     <div className="flex items-center gap-1 text-muted-foreground">
                       <Users className="h-3 w-3" />
-                      <span>{stats.invited_count} eingeladen</span>
+                      <span>{stats.invited_count} {t('invited')}</span>
                     </div>
                     <div className="flex items-center gap-1 text-emerald-600">
                       <CheckCircle className="h-3 w-3" />
-                      <span>{stats.submitted_count} eingereicht</span>
+                      <span>{stats.submitted_count} {t('submitted')}</span>
                     </div>
                   </div>
                   {stats.conflicted_count > 0 && (
                     <div className="text-xs text-orange-600">
-                      {stats.conflicted_count} Konflikt{stats.conflicted_count !== 1 ? 'e' : ''}
+                      {stats.conflicted_count} {t('conflicts')}
                     </div>
                   )}
                 </div>
@@ -159,7 +162,7 @@ export function BidsSubmittedCards({
                       className="bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
                     >
                       <Target className="h-4 w-4 mr-1" />
-                      Auktion
+                      {t('auction')}
                     </Button>
                     <Button 
                       variant="ghost" 
@@ -173,7 +176,7 @@ export function BidsSubmittedCards({
 
                 <div className="flex items-center gap-2 text-xs text-emerald-600">
                   <CheckCircle className="h-3 w-3" />
-                  <span>Bereit für Reverse Auction</span>
+                  <span>{t('readyForReverseAuction')}</span>
                 </div>
               </CardContent>
             </Card>
