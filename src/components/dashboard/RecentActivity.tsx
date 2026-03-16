@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 import { 
   FileText, 
   Building2, 
@@ -11,54 +12,56 @@ import {
 } from "lucide-react";
 import { getStatusColorClass } from "@/domain/shared/status.rules";
 
-const activities = [
-  {
-    id: 1,
-    type: "rfp",
-    title: "M&A Beratung Q4 2024",
-    company: "Schmidt & Partner",
-    status: "pending",
-    statusText: "Angebot ausstehend",
-    time: "vor 2 Stunden",
-    icon: FileText,
-  },
-  {
-    id: 2,
-    type: "proposal",
-    title: "Arbeitsrecht Panel 2025",
-    company: "Keller Rechtsanwälte",
-    status: "submitted",
-    statusText: "Angebot eingegangen",
-    time: "vor 4 Stunden",
-    icon: Building2,
-  },
-  {
-    id: 3,
-    type: "review",
-    title: "IP-Mandat Evaluierung",
-    company: "Wagner & Associates",
-    status: "completed",
-    statusText: "Abgeschlossen",
-    time: "vor 1 Tag",
-    icon: CheckCircle,
-  },
-  {
-    id: 4,
-    type: "urgent",
-    title: "Compliance Prüfung",
-    company: "Müller Law Group",
-    status: "urgent",
-    statusText: "Frist läuft ab",
-    time: "vor 2 Tagen",
-    icon: AlertCircle,
-  },
-];
-
 export function RecentActivity() {
+  const { t } = useTranslation('dashboard');
+
+  const activities = [
+    {
+      id: 1,
+      type: "rfp",
+      title: "M&A Beratung Q4 2024",
+      company: "Schmidt & Partner",
+      status: "pending",
+      statusText: t('recentActivities.proposalPending'),
+      time: t('recentActivities.hoursAgo', { count: 2 }),
+      icon: FileText,
+    },
+    {
+      id: 2,
+      type: "proposal",
+      title: "Arbeitsrecht Panel 2025",
+      company: "Keller Rechtsanwälte",
+      status: "submitted",
+      statusText: t('recentActivities.proposalReceived'),
+      time: t('recentActivities.hoursAgo', { count: 4 }),
+      icon: Building2,
+    },
+    {
+      id: 3,
+      type: "review",
+      title: "IP-Mandat Evaluierung",
+      company: "Wagner & Associates",
+      status: "completed",
+      statusText: t('recentActivities.completed'),
+      time: t('recentActivities.daysAgo', { count: 1 }),
+      icon: CheckCircle,
+    },
+    {
+      id: 4,
+      type: "urgent",
+      title: "Compliance Prüfung",
+      company: "Müller Law Group",
+      status: "urgent",
+      statusText: t('recentActivities.deadlineExpiring'),
+      time: t('recentActivities.daysAgo', { count: 2 }),
+      icon: AlertCircle,
+    },
+  ];
+
   return (
     <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Aktuelle Ausschreibungen</CardTitle>
+        <CardTitle className="text-legal-gray">{t('recentActivities.title')}</CardTitle>
         <Button variant="ghost" size="icon">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -92,7 +95,7 @@ export function RecentActivity() {
           ))}
         </div>
         <Button variant="ghost" className="w-full mt-4">
-          Alle Aktivitäten anzeigen
+          {t('recentActivities.viewAll')}
         </Button>
       </CardContent>
     </Card>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,36 +36,35 @@ const getMatterType = (title: string): string => {
   }
   return "General";
 };
+
 export function ActiveMandates() {
-  const {
-    user
-  } = useAuth();
+  const { t } = useTranslation('dashboard');
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
   const [mandates, setMandates] = useState<Mandate[]>([]);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     const loadMandates = async () => {
       if (!user) return;
       try {
         setLoading(true);
-        // Load mandates including matter_type
-        const {
-          data: mandatesData,
-          error
-        } = await supabase.from("mandates").select("*, matter_type").eq("owner_id", user.id).eq("status", "rfpd").order("created_at", {
-          ascending: false
-        }); // Show all matching records
+        const { data: mandatesData, error } = await supabase
+          .from("mandates")
+          .select("*, matter_type")
+          .eq("owner_id", user.id)
+          .eq("status", "rfpd")
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
 
-        // Load owner display names separately to avoid join issues
         const mandatesWithOwners = await Promise.all((mandatesData || []).map(async mandate => {
-          const {
-            data: profile
-          } = await supabase.from("profiles").select("display_name").eq("user_id", mandate.owner_id).single();
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("display_name")
+            .eq("user_id", mandate.owner_id)
+            .single();
           return {
             ...mandate,
             rfp_status: mandate.rfp_status as "pending" | "active" | null,
@@ -77,7 +77,7 @@ export function ActiveMandates() {
       } catch (error: any) {
         console.error("Error loading mandates:", error);
         toast({
-          title: "Laden fehlgeschlagen",
+          title: t('activeMandatesSection.loadFailed'),
           description: error.message,
           variant: "destructive"
         });
@@ -87,40 +87,41 @@ export function ActiveMandates() {
     };
     loadMandates();
   }, [user?.id]);
+
   const updateStatus = async (id: string, status: Mandate["status"]) => {
-    const {
-      error
-    } = await supabase.from("mandates").update({
-      status
-    }).eq("id", id);
+    const { error } = await supabase.from("mandates").update({ status }).eq("id", id);
     if (error) {
       toast({
-        title: "Aktualisierung fehlgeschlagen",
+        title: t('activeMandatesSection.loadFailed'),
         description: error.message,
         variant: "destructive"
       });
       return;
     }
-    // Reload mandates after status update
     window.location.reload();
   };
+
   if (loading) {
-    return <Card className="shadow-card">
+    return (
+      <Card className="shadow-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-legal-gray">RFP'd Mandate</CardTitle>
+          <CardTitle className="text-legal-gray">{t('activeMandatesSection.title')}</CardTitle>
           <Button variant="ghost" size="icon">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </CardHeader>
         <CardContent className="p-6 text-center text-muted-foreground">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-2"></div>
-          Laden...
+          {t('loading', { ns: 'common' })}
         </CardContent>
-      </Card>;
+      </Card>
+    );
   }
-  return <Card className="shadow-card">
+
+  return (
+    <Card className="shadow-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-legal-gray">Proposals submitted</CardTitle>
+        <CardTitle className="text-legal-gray">{t('activeMandatesSection.title')}</CardTitle>
         <Button variant="ghost" size="icon">
           <MoreHorizontal className="h-4 w-4" />
         </Button>
@@ -129,39 +130,38 @@ export function ActiveMandates() {
         {mandates.length === 0 ? (
           <div className="text-center text-muted-foreground py-12">
             <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-            <p>Noch keine aktiven Mandate.</p>
+            <p>{t('activeMandatesSection.noMandatesYet')}</p>
             <Button variant="ghost" className="mt-4" onClick={() => navigate('/mandates')}>
-              Alle Mandate anzeigen
+              {t('activeMandatesSection.viewAllMandates')}
             </Button>
           </div>
         ) : (
-          <>
-            <BidsSubmittedCards
-              items={mandates.map(mandate => ({
+          <BidsSubmittedCards
+            items={mandates.map(mandate => ({
+              id: mandate.id,
+              status: "ready_for_auction" as const,
+              step_data: { summary: { title: mandate.title } },
+              current_step: 6,
+              created_at: mandate.created_at,
+              mandate: {
                 id: mandate.id,
-                status: "ready_for_auction" as const,
-                step_data: { summary: { title: mandate.title } },
-                current_step: 6,
-                created_at: mandate.created_at,
-                mandate: {
-                  id: mandate.id,
-                  title: mandate.title,
-                  description: mandate.description,
-                  matter_type: getMatterTypeDisplayName(mandate.matter_type) || getMatterType(mandate.title)
-                },
-                invitation_stats: {
-                  invited_count: 3, // Mock data - replace with real stats
-                  submitted_count: 2, // Mock data - replace with real stats  
-                  conflicted_count: 0 // Mock data - replace with real stats
-                }
-              }))}
-              title="Proposals submitted"
-              onViewItem={(item) => navigate(`/mandates/${item.id}`)}
-              onAuctionClick={() => navigate('/auctions')}
-              showSeparator={false}
-            />
-          </>
+                title: mandate.title,
+                description: mandate.description,
+                matter_type: getMatterTypeDisplayName(mandate.matter_type) || getMatterType(mandate.title)
+              },
+              invitation_stats: {
+                invited_count: 3,
+                submitted_count: 2,
+                conflicted_count: 0
+              }
+            }))}
+            title={t('activeMandatesSection.title')}
+            onViewItem={(item) => navigate(`/mandates/${item.id}`)}
+            onAuctionClick={() => navigate('/auctions')}
+            showSeparator={false}
+          />
         )}
       </CardContent>
-    </Card>;
+    </Card>
+  );
 }

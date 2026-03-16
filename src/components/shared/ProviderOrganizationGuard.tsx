@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useProviderContext } from '@/providers/ProviderContextProvider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -15,6 +16,7 @@ export function ProviderOrganizationGuard({
   requireAnbieter = true,
   fallback 
 }: ProviderOrganizationGuardProps) {
+  const { t } = useTranslation('common');
   const { 
     isProvider, 
     activeAnbieterId, 
@@ -32,7 +34,7 @@ export function ProviderOrganizationGuard({
       <Alert>
         <Scale className="h-4 w-4" />
         <AlertDescription>
-          Fehler beim Laden der Anbieter-Organisationen: {error}
+          {t('errorLoadingProviderOrgs')}: {error}
         </AlertDescription>
       </Alert>
     );
@@ -43,7 +45,7 @@ export function ProviderOrganizationGuard({
       <Alert>
         <Scale className="h-4 w-4" />
         <AlertDescription>
-          Dieser Bereich ist nur für externe Berater verfügbar.
+          {t('providerAreaOnly')}
         </AlertDescription>
       </Alert>
     );
@@ -54,7 +56,7 @@ export function ProviderOrganizationGuard({
       <Alert>
         <Scale className="h-4 w-4" />
         <AlertDescription>
-          Keine aktive Anbieter-Organisation gefunden. Bitte kontaktieren Sie den Administrator.
+          {t('noActiveProviderOrg')}
         </AlertDescription>
       </Alert>
     );
