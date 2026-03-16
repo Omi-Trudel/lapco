@@ -730,7 +730,7 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
           ) : (
             <Button onClick={() => setAdding(true)} variant="outline" className="w-full">
               <Plus className="h-4 w-4 mr-2" />
-              Referenz hinzufügen
+              {t('providers:lawFirm.addReference')}
             </Button>
           )}
         </>
