@@ -231,12 +231,91 @@ const TemplateManager: React.FC = () => {
     }
   };
 
+  const handleReorderCompanyTemplates = async (
+    templates: Template[],
+    sourceIndex: number,
+    destinationIndex: number
+  ) => {
+    const reordered = Array.from(templates);
+    const [removed] = reordered.splice(sourceIndex, 1);
+    reordered.splice(destinationIndex, 0, removed);
+    setCompanyTemplates(reordered);
+
+    try {
+      const updates = reordered.map((template, index) =>
+        supabase
+          .from('company_templates')
+          .update({ sort_order: index })
+          .eq('id', template.id)
+      );
+      await Promise.all(updates);
+      toast.success('Reihenfolge gespeichert');
+    } catch (error) {
+      console.error('Error saving company sort order:', error);
+      toast.error('Fehler beim Speichern der Reihenfolge');
+      loadData();
+    }
+  };
+
+  const handleMoveTemplate = async (
+    template: Template,
+    sourceType: 'company' | 'personal',
+    targetType: 'company' | 'personal'
+  ) => {
+    try {
+      const targetTable = `${targetType}_templates`;
+      const sourceTable = `${sourceType}_templates`;
+
+      const templateData: any = {
+        name: template.name,
+        description: template.description,
+        matter_type: template.matter_type,
+        phases: template.phases,
+        status_template: template.status_template || 'active',
+      };
+
+      if (targetType === 'personal') {
+        const { data: userData } = await supabase.auth.getUser();
+        templateData.owner_id = userData.user?.id;
+        templateData.sort_order = personalTemplates.length;
+        if (sourceType === 'company') {
+          templateData.source_company_template_id = template.id;
+        }
+      } else if (targetType === 'company') {
+        const { data: userData } = await supabase.auth.getUser();
+        templateData.created_by = userData.user?.id;
+      }
+
+      // Insert into target
+      const { error: insertError } = await supabase
+        .from(targetTable as any)
+        .insert(templateData);
+      if (insertError) throw insertError;
+
+      // Delete from source
+      const { error: deleteError } = await supabase
+        .from(sourceTable as any)
+        .delete()
+        .eq('id', template.id);
+      if (deleteError) throw deleteError;
+
+      toast.success(
+        `Vorlage zu ${targetType === 'company' ? 'Unternehmensvorlagen' : 'persönlichen Vorlagen'} verschoben`
+      );
+      loadData();
+    } catch (error) {
+      console.error('Error moving template:', error);
+      toast.error('Fehler beim Verschieben der Vorlage');
+      loadData();
+    }
+  };
+
   const handleDragEnd = async (result: any) => {
     if (!result.destination) return;
 
     const { source, destination, draggableId } = result;
 
-    // Handle reordering within personal templates column
+    // Reordering within personal templates
     if (source.droppableId === 'personal' && destination.droppableId === 'personal') {
       if (source.index !== destination.index) {
         await handleReorderPersonalTemplates(
@@ -248,12 +327,34 @@ const TemplateManager: React.FC = () => {
       return;
     }
 
-    // Allow copying from company to personal templates
+    // Reordering within company templates
+    if (source.droppableId === 'company' && destination.droppableId === 'company') {
+      if (source.index !== destination.index) {
+        await handleReorderCompanyTemplates(
+          companyTemplates,
+          source.index,
+          destination.index
+        );
+      }
+      return;
+    }
+
+    // Move from company to personal
     if (source.droppableId === 'company' && destination.droppableId === 'personal') {
       const template = companyTemplates.find((t) => t.id === draggableId);
       if (template) {
-        await handleCopyTemplate(template, 'company', 'personal');
+        await handleMoveTemplate(template, 'company', 'personal');
       }
+      return;
+    }
+
+    // Move from personal to company
+    if (source.droppableId === 'personal' && destination.droppableId === 'company') {
+      const template = personalTemplates.find((t) => t.id === draggableId);
+      if (template) {
+        await handleMoveTemplate(template, 'personal', 'company');
+      }
+      return;
     }
   };
 
@@ -475,7 +576,7 @@ const TemplateManager: React.FC = () => {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  {type === 'personal' && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
+                  {(type === 'personal' || type === 'company') && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
