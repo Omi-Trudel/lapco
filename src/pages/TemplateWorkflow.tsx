@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MigratedTemplateWorkflowBoard as TemplateWorkflowBoard } from "@/components/templates/MigratedTemplateWorkflowBoard";
 import { ConsolidatedDataService, ConsolidatedTemplateService } from "@/services/unified";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrganizationAdmin } from "@/hooks/useOrganizationAdmin";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
