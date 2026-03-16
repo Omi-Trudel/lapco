@@ -440,10 +440,10 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
         <div className="flex justify-end gap-2 pt-4 border-t">
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSave} disabled={loading}>
-            {loading ? <LoadingSpinner size="sm" /> : "Speichern"}
+            {loading ? <LoadingSpinner size="sm" /> : t('common:save')}
           </Button>
         </div>
       </DialogContent>
