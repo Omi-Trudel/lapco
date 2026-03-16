@@ -8,8 +8,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RFPInvitationService, type RFPInvitation, type InvitationProvider } from '@/services/rfpInvitationService';
 import { AuthService } from '@/services/authService';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 
 export default function ExternalAuth() {
+  const { t } = useTranslation(['common']);
   const [selectedProvider, setSelectedProvider] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,7 +35,7 @@ export default function ExternalAuth() {
       loadInvitation();
     } else {
       setLoading(false);
-      setError('Ungültiger Zugangslink');
+      setError(t('common:invalidAccessLink'));
     }
   }, [token]);
 
@@ -42,13 +44,13 @@ export default function ExternalAuth() {
       setLoading(true);
       
       if (!RFPInvitationService.validateToken(token)) {
-        throw new Error('Ungültiger Token');
+        throw new Error(t('common:invalidToken'));
       }
 
       const invitationData = await RFPInvitationService.getInvitationByToken(token!);
       
       if (!invitationData) {
-        throw new Error('Einladung nicht gefunden');
+        throw new Error(t('common:invitationNotFound'));
       }
 
       setInvitation(invitationData);
@@ -57,7 +59,7 @@ export default function ExternalAuth() {
       setProviders(providerData);
       
     } catch (error: any) {
-      setError(error.message || 'Fehler beim Laden der Einladung');
+      setError(error.message || t('common:errorLoadingInvitation'));
     } finally {
       setLoading(false);
     }
@@ -65,14 +67,13 @@ export default function ExternalAuth() {
 
   const handleAuthSuccess = async (user: any) => {
     try {
-      // Update invitation status when user successfully authenticates
       if (invitation && user) {
         await RFPInvitationService.updateInvitationStatus(invitation.id, 'accessed');
       }
 
       toast({
-        title: user ? "Anmeldung erfolgreich" : "Registrierung erfolgreich",
-        description: user ? "Willkommen zurück!" : "Bitte prüfen Sie Ihre E-Mails zur Bestätigung.",
+        title: user ? t('common:loginSuccessWelcome') : t('common:registrationSuccess'),
+        description: user ? t('common:welcomeBack') : t('common:checkEmail'),
       });
       
       if (user) {
@@ -80,7 +81,6 @@ export default function ExternalAuth() {
       }
     } catch (error) {
       console.error('Error updating invitation status:', error);
-      // Don't prevent navigation even if status update fails
       if (user) {
         navigate('/external/dashboard');
       }
@@ -90,7 +90,7 @@ export default function ExternalAuth() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <LoadingSpinner text="Lädt Einladung..." />
+        <LoadingSpinner text={t('common:loadingInvitation')} />
       </div>
     );
   }
@@ -101,7 +101,7 @@ export default function ExternalAuth() {
         <Card className="w-full max-w-md p-6">
           <Alert variant="destructive">
             <AlertDescription>
-              {error || 'Ungültiger Zugangslink. Bitte verwenden Sie den Link aus Ihrer RFP-Einladungs-E-Mail.'}
+              {error || t('common:invalidAccessLinkRfp')}
             </AlertDescription>
           </Alert>
         </Card>
@@ -112,11 +112,11 @@ export default function ExternalAuth() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <AuthCard
-        title="RFP Zugangsportal"
+        title={t('common:rfpAccessPortal')}
         description={
           invitation 
-            ? `Sie sind eingeladen teilzunehmen an: ${invitation.invitation_title || 'RFP Ausschreibung'}`
-            : 'Zugang zu RFP Ausschreibung'
+            ? t('common:invitedToParticipate', { title: invitation.invitation_title || 'RFP' })
+            : t('common:accessToRfp')
         }
         onSuccess={handleAuthSuccess}
         showNameField={true}

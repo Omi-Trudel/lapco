@@ -11,8 +11,10 @@ import { LawFirmCard } from "@/components/lawfirms/LawFirmCard";
 import { LawFirmService } from "@/services/lawFirmService";
 import { LawFirmComplete } from "@/types/lawFirm";
 import { Card, CardContent } from "@/components/ui/card";
+import { useTranslation } from "react-i18next";
 
 export default function LawFirmProfiles() {
+  const { t } = useTranslation(['providers']);
   const navigate = useNavigate();
   const [lawFirms, setLawFirms] = useState<LawFirmComplete[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,15 +62,15 @@ export default function LawFirmProfiles() {
           <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-background rounded-lg p-8 md:p-12">
             <div className="max-w-3xl">
               <h1 className="text-4xl font-bold tracking-tight mb-4">
-                Finden Sie die perfekte Kanzlei für Ihr Mandat
+                {t('providers:lawFirm.findPerfectFirm')}
               </h1>
               <p className="text-xl text-muted-foreground mb-6">
-                Über {lawFirms.length} führende Kanzleien im Vergleich
+                {t('providers:lawFirm.firmsToCompare', { count: lawFirms.length })}
               </p>
               <div className="flex gap-3">
                 <Button size="lg" onClick={() => navigate('/kanzleiprofile/suche')}>
                   <Search className="h-5 w-5 mr-2" />
-                  Kanzlei suchen
+                  {t('providers:lawFirm.searchFirm')}
                 </Button>
                 <LawFirmCrudDialog
                   mode="create"
@@ -76,7 +78,7 @@ export default function LawFirmProfiles() {
                   trigger={
                     <Button size="lg" variant="outline">
                       <Plus className="h-5 w-5 mr-2" />
-                      Kanzlei hinzufügen
+                      {t('providers:lawFirm.addFirm')}
                     </Button>
                   }
                 />
@@ -90,7 +92,7 @@ export default function LawFirmProfiles() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Select value={searchPracticeArea} onValueChange={setSearchPracticeArea}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Rechtsgebiet wählen" />
+                    <SelectValue placeholder={t('providers:lawFirm.selectPracticeArea')} />
                   </SelectTrigger>
                   <SelectContent>
                     {practiceAreas.map(pa => (
@@ -99,13 +101,13 @@ export default function LawFirmProfiles() {
                   </SelectContent>
                 </Select>
                 <Input 
-                  placeholder="Standort eingeben"
+                  placeholder={t('providers:lawFirm.enterLocation')}
                   value={searchLocation}
                   onChange={(e) => setSearchLocation(e.target.value)}
                 />
                 <Button onClick={handleSearch} className="w-full">
                   <Search className="h-4 w-4 mr-2" />
-                  Suchen
+                  {t('providers:lawFirm.search')}
                 </Button>
               </div>
             </CardContent>
@@ -114,7 +116,7 @@ export default function LawFirmProfiles() {
           {/* Featured Law Firms */}
           {featured.length > 0 && (
             <section>
-              <h2 className="text-2xl font-bold mb-4">Empfohlene Kanzleien</h2>
+              <h2 className="text-2xl font-bold mb-4">{t('providers:lawFirm.recommended')}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {featured.map(firm => (
                   <LawFirmCard key={firm.id} firm={firm} />
@@ -132,7 +134,7 @@ export default function LawFirmProfiles() {
                 </div>
                 <div>
                   <p className="text-3xl font-bold">{lawFirms.length}</p>
-                  <p className="text-sm text-muted-foreground">Kanzleien im Portal</p>
+                  <p className="text-sm text-muted-foreground">{t('providers:lawFirm.firmsInPortal')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -143,7 +145,7 @@ export default function LawFirmProfiles() {
                 </div>
                 <div>
                   <p className="text-3xl font-bold">{totalPracticeAreas}</p>
-                  <p className="text-sm text-muted-foreground">Rechtsgebiete abgedeckt</p>
+                  <p className="text-sm text-muted-foreground">{t('providers:lawFirm.practiceAreasCovered')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -154,7 +156,7 @@ export default function LawFirmProfiles() {
                 </div>
                 <div>
                   <p className="text-3xl font-bold">{totalLawyers}</p>
-                  <p className="text-sm text-muted-foreground">Anwälte verfügbar</p>
+                  <p className="text-sm text-muted-foreground">{t('providers:lawFirm.lawyersAvailable')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -163,7 +165,7 @@ export default function LawFirmProfiles() {
           {/* Practice Areas Grid */}
           {practiceAreas.length > 0 && (
             <section>
-              <h2 className="text-2xl font-bold mb-4">Rechtsgebiete entdecken</h2>
+              <h2 className="text-2xl font-bold mb-4">{t('providers:lawFirm.browsePracticeAreas')}</h2>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 {practiceAreas.slice(0, 10).map(pa => (
                   <Card 

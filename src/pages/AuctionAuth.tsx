@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AuctionAccessService } from '@/services/auctionAccessService';
 import { useToast } from '@/hooks/use-toast';
 import { Shield, Clock, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface AuctionInfo {
   id: string;
@@ -24,6 +25,7 @@ interface AuctionInfo {
 }
 
 export default function AuctionAuth() {
+  const { t } = useTranslation(['common']);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [auctionInfo, setAuctionInfo] = useState<AuctionInfo | null>(null);
@@ -36,7 +38,6 @@ export default function AuctionAuth() {
 
   useEffect(() => {
     if (user && externalUser && auctionInfo) {
-      // User is authenticated, proceed to auction lobby
       navigate(`/auctions/${auctionInfo.id}/lobby?token=${token}`);
     }
   }, [user, externalUser, auctionInfo, navigate, token]);
@@ -46,7 +47,7 @@ export default function AuctionAuth() {
       loadAuctionInfo();
     } else {
       setLoading(false);
-      setError('Ungültiger Zugangslink');
+      setError(t('common:invalidAccessLink'));
     }
   }, [token]);
 
@@ -55,19 +56,19 @@ export default function AuctionAuth() {
       setLoading(true);
       
       if (!token) {
-        throw new Error('Ungültiger Token');
+        throw new Error(t('common:invalidToken'));
       }
 
       const info = await AuctionAccessService.getAuctionInfoByToken(token);
       
       if (!info) {
-        throw new Error('Auktion nicht gefunden oder Token abgelaufen');
+        throw new Error(t('common:auctionNotFound'));
       }
 
       setAuctionInfo(info);
       
     } catch (error: any) {
-      setError(error.message || 'Fehler beim Laden der Auktionsinformationen');
+      setError(error.message || t('common:errorLoadingAuction'));
     } finally {
       setLoading(false);
     }
@@ -76,20 +77,17 @@ export default function AuctionAuth() {
   const handleAuthSuccess = async (user: any) => {
     try {
       if (auctionInfo && user && token) {
-        // Track first access to auction
         await AuctionAccessService.trackAuctionAccess(token, 'first_access');
         
         toast({
-          title: "Anmeldung erfolgreich",
-          description: `Willkommen zur Auktion: ${auctionInfo.project_name}`,
+          title: t('common:loginSuccess'),
+          description: t('common:welcomeToAuction', { name: auctionInfo.project_name }),
         });
         
-        // Redirect to auction lobby
         navigate(`/auctions/${auctionInfo.id}/lobby?token=${token}`);
       }
     } catch (error) {
       console.error('Error tracking auction access:', error);
-      // Don't prevent navigation even if tracking fails
       if (auctionInfo && user) {
         navigate(`/auctions/${auctionInfo.id}/lobby?token=${token}`);
       }
@@ -115,7 +113,7 @@ export default function AuctionAuth() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <LoadingSpinner text="Lädt Auktionsinformationen..." />
+        <LoadingSpinner text={t('common:loadingAuction')} />
       </div>
     );
   }
@@ -127,7 +125,7 @@ export default function AuctionAuth() {
           <Alert variant="destructive">
             <Shield className="h-4 w-4" />
             <AlertDescription>
-              {error || 'Ungültiger Zugangslink. Bitte verwenden Sie den Link aus Ihrer Auktions-Einladungs-E-Mail.'}
+              {error || t('common:invalidAccessLinkDesc')}
             </AlertDescription>
           </Alert>
         </Card>
@@ -148,14 +146,14 @@ export default function AuctionAuth() {
                     {auctionInfo.project_name}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Eingeladen als: {auctionInfo.anbieter.name}
+                    {t('common:invitedAs', { name: auctionInfo.anbieter.name })}
                   </p>
                 </div>
                 <div className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(auctionInfo.status)}`}>
-                  {auctionInfo.status === 'pending' && 'Ausstehend'}
-                  {auctionInfo.status === 'live' && 'Live'}
-                  {auctionInfo.status === 'completed' && 'Abgeschlossen'}
-                  {!['pending', 'live', 'completed'].includes(auctionInfo.status) && 'Geplant'}
+                  {auctionInfo.status === 'pending' && t('common:auctionStatusPending')}
+                  {auctionInfo.status === 'live' && t('common:auctionStatusLive')}
+                  {auctionInfo.status === 'completed' && t('common:auctionStatusCompleted')}
+                  {!['pending', 'live', 'completed'].includes(auctionInfo.status) && t('common:auctionStatusScheduled')}
                 </div>
               </div>
               
@@ -163,7 +161,7 @@ export default function AuctionAuth() {
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <div>
-                    <div className="font-medium">Start</div>
+                    <div className="font-medium">{t('common:start')}</div>
                     <div className="text-muted-foreground">
                       {formatTime(auctionInfo.start_time)}
                     </div>
@@ -173,7 +171,7 @@ export default function AuctionAuth() {
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <div>
-                    <div className="font-medium">Ende</div>
+                    <div className="font-medium">{t('common:end')}</div>
                     <div className="text-muted-foreground">
                       {formatTime(auctionInfo.current_end_time)}
                     </div>
@@ -183,7 +181,7 @@ export default function AuctionAuth() {
               
               <div className="flex items-center gap-2 text-sm">
                 <Users className="h-4 w-4 text-muted-foreground" />
-                <span>Währung: {auctionInfo.currency}</span>
+                <span>{t('common:currency')}: {auctionInfo.currency}</span>
               </div>
             </div>
           </Card>
@@ -191,11 +189,11 @@ export default function AuctionAuth() {
 
         {/* Authentication Card */}
         <AuthCard
-          title="Auktions-Zugang"
+          title={t('common:auctionAccess')}
           description={
             auctionInfo 
-              ? `Melden Sie sich an, um an der Auktion "${auctionInfo.project_name}" teilzunehmen`
-              : 'Zugang zur Auktion'
+              ? t('common:signInToParticipate', { name: auctionInfo.project_name })
+              : t('common:accessToAuction')
           }
           onSuccess={handleAuthSuccess}
           showNameField={true}
@@ -204,7 +202,7 @@ export default function AuctionAuth() {
             name: auctionInfo.anbieter.name 
           }] : []}
           selectedProvider={auctionInfo?.anbieter.id || ''}
-          onProviderChange={() => {}} // Fixed provider for auction access
+          onProviderChange={() => {}}
           token={token}
           defaultTab="signin"
           showProviderSelection={false}
