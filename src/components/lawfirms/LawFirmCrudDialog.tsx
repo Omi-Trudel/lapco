@@ -368,7 +368,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   <Separator />
 
                   <div className="space-y-2">
-                    <Label>Social Media</Label>
+                    <Label>{t('providers:lawFirm.socialMedia')}</Label>
                     <div className="space-y-2">
                       <Input
                         value={linkedIn}
