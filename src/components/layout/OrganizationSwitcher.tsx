@@ -10,8 +10,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useOrganizationContext } from "@/providers/OrganizationProvider";
 import { useProviderContext } from "@/providers/ProviderContextProvider";
+import { useTranslation } from "react-i18next";
 
 export function OrganizationSwitcher() {
+  const { t } = useTranslation('common');
   const { organizations, activeOrg, setActiveOrganization, loading: orgLoading } = useOrganizationContext();
   const { 
     anbieterOrganizations, 
@@ -25,22 +27,20 @@ export function OrganizationSwitcher() {
 
   const loading = orgLoading || providerLoading;
 
-  // Always show if user has at least one organization
   if (loading) {
     return (
       <Button variant="ghost" className="flex items-center space-x-2 px-3" disabled>
         <Building2 className="h-4 w-4 animate-pulse" />
-        <span className="text-sm">Loading...</span>
+        <span className="text-sm">{t('loading')}</span>
       </Button>
     );
   }
 
-  // Show message if no organizations found
   if (organizations.length === 0 && anbieterOrganizations.length === 0) {
     return (
       <Button variant="ghost" className="flex items-center space-x-2 px-3" disabled>
         <Building2 className="h-4 w-4" />
-        <span className="text-sm text-muted-foreground">No Organization</span>
+        <span className="text-sm text-muted-foreground">{t('noOrganization')}</span>
       </Button>
     );
   }
@@ -60,13 +60,12 @@ export function OrganizationSwitcher() {
           <span className="max-w-32 truncate text-sm">
             {showingAnbieterContext 
               ? activeAnbieter?.name 
-              : activeOrg?.org_name || "Keine Organisation"}
+              : activeOrg?.org_name || t('noOrganization')}
           </span>
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        {/* In-house Organizations */}
         {organizations.length > 0 && (
           <>
             <DropdownMenuLabel className="flex items-center">
@@ -96,7 +95,6 @@ export function OrganizationSwitcher() {
           </>
         )}
 
-        {/* Provider/Anbieter Organizations */}
         {isProvider && anbieterOrganizations.length > 0 && (
           <>
             {organizations.length > 0 && <DropdownMenuSeparator />}
