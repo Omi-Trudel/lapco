@@ -26,7 +26,10 @@
     "invited": "Eingeladen",
     "submitted": "Eingereicht",
     "inProgress": "In Bearbeitung",
-    "providers": "Anbieter"
+    "providers": "Anbieter",
+    "draft": "Entwurf",
+    "notProvided": "Nicht bereitgestellt",
+    "providersSelected": "Anbieter ausgewählt"
   },
   
   "proposalActions": {
@@ -52,5 +55,62 @@
     "totalBidValue": "Gesamtangebotswert",
     "cancel": "Abbrechen",
     "confirm": "Mandat vergeben"
+  },
+
+  "whatIf": {
+    "title": "What-If Simulator",
+    "description": "Simulieren Sie Änderungen an Stundenschätzungen und sehen Sie die Auswirkungen auf die Gesamtkosten",
+    "globalHoursModification": "Globale Stundenmodifikation",
+    "hoursMultiplier": "Stunden-Multiplikator",
+    "standard": "Standard",
+    "simulationResults": "Simulationsergebnisse",
+    "reset": "Zurücksetzen",
+    "original": "Original",
+    "simulation": "Simulation",
+    "difference": "Differenz",
+    "adjustWorkPackages": "Einzelne Arbeitspakete anpassen"
+  },
+
+  "marketIntelligence": {
+    "title": "Marktintelligenz",
+    "averagePrice": "Durchschnittspreis",
+    "priceRange": "Preisspanne",
+    "savingsPotential": "Einsparpotenzial",
+    "proposalsReceived": "Angebote eingegangen",
+    "bestValue": "Beste Preis-Leistung",
+    "marketOutliers": "Markt-Ausreißer",
+    "negotiationOpportunities": "Verhandlungschancen",
+    "potentialSavings": "Potenzielle Einsparung",
+    "negotiationRecommended": "Verhandlung empfohlen",
+    "keyInsights": "Wichtige Erkenntnisse",
+    "complete": "vollständig",
+    "providersSubmitted": "von {{total}} Anbietern haben ihre Angebote eingereicht.",
+    "highPriceSpread": "Hohe Preisspanne von {{percentage}} deutet auf signifikante Verhandlungschancen hin.",
+    "outlierProposals": "Angebot(e) weichen deutlich vom Marktdurchschnitt ab.",
+    "suitableForNegotiation": "Anbieter könnten für Verhandlungen geeignet sein."
+  },
+
+  "comparisonTable": {
+    "loadingComparison": "Lade Vergleichsdaten...",
+    "noComparisonData": "Keine Vergleichsdaten verfügbar",
+    "selectRfp": "Bitte wählen Sie ein RFP aus.",
+    "errorLoadingRfp": "Fehler beim Laden der RFP-Daten.",
+    "notSpecified": "Nicht angegeben",
+    "providersSelected": "Anbieter ausgewählt",
+    "hourlyRates": "Stundensätze",
+    "conditions": "Konditionen",
+    "workPackageComparison": "Arbeitspaket-Vergleich",
+    "phaseWorkPackage": "Phase / Arbeitspaket",
+    "workPackages": "Arbeitspakete",
+    "questions": "Fragen",
+    "fixedPrice": "Festpreis",
+    "hours": "Std.",
+    "phases": "Phasen"
+  },
+
+  "exportDialog": {
+    "noSelection": "Keine Auswahl",
+    "selectAtLeastOne": "Bitte wählen Sie mindestens eine Export-Option aus",
+    "cancel": "Abbrechen"
   }
 }
