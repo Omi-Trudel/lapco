@@ -17,14 +17,16 @@ interface ExportDialogProps {
   metrics: MetricsResult;
 }
 
-const exportOptions = [
-  { id: 'summary', label: 'Zusammenfassung & Rankings', description: 'Übersicht aller Angebote mit Metriken' },
-  { id: 'detailed', label: 'Detaillierte Preisaufstellung', description: 'Alle Arbeitspakete und Preise je Kanzlei' },
-  { id: 'rates', label: 'Stundensätze-Matrix', description: 'Vollständige Rate Cards aller Anbieter' },
-  { id: 'terms', label: 'Konditionen & Bedingungen', description: 'Zahlungsbedingungen, Caps, Ausschlüsse' },
-  { id: 'metrics', label: 'Vergleichsmetriken', description: 'Comparison Value, Delta-Analyse' },
-  { id: 'audit', label: 'Audit-Trail', description: 'Einreichungszeiten und Vollständigkeit' }
-];
+export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }: ExportDialogProps) {
+  const { t } = useTranslation(['proposals', 'common']);
+  const exportOptions = [
+    { id: 'summary', label: t('proposals:exportDialog.summaryRankings'), description: t('proposals:exportDialog.summaryRankingsDesc') },
+    { id: 'detailed', label: t('proposals:exportDialog.detailedPricing'), description: t('proposals:exportDialog.detailedPricingDesc') },
+    { id: 'rates', label: t('proposals:exportDialog.rateMatrix'), description: t('proposals:exportDialog.rateMatrixDesc') },
+    { id: 'terms', label: t('proposals:exportDialog.termsConditions'), description: t('proposals:exportDialog.termsConditionsDesc') },
+    { id: 'metrics', label: t('proposals:exportDialog.comparisonMetrics'), description: t('proposals:exportDialog.comparisonMetricsDesc') },
+    { id: 'audit', label: t('proposals:exportDialog.auditTrail'), description: t('proposals:exportDialog.auditTrailDesc') }
+  ];
 
 const formatOptions = [
   { value: 'xlsx', label: 'Excel (.xlsx)', icon: FileSpreadsheet },
