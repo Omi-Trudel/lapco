@@ -211,7 +211,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
                     <div>
                       <div className="font-medium">{proposal.anbieter.name}</div>
                       <div className="text-sm text-muted-foreground">
-                        Potenzielle Einsparung: {formatCurrency(potentialSavings)}
+                        {t('proposals:marketIntelligence.potentialSavings')}: {formatCurrency(potentialSavings)}
                       </div>
                     </div>
                     <Badge variant="outline" className="bg-warning/20">
