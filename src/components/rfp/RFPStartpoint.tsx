@@ -692,8 +692,8 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 </DropdownMenu>
               </div>
               <div>
-                <Label htmlFor="description">Beschreibung</Label>
-                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+                <Label htmlFor="description">{t('rfp:startpoint.description')}</Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('rfp:startpoint.shortDescription')} rows={3} />
               </div>
             </div>
             <div className="flex gap-3">
