@@ -215,7 +215,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Neue Kanzlei hinzufügen" : "Kanzlei bearbeiten"}
+            {mode === "create" ? t('providers:lawFirm.createTitle') : t('providers:lawFirm.editTitle')}
           </DialogTitle>
         </DialogHeader>
 
