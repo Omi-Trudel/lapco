@@ -84,8 +84,8 @@ export function isValidMandateId(id: string | undefined): boolean {
 // ============= STATUS RULES =============
 
 const MANDATE_TERMINAL_STATUSES = ['archived', 'completed', 'cancelled'];
-const MANDATE_ACTIVE_STATUSES = ['active', 'in_progress', 'rfpd'];
-const MANDATE_EDITABLE_STATUSES = ['draft', 'active', 'in_progress'];
+const MANDATE_ACTIVE_STATUSES = ['active', 'in_progress', 'rfpd', 'instructed'];
+const MANDATE_EDITABLE_STATUSES = ['draft', 'active', 'in_progress', 'instructed'];
 
 /**
  * Check if mandate is in terminal status
@@ -120,6 +120,8 @@ export function getMandateStatusTransitions(currentStatus: string): string[] {
     case 'in_progress':
       return ['active', 'completed', 'archived'];
     case 'rfpd':
+      return ['active', 'completed', 'archived'];
+    case 'instructed':
       return ['active', 'completed', 'archived'];
     case 'completed':
       return ['archived'];
