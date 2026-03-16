@@ -17,6 +17,7 @@ export default function TemplateWorkflow() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isAdmin } = useOrganizationAdmin();
   const { t } = useTranslation(['templates', 'common']);
   const [searchParams] = useSearchParams();
   const templateType = searchParams.get('templateType'); // 'matter', 'company', 'personal', 'system' or null
