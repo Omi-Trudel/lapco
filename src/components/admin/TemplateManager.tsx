@@ -678,8 +678,8 @@ const TemplateManager: React.FC = () => {
               
               
               <div className="flex items-center gap-1 flex-wrap">
-                {/* Show Bearbeiten button for company and personal templates */}
-                {(type === 'company' || type === 'personal') &&
+                {/* Show Edit button: personal always, company only for admins */}
+                {(type === 'personal' || (type === 'company' && isAdmin)) &&
               <Button
                 variant="ghost"
                 size="sm"
