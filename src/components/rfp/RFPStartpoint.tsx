@@ -836,7 +836,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
           onClick={handleNext}
           disabled={!selectedOption || !selectedMandate || (selectedOption === "template" && !selectedTemplate && !selectedKanbanTemplate) || (selectedOption === "template" && selectedKanbanTemplate && !currentMandateId)}
         >
-          Weiter
+          {t('common:next')}
         </Button>
       </div>
     </div>
