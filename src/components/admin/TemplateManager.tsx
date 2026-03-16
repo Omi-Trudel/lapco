@@ -626,7 +626,7 @@ const TemplateManager: React.FC = () => {
     phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0) :
     phases?.workPackages?.length || 0;
 
-    const isDraggable = type === 'company' || type === 'personal';
+    const isDraggable = type === 'company' || type === 'personal' || (type === 'system' && isAdmin);
 
     return (
       <Draggable
