@@ -148,8 +148,8 @@ export default function ExternalAnbieterBoard() {
       if (boardError || !boardData) {
         console.error('🔧 [BOARD_LOAD] Board not found:', boardError);
         toast({
-          title: "Board nicht gefunden",
-          description: "Das Anbieter-Board für diese RFP wurde nicht gefunden",
+          title: t('external:board.errors.boardNotFound'),
+          description: t('external:board.errors.boardNotFoundDesc'),
           variant: "destructive",
         });
         navigate('/external/dashboard');
