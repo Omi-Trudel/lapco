@@ -883,6 +883,15 @@ export function EnhancedWorkPackageDrawer({
                         title=""
                         items={editedWorkPackage.in_scope || []}
                         onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, in_scope: items } : null)}
+                        onMoveItem={isReadOnly ? undefined : (index) => {
+                          setEditedWorkPackage(prev => {
+                            if (!prev) return null;
+                            const inScope = [...(prev.in_scope || [])];
+                            const [moved] = inScope.splice(index, 1);
+                            return { ...prev, in_scope: inScope, out_of_scope: [...(prev.out_of_scope || []), moved] };
+                          });
+                        }}
+                        moveTooltip="Move to Out of Scope"
                         placeholder="Neuen In-Scope Punkt hinzufügen..."
                         readOnly={isReadOnly}
                       />
@@ -900,6 +909,15 @@ export function EnhancedWorkPackageDrawer({
                         title=""
                         items={editedWorkPackage.out_of_scope || []}
                         onItemsChange={(items) => setEditedWorkPackage(prev => prev ? { ...prev, out_of_scope: items } : null)}
+                        onMoveItem={isReadOnly ? undefined : (index) => {
+                          setEditedWorkPackage(prev => {
+                            if (!prev) return null;
+                            const outOfScope = [...(prev.out_of_scope || [])];
+                            const [moved] = outOfScope.splice(index, 1);
+                            return { ...prev, out_of_scope: outOfScope, in_scope: [...(prev.in_scope || []), moved] };
+                          });
+                        }}
+                        moveTooltip="Move to In Scope"
                         placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
                         readOnly={isReadOnly}
                       />
