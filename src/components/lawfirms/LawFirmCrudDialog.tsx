@@ -703,18 +703,18 @@ function CaseStudiesTab({ firmId, caseStudies, onRefresh }: any) {
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Titel der Referenz"
+                placeholder={t('providers:lawFirm.referenceTitle')}
               />
               <Input
                 value={industry}
                 onChange={(e) => setIndustry(e.target.value)}
-                placeholder="Branche"
+                placeholder={t('providers:lawFirm.industry')}
               />
               <Input
                 type="number"
                 value={year}
                 onChange={(e) => setYear(parseInt(e.target.value))}
-                placeholder="Jahr"
+                placeholder={t('providers:lawFirm.year')}
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleAdd}>
