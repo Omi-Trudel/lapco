@@ -478,11 +478,11 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       {/* Mandat auswählen */}
       <Card className="shadow-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-legal-gray">Mandat auswählen</CardTitle>
+          <CardTitle className="text-legal-gray">{t('rfp:startpoint.selectMandate')}</CardTitle>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="professional">
-                {selectedMandate ? selectedMandate.title : "Mandat auswählen"}
+                {selectedMandate ? selectedMandate.title : t('rfp:startpoint.selectMandate')}
                 <ChevronDown className="h-4 w-4 ml-2" />
               </Button>
             </DropdownMenuTrigger>
