@@ -139,7 +139,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-medium">
-                    {proposal.progress_percentage}% vollständig
+                    {proposal.progress_percentage}% {t('proposals:marketIntelligence.complete')}
                   </div>
                   <Progress value={proposal.progress_percentage} className="w-20 h-2 mt-1" />
                 </div>
