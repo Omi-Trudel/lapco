@@ -65,7 +65,7 @@ const ProviderOverview = () => {
 
   // Get unique specializations from all providers
   const uniqueSpecializations = useMemo(() => {
-    const allSpecs = providers.flatMap(p => p.specialties.map(s => s.name));
+    const allSpecs = providers.flatMap(p => p.specialties);
     return [...new Set(allSpecs)].sort();
   }, [providers]);
 
