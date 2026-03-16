@@ -876,7 +876,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
     <div className="space-y-4">
       {!firmId && (
         <div className="text-sm text-muted-foreground p-4 bg-muted rounded-lg">
-          Bitte speichern Sie zuerst die Grunddaten, bevor Sie Content hinzufügen.
+          {t('providers:lawFirm.saveFirst', { type: t('providers:lawFirm.contentType') })}
         </div>
       )}
 
