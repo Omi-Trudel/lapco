@@ -119,7 +119,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Award className="h-5 w-5 text-primary" />
-            Beste Preis-Leistung
+            {t('proposals:marketIntelligence.bestValue')}
           </CardTitle>
         </CardHeader>
         <CardContent>
