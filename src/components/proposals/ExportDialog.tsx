@@ -196,7 +196,7 @@ const formatOptions = [
           {/* Format Selection */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Exportformat</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportFormat')}</CardTitle>
             </CardHeader>
             <CardContent>
               <Select value={exportFormat} onValueChange={setExportFormat}>
