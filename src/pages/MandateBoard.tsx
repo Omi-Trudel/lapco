@@ -146,13 +146,11 @@ export default function MandateBoard() {
           withWIPData: enrichedWorkPackages.filter(wp => wp.wip_total_billed && wp.wip_total_billed > 0).length
         });
       } else {
-        // Create default empty template structure for fallback
-        setTemplateData({
-          buckets: [],
-          workPackages: []
-        });
+        // Template not found - show error state instead of empty board
+        setTemplateMissing(true);
+        setTemplateData(null);
         setWorkPackages([]);
-        // No template found, using empty structure
+        Logger.error('No template found for mandate - board will be empty', { mandateId: id });
       }
     } catch (error) {
       console.error("Error loading mandate data:", error);
