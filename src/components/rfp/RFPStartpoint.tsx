@@ -546,9 +546,9 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   <p className="text-sm">{selectedMandate.description || t('rfp:startpoint.noDescriptionAvailable')}</p>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Zuletzt aktualisiert</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('rfp:startpoint.lastUpdated')}</Label>
                   <p className="text-sm">
-                    {new Date(selectedMandate.updated_at).toLocaleDateString('de-DE')}
+                    {new Date(selectedMandate.updated_at).toLocaleDateString(i18n.language === 'de' ? 'de-DE' : 'en-GB')}
                   </p>
                 </div>
               </div>
