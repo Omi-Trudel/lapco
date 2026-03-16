@@ -530,7 +530,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   <p className="text-sm">{getMatterTypeDisplayName(selectedMandate.matter_type)}</p>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium text-muted-foreground">Status</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">{t('common:status')}</Label>
                   <Badge variant="outline" className="text-xs">
                     {selectedMandate.status}
                   </Badge>
