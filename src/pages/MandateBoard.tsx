@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Download, Edit } from "lucide-react";
+import { ArrowLeft, Download, Edit, AlertTriangle, RefreshCw } from "lucide-react";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
 import { WorkPackageService, Logger } from '@/services/workPackageService';
 import { TemplateData, StandardWorkPackage, StandardBucket } from '@/types/workpackage';
 import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
+import { MandateWorkPackageService } from '@/services/mandateWorkPackageService';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function MandateBoard() {
   const { id } = useParams();
@@ -27,6 +29,7 @@ export default function MandateBoard() {
   const [matterTemplateId, setMatterTemplateId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
+  const [templateMissing, setTemplateMissing] = useState(false);
 
   /**
    * Merges template work packages with approved invoice line item amounts
@@ -143,13 +146,11 @@ export default function MandateBoard() {
           withWIPData: enrichedWorkPackages.filter(wp => wp.wip_total_billed && wp.wip_total_billed > 0).length
         });
       } else {
-        // Create default empty template structure for fallback
-        setTemplateData({
-          buckets: [],
-          workPackages: []
-        });
+        // Template not found - show error state instead of empty board
+        setTemplateMissing(true);
+        setTemplateData(null);
         setWorkPackages([]);
-        // No template found, using empty structure
+        Logger.error('No template found for mandate - board will be empty', { mandateId: id });
       }
     } catch (error) {
       console.error("Error loading mandate data:", error);
@@ -270,6 +271,19 @@ export default function MandateBoard() {
 
       Logger.log("Template saved successfully");
       setTemplateData(data);
+
+      // BUG-A3-02 FIX: Also sync to mandate_work_packages table for RFP wizard consistency
+      if (id && data.workPackages?.length) {
+        try {
+          for (const wp of data.workPackages) {
+            await MandateWorkPackageService.saveWorkPackage(id, wp);
+          }
+          Logger.log('Work packages synced to mandate_work_packages table', { count: data.workPackages.length });
+        } catch (syncError) {
+          Logger.error('Error syncing to mandate_work_packages:', syncError);
+          // Non-blocking - template save already succeeded
+        }
+      }
       
       toast({
         title: t('mandates:templateSaved'),
@@ -380,11 +394,31 @@ export default function MandateBoard() {
             )}
 
             {/* Template Workflow Board */}
-            {templateData ? (
+            {templateMissing ? (
+              <Alert variant="destructive" className="my-6">
+                <AlertTriangle className="h-5 w-5" />
+                <AlertTitle>Vorlage nicht gefunden</AlertTitle>
+                <AlertDescription className="flex flex-col gap-3">
+                  <p>
+                    Die Vorlage für dieses Mandat konnte nicht geladen werden. 
+                    Das Kanban-Board kann ohne verknüpfte Vorlage nicht angezeigt werden.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setTemplateMissing(false); loadData(); }}>
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Erneut versuchen
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => navigate("/mandates")}>
+                      Zurück zu Mandaten
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            ) : templateData ? (
               <TemplateWorkflowBoard
                 templateId={matterTemplateId || 'mandate-board'}
                 templateData={templateData}
-                mandateId={id} // Pass mandateId for individual work package storage
+                mandateId={id}
                 onSave={handleTemplateSave}
                 readOnly={false}
               />
