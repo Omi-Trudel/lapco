@@ -11,8 +11,10 @@ import { LawFirmCard } from "@/components/lawfirms/LawFirmCard";
 import { LawFirmService } from "@/services/lawFirmService";
 import { LawFirmComplete, LawFirmSearchFilters } from "@/types/lawFirm";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "react-i18next";
 
 export default function LawFirmSearch() {
+  const { t } = useTranslation(['providers', 'common']);
   const [searchParams, setSearchParams] = useSearchParams();
   const [lawFirms, setLawFirms] = useState<LawFirmComplete[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,7 +63,7 @@ export default function LawFirmSearch() {
         <main className="p-6">
           {/* Breadcrumb */}
           <div className="text-sm text-muted-foreground mb-6">
-            Kanzleiprofile  &gt; Suche
+            {t('providers:lawFirm.breadcrumbProfiles')}  &gt; {t('providers:lawFirm.breadcrumbSearch')}
           </div>
 
           {/* Search Bar & Active Filters */}
@@ -70,7 +72,7 @@ export default function LawFirmSearch() {
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Kanzlei suchen..."
+                  placeholder={t('providers:lawFirm.searchFirm')}
                   className="pl-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -78,7 +80,7 @@ export default function LawFirmSearch() {
               </div>
               <Button variant="outline">
                 <SlidersHorizontal className="h-4 w-4 mr-2" />
-                Filter
+                {t('common:filter')}
               </Button>
             </div>
 
@@ -104,7 +106,7 @@ export default function LawFirmSearch() {
                     setSearchParams(new URLSearchParams());
                   }}
                 >
-                  Alle zurücksetzen
+                  {t('providers:lawFirm.resetAll')}
                 </Button>
               </div>
             )}
@@ -114,16 +116,16 @@ export default function LawFirmSearch() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <Badge variant="outline" className="px-3 py-1">
-                {lawFirms.length} Kanzleien gefunden
+                {lawFirms.length} {t('providers:lawFirm.firmsFound')}
               </Badge>
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Sortieren" />
+                  <SelectValue placeholder={t('providers:lawFirm.sortBy')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="relevance">Relevanz</SelectItem>
-                  <SelectItem value="name">Name</SelectItem>
-                  <SelectItem value="size">Größe</SelectItem>
+                  <SelectItem value="relevance">{t('providers:lawFirm.relevance')}</SelectItem>
+                  <SelectItem value="name">{t('providers:lawFirm.name')}</SelectItem>
+                  <SelectItem value="size">{t('providers:size')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -142,15 +144,15 @@ export default function LawFirmSearch() {
             </div>
           ) : lawFirms.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-lg text-muted-foreground mb-4">Keine Kanzleien gefunden</p>
+              <p className="text-lg text-muted-foreground mb-4">{t('providers:lawFirm.noFirmsFound')}</p>
               <p className="text-sm text-muted-foreground mb-6">
-                Versuchen Sie, Ihre Filterkriterien anzupassen
+                {t('providers:lawFirm.adjustFilters')}
               </p>
               <Button onClick={() => {
                 setFilters({});
                 setSearchParams(new URLSearchParams());
               }}>
-                Filter zurücksetzen
+                {t('providers:lawFirm.resetFilters')}
               </Button>
             </div>
           ) : (

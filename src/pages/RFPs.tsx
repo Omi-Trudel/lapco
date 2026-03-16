@@ -31,13 +31,14 @@ import {
   Kanban
 } from "lucide-react";
 import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { de, enUS } from "date-fns/locale";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { KanbanBoard } from "@/components/ma-template/KanbanBoard";
 import { UniversalWorkPackageDrawer } from "@/components/shared/UniversalWorkPackageDrawer";
 import { BidsSubmittedCards } from "@/components/shared/BidsSubmittedCards";
+import { useTranslation } from "react-i18next";
 
 interface RFP {
   id: string;
@@ -68,6 +69,7 @@ interface RFP {
 }
 
 export default function RFPs() {
+  const { t, i18n } = useTranslation(['rfp', 'common']);
   const [rfps, setRfps] = useState<RFP[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -179,8 +181,8 @@ export default function RFPs() {
     } catch (error) {
       console.error("Error loading RFPs:", error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Laden der RFPs",
+        title: t('common:error'),
+        description: t('rfp:errorLoading'),
         variant: "destructive",
       });
     } finally {
@@ -190,11 +192,11 @@ export default function RFPs() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      open: { label: "Offen", variant: "outline" as const, color: "text-orange-600" },
-      sent: { label: "Versendet", variant: "default" as const, color: "text-green-600" },
-      pending: { label: "Ausstehend", variant: "secondary" as const, color: "text-blue-600" },
-      closed: { label: "Geschlossen", variant: "outline" as const, color: "text-gray-600" },
-      ready_for_auction: { label: "Auktionsbereit", variant: "default" as const, color: "text-emerald-600" }
+      open: { label: t('rfp:statusOpen'), variant: "outline" as const, color: "text-orange-600" },
+      sent: { label: t('rfp:statusSent'), variant: "default" as const, color: "text-green-600" },
+      pending: { label: t('rfp:statusPending'), variant: "secondary" as const, color: "text-blue-600" },
+      closed: { label: t('rfp:statusClosed'), variant: "outline" as const, color: "text-gray-600" },
+      ready_for_auction: { label: t('rfp:statusAuctionReady'), variant: "default" as const, color: "text-emerald-600" }
     };
     
     return statusConfig[status as keyof typeof statusConfig] || statusConfig.open;
@@ -206,7 +208,8 @@ export default function RFPs() {
   };
 
   const formatDate = (dateString: string) => {
-    return format(new Date(dateString), "dd.MM.yyyy", { locale: de });
+    const locale = i18n.language === 'de' ? de : enUS;
+    return format(new Date(dateString), "dd.MM.yyyy", { locale });
   };
 
   const handleViewRFP = async (rfp: RFP) => {
@@ -221,7 +224,6 @@ export default function RFPs() {
     try {
       setLoadingKanban(true);
       
-      // Check for matter template associated with this mandate
       const { data: matterTemplate, error } = await supabase
         .from("matter_templates")
         .select("*")
@@ -254,30 +256,26 @@ export default function RFPs() {
 
       if (error) throw error;
 
-      // Update local state to reflect changes immediately without page reload
       setRfps(prev => prev.map(rfp => 
         rfp.id === rfpId ? { ...rfp, status: newStatus } : rfp
       ));
 
-      // Update selected RFP if it's the one being changed
       if (selectedRfp?.id === rfpId) {
         setSelectedRfp(prev => prev ? { ...prev, status: newStatus } : null);
       }
 
-      // Show success notification - user stays on RFPs page
       toast({
-        title: "Status erfolgreich aktualisiert",
-        description: `RFP Status wurde zu "${getStatusBadge(newStatus).label}" geändert.`,
+        title: t('common:statusUpdatedSuccess'),
+        description: t('common:statusChangedTo', { status: getStatusBadge(newStatus).label }),
       });
       
-      // Reload RFPs to ensure data consistency
       await loadRFPs();
       
     } catch (error) {
       console.error("Error updating status:", error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Aktualisieren des Status",
+        title: t('common:error'),
+        description: t('common:errorUpdatingStatus'),
         variant: "destructive",
       });
     }
@@ -294,7 +292,6 @@ export default function RFPs() {
 
       if (error) throw error;
 
-      // Reset mandate rfp_status to null when RFP is deleted
       if (selectedRfp.mandate?.id) {
         try {
           await supabase
@@ -306,22 +303,20 @@ export default function RFPs() {
         }
       }
 
-      // Remove from local state
       setRfps(prev => prev.filter(rfp => rfp.id !== selectedRfp.id));
       
-      // Close the dialog
       setDialogOpen(false);
       setSelectedRfp(null);
 
       toast({
-        title: "RFP gelöscht",
-        description: "Der RFP wurde erfolgreich gelöscht.",
+        title: t('common:rfpDeleted'),
+        description: t('common:rfpDeletedDesc'),
       });
     } catch (error) {
       console.error("Error deleting RFP:", error);
       toast({
-        title: "Fehler",
-        description: "Fehler beim Löschen des RFPs",
+        title: t('common:error'),
+        description: t('common:errorDeletingRfp'),
         variant: "destructive",
       });
     }
@@ -334,7 +329,6 @@ export default function RFPs() {
     return matchesSearch && matchesStatus;
   });
 
-  // Categorize RFPs based on auction readiness and status
   const auctionReadyRfps = filteredRfps.filter(rfp => rfp.status === "ready_for_auction");
   const activeRfps = filteredRfps.filter(rfp => 
     (rfp.mandate?.rfp_status === "active" || rfp.status === "sent") && rfp.status !== "ready_for_auction"
@@ -345,7 +339,6 @@ export default function RFPs() {
   );
   const archivedRfps = filteredRfps.filter(rfp => rfp.status === "closed");
 
-  // Safety check for uncategorized RFPs (fallback)
   const uncategorizedRfps = filteredRfps.filter(rfp => 
     !auctionReadyRfps.includes(rfp) &&
     !activeRfps.includes(rfp) && 
@@ -363,23 +356,23 @@ export default function RFPs() {
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">RfPs</h1>
+                <h1 className="text-2xl font-bold text-foreground">{t('rfp:title')}</h1>
                 <p className="text-muted-foreground">
-                  Übersicht aller Request for Proposals
+                  {t('rfp:subtitle')}
                 </p>
               </div>
               <div className="flex items-center gap-4">
                 <Badge variant="outline" className="bg-emerald-100 text-emerald-800">
-                  {auctionReadyRfps.length} auktionsbereit
+                  {auctionReadyRfps.length} {t('rfp:auctionReady')}
                 </Badge>
                 <Badge variant="outline" className="bg-accent text-accent-foreground">
-                  {activeRfps.length} aktiv
+                  {activeRfps.length} {t('rfp:active')}
                 </Badge>
                 <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-                  {pendingRfps.length} pending
+                  {pendingRfps.length} {t('rfp:pending')}
                 </Badge>
                 <Badge variant="outline">
-                  {rfps.length} gesamt
+                  {rfps.length} {t('rfp:total')}
                 </Badge>
               </div>
             </div>
@@ -391,7 +384,7 @@ export default function RFPs() {
                   <div className="flex-1 relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="RFPs durchsuchen..."
+                      placeholder={t('rfp:searchPlaceholder')}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10"
@@ -404,12 +397,12 @@ export default function RFPs() {
                       onChange={(e) => setStatusFilter(e.target.value)}
                       className="border rounded-md px-3 py-2 text-sm bg-background"
                     >
-                      <option value="all">Alle Status</option>
-                      <option value="ready_for_auction">Auktionsbereit</option>
-                      <option value="open">Offen</option>
-                      <option value="sent">Versendet</option>
-                      <option value="pending">Ausstehend</option>
-                      <option value="closed">Geschlossen</option>
+                      <option value="all">{t('rfp:allStatus')}</option>
+                      <option value="ready_for_auction">{t('rfp:statusAuctionReady')}</option>
+                      <option value="open">{t('rfp:statusOpen')}</option>
+                      <option value="sent">{t('rfp:statusSent')}</option>
+                      <option value="pending">{t('rfp:statusPending')}</option>
+                      <option value="closed">{t('rfp:statusClosed')}</option>
                     </select>
                   </div>
                 </div>
@@ -434,16 +427,16 @@ export default function RFPs() {
                 <CardContent className="text-center py-12">
                   <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-foreground mb-2">
-                    Keine RFPs gefunden
+                    {t('common:noRfpsFound')}
                   </h3>
                   <p className="text-muted-foreground mb-4">
                     {searchTerm || statusFilter !== "all" 
-                      ? "Keine RFPs entsprechen den aktuellen Filterkriterien."
-                      : "Sie haben noch keine RFPs erstellt."}
+                      ? t('common:noRfpsFilter')
+                      : t('common:noRfpsCreated')}
                   </p>
                   <Button onClick={() => window.location.href = "/rfp"}>
                     <FileText className="h-4 w-4 mr-2" />
-                    Neuen RFP erstellen
+                    {t('common:createNewRfp')}
                   </Button>
                 </CardContent>
               </Card>
@@ -452,7 +445,7 @@ export default function RFPs() {
                 {/* Uncategorized RFPs Warning */}
                 {uncategorizedRfps.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="text-lg font-semibold text-orange-600">Nicht kategorisierte RFPs</h2>
+                    <h2 className="text-lg font-semibold text-orange-600">{t('common:uncategorizedRfps')}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {uncategorizedRfps.map((rfp) => {
                         const statusConfig = getStatusBadge(rfp.status);
@@ -465,7 +458,7 @@ export default function RFPs() {
                               <div className="flex items-start justify-between">
                                 <div className="space-y-1">
                                   <CardTitle className="text-lg text-foreground line-clamp-2">
-                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                    {stepData.summary?.title || rfp.mandate?.title || t('common:untitledRfp')}
                                   </CardTitle>
                                   <p className="text-sm text-muted-foreground">
                                     {rfp.mandate?.title}
@@ -480,7 +473,7 @@ export default function RFPs() {
                             <CardContent className="space-y-4">
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="text-muted-foreground">{t('common:progress')}</span>
                                   <span className="font-medium">{completion}%</span>
                                 </div>
                                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -498,7 +491,7 @@ export default function RFPs() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <Building2 className="h-3 w-3" />
-                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                  <span>{rfp.mandate?.matter_type || t('common:unknown')}</span>
                                 </div>
                               </div>
 
@@ -510,7 +503,7 @@ export default function RFPs() {
                                   className="flex-1"
                                 >
                                   <Eye className="h-4 w-4 mr-2" />
-                                  Anzeigen
+                                  {t('common:view')}
                                 </Button>
                               </div>
                             </CardContent>
@@ -533,7 +526,7 @@ export default function RFPs() {
                 {/* Active RFPs */}
                 {activeRfps.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="text-lg font-semibold text-foreground">Aktive RFPs</h2>
+                    <h2 className="text-lg font-semibold text-foreground">{t('common:activeRfps')}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {activeRfps.map((rfp) => {
                         const statusConfig = getStatusBadge(rfp.status);
@@ -546,7 +539,7 @@ export default function RFPs() {
                               <div className="flex items-start justify-between">
                                 <div className="space-y-1">
                                   <CardTitle className="text-lg text-foreground line-clamp-2">
-                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                    {stepData.summary?.title || rfp.mandate?.title || t('common:untitledRfp')}
                                   </CardTitle>
                                   <p className="text-sm text-muted-foreground">
                                     {rfp.mandate?.title}
@@ -562,7 +555,7 @@ export default function RFPs() {
                               {/* Progress */}
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="text-muted-foreground">{t('common:progress')}</span>
                                   <span className="font-medium">{completion}%</span>
                                 </div>
                                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -581,7 +574,7 @@ export default function RFPs() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <Building2 className="h-3 w-3" />
-                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                  <span>{rfp.mandate?.matter_type || t('common:unknown')}</span>
                                 </div>
                               </div>
 
@@ -590,11 +583,11 @@ export default function RFPs() {
                                 <div className="flex items-center justify-between text-xs">
                                   <div className="flex items-center gap-1 text-muted-foreground">
                                     <Users className="h-3 w-3" />
-                                    <span>{rfp.invitation_stats.invited_count} eingeladen</span>
+                                    <span>{rfp.invitation_stats.invited_count} {t('common:invited')}</span>
                                   </div>
                                   <div className="flex items-center gap-1 text-accent">
                                     <Target className="h-3 w-3" />
-                                    <span>{rfp.invitation_stats.submitted_count} eingereicht</span>
+                                    <span>{rfp.invitation_stats.submitted_count} {t('common:submitted')}</span>
                                   </div>
                                 </div>
                               )}
@@ -635,7 +628,7 @@ export default function RFPs() {
                               {rfp.status === "sent" && (
                                 <div className="flex items-center gap-2 text-xs text-accent">
                                   <CheckCircle className="h-3 w-3" />
-                                  <span>RFP erfolgreich versendet</span>
+                                  <span>{t('common:rfpSentSuccessfully')}</span>
                                 </div>
                               )}
                             </CardContent>
@@ -666,7 +659,7 @@ export default function RFPs() {
                               <div className="flex items-start justify-between">
                                 <div className="space-y-1">
                                   <CardTitle className="text-lg text-foreground line-clamp-2">
-                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                    {stepData.summary?.title || rfp.mandate?.title || t('common:untitledRfp')}
                                   </CardTitle>
                                   <p className="text-sm text-muted-foreground">
                                     {rfp.mandate?.title}
@@ -682,7 +675,7 @@ export default function RFPs() {
                               {/* Progress */}
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="text-muted-foreground">{t('common:progress')}</span>
                                   <span className="font-medium">{completion}%</span>
                                 </div>
                                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -701,7 +694,7 @@ export default function RFPs() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <Building2 className="h-3 w-3" />
-                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                  <span>{rfp.mandate?.matter_type || t('common:unknown')}</span>
                                 </div>
                               </div>
 
@@ -714,7 +707,7 @@ export default function RFPs() {
                                     onClick={() => window.location.href = `/rfp?rfpId=${rfp.id}&step=${rfp.current_step}`}
                                   >
                                     <FileText className="h-4 w-4 mr-1" />
-                                    Edit
+                                    {t('common:edit')}
                                   </Button>
                                   <Button 
                                     variant="ghost" 
@@ -753,7 +746,7 @@ export default function RFPs() {
                               <div className="flex items-start justify-between">
                                 <div className="space-y-1">
                                   <CardTitle className="text-lg text-foreground line-clamp-2">
-                                    {stepData.summary?.title || rfp.mandate?.title || "Unbenannter RFP"}
+                                    {stepData.summary?.title || rfp.mandate?.title || t('common:untitledRfp')}
                                   </CardTitle>
                                   <p className="text-sm text-muted-foreground">
                                     {rfp.mandate?.title}
@@ -769,7 +762,7 @@ export default function RFPs() {
                               {/* Progress */}
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Fortschritt</span>
+                                  <span className="text-muted-foreground">{t('common:progress')}</span>
                                   <span className="font-medium">{completion}%</span>
                                 </div>
                                 <div className="h-2 bg-secondary rounded-full overflow-hidden">
@@ -788,7 +781,7 @@ export default function RFPs() {
                                 </div>
                                 <div className="flex items-center gap-1">
                                   <Building2 className="h-3 w-3" />
-                                  <span>{rfp.mandate?.matter_type || "Unbekannt"}</span>
+                                  <span>{rfp.mandate?.matter_type || t('common:unknown')}</span>
                                 </div>
                               </div>
 
@@ -818,7 +811,7 @@ export default function RFPs() {
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>RFP Details</DialogTitle>
+                  <DialogTitle>RFP {t('common:details')}</DialogTitle>
                 </DialogHeader>
                 
                 {selectedRfp && (
@@ -826,30 +819,30 @@ export default function RFPs() {
                     {/* Overview */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <h3 className="font-semibold">Titel</h3>
+                        <h3 className="font-semibold">{t('common:title_label')}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {selectedRfp.step_data?.summary?.title || selectedRfp.mandate?.title || "Unbenannt"}
+                          {selectedRfp.step_data?.summary?.title || selectedRfp.mandate?.title || t('common:untitled')}
                         </p>
                       </div>
                       
                       <div className="space-y-2">
-                        <h3 className="font-semibold">Status</h3>
+                        <h3 className="font-semibold">{t('common:status')}</h3>
                         <Badge variant={getStatusBadge(selectedRfp.status).variant}>
                           {getStatusBadge(selectedRfp.status).label}
                         </Badge>
                       </div>
                       
                       <div className="space-y-2">
-                        <h3 className="font-semibold">Erstellt am</h3>
+                        <h3 className="font-semibold">{t('common:createdAt')}</h3>
                         <p className="text-sm text-muted-foreground">
                           {formatDate(selectedRfp.created_at)}
                         </p>
                       </div>
                       
                       <div className="space-y-2">
-                        <h3 className="font-semibold">Fortschritt</h3>
+                        <h3 className="font-semibold">{t('common:progress')}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {getCompletionPercentage(selectedRfp.step_data, selectedRfp.current_step)}% abgeschlossen
+                          {t('common:completedPercent', { percent: getCompletionPercentage(selectedRfp.step_data, selectedRfp.current_step) })}
                         </p>
                       </div>
                     </div>
@@ -858,7 +851,7 @@ export default function RFPs() {
                     {loadingKanban ? (
                       <div className="text-center py-8">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                        <p className="text-sm text-muted-foreground mt-2">Lade Kanban-Daten...</p>
+                        <p className="text-sm text-muted-foreground mt-2">{t('common:loadingKanban')}</p>
                       </div>
                     ) : kanbanData ? (
                       <div className="space-y-4">
@@ -874,7 +867,7 @@ export default function RFPs() {
                       <div className="text-center py-8 bg-muted rounded-lg">
                         <Kanban className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
                         <p className="text-sm text-muted-foreground">
-                          Keine Kanban-Daten für dieses Mandat verfügbar
+                          {t('common:noKanbanData')}
                         </p>
                       </div>
                     )}
@@ -883,7 +876,7 @@ export default function RFPs() {
                     <div className="flex justify-between pt-4">
                       <div className="flex gap-2">
                         <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                          Schließen
+                          {t('common:close')}
                         </Button>
                         {/* Delete button only for closed RFPs */}
                         {selectedRfp.status === "closed" && (
@@ -891,24 +884,23 @@ export default function RFPs() {
                             <AlertDialogTrigger asChild>
                               <Button variant="destructive" size="sm">
                                 <Trash2 className="h-4 w-4 mr-2" />
-                                Löschen
+                                {t('common:delete')}
                               </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>RFP löschen</AlertDialogTitle>
+                                <AlertDialogTitle>{t('common:deleteRfp')}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Sind Sie sicher, dass Sie diesen RFP löschen möchten? 
-                                  Diese Aktion kann nicht rückgängig gemacht werden.
+                                  {t('common:deleteRfpConfirm')}
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
-                                <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                                <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
                                 <AlertDialogAction
                                   onClick={handleDeleteRFP}
                                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 >
-                                  Löschen
+                                  {t('common:delete')}
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
@@ -922,7 +914,7 @@ export default function RFPs() {
                           onClick={() => window.location.href = `/rfp?rfpId=${selectedRfp.id}&step=${selectedRfp.current_step}`}
                         >
                           <FileText className="h-4 w-4 mr-2" />
-                          RFP bearbeiten
+                          {t('common:rfpEdit')}
                         </Button>
                         {selectedRfp.status === "sent" && (
                           <Button 
@@ -930,7 +922,7 @@ export default function RFPs() {
                             onClick={() => window.location.href = `/proposals?rfpId=${selectedRfp.id}`}
                           >
                             <Eye className="h-4 w-4 mr-2" />
-                            Angebote anzeigen
+                            {t('common:viewProposals')}
                           </Button>
                         )}
                       </div>
@@ -954,8 +946,8 @@ export default function RFPs() {
                   setWorkPackageDrawerOpen(false);
                   setSelectedWorkPackage(null);
                   toast({
-                    title: "Arbeitspaket gespeichert",
-                    description: "Die Änderungen wurden erfolgreich gespeichert.",
+                    title: t('common:workPackageSaved'),
+                    description: t('common:workPackageSavedDesc'),
                   });
                 }}
               />

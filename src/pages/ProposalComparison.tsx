@@ -27,19 +27,19 @@ import { proposalData } from '@/data/proposalFixtures';
 import { calculateMetrics } from '@/lib/proposalCalculations';
 import { Download, Eye, EyeOff, Brain, Calculator, Filter, ArrowLeft, MessageSquare, Target, Award } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { useTranslation } from 'react-i18next';
 
 type MetricType = 'comparison_value' | 'total_price' | 'normalized_estimate' | 'blended_rate';
 
 export default function ProposalComparison() {
+  const { t } = useTranslation(['proposals', 'common']);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // URL parameters
   const rfpId = searchParams.get('rfpId');
   
-  // Component state
   const [selectedMetric, setSelectedMetric] = useState<MetricType>('total_price');
   const [showRates, setShowRates] = useState(false);
   const [showWhatIf, setShowWhatIf] = useState(false);
@@ -50,13 +50,11 @@ export default function ProposalComparison() {
   const [budgetWarning, setBudgetWarning] = useState<string | null>(null);
   const [budgetCheckPassed, setBudgetCheckPassed] = useState(false);
   
-  // Real data state
   const [proposalComparison, setProposalComparison] = useState<EnhancedRFPComparison | null>(null);
   const [marketBenchmarks, setMarketBenchmarks] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedProposal, setSelectedProposal] = useState<any | null>(null);
 
-  // Load real proposal data
   useEffect(() => {
     if (rfpId) {
       loadProposalData();
@@ -68,25 +66,19 @@ export default function ProposalComparison() {
     
     setLoading(true);
     try {
-      // Use EnhancedProposalService which matches the actual API structure
       const { data: comparison, error } = await EnhancedProposalService.getRFPComparisonData(rfpId);
       if (error) throw new Error(error);
-      
-      // Enhanced proposal comparison data loaded
       
       if (comparison) {
         // Calculate status breakdown
       }
       
       setProposalComparison(comparison);
-      
-      // Load market benchmarks (keeping this for now)
-      // Note: Market benchmarks might need to be implemented in EnhancedProposalService
     } catch (error: any) {
       console.error('Error loading proposal data:', error);
       toast({
-        title: 'Fehler beim Laden',
-        description: 'Angebotsdaten konnten nicht geladen werden.',
+        title: t('proposals:loadError'),
+        description: t('proposals:proposalDataError'),
         variant: 'destructive'
       });
     } finally {
@@ -103,25 +95,21 @@ export default function ProposalComparison() {
     }
   };
 
-  // Transform enhanced data for legacy components - memoized to prevent re-renders
   const currentProposals = useMemo(() => {
     if (!proposalComparison) return [];
     
     return proposalComparison.anbieter_submissions.map((submission) => {
       const anbieter = proposalComparison.selected_anbieter.find(a => a.id === submission.anbieter_id);
       
-      // Transform work package submissions to proposal items
       const items = [];
       let totalPrice = 0;
       const rateMatrix: Record<string, number> = {};
       
-      // Go through all phases and work packages to build items
       for (const phase of proposalComparison.phases) {
         for (const workPackage of phase.work_packages) {
           const submissionData = submission.submission_data[workPackage.id];
           if (!submissionData || submissionData.status === 'not_provided') continue;
           
-          // Determine fee model from work package pricing type and submission data
           let feeModel: 'Aufwand' | 'Festpreis' | 'Cap' = 'Aufwand';
           let itemPrice: number | null = null;
           let hoursEstimate: number | undefined = undefined;
@@ -129,16 +117,12 @@ export default function ProposalComparison() {
           if (workPackage.pricing_type === 'festpreis' && submissionData.fixed_fee) {
             feeModel = 'Festpreis';
             itemPrice = submissionData.fixed_fee;
-          // Use pre-calculated total from database instead of summing manually
           } else if (submissionData.fixed_fee) {
-            // Even if work package is 'aufwand', if there's a fixed fee submitted, treat as Festpreis
             feeModel = 'Festpreis';
             itemPrice = submissionData.fixed_fee;
-            // Use pre-calculated total from database instead of summing manually
           } else if (submissionData.hourly_rates) {
             feeModel = 'Aufwand';
             hoursEstimate = submissionData.hours_estimate;
-            // Merge hourly rates into rate matrix
             Object.assign(rateMatrix, submissionData.hourly_rates);
           }
           
@@ -149,7 +133,7 @@ export default function ProposalComparison() {
             fee_model: feeModel,
             item_price: itemPrice,
             hours_estimate: hoursEstimate,
-            comparison_relevant: true // Assume all submitted items are relevant
+            comparison_relevant: true
           });
         }
       }
@@ -161,7 +145,7 @@ export default function ProposalComparison() {
         status: submission.overall_status === 'submitted' ? 'complete' : 'incomplete',
         mask: anbieter?.name || 'Unknown',
         currency: 'EUR',
-        total_price: anbieter?.total_festpreis_amount || 0, // Use pre-calculated total
+        total_price: anbieter?.total_festpreis_amount || 0,
         rate_matrix: rateMatrix,
         items: items,
         terms: {
@@ -173,7 +157,6 @@ export default function ProposalComparison() {
     });
   }, [proposalComparison]);
 
-  // Memoized status calculations to prevent unnecessary recalculations
   const statusStats = useMemo(() => {
     if (!proposalComparison) return null;
     
@@ -182,8 +165,6 @@ export default function ProposalComparison() {
     const draftCount = proposalComparison.anbieter_submissions.filter(s => s.overall_status === 'draft').length;
     const pendingCount = Math.max(0, totalInvited - proposalComparison.anbieter_submissions.length);
     const completionRate = totalInvited > 0 ? Math.round((submittedCount / totalInvited) * 100) : 0;
-    
-    // Status stats calculated
     
     return {
       totalInvited,
@@ -221,31 +202,29 @@ export default function ProposalComparison() {
 
   const handleViewProposal = (proposal: any) => {
     setSelectedProposal(proposal);
-    // TODO: Open proposal detail modal
     toast({
-      title: 'Angebot öffnen',
-      description: `Detailansicht für ${proposal.firm} wird geöffnet.`
+      title: t('proposals:proposalActions.openProposal'),
+      description: t('proposals:proposalActions.viewingDetails', { firm: proposal.firm })
     });
   };
 
   const handleNegotiate = (proposal: any) => {
     toast({
-      title: 'Verhandlung starten',
-      description: `Verhandlung mit ${proposal.firm} wird eingeleitet.`
+      title: t('proposals:proposalActions.startNegotiation'),
+      description: t('proposals:proposalActions.negotiationStarting', { firm: proposal.firm })
     });
   };
 
   const handleAwardMandate = async (proposal: any) => {
     if (!proposalComparison?.mandate_id) {
       toast({
-        title: 'Fehler',
-        description: 'Mandate ID nicht gefunden.',
+        title: t('proposals:award.error'),
+        description: t('proposals:award.mandateIdNotFound'),
         variant: 'destructive'
       });
       return;
     }
     
-    // Check budget before showing dialog
     try {
       const { data: mandate } = await supabase
         .from('mandates')
@@ -263,12 +242,12 @@ export default function ProposalComparison() {
         setBudgetWarning(budgetCheck.warning || null);
         setBudgetCheckPassed(budgetCheck.hasApprovedBudget);
       } else {
-        setBudgetWarning('Budget-Prüfung nicht möglich: Mandat-Daten fehlen');
+        setBudgetWarning(t('proposals:awardDialog.budgetWarning'));
         setBudgetCheckPassed(false);
       }
     } catch (error) {
       console.error('Budget check error:', error);
-      setBudgetWarning('Budget-Prüfung fehlgeschlagen');
+      setBudgetWarning(t('proposals:awardDialog.budgetWarning'));
       setBudgetCheckPassed(false);
     }
     
@@ -280,7 +259,6 @@ export default function ProposalComparison() {
     if (!selectedWinner || !proposalComparison?.rfp_id) return;
     
     try {
-      // Use the centralized acceptProposal service that handles all status updates
       const { error } = await EnhancedProposalService.acceptProposal(
         proposalComparison.rfp_id,
         selectedWinner.id
@@ -290,27 +268,24 @@ export default function ProposalComparison() {
         throw new Error(error);
       }
       
-      // Success feedback
       toast({
-        title: 'Mandat vergeben ✓',
-        description: `${selectedWinner.firm} wurde das Mandat zugewiesen. Status: Active.`
+        title: t('proposals:award.mandateAwarded'),
+        description: t('proposals:award.mandateAwardedDesc', { firm: selectedWinner.firm })
       });
       
       setShowAwardDialog(false);
       
-      // Invalidate queries to refresh data
       await queryClient.invalidateQueries({ queryKey: ['mandates'] });
       await queryClient.invalidateQueries({ queryKey: ['proposal-comparison'] });
       
-      // Navigate to mandates page
       navigate('/mandates');
       
     } catch (error: any) {
       console.error('Error awarding mandate:', error);
       
       toast({
-        title: 'Fehler beim Vergeben',
-        description: error.message || 'Das Mandat konnte nicht vergeben werden.',
+        title: t('proposals:award.awardError'),
+        description: error.message || t('proposals:award.awardErrorDesc'),
         variant: 'destructive'
       });
     }
@@ -321,10 +296,10 @@ export default function ProposalComparison() {
   };
 
   const metricLabels = {
-    comparison_value: 'Comparison Value (nur Festpreis)',
-    total_price: 'TBV (Total Bid Value)', 
-    normalized_estimate: 'Normalized Estimate',
-    blended_rate: 'Blended Rate'
+    comparison_value: t('proposals:metrics.comparisonValue'),
+    total_price: t('proposals:metrics.totalPrice'), 
+    normalized_estimate: t('proposals:metrics.normalizedEstimate'),
+    blended_rate: t('proposals:metrics.blendedRate')
   };
 
   return (
@@ -337,178 +312,152 @@ export default function ProposalComparison() {
         <ScrollArea className="flex-1 w-full">
           <div className="p-6 space-y-6 min-w-max">
             <ScrollBar orientation="horizontal" />
-            {/* RFP Selector */}
             <RFPSelector selectedRFPId={rfpId} onRFPSelect={handleRFPSelect} />
             
             {rfpId && (
               <>
-                {/* Page Title & Toolbar */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Button variant="outline" onClick={handleBackToRFPs}>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Zurück zu RFPs
-                </Button>
-                  <div>
-                    <h1 className="text-2xl font-semibold text-foreground">Angebotsvergleich</h1>
-                    <p className="text-sm text-muted-foreground">
-                      {proposalComparison ? 
-                        `${proposalComparison.selected_anbieter.length} Anbieter • ${proposalComparison.mandate_title}` :
-                        'Laden...'
-                      }
-                    </p>
-                  </div>
-              </div>
-              
-              <div className="flex items-center gap-3">
-                <Select value={selectedMetric} onValueChange={(value: MetricType) => setSelectedMetric(value)}>
-                  <SelectTrigger className="w-48">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(metricLabels).map(([key, label]) => (
-                      <SelectItem key={key} value={key}>{label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowRates(!showRates)}
-                >
-                  {showRates ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  {showRates ? 'Raten ausblenden' : 'Raten anzeigen'}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowWhatIf(true)}
-                >
-                  <Calculator className="h-4 w-4" />
-                  What-If
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                >
-                  <Brain className="h-4 w-4" />
-                  KI-Analyse
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate(`/rfps?rfpId=${rfpId}`)}
-                  disabled={!rfpId}
-                >
-                  <Target className="h-4 w-4" />
-                  RFP Details
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowExport(true)}
-                >
-                  <Download className="h-4 w-4" />
-                  Export
-                </Button>
-
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => {
-                    if (sortedProposals.length > 0) {
-                      handleAwardMandate(sortedProposals[0]);
-                    }
-                  }}
-                  disabled={!proposalComparison || sortedProposals.length === 0}
-                >
-                  <Award className="h-4 w-4 mr-2" />
-                  Mandat vergeben
-                </Button>
-              </div>
-            </div>
-
-            {/* Status Summary */}
-            {proposalComparison && statusStats && (
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-primary">{statusStats.totalInvited}</div>
-                      <div className="text-sm text-muted-foreground">Eingeladen</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-success">
-                        {statusStats.submitted}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <Button variant="outline" onClick={handleBackToRFPs}>
+                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      {t('proposals:backToRFPs')}
+                    </Button>
+                      <div>
+                        <h1 className="text-2xl font-semibold text-foreground">{t('proposals:title')}</h1>
+                        <p className="text-sm text-muted-foreground">
+                          {proposalComparison ? 
+                            `${proposalComparison.selected_anbieter.length} ${t('proposals:status.providers')} • ${proposalComparison.mandate_title}` :
+                            t('proposals:loading')
+                          }
+                        </p>
                       </div>
-                      <div className="text-sm text-muted-foreground">Eingereicht</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-warning">
-                        {statusStats.draft + statusStats.pending}
-                      </div>
-                      <div className="text-sm text-muted-foreground">In Bearbeitung</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold">
-                        {statusStats.completionRate}%
-                      </div>
-                      <div className="text-sm text-muted-foreground">Vollständigkeitsrate</div>
-                    </div>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-            
-            {/* Loading State for Status Summary */}
-            {loading && !proposalComparison && (
-              <Card className="shadow-card">
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mr-3"></div>
-                    <span className="text-muted-foreground">Lade Angebotsdaten...</span>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            
-            {/* Error State for Status Summary */}
-            {!loading && !proposalComparison && rfpId && (
-              <Card className="shadow-card border-destructive/20">
-                <CardContent className="pt-6">
-                  <div className="text-center py-8">
-                    <div className="text-lg font-medium text-destructive mb-2">Keine Daten verfügbar</div>
-                    <div className="text-sm text-muted-foreground mb-4">
-                      Für dieses RFP konnten keine Angebotsdaten geladen werden.
-                    </div>
-                    <Button onClick={loadProposalData} variant="outline" size="sm">
-                      Erneut laden
+                  
+                  <div className="flex items-center gap-3">
+                    <Select value={selectedMetric} onValueChange={(value: MetricType) => setSelectedMetric(value)}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(metricLabels).map(([key, label]) => (
+                          <SelectItem key={key} value={key}>{label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Button variant="outline" size="sm" onClick={() => setShowRates(!showRates)}>
+                      {showRates ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showRates ? t('proposals:actions.hideRates') : t('proposals:actions.showRates')}
+                    </Button>
+
+                    <Button variant="outline" size="sm" onClick={() => setShowWhatIf(true)}>
+                      <Calculator className="h-4 w-4" />
+                      {t('proposals:actions.whatIf')}
+                    </Button>
+
+                    <Button variant="outline" size="sm">
+                      <Brain className="h-4 w-4" />
+                      {t('proposals:actions.aiAnalysis')}
+                    </Button>
+
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/rfps?rfpId=${rfpId}`)} disabled={!rfpId}>
+                      <Target className="h-4 w-4" />
+                      {t('proposals:actions.rfpDetails')}
+                    </Button>
+
+                    <Button variant="outline" size="sm" onClick={() => setShowExport(true)}>
+                      <Download className="h-4 w-4" />
+                      {t('proposals:actions.export')}
+                    </Button>
+
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => {
+                        if (sortedProposals.length > 0) {
+                          handleAwardMandate(sortedProposals[0]);
+                        }
+                      }}
+                      disabled={!proposalComparison || sortedProposals.length === 0}
+                    >
+                      <Award className="h-4 w-4 mr-2" />
+                      {t('proposals:actions.awardMandate')}
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                </div>
 
-            {/* Delta Summary */}
-            <DeltaBar 
-              proposals={sortedProposals}
-              metrics={metrics}
-              selectedMetric="total_price"
-              metricLabel="Gesamtangebotspreis"
-            />
+                {/* Status Summary */}
+                {proposalComparison && statusStats && (
+                  <Card className="shadow-card">
+                    <CardContent className="pt-6">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-primary">{statusStats.totalInvited}</div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:status.invited')}</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-success">
+                            {statusStats.submitted}
+                          </div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:status.submitted')}</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-warning">
+                            {statusStats.draft + statusStats.pending}
+                          </div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:status.inProgress')}</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold">
+                            {statusStats.completionRate}%
+                          </div>
+                          <div className="text-sm text-muted-foreground">{t('common:completionRate')}</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+                
+                {loading && !proposalComparison && (
+                  <Card className="shadow-card">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-center py-8">
+                        <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full mr-3"></div>
+                        <span className="text-muted-foreground">{t('common:loadingProposalData')}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+                
+                {!loading && !proposalComparison && rfpId && (
+                  <Card className="shadow-card border-destructive/20">
+                    <CardContent className="pt-6">
+                      <div className="text-center py-8">
+                        <div className="text-lg font-medium text-destructive mb-2">{t('common:noDataAvailableLong')}</div>
+                        <div className="text-sm text-muted-foreground mb-4">
+                          {t('common:couldNotLoadData')}
+                        </div>
+                        <Button onClick={loadProposalData} variant="outline" size="sm">
+                          {t('common:reloadData')}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-                {/* Main Content */}
+                <DeltaBar 
+                  proposals={sortedProposals}
+                  metrics={metrics}
+                  selectedMetric="total_price"
+                  metricLabel={t('common:totalBidPrice')}
+                />
+
                 <div className="min-h-[600px]">
                   <Tabs defaultValue="comparison" className="h-full flex flex-col">
                      <TabsList className="grid w-full grid-cols-4">
                        <TabsTrigger value="comparison">Comparison</TabsTrigger>
-                       <TabsTrigger value="columns">Spaltenansicht</TabsTrigger>
-                       <TabsTrigger value="intelligence">Marktintelligenz</TabsTrigger>
+                       <TabsTrigger value="columns">{t('common:columnView')}</TabsTrigger>
+                       <TabsTrigger value="intelligence">{t('common:marketIntelligence')}</TabsTrigger>
                        <TabsTrigger value="heatmap">Heatmap</TabsTrigger>
                      </TabsList>
                     
@@ -519,7 +468,6 @@ export default function ProposalComparison() {
                         matterType={proposalComparison?.matter_type || "M&A Transaction"}
                       />
                     </TabsContent>
-                    
                     
                     <TabsContent value="columns" className="flex-1 mt-4">
                       <ScrollArea className="h-[500px] w-full">
@@ -570,7 +518,6 @@ export default function ProposalComparison() {
         </ScrollArea>
       </div>
 
-      {/* Modals */}
       <WhatIfPanel 
         open={showWhatIf}
         onOpenChange={setShowWhatIf}
@@ -589,17 +536,15 @@ export default function ProposalComparison() {
       <AlertDialog open={showAwardDialog} onOpenChange={setShowAwardDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mandat vergeben</AlertDialogTitle>
+            <AlertDialogTitle>{t('proposals:awardDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Möchten Sie das Mandat an <strong>{selectedWinner?.firm}</strong> vergeben?
-              <br /><br />
-              Das Mandat erhält den Status <strong>"Active"</strong> und wird in der entsprechenden Sektion auf der Mandates-Seite angezeigt.
+              {t('proposals:awardDialog.description', { firm: selectedWinner?.firm })}
               {budgetWarning && (
                 <>
                   <br /><br />
                   <div className={`p-3 rounded-md ${budgetCheckPassed ? 'bg-yellow-50 border border-yellow-200' : 'bg-red-50 border border-red-200'}`}>
                     <p className={`text-sm ${budgetCheckPassed ? 'text-yellow-800' : 'text-red-800'}`}>
-                      <strong>Budget-Hinweis:</strong> {budgetWarning}
+                      <strong>{t('proposals:awardDialog.budgetWarning')}:</strong> {budgetWarning}
                     </p>
                   </div>
                 </>
@@ -607,9 +552,9 @@ export default function ProposalComparison() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogCancel>{t('proposals:awardDialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmAwardMandate}>
-              Mandat vergeben
+              {t('proposals:awardDialog.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
