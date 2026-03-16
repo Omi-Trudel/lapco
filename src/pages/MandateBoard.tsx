@@ -13,6 +13,8 @@ import { WorkPackageService, Logger } from '@/services/workPackageService';
 import { TemplateData, StandardWorkPackage, StandardBucket } from '@/types/workpackage';
 import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
+import { MandateWorkPackageService } from '@/services/mandateWorkPackageService';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function MandateBoard() {
   const { id } = useParams();
