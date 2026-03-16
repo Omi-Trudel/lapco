@@ -851,6 +851,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
 }
 
 function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
+  const { t } = useTranslation(['providers', 'common']);
   const [adding, setAdding] = useState(false);
   const [type, setType] = useState<any>("article");
   const [title, setTitle] = useState("");
