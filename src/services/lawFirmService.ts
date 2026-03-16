@@ -324,7 +324,7 @@ export class LawFirmService {
       size_desc: anbieter.size_desc,
       category: anbieter.category,
       specialties: Array.isArray(anbieter.specialties) 
-        ? anbieter.specialties.map((s: string, idx: number) => ({ id: `${anbieter.id}-${idx}`, name: s }))
+        ? anbieter.specialties as string[]
         : [],
       afa_rate: anbieter.afa_rate || 0,
       mandate_count: anbieter.mandate_count || 0,
