@@ -471,7 +471,7 @@ function PracticeAreasTab({ firmId, practiceAreas, onRefresh }: any) {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Praxisbereich wirklich löschen?")) {
+    if (confirm(t('providers:lawFirm.confirmDeletePractice'))) {
       await LawFirmCrudService.deletePracticeArea(id);
       onRefresh();
     }
