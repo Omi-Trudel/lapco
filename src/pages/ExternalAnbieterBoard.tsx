@@ -490,21 +490,21 @@ export default function ExternalAnbieterBoard() {
                 {/* Progress Section */}
                 <div className="mt-6 p-4 bg-muted/50 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">Work Package Progress</span>
+                    <span className="text-sm font-medium">{t('external:board.workPackageProgress')}</span>
                     <span className="text-sm text-muted-foreground">
                       {progressData.progressPercentage.toFixed(0)}%
                     </span>
                   </div>
                   <Progress value={progressData.progressPercentage} className="mb-2" />
                   <div className="flex justify-between text-sm">
-                    <span>Total Work Packages: {progressData.totalWorkPackages}</span>
+                    <span>{t('external:board.totalWorkPackages')}: {progressData.totalWorkPackages}</span>
                   </div>
                   <Button 
                     size="sm" 
                     disabled={true}
                     className="w-full mt-4"
                   >
-                    Submit Full Proposal (Coming Soon)
+                    {t('external:board.submitFullProposal')}
                   </Button>
                 </div>
               </CardContent>
