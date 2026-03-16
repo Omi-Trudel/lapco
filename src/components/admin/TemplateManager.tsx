@@ -42,7 +42,7 @@ interface Template {
 
 const TemplateManager: React.FC = () => {
   const navigate = useNavigate();
-  
+
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);
   const [companyTemplates, setCompanyTemplates] = useState<Template[]>([]);
   const [personalTemplates, setPersonalTemplates] = useState<Template[]>([]);
@@ -52,7 +52,7 @@ const TemplateManager: React.FC = () => {
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [editingTemplateType, setEditingTemplateType] = useState<string>('');
-  
+
   // Form state
   const [newTemplate, setNewTemplate] = useState({
     name: '',
@@ -77,29 +77,29 @@ const TemplateManager: React.FC = () => {
     setIsLoading(true);
     try {
       // Load matter types
-      const { data: matterTypesData } = await supabase
-        .from('matter_types')
-        .select('*')
-        .order('matter_name');
+      const { data: matterTypesData } = await supabase.
+      from('matter_types').
+      select('*').
+      order('matter_name');
 
       // Load system templates
-      const { data: systemData } = await supabase
-        .from('system_templates')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data: systemData } = await supabase.
+      from('system_templates').
+      select('*').
+      order('created_at', { ascending: false });
 
       // Load company templates
-      const { data: companyData } = await supabase
-        .from('company_templates')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data: companyData } = await supabase.
+      from('company_templates').
+      select('*').
+      order('created_at', { ascending: false });
 
       // Load personal templates
-      const { data: personalData } = await supabase
-        .from('personal_templates')
-        .select('*')
-        .order('sort_order', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: false });
+      const { data: personalData } = await supabase.
+      from('personal_templates').
+      select('*').
+      order('sort_order', { ascending: true, nullsFirst: false }).
+      order('created_at', { ascending: false });
 
       setMatterTypes(matterTypesData || []);
       setSystemTemplates(systemData || []);
@@ -116,50 +116,50 @@ const TemplateManager: React.FC = () => {
   const getDefaultPhases = (matterType: string) => {
     // Return default phases with M&A template structure and styling
     return [
+    {
+      id: "phase1",
+      name: "Phase 1: Vorbereitung",
+      color: "bg-primary/10",
+      assumptions: "Grundlegende Annahmen für diese Phase",
+      in_scope: [
+      "Leistung 1",
+      "Leistung 2",
+      "Leistung 3"],
+
+      out_scope: [
+      "Ausgeschlossene Leistung 1",
+      "Ausgeschlossene Leistung 2"],
+
+      buckets: [
+      { id: "bucket1", title: "Bucket 1", color: "bg-gray-100" },
+      { id: "bucket2", title: "Bucket 2", color: "bg-blue-100" },
+      { id: "bucket3", title: "Bucket 3", color: "bg-yellow-100" },
+      { id: "bucket4", title: "Bucket 4", color: "bg-green-100" }],
+
+      work_packages: [
       {
-        id: "phase1",
-        name: "Phase 1: Vorbereitung",
-        color: "bg-primary/10",
-        assumptions: "Grundlegende Annahmen für diese Phase",
-        in_scope: [
-          "Leistung 1",
-          "Leistung 2",
-          "Leistung 3"
-        ],
-        out_scope: [
-          "Ausgeschlossene Leistung 1",
-          "Ausgeschlossene Leistung 2"
-        ],
-        buckets: [
-          { id: "bucket1", title: "Bucket 1", color: "bg-gray-100" },
-          { id: "bucket2", title: "Bucket 2", color: "bg-blue-100" },
-          { id: "bucket3", title: "Bucket 3", color: "bg-yellow-100" },
-          { id: "bucket4", title: "Bucket 4", color: "bg-green-100" }
-        ],
-        work_packages: [
-          {
-            id: "wp1",
-            title: "Beispiel Arbeitspaket",
-            description: "Beschreibung des Arbeitspakets",
-            fee_model: "Aufwand",
-            status: "backlog",
-            owner: "Team Lead",
-            due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            in_scope: ["Element 1", "Element 2"],
-            out_of_scope: ["Element 3"],
-            pricing_type: "aufwand",
-            pricing_details: {}
-          }
-        ]
-      }
-    ];
+        id: "wp1",
+        title: "Beispiel Arbeitspaket",
+        description: "Beschreibung des Arbeitspakets",
+        fee_model: "Aufwand",
+        status: "backlog",
+        owner: "Team Lead",
+        due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        in_scope: ["Element 1", "Element 2"],
+        out_of_scope: ["Element 3"],
+        pricing_type: "aufwand",
+        pricing_details: {}
+      }]
+
+    }];
+
   };
 
   const handleCreateTemplate = async () => {
     try {
       const defaultPhases = getDefaultPhases(newTemplate.matter_type);
       const table = `${newTemplate.template_type}_templates`;
-      
+
       const templateData = {
         name: newTemplate.name,
         description: newTemplate.description,
@@ -178,9 +178,9 @@ const TemplateManager: React.FC = () => {
         (templateData as any).sort_order = personalTemplates.length;
       }
 
-      const { error } = await supabase
-        .from(table as any)
-        .insert(templateData);
+      const { error } = await supabase.
+      from(table as any).
+      insert(templateData);
 
       if (error) throw error;
 
@@ -200,27 +200,27 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleReorderPersonalTemplates = async (
-    templates: Template[],
-    sourceIndex: number,
-    destinationIndex: number
-  ) => {
+  templates: Template[],
+  sourceIndex: number,
+  destinationIndex: number) =>
+  {
     // Reorder locally first for instant UI feedback
     const reordered = Array.from(templates);
     const [removed] = reordered.splice(sourceIndex, 1);
     reordered.splice(destinationIndex, 0, removed);
-    
+
     // Update local state immediately
     setPersonalTemplates(reordered);
-    
+
     // Persist new order to database
     try {
-      const updates = reordered.map((template, index) => 
-        supabase
-          .from('personal_templates')
-          .update({ sort_order: index })
-          .eq('id', template.id)
+      const updates = reordered.map((template, index) =>
+      supabase.
+      from('personal_templates').
+      update({ sort_order: index }).
+      eq('id', template.id)
       );
-      
+
       await Promise.all(updates);
       toast.success('Reihenfolge gespeichert');
     } catch (error) {
@@ -235,7 +235,7 @@ const TemplateManager: React.FC = () => {
     if (!result.destination) return;
 
     const { source, destination, draggableId } = result;
-    
+
     // Handle reordering within personal templates column
     if (source.droppableId === 'personal' && destination.droppableId === 'personal') {
       if (source.index !== destination.index) {
@@ -247,10 +247,10 @@ const TemplateManager: React.FC = () => {
       }
       return;
     }
-    
+
     // Allow copying from company to personal templates
     if (source.droppableId === 'company' && destination.droppableId === 'personal') {
-      const template = companyTemplates.find(t => t.id === draggableId);
+      const template = companyTemplates.find((t) => t.id === draggableId);
       if (template) {
         await handleCopyTemplate(template, 'company', 'personal');
       }
@@ -260,25 +260,25 @@ const TemplateManager: React.FC = () => {
   const handleCopyTemplate = async (template: Template, sourceType: string, targetType: 'company' | 'personal') => {
     try {
       const table = `${targetType}_templates`;
-      
+
       // Generate unique name with "(Kopie)" suffix for personal templates
       let templateName = template.name;
       if (targetType === 'personal') {
-        const existingNames = personalTemplates
-          .filter(t => t.name.startsWith(template.name))
-          .map(t => t.name);
-        
+        const existingNames = personalTemplates.
+        filter((t) => t.name.startsWith(template.name)).
+        map((t) => t.name);
+
         let copyName = `${template.name} (Kopie)`;
         let copyNumber = 2;
-        
+
         while (existingNames.includes(copyName)) {
           copyName = `${template.name} (Kopie ${copyNumber})`;
           copyNumber++;
         }
-        
+
         templateName = copyName;
       }
-      
+
       const templateData = {
         name: templateName,
         description: template.description,
@@ -301,9 +301,9 @@ const TemplateManager: React.FC = () => {
         (templateData as any).sort_order = personalTemplates.length;
       }
 
-      const { error } = await supabase
-        .from(table as any)
-        .insert(templateData);
+      const { error } = await supabase.
+      from(table as any).
+      insert(templateData);
 
       if (error) throw error;
 
@@ -318,10 +318,10 @@ const TemplateManager: React.FC = () => {
   const handleDeleteTemplate = async (templateId: string, templateType: string) => {
     try {
       const table = `${templateType}_templates`;
-      const { error } = await supabase
-        .from(table as any)
-        .delete()
-        .eq('id', templateId);
+      const { error } = await supabase.
+      from(table as any).
+      delete().
+      eq('id', templateId);
 
       if (error) throw error;
 
@@ -329,7 +329,7 @@ const TemplateManager: React.FC = () => {
       await loadData();
     } catch (error: any) {
       console.error('Error deleting template:', error);
-      
+
       // Show specific error messages based on error type
       if (error.message?.includes('foreign key') || error.code === '23503') {
         toast.error('Diese Vorlage kann nicht gelöscht werden, da sie als Quelle für andere Vorlagen verwendet wird.');
@@ -346,13 +346,13 @@ const TemplateManager: React.FC = () => {
       const { data: userData } = await supabase.auth.getUser();
 
       // Generate unique name with suffix
-      const existingNames = personalTemplates
-        .filter(t => t.name.startsWith(template.name))
-        .map(t => t.name);
-      
+      const existingNames = personalTemplates.
+      filter((t) => t.name.startsWith(template.name)).
+      map((t) => t.name);
+
       let copyName = `${template.name} (Kopie)`;
       let copyNumber = 2;
-      
+
       while (existingNames.includes(copyName)) {
         copyName = `${template.name} (Kopie ${copyNumber})`;
         copyNumber++;
@@ -368,9 +368,9 @@ const TemplateManager: React.FC = () => {
         sort_order: personalTemplates.length
       };
 
-      const { error } = await supabase
-        .from('personal_templates')
-        .insert(templateData);
+      const { error } = await supabase.
+      from('personal_templates').
+      insert(templateData);
 
       if (error) throw error;
 
@@ -400,19 +400,19 @@ const TemplateManager: React.FC = () => {
 
   const handleSaveTemplateMetadata = async () => {
     if (!editingTemplate || !editingTemplateType) return;
-    
+
     try {
       const table = `${editingTemplateType}_templates`;
-      const { error } = await supabase
-        .from(table as any)
-        .update({
-          name: editForm.name,
-          description: editForm.description,
-          matter_type: editForm.matter_type,
-          status_template: editForm.status_template,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', editingTemplate.id);
+      const { error } = await supabase.
+      from(table as any).
+      update({
+        name: editForm.name,
+        description: editForm.description,
+        matter_type: editForm.matter_type,
+        status_template: editForm.status_template,
+        updated_at: new Date().toISOString()
+      }).
+      eq('id', editingTemplate.id);
 
       if (error) throw error;
 
@@ -439,39 +439,39 @@ const TemplateManager: React.FC = () => {
     });
   };
 
-  const DraggableTemplateCard = ({ template, type, index }: { 
-    template: Template; 
-    type: string;
-    index: number;
-  }) => {
+  const DraggableTemplateCard = ({ template, type, index
+
+
+
+  }: {template: Template;type: string;index: number;}) => {
     // Handle both old array format and new object format with buckets
     const phases = template.phases;
-    const phaseCount = Array.isArray(phases) 
-      ? phases.length 
-      : (phases?.buckets?.length || 0);
-    
+    const phaseCount = Array.isArray(phases) ?
+    phases.length :
+    phases?.buckets?.length || 0;
+
     // Count work packages across all phases/buckets
-    const workPackageCount = Array.isArray(phases)
-      ? phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0)
-      : (phases?.workPackages?.length || 0);
+    const workPackageCount = Array.isArray(phases) ?
+    phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0) :
+    phases?.workPackages?.length || 0;
 
     const isDraggable = type === 'company' || type === 'personal';
 
     return (
-      <Draggable 
-        draggableId={template.id} 
+      <Draggable
+        draggableId={template.id}
         index={index}
-        isDragDisabled={!isDraggable}
-      >
-        {(provided, snapshot) => (
-          <Card 
-            ref={provided.innerRef}
-            {...provided.draggableProps}
-            {...(isDraggable ? provided.dragHandleProps : {})}
-            className={`shadow-card hover:shadow-elevated transition-all ${
-              snapshot.isDragging ? 'shadow-professional rotate-2' : ''
-            } ${isDraggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
-          >
+        isDragDisabled={!isDraggable}>
+        
+        {(provided, snapshot) =>
+        <Card
+          ref={provided.innerRef}
+          {...provided.draggableProps}
+          {...isDraggable ? provided.dragHandleProps : {}}
+          className={`shadow-card hover:shadow-elevated transition-all ${
+          snapshot.isDragging ? 'shadow-professional rotate-2' : ''} ${
+          isDraggable ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+          
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
@@ -481,18 +481,18 @@ const TemplateManager: React.FC = () => {
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
                   <CardTitle className="text-lg text-legal-gray">{template.name}</CardTitle>
                 </div>
-                <Badge 
-                  variant={template.status_template === 'active' ? 'default' : 'secondary'}
-                  className="text-xs"
-                >
+                <Badge
+                variant={template.status_template === 'active' ? 'default' : 'secondary'}
+                className="text-xs">
+                
                   {template.status_template === 'active' ? 'Aktiv' : 'Inaktiv'}
                 </Badge>
               </div>
-              {template.description && (
-                <p className="text-sm text-muted-foreground line-clamp-2">
+              {template.description &&
+            <p className="text-sm text-muted-foreground line-clamp-2">
                   {template.description}
                 </p>
-              )}
+            }
             </CardHeader>
             <CardContent className="pt-0 space-y-4">
               {/* Stats similar to M&A template */}
@@ -521,59 +521,59 @@ const TemplateManager: React.FC = () => {
               
               <div className="flex items-center gap-1 flex-wrap">
                 {/* Show Bearbeiten button for company and personal templates */}
-                {(type === 'company' || type === 'personal') && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleEditTemplateMetadata(template, type);
-                    }}
-                  >
+                {(type === 'company' || type === 'personal') &&
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEditTemplateMetadata(template, type);
+                }}>
+                
                     <Edit className="h-4 w-4 mr-1" />
                     Edit
                   </Button>
-                )}
+              }
                 
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 px-2"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleEditTemplate(template, type);
-                  }}
-                >
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEditTemplate(template, type);
+                }}>
+                
                   <Eye className="h-4 w-4 mr-1" />
                   Open
                 </Button>
                 
                 {/* Copy button only for personal templates */}
-                {type === 'personal' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCopyPersonalTemplate(template);
-                    }}
-                  >
+                {type === 'personal' &&
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCopyPersonalTemplate(template);
+                }}>
+                
                     <Copy className="h-4 w-4 mr-1" />
                     Copy
                   </Button>
-                )}
+              }
                 
                 {/* Delete button for ALL template types */}
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="h-8 px-2 text-destructive"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-destructive"
+                    onClick={(e) => e.stopPropagation()}>
+                    
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </AlertDialogTrigger>
@@ -586,10 +586,10 @@ const TemplateManager: React.FC = () => {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                      <AlertDialogAction 
-                        onClick={() => handleDeleteTemplate(template.id, type)}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      >
+                      <AlertDialogAction
+                      onClick={() => handleDeleteTemplate(template.id, type)}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      
                         Löschen
                       </AlertDialogAction>
                     </AlertDialogFooter>
@@ -598,17 +598,17 @@ const TemplateManager: React.FC = () => {
               </div>
             </CardContent>
           </Card>
-        )}
-      </Draggable>
-    );
+        }
+      </Draggable>);
+
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+      </div>);
+
   }
 
   return (
@@ -616,10 +616,10 @@ const TemplateManager: React.FC = () => {
       <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-legal-gray">Vorlagen-Verwaltung</h2>
-          <p className="text-muted-foreground">
-            Verwalten Sie System-, Unternehmens- und persönliche Vorlagen im M&A-Stil
-          </p>
+          <h2 className="text-2xl font-bold text-legal-gray">Template Management</h2>
+          <p className="text-muted-foreground">Manage system, company, and personal templates
+
+            </p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -637,38 +637,38 @@ const TemplateManager: React.FC = () => {
               <div>
                 <Label htmlFor="template-name">Name *</Label>
                 <Input
-                  id="template-name"
-                  value={newTemplate.name}
-                  onChange={(e) => setNewTemplate({...newTemplate, name: e.target.value})}
-                  placeholder="Vorlagenname"
-                />
+                    id="template-name"
+                    value={newTemplate.name}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                    placeholder="Vorlagenname" />
+                  
               </div>
               
               <div>
                 <Label htmlFor="template-description">Beschreibung</Label>
                 <Textarea
-                  id="template-description"
-                  value={newTemplate.description}
-                  onChange={(e) => setNewTemplate({...newTemplate, description: e.target.value})}
-                  placeholder="Beschreibung der Vorlage..."
-                />
+                    id="template-description"
+                    value={newTemplate.description}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, description: e.target.value })}
+                    placeholder="Beschreibung der Vorlage..." />
+                  
               </div>
               
               <div>
                 <Label htmlFor="matter-type">Mandatstyp *</Label>
                 <Select
-                  value={newTemplate.matter_type}
-                  onValueChange={(value) => setNewTemplate({...newTemplate, matter_type: value})}
-                >
+                    value={newTemplate.matter_type}
+                    onValueChange={(value) => setNewTemplate({ ...newTemplate, matter_type: value })}>
+                    
                   <SelectTrigger>
                     <SelectValue placeholder="Mandatstyp auswählen" />
                   </SelectTrigger>
                   <SelectContent>
-                    {matterTypes.map((type) => (
+                    {matterTypes.map((type) =>
                       <SelectItem key={type.id} value={type.matter_type}>
                         {type.matter_name}
                       </SelectItem>
-                    ))}
+                      )}
                   </SelectContent>
                 </Select>
               </div>
@@ -676,9 +676,9 @@ const TemplateManager: React.FC = () => {
               <div>
                 <Label htmlFor="template-type">Vorlagentyp</Label>
                 <Select
-                  value={newTemplate.template_type}
-                  onValueChange={(value: any) => setNewTemplate({...newTemplate, template_type: value})}
-                >
+                    value={newTemplate.template_type}
+                    onValueChange={(value: any) => setNewTemplate({ ...newTemplate, template_type: value })}>
+                    
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -707,45 +707,45 @@ const TemplateManager: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Systemvorlagen Column */}
           <Droppable droppableId="system">
-            {(provided) => (
-              <div className="space-y-4">
+            {(provided) =>
+            <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-gray-100 border-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-legal-gray">Systemvorlagen</h3>
+                    <h3 className="text-lg font-semibold text-legal-gray">System Templates</h3>
                     <Badge variant="outline">
                       {systemTemplates.length}
                     </Badge>
                   </div>
                 </div>
                 
-                <div 
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className="space-y-3 min-h-[600px]"
-                >
-                  {systemTemplates.map((template, index) => (
-                    <DraggableTemplateCard
-                      key={template.id}
-                      template={template}
-                      type="system"
-                      index={index}
-                    />
-                  ))}
+                <div
+                ref={provided.innerRef}
+                {...provided.droppableProps}
+                className="space-y-3 min-h-[600px]">
+                
+                  {systemTemplates.map((template, index) =>
+                <DraggableTemplateCard
+                  key={template.id}
+                  template={template}
+                  type="system"
+                  index={index} />
+
+                )}
                   {provided.placeholder}
-                  {systemTemplates.length === 0 && (
-                    <div className="text-center py-8">
+                  {systemTemplates.length === 0 &&
+                <div className="text-center py-8">
                       <p className="text-muted-foreground">Keine Systemvorlagen verfügbar</p>
                     </div>
-                  )}
+                }
                 </div>
               </div>
-            )}
+            }
           </Droppable>
 
           {/* Unternehmensvorlagen Column */}
           <Droppable droppableId="company">
-            {(provided, snapshot) => (
-              <div className="space-y-4">
+            {(provided, snapshot) =>
+            <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-blue-100 border-2">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-legal-gray">Unternehmensvorlagen</h3>
@@ -756,38 +756,38 @@ const TemplateManager: React.FC = () => {
                 </div>
                 
                 <div
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
-                    snapshot.isDraggingOver ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : ''
-                  }`}
-                >
-                  {companyTemplates.map((template, index) => (
-                    <DraggableTemplateCard
-                      key={template.id}
-                      template={template}
-                      type="company"
-                      index={index}
-                    />
-                  ))}
+                ref={provided.innerRef}
+                {...provided.droppableProps}
+                className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
+                snapshot.isDraggingOver ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : ''}`
+                }>
+                
+                  {companyTemplates.map((template, index) =>
+                <DraggableTemplateCard
+                  key={template.id}
+                  template={template}
+                  type="company"
+                  index={index} />
+
+                )}
                   {provided.placeholder}
-                  {companyTemplates.length === 0 && (
-                    <div className="text-center py-8">
+                  {companyTemplates.length === 0 &&
+                <div className="text-center py-8">
                       <p className="text-muted-foreground">Keine Unternehmensvorlagen verfügbar</p>
                     </div>
-                  )}
+                }
                 </div>
               </div>
-            )}
+            }
           </Droppable>
 
           {/* Persönliche Vorlagen Column */}
           <Droppable droppableId="personal">
-            {(provided, snapshot) => (
-              <div className="space-y-4">
+            {(provided, snapshot) =>
+            <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-yellow-100 border-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-legal-gray">Persönliche Vorlagen</h3>
+                    <h3 className="text-lg font-semibold text-legal-gray">Personal Templates</h3>
                     <Badge variant="outline">
                       {personalTemplates.length}
                     </Badge>
@@ -795,29 +795,29 @@ const TemplateManager: React.FC = () => {
                 </div>
                 
                 <div
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
-                    snapshot.isDraggingOver ? 'bg-yellow-50 border-2 border-yellow-200 border-dashed' : ''
-                  }`}
-                >
-                  {personalTemplates.map((template, index) => (
-                    <DraggableTemplateCard
-                      key={template.id}
-                      template={template}
-                      type="personal"
-                      index={index}
-                    />
-                  ))}
+                ref={provided.innerRef}
+                {...provided.droppableProps}
+                className={`space-y-3 min-h-[600px] p-2 rounded-lg transition-colors ${
+                snapshot.isDraggingOver ? 'bg-yellow-50 border-2 border-yellow-200 border-dashed' : ''}`
+                }>
+                
+                  {personalTemplates.map((template, index) =>
+                <DraggableTemplateCard
+                  key={template.id}
+                  template={template}
+                  type="personal"
+                  index={index} />
+
+                )}
                   {provided.placeholder}
-                  {personalTemplates.length === 0 && (
-                    <div className="text-center py-8">
+                  {personalTemplates.length === 0 &&
+                <div className="text-center py-8">
                       <p className="text-muted-foreground">Keine persönlichen Vorlagen verfügbar</p>
                     </div>
-                  )}
+                }
                 </div>
               </div>
-            )}
+            }
           </Droppable>
         </div>
       </div>
@@ -838,9 +838,9 @@ const TemplateManager: React.FC = () => {
               <Input
                 id="edit-name"
                 value={editForm.name}
-                onChange={(e) => setEditForm({...editForm, name: e.target.value})}
-                placeholder="Vorlagenname"
-              />
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                placeholder="Vorlagenname" />
+              
             </div>
             
             <div>
@@ -848,27 +848,27 @@ const TemplateManager: React.FC = () => {
               <Textarea
                 id="edit-description"
                 value={editForm.description}
-                onChange={(e) => setEditForm({...editForm, description: e.target.value})}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 placeholder="Beschreibung der Vorlage..."
-                rows={3}
-              />
+                rows={3} />
+              
             </div>
             
             <div>
               <Label htmlFor="edit-mandate-type">Mandatstyp *</Label>
               <Select
                 value={editForm.matter_type}
-                onValueChange={(value) => setEditForm({...editForm, matter_type: value})}
-              >
+                onValueChange={(value) => setEditForm({ ...editForm, matter_type: value })}>
+                
                 <SelectTrigger>
                   <SelectValue placeholder="Mandatstyp auswählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  {matterTypes.map((type) => (
-                    <SelectItem key={type.id} value={type.matter_type}>
+                  {matterTypes.map((type) =>
+                  <SelectItem key={type.id} value={type.matter_type}>
                       {type.matter_name}
                     </SelectItem>
-                  ))}
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -877,8 +877,8 @@ const TemplateManager: React.FC = () => {
               <Label htmlFor="edit-status">Status</Label>
               <Select
                 value={editForm.status_template}
-                onValueChange={(value) => setEditForm({...editForm, status_template: value})}
-              >
+                onValueChange={(value) => setEditForm({ ...editForm, status_template: value })}>
+                
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -897,18 +897,18 @@ const TemplateManager: React.FC = () => {
               <Button variant="outline" onClick={handleCancelEdit}>
                 Abbrechen
               </Button>
-              <Button 
+              <Button
                 onClick={handleSaveTemplateMetadata}
-                disabled={!editForm.name}
-              >
+                disabled={!editForm.name}>
+                
                 Speichern
               </Button>
             </div>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
-    </DragDropContext>
-  );
+    </DragDropContext>);
+
 };
 
 export default TemplateManager;
