@@ -237,10 +237,10 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleReorderCompanyTemplates = async (
-    templates: Template[],
-    sourceIndex: number,
-    destinationIndex: number
-  ) => {
+  templates: Template[],
+  sourceIndex: number,
+  destinationIndex: number) =>
+  {
     const reordered = Array.from(templates);
     const [removed] = reordered.splice(sourceIndex, 1);
     reordered.splice(destinationIndex, 0, removed);
@@ -248,10 +248,10 @@ const TemplateManager: React.FC = () => {
 
     try {
       const updates = reordered.map((template, index) =>
-        supabase
-          .from('company_templates')
-          .update({ sort_order: index })
-          .eq('id', template.id)
+      supabase.
+      from('company_templates').
+      update({ sort_order: index }).
+      eq('id', template.id)
       );
       await Promise.all(updates);
       toast.success('Reihenfolge gespeichert');
@@ -263,23 +263,23 @@ const TemplateManager: React.FC = () => {
   };
 
   const handleMoveTemplate = async (
-    template: Template,
-    sourceType: 'company' | 'personal',
-    targetType: 'company' | 'personal',
-    destinationIndex: number
-  ) => {
+  template: Template,
+  sourceType: 'company' | 'personal',
+  targetType: 'company' | 'personal',
+  destinationIndex: number) =>
+  {
     // Optimistic UI update
     const prevCompany = [...companyTemplates];
     const prevPersonal = [...personalTemplates];
 
     if (sourceType === 'company' && targetType === 'personal') {
-      const newCompany = companyTemplates.filter(t => t.id !== template.id);
+      const newCompany = companyTemplates.filter((t) => t.id !== template.id);
       const newPersonal = Array.from(personalTemplates);
       newPersonal.splice(destinationIndex, 0, template);
       setCompanyTemplates(newCompany);
       setPersonalTemplates(newPersonal);
     } else if (sourceType === 'personal' && targetType === 'company') {
-      const newPersonal = personalTemplates.filter(t => t.id !== template.id);
+      const newPersonal = personalTemplates.filter((t) => t.id !== template.id);
       const newCompany = Array.from(companyTemplates);
       newCompany.splice(destinationIndex, 0, template);
       setPersonalTemplates(newPersonal);
@@ -296,7 +296,7 @@ const TemplateManager: React.FC = () => {
         matter_type: template.matter_type,
         phases: template.phases,
         status_template: template.status_template || 'active',
-        sort_order: destinationIndex,
+        sort_order: destinationIndex
       };
 
       if (targetType === 'personal') {
@@ -311,47 +311,47 @@ const TemplateManager: React.FC = () => {
       }
 
       // Insert into target
-      const { data: inserted, error: insertError } = await supabase
-        .from(targetTable as any)
-        .insert(templateData)
-        .select()
-        .single();
+      const { data: inserted, error: insertError } = await supabase.
+      from(targetTable as any).
+      insert(templateData).
+      select().
+      single();
       if (insertError) throw insertError;
 
       // Delete from source
-      const { error: deleteError } = await supabase
-        .from(sourceTable as any)
-        .delete()
-        .eq('id', template.id);
+      const { error: deleteError } = await supabase.
+      from(sourceTable as any).
+      delete().
+      eq('id', template.id);
       if (deleteError) throw deleteError;
 
       // Recalculate sort_order for all items in destination list
-      const destinationList = targetType === 'company'
-        ? companyTemplates.filter(t => t.id !== template.id)
-        : personalTemplates.filter(t => t.id !== template.id);
+      const destinationList = targetType === 'company' ?
+      companyTemplates.filter((t) => t.id !== template.id) :
+      personalTemplates.filter((t) => t.id !== template.id);
 
       // Build the final ordered list with the new item at the right position
       const finalList = Array.from(destinationList);
       finalList.splice(destinationIndex, 0, { ...template, id: (inserted as any).id });
 
       const sortUpdates = finalList.map((t, index) =>
-        supabase
-          .from(targetTable as any)
-          .update({ sort_order: index })
-          .eq('id', t.id)
+      supabase.
+      from(targetTable as any).
+      update({ sort_order: index }).
+      eq('id', t.id)
       );
       await Promise.all(sortUpdates);
 
       // Also recalculate sort_order for remaining source items
-      const sourceList = sourceType === 'company'
-        ? prevCompany.filter(t => t.id !== template.id)
-        : prevPersonal.filter(t => t.id !== template.id);
+      const sourceList = sourceType === 'company' ?
+      prevCompany.filter((t) => t.id !== template.id) :
+      prevPersonal.filter((t) => t.id !== template.id);
 
       const sourceSortUpdates = sourceList.map((t, index) =>
-        supabase
-          .from(sourceTable as any)
-          .update({ sort_order: index })
-          .eq('id', t.id)
+      supabase.
+      from(sourceTable as any).
+      update({ sort_order: index }).
+      eq('id', t.id)
       );
       await Promise.all(sourceSortUpdates);
 
@@ -632,7 +632,7 @@ const TemplateManager: React.FC = () => {
     phases.reduce((total, phase) => total + (phase.work_packages?.length || 0), 0) :
     phases?.workPackages?.length || 0;
 
-    const isDraggable = type === 'company' || type === 'personal' || (type === 'system' && isAdmin);
+    const isDraggable = type === 'company' || type === 'personal' || type === 'system' && isAdmin;
 
     return (
       <Draggable
@@ -652,7 +652,7 @@ const TemplateManager: React.FC = () => {
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                  {((type === 'personal') || ((type === 'company' || type === 'system') && isAdmin)) && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
+                  {(type === 'personal' || (type === 'company' || type === 'system') && isAdmin) && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                   {type === 'system' && <Building2 className="h-5 w-5 text-primary" />}
                   {type === 'company' && <Briefcase className="h-5 w-5 text-accent" />}
                   {type === 'personal' && <User className="h-5 w-5 text-warning" />}
@@ -698,7 +698,7 @@ const TemplateManager: React.FC = () => {
               
               <div className="flex items-center gap-1 flex-wrap">
                 {/* Show Edit button: personal always, company only for admins */}
-                {(type === 'personal' || (type === 'company' && isAdmin)) &&
+                {(type === 'personal' || type === 'company' && isAdmin) &&
               <Button
                 variant="ghost"
                 size="sm"
@@ -743,7 +743,7 @@ const TemplateManager: React.FC = () => {
               }
                 
                 {/* Delete button: personal always, company/system only for admins */}
-                {(type === 'personal' || (type !== 'personal' && isAdmin)) && <AlertDialog>
+                {(type === 'personal' || type !== 'personal' && isAdmin) && <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
                     variant="ghost"
@@ -925,7 +925,7 @@ const TemplateManager: React.FC = () => {
             <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-blue-100 border-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold text-legal-gray">Unternehmensvorlagen</h3>
+                    <h3 className="text-lg font-semibold text-legal-gray">Company Templates</h3>
                     <Badge variant="outline">
                       {companyTemplates.length}
                     </Badge>
