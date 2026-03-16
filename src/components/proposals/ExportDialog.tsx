@@ -223,7 +223,7 @@ const formatOptions = [
           {/* Preview */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Export-Vorschau</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportPreview')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-sm space-y-2">
