@@ -5204,7 +5204,7 @@ export type Database = {
         | "resubmitted"
       line_type: "aufwand" | "cap" | "fixed_fee"
       mandate_member_role: "viewer" | "editor"
-      mandate_status: "active" | "archived" | "open" | "rfpd"
+      mandate_status: "active" | "archived" | "open" | "rfpd" | "instructed"
       mandate_type:
         | "litigation"
         | "contract"
@@ -5476,7 +5476,7 @@ export const Constants = {
       ],
       line_type: ["aufwand", "cap", "fixed_fee"],
       mandate_member_role: ["viewer", "editor"],
-      mandate_status: ["active", "archived", "open", "rfpd"],
+      mandate_status: ["active", "archived", "open", "rfpd", "instructed"],
       mandate_type: [
         "litigation",
         "contract",
