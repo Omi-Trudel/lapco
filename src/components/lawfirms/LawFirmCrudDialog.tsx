@@ -355,7 +355,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                     </div>
 
                     <div>
-                      <Label htmlFor="ansprechpartner">Ansprechpartner</Label>
+                      <Label htmlFor="ansprechpartner">{t('providers:lawFirm.contactPerson')}</Label>
                       <Input
                         id="ansprechpartner"
                         value={ansprechpartner}
