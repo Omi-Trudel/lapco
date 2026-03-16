@@ -854,7 +854,7 @@ function ThoughtLeadershipTab({ firmId, thoughtLeadership, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !title.trim()) {
-      toast.error("Bitte Titel eingeben");
+      toast.error(t('providers:lawFirm.enterTitle'));
       return;
     }
 
