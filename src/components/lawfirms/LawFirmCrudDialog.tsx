@@ -281,12 +281,12 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                   </div>
 
                   <div>
-                    <Label htmlFor="slogan">Slogan</Label>
+                    <Label htmlFor="slogan">{t('providers:lawFirm.slogan')}</Label>
                     <Input
                       id="slogan"
                       value={slogan}
                       onChange={(e) => setSlogan(e.target.value)}
-                      placeholder="Kanzlei-Slogan"
+                      placeholder={t('providers:lawFirm.firmSlogan')}
                     />
                   </div>
 
