@@ -27,6 +27,7 @@ interface LawFirmCrudDialogProps {
 
 export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmCrudDialogProps) {
   const { t } = useTranslation(['providers', 'common']);
+  const { activeOrgId } = useOrganizationContext();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
