@@ -215,7 +215,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
                       </div>
                     </div>
                     <Badge variant="outline" className="bg-warning/20">
-                      Verhandlung empfohlen
+                      {t('proposals:marketIntelligence.negotiationRecommended')}
                     </Badge>
                   </div>
                 );
