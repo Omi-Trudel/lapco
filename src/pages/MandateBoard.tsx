@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Download, Edit } from "lucide-react";
+import { ArrowLeft, Download, Edit, AlertTriangle, RefreshCw } from "lucide-react";
 import { TemplateWorkflowBoard } from "@/components/templates/TemplateWorkflowBoard";
 import { WorkPackageService, Logger } from '@/services/workPackageService';
 import { TemplateData, StandardWorkPackage, StandardBucket } from '@/types/workpackage';
