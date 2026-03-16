@@ -689,8 +689,8 @@ const TemplateManager: React.FC = () => {
                   handleEditTemplateMetadata(template, type);
                 }}>
                 
-                    <Edit className="h-4 w-4 mr-1" />
-                    Edit
+                    <User className="h-4 w-4 mr-1" />
+                    Profile
                   </Button>
               }
                 
