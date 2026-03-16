@@ -130,7 +130,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
     } catch (error: any) {
       console.error("Error loading firm data:", error);
-      toast.error("Fehler beim Laden der Daten");
+      toast.error(t('providers:lawFirm.errorLoading'));
     } finally {
       setLoading(false);
     }
