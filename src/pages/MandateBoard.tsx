@@ -271,6 +271,19 @@ export default function MandateBoard() {
 
       Logger.log("Template saved successfully");
       setTemplateData(data);
+
+      // BUG-A3-02 FIX: Also sync to mandate_work_packages table for RFP wizard consistency
+      if (id && data.workPackages?.length) {
+        try {
+          for (const wp of data.workPackages) {
+            await MandateWorkPackageService.saveWorkPackage(id, wp);
+          }
+          Logger.log('Work packages synced to mandate_work_packages table', { count: data.workPackages.length });
+        } catch (syncError) {
+          Logger.error('Error syncing to mandate_work_packages:', syncError);
+          // Non-blocking - template save already succeeded
+        }
+      }
       
       toast({
         title: t('mandates:templateSaved'),
