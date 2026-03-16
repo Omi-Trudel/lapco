@@ -239,8 +239,8 @@ export default function ExternalAnbieterBoard() {
     } catch (error) {
       console.error('🔧 [BOARD_LOAD] Error loading board data:', error);
       toast({
-        title: "Fehler beim Laden",
-        description: "Board-Daten konnten nicht geladen werden",
+        title: t('external:board.errors.loadError'),
+        description: t('external:board.errors.loadErrorDesc'),
         variant: "destructive",
       });
     } finally {
