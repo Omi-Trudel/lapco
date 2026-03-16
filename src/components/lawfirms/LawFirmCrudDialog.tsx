@@ -344,7 +344,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                     </div>
 
                     <div>
-                      <Label htmlFor="employeeCount">Mitarbeiter</Label>
+                      <Label htmlFor="employeeCount">{t('providers:lawFirm.employees')}</Label>
                       <Input
                         id="employeeCount"
                         type="number"
