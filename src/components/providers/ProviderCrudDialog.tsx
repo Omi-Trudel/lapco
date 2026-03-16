@@ -207,7 +207,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             mandate_count: formData.mandate_count,
             specialties: formData.specialties,
             category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null,
-            ansprechpartner: contactData
+            ansprechpartner: contactData,
+            organization_id: activeOrgId
           }])
           .select()
           .single();
