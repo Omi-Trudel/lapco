@@ -191,7 +191,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
       setActiveMandates(uniqueMandates);
     } catch (error) {
       console.error("Error in loadActiveMandates:", error);
-      toast.error("Fehler beim Laden der Mandate");
+      toast.error(t('rfp:startpoint.errorLoadingMandates'));
     }
   };
 
