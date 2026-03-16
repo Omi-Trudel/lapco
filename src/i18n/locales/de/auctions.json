@@ -276,5 +276,22 @@
     "currentlyLeading": "Aktuell führend",
     "note": "Notiz",
     "reduction": "Reduktion"
+  },
+
+  "liveExport": {
+    "title": "Auktionsdaten exportieren",
+    "selectData": "Zu exportierende Daten auswählen",
+    "bidHistoryChronological": "Gebotsverlauf (chronologisch)",
+    "finalBidderRanking": "Endranking der Bieter",
+    "auctionSummary": "Auktionszusammenfassung",
+    "auditLogCompliance": "Audit-Log (für Compliance)",
+    "exportAsCsv": "Als CSV exportieren",
+    "exportAsJson": "Als JSON exportieren",
+    "csvDescription": "Für Excel/Tabellenkalkulation, getrennte Dateien pro Datentyp",
+    "jsonDescription": "Für Weiterverarbeitung, alle Daten in einer strukturierten Datei",
+    "exportSuccess": "Export erfolgreich",
+    "filesDownloaded": "{{count}} Datei(en) wurden heruntergeladen.",
+    "jsonExportSuccess": "JSON Export erfolgreich",
+    "auctionDataDownloaded": "Auktionsdaten wurden als JSON heruntergeladen."
   }
 }

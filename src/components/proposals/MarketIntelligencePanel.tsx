@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -24,6 +25,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
   benchmarks,
   matterType
 }) => {
+  const { t } = useTranslation(['proposals']);
   // Calculate market insights
   const submittedProposals = proposals.filter(p => p.status === 'submitted');
   const prices = submittedProposals
@@ -83,27 +85,27 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
-            Marktintelligenz - {matterType}
+            {t('proposals:marketIntelligence.title')} - {matterType}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Durchschnittspreis</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.averagePrice')}</div>
               <div className="text-xl font-semibold">{formatCurrency(avgPrice)}</div>
             </div>
             <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Preisspanne</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.priceRange')}</div>
               <div className="text-xl font-semibold">{formatCurrency(priceSpread)}</div>
             </div>
             <div className="text-center p-4 bg-success/10 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Einsparpotenzial</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.savingsPotential')}</div>
               <div className="text-xl font-semibold text-success">
                 {formatPercentage(savingsPotential)}
               </div>
             </div>
             <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Angebote eingegangen</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.proposalsReceived')}</div>
               <div className="text-xl font-semibold">
                 {submittedProposals.length}/{proposals.length}
               </div>
@@ -117,7 +119,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Award className="h-5 w-5 text-primary" />
-            Beste Preis-Leistung
+            {t('proposals:marketIntelligence.bestValue')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -137,7 +139,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-medium">
-                    {proposal.progress_percentage}% vollständig
+                    {proposal.progress_percentage}% {t('proposals:marketIntelligence.complete')}
                   </div>
                   <Progress value={proposal.progress_percentage} className="w-20 h-2 mt-1" />
                 </div>
@@ -151,9 +153,9 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
       {outliers.length > 0 && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-warning" />
-              Markt-Ausreißer
+              {t('proposals:marketIntelligence.marketOutliers')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -193,9 +195,9 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
       {negotiationOpportunities.length > 0 && (
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
               <Target className="h-5 w-5 text-primary" />
-              Verhandlungschancen
+              {t('proposals:marketIntelligence.negotiationOpportunities')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -209,11 +211,11 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
                     <div>
                       <div className="font-medium">{proposal.anbieter.name}</div>
                       <div className="text-sm text-muted-foreground">
-                        Potenzielle Einsparung: {formatCurrency(potentialSavings)}
+                        {t('proposals:marketIntelligence.potentialSavings')}: {formatCurrency(potentialSavings)}
                       </div>
                     </div>
                     <Badge variant="outline" className="bg-warning/20">
-                      Verhandlung empfohlen
+                      {t('proposals:marketIntelligence.negotiationRecommended')}
                     </Badge>
                   </div>
                 );
@@ -228,7 +230,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Lightbulb className="h-5 w-5 text-primary" />
-            Wichtige Erkenntnisse
+            {t('proposals:marketIntelligence.keyInsights')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -236,32 +238,32 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
             <div className="flex items-start gap-2">
               <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
               <span>
-                <strong>{submittedProposals.length}</strong> von <strong>{proposals.length}</strong> Anbietern haben ihre Angebote eingereicht.
+                <strong>{submittedProposals.length}</strong> {t('proposals:marketIntelligence.providersSubmitted', { total: proposals.length })}
               </span>
             </div>
             {savingsPotential > 20 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-success rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  Hohe Preisspanne von <strong>{formatPercentage(savingsPotential)}</strong> deutet auf signifikante Verhandlungschancen hin.
-                </span>
-              </div>
+              <span>
+                {t('proposals:marketIntelligence.highPriceSpread', { percentage: formatPercentage(savingsPotential) })}
+              </span>
+            </div>
             )}
             {outliers.length > 0 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-warning rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  <strong>{outliers.length}</strong> Angebot(e) weichen deutlich vom Marktdurchschnitt ab.
-                </span>
-              </div>
+              <span>
+                <strong>{outliers.length}</strong> {t('proposals:marketIntelligence.outlierProposals')}
+              </span>
+            </div>
             )}
             {negotiationOpportunities.length > 0 && (
               <div className="flex items-start gap-2">
                 <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                <span>
-                  <strong>{negotiationOpportunities.length}</strong> Anbieter könnten für Verhandlungen geeignet sein.
-                </span>
-              </div>
+              <span>
+                <strong>{negotiationOpportunities.length}</strong> {t('proposals:marketIntelligence.suitableForNegotiation')}
+              </span>
+            </div>
             )}
           </div>
         </CardContent>

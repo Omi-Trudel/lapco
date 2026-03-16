@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   rfpTitle = "RFP Comparison",
   matterType = "Legal Matter"
 }) => {
+  const { t } = useTranslation(['proposals', 'common']);
   const { toast } = useToast();
   const [comparisonData, setComparisonData] = useState<EnhancedRFPComparison | null>(null);
   const [loading, setLoading] = useState(true);

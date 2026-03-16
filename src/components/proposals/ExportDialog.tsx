@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,14 +17,16 @@ interface ExportDialogProps {
   metrics: MetricsResult;
 }
 
-const exportOptions = [
-  { id: 'summary', label: 'Zusammenfassung & Rankings', description: 'Übersicht aller Angebote mit Metriken' },
-  { id: 'detailed', label: 'Detaillierte Preisaufstellung', description: 'Alle Arbeitspakete und Preise je Kanzlei' },
-  { id: 'rates', label: 'Stundensätze-Matrix', description: 'Vollständige Rate Cards aller Anbieter' },
-  { id: 'terms', label: 'Konditionen & Bedingungen', description: 'Zahlungsbedingungen, Caps, Ausschlüsse' },
-  { id: 'metrics', label: 'Vergleichsmetriken', description: 'Comparison Value, Delta-Analyse' },
-  { id: 'audit', label: 'Audit-Trail', description: 'Einreichungszeiten und Vollständigkeit' }
-];
+export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }: ExportDialogProps) {
+  const { t } = useTranslation(['proposals', 'common']);
+  const exportOptions = [
+    { id: 'summary', label: t('proposals:exportDialog.summaryRankings'), description: t('proposals:exportDialog.summaryRankingsDesc') },
+    { id: 'detailed', label: t('proposals:exportDialog.detailedPricing'), description: t('proposals:exportDialog.detailedPricingDesc') },
+    { id: 'rates', label: t('proposals:exportDialog.rateMatrix'), description: t('proposals:exportDialog.rateMatrixDesc') },
+    { id: 'terms', label: t('proposals:exportDialog.termsConditions'), description: t('proposals:exportDialog.termsConditionsDesc') },
+    { id: 'metrics', label: t('proposals:exportDialog.comparisonMetrics'), description: t('proposals:exportDialog.comparisonMetricsDesc') },
+    { id: 'audit', label: t('proposals:exportDialog.auditTrail'), description: t('proposals:exportDialog.auditTrailDesc') }
+  ];
 
 const formatOptions = [
   { value: 'xlsx', label: 'Excel (.xlsx)', icon: FileSpreadsheet },
@@ -31,7 +34,6 @@ const formatOptions = [
   { value: 'pdf', label: 'PDF Summary (.pdf)', icon: FileText }
 ];
 
-export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }: ExportDialogProps) {
   const [selectedExports, setSelectedExports] = useState<string[]>(['summary', 'detailed']);
   const [exportFormat, setExportFormat] = useState('xlsx');
   const { toast } = useToast();
@@ -123,8 +125,8 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
   const handleExport = () => {
     if (selectedExports.length === 0) {
       toast({
-        title: "Keine Auswahl",
-        description: "Bitte wählen Sie mindestens eine Export-Option aus.",
+        title: t('proposals:exportDialog.noSelection'),
+        description: t('proposals:exportDialog.selectAtLeastOne'),
         variant: "destructive"
       });
       return;
@@ -139,8 +141,8 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
     const fileName = `angebote_vergleich_${new Date().toISOString().split('T')[0]}.${exportFormat}`;
     
     toast({
-      title: "Export erfolgreich",
-      description: `Datei "${fileName}" wurde generiert.`,
+      title: t('proposals:exportDialog.exportSuccess'),
+      description: t('proposals:exportDialog.fileGenerated', { fileName }),
     });
 
     onOpenChange(false);
@@ -154,10 +156,10 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Download className="h-5 w-5" />
-            Angebote exportieren
+            {t('proposals:exportDialog.title')}
           </DialogTitle>
           <DialogDescription>
-            Wählen Sie die gewünschten Daten und das Exportformat für den Angebotsvergleich.
+            {t('proposals:exportDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -165,7 +167,7 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
           {/* Export Options */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Export-Inhalte</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportContents')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {exportOptions.map(option => (
@@ -194,7 +196,7 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
           {/* Format Selection */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Exportformat</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportFormat')}</CardTitle>
             </CardHeader>
             <CardContent>
               <Select value={exportFormat} onValueChange={setExportFormat}>
@@ -221,25 +223,25 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
           {/* Preview */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Export-Vorschau</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:exportDialog.exportPreview')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-sm space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Angebote:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.proposals')}:</span>
                   <span className="font-medium">{proposals.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Gewählte Inhalte:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.selectedContents')}:</span>
                   <span className="font-medium">{selectedExports.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Format:</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.format')}:</span>
                   <span className="font-medium">{selectedFormatOption?.label}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Compliance:</span>
-                  <span className="font-medium text-accent">Anonymisiert</span>
+                  <span className="text-muted-foreground">{t('proposals:exportDialog.compliance')}:</span>
+                  <span className="font-medium text-accent">{t('proposals:exportDialog.anonymized')}</span>
                 </div>
               </div>
             </CardContent>
@@ -248,11 +250,11 @@ export function ExportDialog({ open, onOpenChange, proposals, phases, metrics }:
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Abbrechen
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleExport} disabled={selectedExports.length === 0}>
             <Download className="h-4 w-4 mr-2" />
-            Exportieren
+            {t('proposals:exportDialog.exportButton')}
           </Button>
         </DialogFooter>
       </DialogContent>

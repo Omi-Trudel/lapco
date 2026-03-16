@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +26,7 @@ const formatCurrency = (amount: number) => {
 };
 
 export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPanelProps) {
+  const { t } = useTranslation(['proposals', 'common']);
   const [hoursModifier, setHoursModifier] = useState(100); // Percentage
   const [selectedPhase, setSelectedPhase] = useState<string>('');
   const [customHours, setCustomHours] = useState<Record<string, number>>({});
@@ -73,12 +75,12 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-[600px] sm:max-w-[600px]">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
+         <SheetTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            What-If Simulator
+            {t('proposals:whatIf.title')}
           </SheetTitle>
           <SheetDescription>
-            Simulieren Sie Änderungen an Stundenschätzungen und sehen Sie die Auswirkungen auf die Gesamtkosten
+            {t('proposals:whatIf.description')}
           </SheetDescription>
         </SheetHeader>
 
@@ -86,11 +88,11 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Global Hours Modifier */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Globale Stundenmodifikation</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.globalHoursModification')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Stunden-Multiplikator: {hoursModifier}%</Label>
+                <Label>{t('proposals:whatIf.hoursMultiplier')}: {hoursModifier}%</Label>
                 <Slider
                   value={[hoursModifier]}
                   onValueChange={(value) => setHoursModifier(value[0])}
@@ -101,7 +103,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>50% (-50%)</span>
-                  <span>100% (Standard)</span>
+                  <span>100% ({t('proposals:whatIf.standard')})</span>
                   <span>200% (+100%)</span>
                 </div>
               </div>
@@ -111,10 +113,10 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Results */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">Simulationsergebnisse</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.simulationResults')}</CardTitle>
               <Button variant="outline" size="sm" onClick={resetModifiers}>
                 <RotateCcw className="h-4 w-4 mr-1" />
-                Zurücksetzen
+                {t('proposals:whatIf.reset')}
               </Button>
             </CardHeader>
             <CardContent>
@@ -129,21 +131,21 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                     <div key={proposal.id} className="border rounded-lg p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <h4 className="font-semibold">{proposal.mask}</h4>
-                        <div className="text-right">
-                          <div className="text-sm text-muted-foreground">Original</div>
+                          <div className="text-right">
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.original')}</div>
                           <div className="font-medium">{formatCurrency(originalEstimate)}</div>
                         </div>
                       </div>
                       
                       <div className="flex items-center justify-between pt-2 border-t">
                         <div>
-                          <div className="text-sm text-muted-foreground">Simulation</div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.simulation')}</div>
                           <div className={`font-semibold ${getImpactColor(originalEstimate, whatIfEstimate)}`}>
                             {formatCurrency(whatIfEstimate)}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-sm text-muted-foreground">Differenz</div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.difference')}</div>
                           <div className={`font-medium ${getImpactColor(originalEstimate, whatIfEstimate)}`}>
                             {difference >= 0 ? '+' : ''}{formatCurrency(difference)}
                             <br />
@@ -163,7 +165,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
           {/* Custom Hours Override */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Einzelne Arbeitspakete anpassen</CardTitle>
+              <CardTitle className="text-lg">{t('proposals:whatIf.adjustWorkPackages')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
