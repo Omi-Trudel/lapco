@@ -131,8 +131,8 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                     <div key={proposal.id} className="border rounded-lg p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <h4 className="font-semibold">{proposal.mask}</h4>
-                        <div className="text-right">
-                          <div className="text-sm text-muted-foreground">Original</div>
+                          <div className="text-right">
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.original')}</div>
                           <div className="font-medium">{formatCurrency(originalEstimate)}</div>
                         </div>
                       </div>
