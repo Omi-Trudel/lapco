@@ -123,7 +123,21 @@ export default function ProposalComparison() {
           } else if (submissionData.hourly_rates) {
             feeModel = 'Aufwand';
             hoursEstimate = submissionData.hours_estimate;
+            const subData = submissionData as any;
+            const indicative = subData.indicative_amount 
+              || subData.indikative_gesamtsumme 
+              || subData.estimated_total;
+            if (indicative) {
+              itemPrice = typeof indicative === 'number' ? indicative : parseFloat(String(indicative)) || null;
+            }
             Object.assign(rateMatrix, submissionData.hourly_rates);
+          }
+          
+          if (submissionData.cap_amount) {
+            feeModel = 'Cap';
+            itemPrice = typeof submissionData.cap_amount === 'number' 
+              ? submissionData.cap_amount 
+              : parseFloat(String(submissionData.cap_amount)) || null;
           }
           
           items.push({
@@ -145,7 +159,7 @@ export default function ProposalComparison() {
         status: submission.overall_status === 'submitted' ? 'complete' : 'incomplete',
         mask: anbieter?.name || 'Unknown',
         currency: 'EUR',
-        total_price: anbieter?.total_festpreis_amount || 0,
+        total_price: items.reduce((sum, item) => sum + (item.item_price || 0), 0),
         rate_matrix: rateMatrix,
         items: items,
         terms: {
