@@ -748,7 +748,7 @@ function AwardsTab({ firmId, awards, onRefresh }: any) {
 
   const handleAdd = async () => {
     if (!firmId || !awardName.trim() || !awardingBody.trim() || !category.trim()) {
-      toast.error("Bitte alle Pflichtfelder ausfüllen");
+      toast.error(t('providers:lawFirm.fillRequiredFields'));
       return;
     }
 
