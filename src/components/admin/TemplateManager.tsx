@@ -752,7 +752,7 @@ const TemplateManager: React.FC = () => {
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
-                </AlertDialog>
+                </AlertDialog>}
               </div>
             </CardContent>
           </Card>
