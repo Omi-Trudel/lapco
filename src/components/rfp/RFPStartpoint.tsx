@@ -634,11 +634,11 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="template_selection">Vorlage auswählen</Label>
+                <Label htmlFor="template_selection">{t('rfp:startpoint.selectTemplate')}</Label>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full justify-between">
-                      {selectedRfpTemplate ? selectedRfpTemplate.name : "Vorlage auswählen"}
+                      {selectedRfpTemplate ? selectedRfpTemplate.name : t('rfp:startpoint.selectTemplate')}
                       <ChevronDown className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
