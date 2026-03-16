@@ -121,6 +121,8 @@ export function getMandateStatusTransitions(currentStatus: string): string[] {
       return ['active', 'completed', 'archived'];
     case 'rfpd':
       return ['active', 'completed', 'archived'];
+    case 'instructed':
+      return ['active', 'completed', 'archived'];
     case 'completed':
       return ['archived'];
     default:

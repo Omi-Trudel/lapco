@@ -74,8 +74,14 @@ export class ProviderService {
 
       console.log('📊 DEBUG: Participated query result:', { participatedCount, participatedError });
 
-      // Won count is placeholder (0) until winner selection is implemented
-      const wonCount = 0;
+      // Count accepted (won) RFP invitations for this provider
+      const { count: wonCount, error: wonError } = await supabase
+        .from('rfp_invitations')
+        .select('*', { count: 'exact', head: true })
+        .eq('anbieter_id', providerId)
+        .eq('status', 'accepted');
+
+      console.log('📊 DEBUG: Won query result:', { wonCount, wonError });
 
       const stats = {
         invited_count: invitedCount || 0,
