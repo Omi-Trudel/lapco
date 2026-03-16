@@ -414,7 +414,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
 
   const handleNext = async () => {
     if (!selectedMandate) {
-      toast.error("Bitte wählen Sie ein Mandat aus, bevor Sie fortfahren.");
+      toast.error(t('rfp:startpoint.selectMandateBefore'));
       return;
     }
 
