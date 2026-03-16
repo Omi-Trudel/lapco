@@ -29,6 +29,7 @@ export default function MandateBoard() {
   const [matterTemplateId, setMatterTemplateId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [workPackages, setWorkPackages] = useState<StandardWorkPackage[]>([]);
+  const [templateMissing, setTemplateMissing] = useState(false);
 
   /**
    * Merges template work packages with approved invoice line item amounts
