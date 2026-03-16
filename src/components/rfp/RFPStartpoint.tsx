@@ -441,7 +441,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
         window.location.href = `/template-workflow/${matterTemplate.id}?type=matter&mandate=${currentMandateId}`;
         return;
       } catch (error) {
-        toast.error("Fehler beim Erstellen der Mandatsvorlage");
+        toast.error(t('rfp:startpoint.errorCreatingTemplate'));
         return;
       }
     } else if (selectedOption === "template" && selectedTemplate) {
