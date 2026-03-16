@@ -138,7 +138,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
 
   const handleSave = async () => {
     if (!name.trim()) {
-      toast.error("Bitte Name eingeben");
+      toast.error(t('providers:lawFirm.enterName'));
       return;
     }
 
