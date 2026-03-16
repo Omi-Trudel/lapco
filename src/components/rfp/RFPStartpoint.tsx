@@ -508,7 +508,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                 ))
               ) : (
                 <div className="px-2 py-2 text-sm text-muted-foreground">
-                  Keine aktiven Mandate gefunden
+                  {t('rfp:startpoint.noActiveMandates')}
                 </div>
               )}
             </DropdownMenuContent>
