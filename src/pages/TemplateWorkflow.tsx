@@ -135,7 +135,7 @@ export default function TemplateWorkflow() {
     };
 
     loadTemplate();
-  }, [id, user, templateType, mandateId]);
+  }, [id, user, templateType, mandateId, isAdmin]);
 
   const handleSave = async (data: TemplateData) => {
     if (!templateData) return;
