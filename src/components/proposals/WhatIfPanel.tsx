@@ -139,7 +139,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                       
                       <div className="flex items-center justify-between pt-2 border-t">
                         <div>
-                          <div className="text-sm text-muted-foreground">Simulation</div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.simulation')}</div>
                           <div className={`font-semibold ${getImpactColor(originalEstimate, whatIfEstimate)}`}>
                             {formatCurrency(whatIfEstimate)}
                           </div>
