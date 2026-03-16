@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { RatingMatrix } from "./RatingMatrix";
 import { useTranslation } from "react-i18next";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
 
 interface Provider {
   id: string;
@@ -41,6 +42,7 @@ interface ProviderCrudDialogProps {
 
 export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: ProviderCrudDialogProps) => {
   const { t } = useTranslation(['providers', 'common']);
+  const { activeOrgId } = useOrganizationContext();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingRatings, setLoadingRatings] = useState(false);
@@ -205,7 +207,8 @@ export const ProviderCrudDialog = ({ provider, onSuccess, mode, trigger }: Provi
             mandate_count: formData.mandate_count,
             specialties: formData.specialties,
             category: formData.category as "panel_1st_tier" | "panel_2nd_tier" | null,
-            ansprechpartner: contactData
+            ansprechpartner: contactData,
+            organization_id: activeOrgId
           }])
           .select()
           .single();

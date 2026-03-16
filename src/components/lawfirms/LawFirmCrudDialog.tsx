@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { useOrganizationContext } from "@/providers/OrganizationProvider";
 
 interface LawFirmCrudDialogProps {
   mode: "create" | "edit";
@@ -26,6 +27,7 @@ interface LawFirmCrudDialogProps {
 
 export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmCrudDialogProps) {
   const { t } = useTranslation(['providers', 'common']);
+  const { activeOrgId } = useOrganizationContext();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
@@ -169,7 +171,7 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
       };
 
       if (mode === "create") {
-        await LawFirmCrudService.createLawFirm(lawFirmData);
+        await LawFirmCrudService.createLawFirm(lawFirmData, activeOrgId || undefined);
       } else if (firmId) {
         await LawFirmCrudService.updateLawFirm(firmId, lawFirmData);
       }

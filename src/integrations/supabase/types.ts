@@ -117,6 +117,7 @@ export type Database = {
           notes_internal: string | null
           onboarding_completed: boolean | null
           onboarding_date: string | null
+          organization_id: string | null
           preferred_supplier: boolean | null
           relationship_owner_user_id: string | null
           risk_rating:
@@ -143,6 +144,7 @@ export type Database = {
           notes_internal?: string | null
           onboarding_completed?: boolean | null
           onboarding_date?: string | null
+          organization_id?: string | null
           preferred_supplier?: boolean | null
           relationship_owner_user_id?: string | null
           risk_rating?:
@@ -169,6 +171,7 @@ export type Database = {
           notes_internal?: string | null
           onboarding_completed?: boolean | null
           onboarding_date?: string | null
+          organization_id?: string | null
           preferred_supplier?: boolean | null
           relationship_owner_user_id?: string | null
           risk_rating?:
@@ -178,7 +181,15 @@ export type Database = {
           specialties?: Json | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "anbieter_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       anbieter_profiles: {
         Row: {
