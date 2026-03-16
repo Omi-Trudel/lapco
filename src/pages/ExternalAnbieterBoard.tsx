@@ -305,8 +305,8 @@ export default function ExternalAnbieterBoard() {
     if (saveOperationRef.current) {
       console.warn('⏳ [BOARD_SAVE] Save already in progress!');
       toast({
-        title: "⏳ Speichervorgang läuft",
-        description: "Bitte warten Sie, bis der vorherige Speichervorgang abgeschlossen ist.",
+        title: t('external:board.errors.saveInProgress'),
+        description: t('external:board.errors.saveInProgressDesc'),
         variant: "default"
       });
       return { success: false, error: 'Save in progress' };
