@@ -627,7 +627,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
                   <SelectContent>
                     {profiles.map((profile) => (
                       <SelectItem key={profile.user_id} value={profile.user_id}>
-                        {profile.display_name || 'Unbenannter Benutzer'}
+                        {profile.display_name || t('rfp:startpoint.unnamedUser')}
                       </SelectItem>
                     ))}
                   </SelectContent>
