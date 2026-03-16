@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useToast } from "@/hooks/use-toast";
 import { useProviderContext } from "@/providers/ProviderContextProvider";
 import { getMatterTypeDisplayName } from "@/utils/matterTypeMapper";
+import { useTranslation } from "react-i18next";
 
 const templates = [
   {
