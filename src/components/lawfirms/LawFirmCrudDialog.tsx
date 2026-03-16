@@ -307,10 +307,10 @@ export function LawFirmCrudDialog({ mode, firmId, trigger, onSuccess }: LawFirmC
                     </div>
 
                     <div>
-                      <Label htmlFor="category">Kategorie</Label>
+                      <Label htmlFor="category">{t('providers:category')}</Label>
                       <Select value={category} onValueChange={setCategory}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Wählen" />
+                          <SelectValue placeholder={t('providers:lawFirm.select')} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="tier_1">1st Tier</SelectItem>
