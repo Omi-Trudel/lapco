@@ -91,7 +91,7 @@ export const MarketIntelligencePanel: React.FC<MarketIntelligencePanelProps> = (
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <div className="text-sm text-muted-foreground mb-1">Durchschnittspreis</div>
+              <div className="text-sm text-muted-foreground mb-1">{t('proposals:marketIntelligence.averagePrice')}</div>
               <div className="text-xl font-semibold">{formatCurrency(avgPrice)}</div>
             </div>
             <div className="text-center p-4 bg-muted/50 rounded-lg">
