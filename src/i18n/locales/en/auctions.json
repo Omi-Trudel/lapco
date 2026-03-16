@@ -276,5 +276,22 @@
     "currentlyLeading": "Currently leading",
     "note": "Note",
     "reduction": "Reduction"
+  },
+
+  "liveExport": {
+    "title": "Export Auction Data",
+    "selectData": "Select data to export",
+    "bidHistoryChronological": "Bid history (chronological)",
+    "finalBidderRanking": "Final bidder ranking",
+    "auctionSummary": "Auction summary",
+    "auditLogCompliance": "Audit log (for compliance)",
+    "exportAsCsv": "Export as CSV",
+    "exportAsJson": "Export as JSON",
+    "csvDescription": "For Excel/spreadsheets, separate files per data type",
+    "jsonDescription": "For further processing, all data in one structured file",
+    "exportSuccess": "Export successful",
+    "filesDownloaded": "{{count}} file(s) were downloaded.",
+    "jsonExportSuccess": "JSON export successful",
+    "auctionDataDownloaded": "Auction data was downloaded as JSON."
   }
 }
