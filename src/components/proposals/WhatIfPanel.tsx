@@ -145,7 +145,7 @@ export function WhatIfPanel({ open, onOpenChange, proposals, phases }: WhatIfPan
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-sm text-muted-foreground">Differenz</div>
+                          <div className="text-sm text-muted-foreground">{t('proposals:whatIf.difference')}</div>
                           <div className={`font-medium ${getImpactColor(originalEstimate, whatIfEstimate)}`}>
                             {difference >= 0 ? '+' : ''}{formatCurrency(difference)}
                             <br />
