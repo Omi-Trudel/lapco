@@ -370,7 +370,7 @@ export function RFPStartpoint({ data, onNext, onSave }: RFPStartpointProps) {
   const handleTemplateSelect = async (template: any) => {
     setSelectedKanbanTemplate(template);
     setSelectedKanbanTemplateId(template.id);
-    toast.success(`Template "${template.name}" ausgewählt`);
+    toast.success(t('rfp:startpoint.templateSelected', { name: template.name }));
   };
 
   const createMatterTemplate = async (selectedTemplate: any, mandateId: string) => {
