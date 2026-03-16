@@ -161,7 +161,10 @@ export default function AnbieterDetails() {
                 </TabsList>
 
                 <TabsContent value="profile">
-                  <AnbieterProfile anbieter={anbieter} />
+                  <div className="space-y-6">
+                    <AnbieterProfile anbieter={anbieter} />
+                    <InvitationEmailsEditor anbieterId={anbieter.id} />
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="rates">

@@ -347,26 +347,33 @@ const handler = async (req: Request): Promise<Response> => {
         const fromName = (senderInfo?.name || "RFP System").trim();
         const fromAddress = `${fromName} <${fromEmailOnly}>`;
 
-        const emailResponse = await resend.emails.send({
-          from: fromAddress,
-          to: [contactEmail],
-          subject: emailSubject,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
-            ${emailBody.replace(/\n/g, '<br>')}
-          </div>`,
-        });
+        // Send to all recipient emails
+        for (const toEmail of recipientEmails) {
+          const emailResponse = await resend.emails.send({
+            from: fromAddress,
+            to: [toEmail],
+            subject: emailSubject,
+            html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto;">
+              ${emailBody.replace(/\n/g, '<br>')}
+            </div>`,
+          });
 
-        if (emailResponse.error) {
-          console.error("Resend error for", contactEmail, emailResponse.error);
-          throw new Error(emailResponse.error.message || "Failed to send email");
+          if (emailResponse.error) {
+            console.error("Resend error for", toEmail, emailResponse.error);
+            emailsFailed.push({
+              provider: provider.name,
+              reason: `${toEmail}: ${emailResponse.error.message || "Failed to send email"}`
+            });
+            continue;
+          }
+
+          console.log("Email sent successfully to:", toEmail, emailResponse.data);
+          emailsSent.push({
+            provider: provider.name,
+            email: toEmail,
+            messageId: emailResponse.data?.id || null,
+          });
         }
-
-        console.log("Email sent successfully to:", contactEmail, emailResponse.data);
-        emailsSent.push({
-          provider: provider.name,
-          email: contactEmail,
-          messageId: emailResponse.data?.id || null,
-        });
 
       } catch (error) {
         console.error("Failed to send email to provider:", provider.name, error);
