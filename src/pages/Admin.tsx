@@ -336,43 +336,6 @@ export default function Admin() {
               </p>
             </div>
 
-            {/* System Maintenance Section */}
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>{t('admin:maintenance.title')}</CardTitle>
-                <CardDescription>
-                  {t('admin:maintenance.description')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex gap-4 flex-wrap">
-                  <Button 
-                    onClick={handleRepairBoards}
-                    disabled={isRepairing}
-                    variant="outline"
-                  >
-                    {isRepairing ? t('admin:maintenance.repairing') : t('admin:maintenance.repairBoards')}
-                  </Button>
-                  <Button 
-                    onClick={handleRepairWorkPackageIds}
-                    disabled={isRepairingWorkPackages}
-                    variant="outline"
-                  >
-                    {isRepairingWorkPackages ? t('admin:maintenance.repairing') : t('admin:maintenance.repairWorkPackages')}
-                  </Button>
-                  <Button 
-                    onClick={handleSetD2Submitted}
-                    disabled={isSubmittingD2}
-                    variant="outline"
-                  >
-                    {isSubmittingD2 ? t('admin:maintenance.settingStatus') : t('admin:maintenance.setD2Submitted')}
-                  </Button>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  {t('admin:maintenance.statusDescription')}
-                </p>
-              </CardContent>
-            </Card>
 
             <Tabs defaultValue={searchParams.get('tab') || "criteria"} className="space-y-6">
           <TabsList className="grid w-full grid-cols-6">
