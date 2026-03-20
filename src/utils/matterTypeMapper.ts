@@ -14,7 +14,9 @@ const MATTER_TYPE_DISPLAY_NAMES: Record<string, string> = {
   'tax': 'Steuerrecht',
   'ip': 'Intellectual Property',
   'general': 'Allgemeines Recht',
-  'panel': 'Panel'
+  'panel': 'Panel',
+  'audit': 'Audit',
+  'antitrust': 'Kartellrecht'
 };
 
 /**

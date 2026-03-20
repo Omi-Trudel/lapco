@@ -322,6 +322,12 @@ export class MandateService {
     } else if (titleLower.includes("ip") || titleLower.includes("intellectual property") || 
                titleLower.includes("patent")) {
       return "IP";
+    } else if (titleLower.includes("audit") || titleLower.includes("prüfung") || 
+               titleLower.includes("revision")) {
+      return "Audit";
+    } else if (titleLower.includes("antitrust") || titleLower.includes("kartell") || 
+               titleLower.includes("wettbewerb") || titleLower.includes("competition")) {
+      return "Antitrust";
     }
     
     return "General";

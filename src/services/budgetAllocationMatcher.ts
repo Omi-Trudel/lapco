@@ -134,7 +134,16 @@ export class BudgetAllocationMatcher {
       'real estate': 'Real Estate',
       'property': 'Real Estate',
       'corporate': 'Corporate',
-      'corporate law': 'Corporate'
+      'corporate law': 'Corporate',
+      'audit': 'Audit',
+      'prüfung': 'Audit',
+      'revision': 'Audit',
+      'antitrust': 'Antitrust',
+      'kartell': 'Antitrust',
+      'kartellrecht': 'Antitrust',
+      'competition': 'Antitrust',
+      'competition law': 'Antitrust',
+      'wettbewerbsrecht': 'Antitrust'
     };
 
     return mappings[normalized] || matterType.split(' ').map(word => 
