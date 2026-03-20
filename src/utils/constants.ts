@@ -34,7 +34,9 @@ export const MATTER_TYPE_PATTERNS = {
   "Corporate": ["corporate", "gesellschaftsrecht"],
   "Real Estate": ["real estate", "immobilien"],
   "Tax": ["tax", "steuer"],
-  "IP": ["ip", "intellectual property", "patent"]
+  "IP": ["ip", "intellectual property", "patent"],
+  "Audit": ["audit", "prüfung", "revision"],
+  "Antitrust": ["antitrust", "kartell", "wettbewerb", "competition"]
 } as const;
 
 // RFP Steps configuration
