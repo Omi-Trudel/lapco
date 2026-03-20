@@ -304,6 +304,14 @@ export function UnifiedWorkPackageCard({
           </div>
         )}
 
+        {/* Verantwortlicher from work package */}
+        {workPackage.owner_id && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <User className="h-3 w-3" />
+            <span>{workPackage.owner_id}</span>
+          </div>
+        )}
+
         {showScopeInfo && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>In Scope: {inScopeCount}</span>
