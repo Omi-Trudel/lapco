@@ -549,7 +549,7 @@ const CreateTemplateDialog = ({
                 <SelectContent className="bg-popover border border-border z-50">
                    {matterTypes.map((matterType) => (
                      <SelectItem key={matterType.id} value={matterType.matter_name}>
-                       {t(`common:matterTypes.${matterType.matter_type}`, matterType.matter_name)}
+                       {String(t(`common:matterTypes.${matterType.matter_type}`, matterType.matter_name))}
                      </SelectItem>
                    ))}
                 </SelectContent>
