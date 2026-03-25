@@ -642,7 +642,7 @@ export default function Mandates() {
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
         owner_id: mandateToEdit.owner_id || "",
-        status: (mandateToEdit.status === 'open' ? 'active' : mandateToEdit.status) || "active",
+        status: ((mandateToEdit.status as string) === 'open' ? 'active' : mandateToEdit.status) || "active",
         confidential: mandateToEdit.confidential || false,
         access_users: currentMembers
       });
