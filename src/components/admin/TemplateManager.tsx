@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +44,7 @@ interface Template {
 }
 
 const TemplateManager: React.FC = () => {
+  const { t } = useTranslation('common');
   const navigate = useNavigate();
   const { isAdmin } = useOrganizationAdmin();
   const { activeOrgId } = useOrganization();
@@ -841,11 +843,11 @@ const TemplateManager: React.FC = () => {
                     <SelectValue placeholder="Mandatstyp auswählen" />
                   </SelectTrigger>
                   <SelectContent>
-                    {matterTypes.map((type) =>
-                      <SelectItem key={type.id} value={type.matter_type}>
-                        {type.matter_name}
-                      </SelectItem>
-                      )}
+                     {matterTypes.map((type) =>
+                       <SelectItem key={type.id} value={type.matter_type}>
+                         {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                       </SelectItem>
+                       )}
                   </SelectContent>
                 </Select>
               </div>
@@ -1041,11 +1043,11 @@ const TemplateManager: React.FC = () => {
                   <SelectValue placeholder="Mandatstyp auswählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  {matterTypes.map((type) =>
-                  <SelectItem key={type.id} value={type.matter_type}>
-                      {type.matter_name}
-                    </SelectItem>
-                  )}
+                   {matterTypes.map((type) =>
+                   <SelectItem key={type.id} value={type.matter_type}>
+                       {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                     </SelectItem>
+                   )}
                 </SelectContent>
               </Select>
             </div>

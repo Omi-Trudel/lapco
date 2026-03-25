@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -70,6 +71,7 @@ const normalizePhaseName = (raw: any, index: number): PhaseEnum => {
   return allowedPhaseNames[index] ?? 'preparation';
 };
 export default function Mandates() {
+  const { t } = useTranslation('common');
   const {
     user,
     loading
@@ -728,9 +730,9 @@ export default function Mandates() {
                          <SelectValue placeholder="Mandatstyp" />
                        </SelectTrigger>
                         <SelectContent>
-                          {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
-                              {type.matter_name}
-                            </SelectItem>)}
+                           {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
+                               {String(t(`common:matterTypes.${type.matter_type}`, type.matter_name))}
+                             </SelectItem>)}
                        </SelectContent>
                      </Select>
 
@@ -775,7 +777,7 @@ export default function Mandates() {
                               </DropdownMenuItem>)}
                           </>}
                          {companyTemplates.length === 0 && personalTemplates.length === 0 && <div className="px-2 py-2 text-sm text-muted-foreground">
-                             {selectedMatterType ? `Keine Vorlagen für ${matterTypes.find(t => t.matter_type === selectedMatterType)?.matter_name || selectedMatterType} verfügbar` : "Keine Vorlagen verfügbar"}
+                             {selectedMatterType ? `${t('common:noResults')} - ${t(`common:matterTypes.${selectedMatterType}`, matterTypes.find(mt => mt.matter_type === selectedMatterType)?.matter_name || selectedMatterType)}` : t('common:noResults')}
                            </div>}
                        </DropdownMenuContent>
                      </DropdownMenu>
@@ -1165,9 +1167,9 @@ export default function Mandates() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
-                            {type.matter_name}
-                          </SelectItem>)}
+                         {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
+                             {String(t(`common:matterTypes.${type.matter_type}`, type.matter_name))}
+                           </SelectItem>)}
                       </SelectContent>
                     </Select>
                     <FormMessage />

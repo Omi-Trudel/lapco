@@ -201,5 +201,21 @@
   "documentDeleteError": "Fehler beim Löschen",
   "documentDeleteErrorDesc": "Das Dokument konnte nicht gelöscht werden",
   "deleteDocumentTitle": "Dokument löschen?",
-  "deleteDocumentConfirm": "Möchten Sie \"{{name}}\" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden."
+  "deleteDocumentConfirm": "Möchten Sie \"{{name}}\" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "matterTypes": {
+    "ma": "M&A",
+    "litigation": "Streitbeilegung",
+    "contract": "Vertragsrecht",
+    "compliance": "Compliance",
+    "employment": "Arbeitsrecht",
+    "corporate": "Gesellschaftsrecht",
+    "real_estate": "Immobilienrecht",
+    "tax": "Steuerrecht",
+    "ip": "Intellectual Property",
+    "general": "Allgemeines Recht",
+    "panel": "Panel",
+    "audit": "Audit",
+    "antitrust": "Kartellrecht"
+  },
+  "matterTypeUndefined": "Nicht definiert"
 }

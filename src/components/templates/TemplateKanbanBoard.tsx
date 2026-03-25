@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -300,6 +301,7 @@ const CreateTemplateDialog = ({
   isEditMode?: boolean;
   navigate: (path: string) => void;
 }) => {
+  const { t } = useTranslation('common');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -545,11 +547,11 @@ const CreateTemplateDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border border-border z-50">
-                  {matterTypes.map((matterType) => (
-                    <SelectItem key={matterType.id} value={matterType.matter_name}>
-                      {matterType.matter_name}
-                    </SelectItem>
-                  ))}
+                   {matterTypes.map((matterType) => (
+                     <SelectItem key={matterType.id} value={matterType.matter_name}>
+                       {String(t(`common:matterTypes.${matterType.matter_type}`, matterType.matter_name))}
+                     </SelectItem>
+                   ))}
                 </SelectContent>
               </Select>
             </div>
@@ -644,6 +646,7 @@ export function TemplateKanbanBoard({
   onTemplateSelect,
   selectedTemplateId
 }: TemplateKanbanBoardProps) {
+  const { t } = useTranslation('common');
   const { user } = useAuth();
   const navigate = useNavigate();
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);

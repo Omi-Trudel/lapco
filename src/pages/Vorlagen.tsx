@@ -315,7 +315,7 @@ export default function Vorlagen() {
                               <div className="flex items-center gap-3">
                                 <IconComponent className="h-8 w-8 text-primary" />
                                 <div>
-                                  <h3 className="font-semibold">{matter.matter_name}</h3>
+                                  <h3 className="font-semibold">{t(`common:matterTypes.${matter.matter_type}`, matter.matter_name)}</h3>
                                   <p className="text-sm text-muted-foreground">{getMatterTypeDisplayName(matter.matter_type)}</p>
                                   {matter.matter_description && (
                                     <p className="text-xs text-muted-foreground mt-1">{matter.matter_description}</p>
@@ -440,11 +440,11 @@ export default function Vorlagen() {
                         <SelectValue placeholder={t('createDialog.practiceAreaPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
-                        {matterTypes.map((matterType) => (
-                          <SelectItem key={matterType.id} value={matterType.matter_type}>
-                            {matterType.matter_name}
-                          </SelectItem>
-                        ))}
+                         {matterTypes.map((matterType) => (
+                           <SelectItem key={matterType.id} value={matterType.matter_type}>
+                             {t(`common:matterTypes.${matterType.matter_type}`, matterType.matter_name)}
+                           </SelectItem>
+                         ))}
                       </SelectContent>
                     </Select>
                   </div>

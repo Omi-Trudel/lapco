@@ -80,7 +80,7 @@ export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess
             <Label htmlFor="matterType" className="flex items-center gap-1">{t('budget:createAllocationDialog.matterType')} <span className="text-destructive">*</span></Label>
             <Select value={matterType} onValueChange={setMatterType} disabled={isMatterTypesLoading}>
               <SelectTrigger id="matterType"><SelectValue placeholder={isMatterTypesLoading ? t('budget:createAllocationDialog.loading') : t('budget:createAllocationDialog.selectMatterType')} /></SelectTrigger>
-              <SelectContent className="bg-background z-50">{matterTypes?.map(mt => <SelectItem key={mt.id} value={mt.matter_type}>{mt.matter_name}</SelectItem>)}</SelectContent>
+              <SelectContent className="bg-background z-50">{matterTypes?.map(mt => <SelectItem key={mt.id} value={mt.matter_type}>{t(`common:matterTypes.${mt.matter_type}`, mt.matter_name)}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
