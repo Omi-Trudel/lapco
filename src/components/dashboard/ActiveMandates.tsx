@@ -73,7 +73,7 @@ export function ActiveMandates() {
             }
           };
         }));
-        setMandates(mandatesWithOwners);
+        setMandates(mandatesWithOwners as Mandate[]);
       } catch (error: any) {
         console.error("Error loading mandates:", error);
         toast({

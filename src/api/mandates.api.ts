@@ -39,7 +39,7 @@ export interface DeleteMandateParams {
 
 export interface ToggleMandateStatusParams {
   mandateId: string;
-  status: 'open' | 'active' | 'rfpd' | 'archived';
+  status: 'active' | 'rfpd' | 'archived';
 }
 
 // ============================================================================
