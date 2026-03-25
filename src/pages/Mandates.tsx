@@ -1134,8 +1134,7 @@ export default function Mandates() {
                          </SelectTrigger>
                        </FormControl>
                        <SelectContent>
-                          <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
-                          <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
+                           <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
                           <SelectItem value="rfpd">{t('mandates:statusRfpd')}</SelectItem>
                           <SelectItem value="archived">{t('mandates:statusArchived')}</SelectItem>
                        </SelectContent>
