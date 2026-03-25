@@ -193,7 +193,7 @@ const ProviderOverview = () => {
               {featuredProviders.length > 0 && (
                 <section>
                   <h2 className="text-2xl font-bold mb-4">{t('providers:featured')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {featuredProviders.map((provider) => (
                       <ProviderCard
                         key={provider.id}
@@ -271,7 +271,7 @@ const ProviderOverview = () => {
               <section>
                 <h2 className="text-2xl font-bold mb-4">{t('providers:allProviders')}</h2>
                 {filteredProviders.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredProviders.map((provider) => (
                       <ProviderCard
                         key={provider.id}
