@@ -64,6 +64,14 @@
     "selectRegion": "Select region (optional)",
     "customRegion": "Enter custom region...",
     "customRegionPlaceholder": "Enter custom region",
+    "regions": {
+      "DACH": "DACH",
+      "Europa": "Europe",
+      "Global": "Global",
+      "Nordamerika": "North America",
+      "Asien-Pazifik": "Asia-Pacific",
+      "Lateinamerika": "Latin America"
+    },
     "orgUnit": "Organizational Unit (optional)",
     "selectOrgUnit": "Select unit (optional)",
     "amount": "Amount (EUR)",
