@@ -791,7 +791,7 @@ export function EnhancedWorkPackageDrawer({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
+                  <Label htmlFor="status">{t('drawer.status')}</Label>
                   <Select 
                     value={editedWorkPackage.status} 
                     onValueChange={(value) => setEditedWorkPackage(prev => prev ? { ...prev, status: value as "open" | "in_progress" | "done" } : null)}
@@ -818,7 +818,7 @@ export function EnhancedWorkPackageDrawer({
                 <Card className="shadow-card">
                   <CardHeader>
                     <CardTitle className="text-base text-legal-gray">
-                      {mode === 'external' ? 'Fragen beantworten' : 'Fragen'}
+                      {mode === 'external' ? t('drawer.questionsAnswer') : t('drawer.questions')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -856,16 +856,16 @@ export function EnhancedWorkPackageDrawer({
               <TabsContent value="scope" className="space-y-4">
                 <Card className="shadow-card">
                   <CardHeader>
-                    <CardTitle className="text-base text-legal-gray">Annahmen</CardTitle>
+                    <CardTitle className="text-base text-legal-gray">{t('drawer.assumptions')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {isReadOnly ? (
-                      <p className="text-sm text-muted-foreground">{editedWorkPackage.assumptions || 'Keine Annahmen definiert'}</p>
+                      <p className="text-sm text-muted-foreground">{editedWorkPackage.assumptions || t('drawer.noAssumptions')}</p>
                     ) : (
                       <AutoExpandingTextarea
                         value={editedWorkPackage.assumptions || ''}
                         onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, assumptions: e.target.value } : null)}
-                        placeholder="Annahmen für dieses Arbeitspaket..."
+                        placeholder={t('drawer.assumptionsPlaceholder')}
                         minRows={2}
                         maxRows={6}
                       />
@@ -894,7 +894,7 @@ export function EnhancedWorkPackageDrawer({
                           });
                         }}
                         moveTooltip="Move to Out of Scope"
-                        placeholder="Neuen In-Scope Punkt hinzufügen..."
+                        placeholder={t('drawer.inScopePlaceholder')}
                         readOnly={isReadOnly}
                       />
                     </CardContent>
@@ -920,7 +920,7 @@ export function EnhancedWorkPackageDrawer({
                           });
                         }}
                         moveTooltip="Move to In Scope"
-                        placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
+                        placeholder={t('drawer.outScopePlaceholder')}
                         readOnly={isReadOnly}
                       />
                     </CardContent>
@@ -930,7 +930,7 @@ export function EnhancedWorkPackageDrawer({
 
               <TabsContent value="pricing" className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Vergütungsmodell</Label>
+                  <Label>{t('drawer.feeModel')}</Label>
                   <Select 
                     value={editedWorkPackage.pricing_type} 
                     onValueChange={handleFeeModelChange}
