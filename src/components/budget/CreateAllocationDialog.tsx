@@ -88,7 +88,7 @@ export function CreateAllocationDialog({ open, onOpenChange, budgetId, onSuccess
             <Select value={region} onValueChange={setRegion}>
               <SelectTrigger id="region"><SelectValue placeholder={t('budget:createAllocationDialog.selectRegion')} /></SelectTrigger>
               <SelectContent className="bg-background z-50">
-                {REGION_OPTIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                {REGION_OPTIONS.map(r => <SelectItem key={r} value={r}>{t(`budget:createAllocationDialog.regions.${r}`, r)}</SelectItem>)}
                 <SelectItem value="custom">{t('budget:createAllocationDialog.customRegion')}</SelectItem>
               </SelectContent>
             </Select>
