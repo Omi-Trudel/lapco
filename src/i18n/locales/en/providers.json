@@ -14,7 +14,7 @@
   "category": "Category",
   "preferredSupplier": "Preferred Supplier",
   "contactPerson": "Contact Person",
-  "mandateCount": "Mandates",
+  "mandateCount": "Matters",
   "filterByCategory": "Filter by Category",
   "filterBySize": "Filter by Size",
   "allCategories": "All Categories",
@@ -76,7 +76,7 @@
     "contactDetails": "Contact Details",
     "contactName": "Contact Name",
     "contactEmail": "Email",
-    "mandateCount": "Mandate Count",
+    "mandateCount": "Matter Count",
     "selectPlaceholder": "Please select",
     "loadingRatings": "Loading ratings..."
   },
