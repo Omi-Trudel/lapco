@@ -1,18 +1,15 @@
 
 
-## Remove Description Box from Provider Cards
+## Adjust Provider Card Grid to 3 Per Row
 
 ### What changes
-Remove the description paragraph (`provider.description`) from all provider cards on the Providers page. This is the text block showing German database content that doesn't respect the language setting.
+Currently the provider cards grid uses `xl:grid-cols-4`, showing 4 cards per row on large screens. We'll change this to `xl:grid-cols-3` so each card gets more horizontal space. Cards will automatically wrap to new rows.
 
 ### File to edit
-**`src/components/providers/ProviderCard.tsx`** — Delete lines 156-158:
-```tsx
-// REMOVE:
-<p className="text-sm text-muted-foreground mt-2 line-clamp-2 min-h-[2.5rem]">
-  {provider.description}
-</p>
-```
+**`src/pages/ProviderOverview.tsx`**
 
-Single-file, 3-line deletion.
+1. **"All Providers" section (line ~236)**: Change `xl:grid-cols-4` to `xl:grid-cols-3`
+2. **"Featured Providers" section (line ~185)**: Change `lg:grid-cols-4` to `lg:grid-cols-3` for consistency
+
+The CSS grid already handles row wrapping automatically — no additional changes needed for that.
 
