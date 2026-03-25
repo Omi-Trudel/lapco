@@ -25,5 +25,12 @@
     "saveError": "Fehler beim Speichern",
     "invalidEmail": "Ungültige E-Mail-Adresse",
     "duplicateEmail": "E-Mail bereits vorhanden"
+  },
+  "caseStudy": {
+    "dealValue": "Deal Value",
+    "showDetails": "Details anzeigen",
+    "challenge": "Herausforderung",
+    "solution": "Lösung",
+    "outcome": "Ergebnis"
   }
 }
