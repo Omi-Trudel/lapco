@@ -42,11 +42,10 @@ export const MATTER_TYPE_PATTERNS = {
 // RFP Steps configuration
 export const RFP_STEPS = [
   { id: 1, title: "Startpunkt" },
-  { id: 2, title: "AI Smart Scoping" },
-  { id: 3, title: "Strukturierung" },
-  { id: 4, title: "Einstellungen" },
-  { id: 5, title: "Kanzlei-Einladung" },
-  { id: 6, title: "Review & Versand" },
+  { id: 2, title: "Strukturierung" },
+  { id: 3, title: "Einstellungen" },
+  { id: 4, title: "Kanzlei-Einladung" },
+  { id: 5, title: "Review & Versand" },
 ] as const;
 
 // Status constants
