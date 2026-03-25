@@ -271,11 +271,11 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
                   <SelectValue placeholder={isMatterTypesLoading ? "Laden..." : "Kategorie wählen"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {matterTypes?.map(matterType => (
-                    <SelectItem key={matterType.id} value={matterType.matter_type}>
-                      {matterType.matter_name}
-                    </SelectItem>
-                  ))}
+                   {matterTypes?.map(matterType => (
+                     <SelectItem key={matterType.id} value={matterType.matter_type}>
+                       {t(`common:matterTypes.${matterType.matter_type}`, matterType.matter_name)}
+                     </SelectItem>
+                   ))}
                 </SelectContent>
               </Select>
             </div>

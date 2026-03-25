@@ -66,7 +66,7 @@ export function BudgetAllocationTable({ allocations, onUpdate }: BudgetAllocatio
                 return (
                   <TableRow key={allocation.id}>
                     <TableCell>
-                      <Badge variant="outline">{matterType?.matter_name || allocation.matter_type}</Badge>
+                      <Badge variant="outline">{t(`common:matterTypes.${allocation.matter_type}`, matterType?.matter_name || allocation.matter_type)}</Badge>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {allocation.region || '-'}

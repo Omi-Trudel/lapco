@@ -201,5 +201,21 @@
   "documentDeleteError": "Error deleting",
   "documentDeleteErrorDesc": "The document could not be deleted",
   "deleteDocumentTitle": "Delete document?",
-  "deleteDocumentConfirm": "Do you really want to delete \"{{name}}\"? This action cannot be undone."
+  "deleteDocumentConfirm": "Do you really want to delete \"{{name}}\"? This action cannot be undone.",
+  "matterTypes": {
+    "ma": "M&A",
+    "litigation": "Litigation",
+    "contract": "Contract Law",
+    "compliance": "Compliance",
+    "employment": "Employment Law",
+    "corporate": "Corporate Law",
+    "real_estate": "Real Estate Law",
+    "tax": "Tax Law",
+    "ip": "Intellectual Property",
+    "general": "General Legal",
+    "panel": "Panel",
+    "audit": "Audit",
+    "antitrust": "Antitrust"
+  },
+  "matterTypeUndefined": "Undefined"
 }

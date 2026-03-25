@@ -841,11 +841,11 @@ const TemplateManager: React.FC = () => {
                     <SelectValue placeholder="Mandatstyp auswählen" />
                   </SelectTrigger>
                   <SelectContent>
-                    {matterTypes.map((type) =>
-                      <SelectItem key={type.id} value={type.matter_type}>
-                        {type.matter_name}
-                      </SelectItem>
-                      )}
+                     {matterTypes.map((type) =>
+                       <SelectItem key={type.id} value={type.matter_type}>
+                         {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                       </SelectItem>
+                       )}
                   </SelectContent>
                 </Select>
               </div>
@@ -1041,11 +1041,11 @@ const TemplateManager: React.FC = () => {
                   <SelectValue placeholder="Mandatstyp auswählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  {matterTypes.map((type) =>
-                  <SelectItem key={type.id} value={type.matter_type}>
-                      {type.matter_name}
-                    </SelectItem>
-                  )}
+                   {matterTypes.map((type) =>
+                   <SelectItem key={type.id} value={type.matter_type}>
+                       {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                     </SelectItem>
+                   )}
                 </SelectContent>
               </Select>
             </div>

@@ -144,7 +144,7 @@ export function BudgetAllocationDrawer({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="sm:max-w-2xl overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>{matterType?.matter_name || allocation.matter_type}</SheetTitle>
+            <SheetTitle>{t(`common:matterTypes.${allocation.matter_type}`, matterType?.matter_name || allocation.matter_type)}</SheetTitle>
           </SheetHeader>
 
           <div className="space-y-6 py-6">

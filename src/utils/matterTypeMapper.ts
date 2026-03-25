@@ -24,8 +24,16 @@ const MATTER_TYPE_DISPLAY_NAMES: Record<string, string> = {
  * @param matterTypeCode - Technical code like 'ma', 'litigation'
  * @returns User-friendly display name like 'M&A', 'Streitbeilegung'
  */
-export function getMatterTypeDisplayName(matterTypeCode: string | null | undefined): string {
-  if (!matterTypeCode) return 'Nicht definiert';
+export function getMatterTypeDisplayName(
+  matterTypeCode: string | null | undefined,
+  t?: (key: string, fallback?: string) => string
+): string {
+  if (!matterTypeCode) {
+    return t ? t('common:matterTypeUndefined', 'Nicht definiert') : 'Nicht definiert';
+  }
+  if (t) {
+    return t(`common:matterTypes.${matterTypeCode}`, MATTER_TYPE_DISPLAY_NAMES[matterTypeCode] || matterTypeCode);
+  }
   return MATTER_TYPE_DISPLAY_NAMES[matterTypeCode] || matterTypeCode;
 }
 

@@ -477,11 +477,11 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                 <SelectValue placeholder={t('srm:selectMatterType')} />
               </SelectTrigger>
               <SelectContent>
-                {matterTypes?.map(type => (
-                  <SelectItem key={type.id} value={type.matter_type}>
-                    {type.matter_name}
-                  </SelectItem>
-                ))}
+                 {matterTypes?.map(type => (
+                   <SelectItem key={type.id} value={type.matter_type}>
+                     {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                   </SelectItem>
+                 ))}
               </SelectContent>
             </Select>
           </div>
