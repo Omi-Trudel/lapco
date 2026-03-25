@@ -240,52 +240,32 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                     
                     return (
                       <div key={criteriaItem.id} className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground truncate flex-1">
-                            {t(`providers:ratingCriteria.${criteriaItem.name}`, criteriaItem.name)}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            {rating && (
-                              <Tooltip>
-                                <TooltipTrigger>
-                                  <StarRating 
-                                    rating={rating.stars} 
-                                    size="sm" 
-                                    readonly 
-                                  />
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <div className="text-xs">
-                                    <div>{rating.stars.toFixed(1)}/5.0</div>
-                                    {rating.comment && (
-                                      <div className="mt-1 text-muted-foreground">
-                                        {rating.comment}
-                                      </div>
-                                    )}
-                                    {benchmark && (
-                                      <div className="mt-1">
-                                        Ø {benchmark.average_stars.toFixed(1)}
-                                      </div>
-                                    )}
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                          </div>
+                        <span className="text-xs text-muted-foreground truncate flex-1">
+                          {t(`providers:ratingCriteria.${criteriaItem.name}`, criteriaItem.name)}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {rating && (
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <StarRating 
+                                  rating={rating.stars} 
+                                  size="sm" 
+                                  readonly 
+                                />
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <div className="text-xs">
+                                  <div>{rating.stars.toFixed(1)}/5.0</div>
+                                  {benchmark && (
+                                    <div className="mt-1">
+                                      Ø {benchmark.average_stars.toFixed(1)}
+                                    </div>
+                                  )}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
                         </div>
-                        {benchmark && (
-                          <div className="h-1 bg-muted rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-muted-foreground/30"
-                              style={{ width: `${(benchmark.average_stars / 5) * 100}%` }}
-                            />
-                            {rating && (
-                              <div 
-                                className="h-full bg-primary -mt-1"
-                                style={{ width: `${(rating.stars / 5) * 100}%` }}
-                              />
-                            )}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
