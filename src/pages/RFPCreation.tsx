@@ -5,7 +5,6 @@ import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { OrganizationGuard } from "@/components/shared/OrganizationGuard";
 import { RFPStartpoint } from "@/components/rfp/RFPStartpoint";
-import { AISmartScoping } from "@/components/rfp/AISmartScoping";
 import { RFPStructure } from "@/components/rfp/RFPStructure";
 import { RFPSettings } from "@/components/rfp/RFPSettings";
 import { InviteLawFirms } from "@/components/rfp/InviteLawFirms";
@@ -20,11 +19,10 @@ export default function RFPCreation() {
   
   const steps = [
     { id: 1, title: t('rfp:steps.startpoint'), component: RFPStartpoint },
-    { id: 2, title: t('rfp:steps.aiSmartScoping'), component: AISmartScoping },
-    { id: 3, title: t('rfp:steps.structuring'), component: RFPStructure },
-    { id: 4, title: t('rfp:steps.settings'), component: RFPSettings },
-    { id: 5, title: t('rfp:steps.lawFirmInvitation'), component: InviteLawFirms },
-    { id: 6, title: t('rfp:steps.reviewAndSend'), component: RFPReviewSend },
+    { id: 2, title: t('rfp:steps.structuring'), component: RFPStructure },
+    { id: 3, title: t('rfp:steps.settings'), component: RFPSettings },
+    { id: 4, title: t('rfp:steps.lawFirmInvitation'), component: InviteLawFirms },
+    { id: 5, title: t('rfp:steps.reviewAndSend'), component: RFPReviewSend },
   ];
   const [searchParams] = useSearchParams();
   const mandateId = searchParams.get('mandateId');
