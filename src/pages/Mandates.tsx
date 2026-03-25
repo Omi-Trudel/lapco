@@ -71,7 +71,7 @@ const normalizePhaseName = (raw: any, index: number): PhaseEnum => {
   return allowedPhaseNames[index] ?? 'preparation';
 };
 export default function Mandates() {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['mandates', 'common']);
   const {
     user,
     loading
@@ -163,7 +163,7 @@ export default function Mandates() {
     }
   });
   useEffect(() => {
-    document.title = "Mandate Übersicht – M&A Kanban";
+    document.title = t('mandates:pageTitle');
   }, []);
   useEffect(() => {
     if (!loading && !user && !hasRedirected.current) {
@@ -331,16 +331,16 @@ export default function Mandates() {
   const createMandate = async () => {
     if (!user || !title.trim()) {
       toast({
-        title: "Validierungsfehler",
-        description: "Bitte füllen Sie alle Pflichtfelder aus.",
+        title: t('mandates:validationError'),
+        description: t('mandates:fillRequiredFields'),
         variant: "destructive"
       });
       return;
     }
     if (!activeOrgId) {
       toast({
-        title: "Organisationsfehler",
-        description: "Keine aktive Organisation gefunden. Bitte kontaktieren Sie den Support.",
+        title: t('mandates:organizationError'),
+        description: t('mandates:noActiveOrganization'),
         variant: "destructive"
       });
       return;
@@ -389,15 +389,15 @@ export default function Mandates() {
               console.error("Failed to link template to mandate:", updateError);
               // Don't fail the whole process, just warn
               toast({
-                title: "Template-Warnung",
-                description: "Mandat erstellt, aber Template-Verknüpfung fehlgeschlagen.",
+                title: t('mandates:templateWarning'),
+                description: t('mandates:templateLinkFailed'),
                 variant: "default"
               });
             } else {
               // Template successfully linked to mandate
               toast({
-                title: "Mandat mit Template erstellt",
-                description: `Mandat "${title.trim()}" mit Template wurde erfolgreich erstellt.`,
+                title: t('mandates:mandateCreatedWithTemplate'),
+                description: t('mandates:mandateCreatedWithTemplateDesc', { title: title.trim() }),
                 variant: "default"
               });
             }
@@ -407,16 +407,16 @@ export default function Mandates() {
         } catch (templateError: any) {
           console.error("Failed to create or link matter template:", templateError);
           toast({
-            title: "Template-Warnung",
-            description: "Mandat wurde erstellt, aber Template konnte nicht kopiert werden.",
+            title: t('mandates:templateWarning'),
+            description: t('mandates:templateCopyFailed'),
             variant: "default"
           });
         }
       } else {
         // Success feedback for mandate without template
         toast({
-          title: "Mandat erstellt",
-          description: `Mandat "${title.trim()}" wurde erfolgreich erstellt.`,
+          title: t('mandates:mandateCreated'),
+          description: t('mandates:mandateCreatedDesc', { title: title.trim() }),
           variant: "default"
         });
       }
@@ -432,8 +432,8 @@ export default function Mandates() {
     } catch (error: any) {
       console.error("Failed to create mandate:", error);
       toast({
-        title: "Fehler beim Erstellen",
-        description: error.message || "Unbekannter Fehler beim Erstellen des Mandats.",
+        title: t('mandates:createError'),
+        description: error.message || t('mandates:unexpectedError'),
         variant: "destructive"
       });
     } finally {
@@ -563,7 +563,7 @@ export default function Mandates() {
       }
     } catch (error: any) {
       toast({
-        title: "Aktualisierung fehlgeschlagen",
+        title: t('mandates:updateFailed'),
         description: error.message,
         variant: "destructive"
       });
@@ -620,14 +620,14 @@ export default function Mandates() {
       form.reset();
       console.log('Mandate save completed successfully');
       toast({
-        title: "Mandat aktualisiert",
-        description: "Die Änderungen wurden gespeichert.",
+        title: t('mandates:mandateUpdated'),
+        description: t('mandates:mandateUpdatedDesc'),
         variant: "default"
       });
     } catch (error: any) {
       console.error('Error saving mandate:', error);
       toast({
-        title: "Aktualisierung fehlgeschlagen",
+        title: t('mandates:updateFailed'),
         description: error.message,
         variant: "destructive"
       });
@@ -655,25 +655,25 @@ export default function Mandates() {
       await deleteMandateFromService(mandateToDelete);
       setMandateToDelete(null);
       toast({
-        title: "Mandat gelöscht",
-        description: "Das Mandat und alle zugehörigen Daten wurden erfolgreich gelöscht."
+        title: t('mandates:mandateDeleted'),
+        description: t('mandates:mandateDeletedDesc')
       });
     } catch (error: any) {
       console.error('Delete error:', error);
 
       // Provide user-friendly German error messages
-      let errorMessage = "Fehler beim Löschen des Mandats.";
+      let errorMessage = t('mandates:deleteError');
       if (error.message?.includes('foreign key')) {
-        errorMessage = "Das Mandat kann nicht gelöscht werden, da noch verknüpfte Daten existieren. Bitte kontaktieren Sie den Support.";
+        errorMessage = t('mandates:deleteErrorForeignKey');
       } else if (error.message?.includes('permission') || error.message?.includes('Berechtigung') || error.message?.includes('policy')) {
-        errorMessage = "Sie haben keine Berechtigung, dieses Mandat zu löschen.";
+        errorMessage = t('mandates:deleteErrorPermission');
       } else if (error.message?.includes('not found') || error.message?.includes('nicht gefunden')) {
-        errorMessage = "Das Mandat wurde nicht gefunden.";
+        errorMessage = t('mandates:deleteErrorNotFound');
       } else if (error.message) {
         errorMessage = error.message;
       }
       toast({
-        title: "Löschen fehlgeschlagen",
+        title: t('mandates:deleteFailed'),
         description: errorMessage,
         variant: "destructive"
       });
@@ -690,7 +690,7 @@ export default function Mandates() {
         <div className="flex-1 flex flex-col">
           <Header />
           <main className="flex-1 p-6">
-            <div className="text-center">Lade Mandate...</div>
+            <div className="text-center">{t('mandates:loadingMandates')}</div>
           </main>
         </div>
       </div>;
@@ -702,32 +702,32 @@ export default function Mandates() {
         <main className="flex-1 p-6">
           <div className="max-w-6xl mx-auto space-y-6">
             <header>
-              <h1 className="text-3xl font-bold text-legal-gray">Mandate</h1>
-              <p className="text-muted-foreground">Verwalten Sie Ihre aktuellen Mandate und öffnen Sie das Kanban-Board.</p>
+              <h1 className="text-3xl font-bold text-legal-gray">{t('mandates:title')}</h1>
+              <p className="text-muted-foreground">{t('mandates:subtitle')}</p>
             </header>
 
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-legal-gray">Neues Mandat</CardTitle>
+                <CardTitle className="text-legal-gray">{t('mandates:sections.newMandate')}</CardTitle>
                 <Button variant="professional" onClick={() => setShowForm(v => !v)}>
-                  <Plus className="h-4 w-4 mr-2" /> {showForm ? "Schließen" : "Anlegen"}
+                  <Plus className="h-4 w-4 mr-2" /> {showForm ? t('mandates:form.close') : t('mandates:form.create')}
                 </Button>
               </CardHeader>
               {showForm && <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-sm font-medium">Titel</label>
-                      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="z. B. Übernahme Zielunternehmen X" />
+                      <label className="text-sm font-medium">{t('mandates:form.title')}</label>
+                      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('mandates:form.titlePlaceholder')} />
                     </div>
                     <div>
-                      <label className="text-sm font-medium">Beschreibung</label>
-                      <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Kurzbeschreibung" rows={3} />
+                      <label className="text-sm font-medium">{t('mandates:form.description')}</label>
+                      <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder={t('mandates:form.descriptionPlaceholder')} rows={3} />
                     </div>
                   </div>
                    <div className="flex gap-3 items-center flex-wrap">
                      <Select value={selectedMatterType} onValueChange={setSelectedMatterType}>
                        <SelectTrigger className="w-48">
-                         <SelectValue placeholder="Mandatstyp" />
+                         <SelectValue placeholder={t('mandates:mandateType')} />
                        </SelectTrigger>
                         <SelectContent>
                            {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
@@ -738,7 +738,7 @@ export default function Mandates() {
 
                      <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
                        <SelectTrigger className="w-48">
-                         <SelectValue placeholder="Owner" />
+                         <SelectValue placeholder={t('mandates:ownerLabel')} />
                        </SelectTrigger>
                        <SelectContent>
                          {profiles.map(profile => <SelectItem key={profile.user_id} value={profile.user_id}>
@@ -750,19 +750,19 @@ export default function Mandates() {
                       <DropdownMenu>
                        <DropdownMenuTrigger asChild>
                          <Button variant="outline" className="w-48">
-                           {selectedTemplate ? selectedTemplate.name : `Vorlage auswählen ${companyTemplates.length + personalTemplates.length > 0 ? `(${companyTemplates.length + personalTemplates.length})` : ''}`}
+                           {selectedTemplate ? selectedTemplate.name : `${t('mandates:selectTemplate')} ${companyTemplates.length + personalTemplates.length > 0 ? `(${companyTemplates.length + personalTemplates.length})` : ''}`}
                            <ChevronDown className="h-4 w-4 ml-2" />
                          </Button>
                        </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-64">
                         {selectedTemplate && <>
                             <DropdownMenuItem onClick={() => setSelectedTemplate(null)} className="text-muted-foreground">
-                              Keine Vorlage verwenden
+                              {t('mandates:useNoTemplate')}
                             </DropdownMenuItem>
                             <div className="border-t my-1" />
                           </>}
                         {companyTemplates.length > 0 && <>
-                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Unternehmensvorlagen</div>
+                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('mandates:companyTemplates')}</div>
                             {companyTemplates.map(template => <DropdownMenuItem key={template.id} onClick={() => setSelectedTemplate(template)} className={selectedTemplate?.id === template.id ? "bg-accent" : ""}>
                                 {template.name}
                                 {selectedTemplate?.id === template.id && <span className="ml-auto">✓</span>}
@@ -770,7 +770,7 @@ export default function Mandates() {
                           </>}
                         {personalTemplates.length > 0 && <>
                             {companyTemplates.length > 0 && <div className="border-t my-1" />}
-                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Persönliche Vorlagen</div>
+                            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('mandates:personalTemplates')}</div>
                             {personalTemplates.map(template => <DropdownMenuItem key={template.id} onClick={() => setSelectedTemplate(template)} className={selectedTemplate?.id === template.id ? "bg-accent" : ""}>
                                 {template.name}
                                 {selectedTemplate?.id === template.id && <span className="ml-auto">✓</span>}
@@ -785,16 +785,16 @@ export default function Mandates() {
                    
                    <div className="flex items-center space-x-2">
                      <Checkbox id="confidential" checked={isConfidential} onCheckedChange={checked => setIsConfidential(!!checked)} />
-                     <label htmlFor="confidential" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                       Vertraulich (nur für Eigentümer, Systeminadministratoren und Mandatsmitglieder sichtbar)
-                     </label>
+                      <label htmlFor="confidential" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        {t('mandates:confidentialDesc')}
+                      </label>
                    </div>
                    
                    <div className="flex gap-3">
                      <Button onClick={createMandate} disabled={saving || !title.trim()}>
-                       {saving ? "Speichern..." : "Erstellen"}
-                     </Button>
-                     <Button variant="outline" onClick={() => setShowForm(false)}>Abbrechen</Button>
+                        {saving ? t('mandates:form.saving') : t('mandates:form.create')}
+                      </Button>
+                      <Button variant="outline" onClick={() => setShowForm(false)}>{t('mandates:form.cancel')}</Button>
                    </div>
                 </CardContent>}
             </Card>
@@ -803,10 +803,10 @@ export default function Mandates() {
             {mandatesError && <Alert variant="destructive" className="mb-6">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription className="flex items-center justify-between">
-                  <span>{mandatesErrorDetails?.message || 'Fehler beim Laden der Mandate'}</span>
-                  <Button variant="outline" size="sm" onClick={() => refetchMandates()} disabled={mandatesRefetching} className="ml-4">
-                    <RefreshCw className={cn("h-4 w-4 mr-2", mandatesRefetching && "animate-spin")} />
-                    {mandatesRefetching ? 'Lädt...' : 'Erneut versuchen'}
+                   <span>{mandatesErrorDetails?.message || t('mandates:loadError')}</span>
+                   <Button variant="outline" size="sm" onClick={() => refetchMandates()} disabled={mandatesRefetching} className="ml-4">
+                     <RefreshCw className={cn("h-4 w-4 mr-2", mandatesRefetching && "animate-spin")} />
+                     {mandatesRefetching ? t('mandates:retrying') : t('mandates:retry')}
                   </Button>
                 </AlertDescription>
               </Alert>}
@@ -828,8 +828,8 @@ export default function Mandates() {
                 <CollapsibleTrigger asChild>
                   <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-semibold text-legal-gray">Open Matters (not yet rfp'd)</h2>
-                      <span className="text-sm text-muted-foreground">{openMandates.length} Mandate</span>
+                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.openMatters')}</h2>
+                       <span className="text-sm text-muted-foreground">{openMandates.length} {t('mandates:title')}</span>
                     </div>
                     {openExpanded ? (
                       <ChevronUp className="h-5 w-5 text-muted-foreground" />
@@ -843,9 +843,8 @@ export default function Mandates() {
                   <Alert>
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
-                      Diese Mandate wurden erstellt, aber noch nicht als RFP versendet. 
-                      Sie können das Kanban-Board bearbeiten und dann einen RFP erstellen.
-                    </AlertDescription>
+                       {t('mandates:openMatterInfo')}
+                     </AlertDescription>
                   </Alert>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                     {openMandates.map(m => <Card key={m.id} className="shadow-card border-amber-200">
@@ -853,38 +852,38 @@ export default function Mandates() {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                              {m.confidential && <Badge variant="secondary" className="text-xs">
-                                  <Lock className="h-3 w-3 mr-1" />
-                                  Vertraulich
-                                </Badge>}
+                               {m.confidential && <Badge variant="secondary" className="text-xs">
+                                   <Lock className="h-3 w-3 mr-1" />
+                                   {t('mandates:confidential')}
+                                 </Badge>}
                             </div>
-                            <Badge variant="outline" className="border-amber-400 text-amber-700">Offen</Badge>
+                            <Badge variant="outline" className="border-amber-400 text-amber-700">{t('mandates:statusOpen')}</Badge>
                           </div>
                           {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                           
                           <div className="flex items-center gap-4 text-sm text-muted-foreground">
                             <div className="flex items-center gap-1">
                               <User className="h-3 w-3" />
-                              <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                               <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
                             </div>
                             <div className="flex items-center gap-1">
                               <Briefcase className="h-3 w-3" />
-                              <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
+                               <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
                             </div>
                           </div>
                           
                           <div className="flex flex-wrap gap-1.5">
                             <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                              <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                               <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
                             </Button>
                              <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                               <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                                <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
                              </Button>
                              <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "archived")}>
-                               <Archive className="h-3 w-3 mr-1" /> Archivieren
+                                <Archive className="h-3 w-3 mr-1" /> {t('mandates:buttons.archive')}
                              </Button>
                              {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                                 <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                                  <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
                                </Button>}
                           </div>
                         </CardContent>
@@ -899,8 +898,8 @@ export default function Mandates() {
                 <CollapsibleTrigger asChild>
                   <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-semibold text-legal-gray">Aktive Mandate</h2>
-                      <span className="text-sm text-muted-foreground">{activeMandates.length} Mandate</span>
+                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.activeMatters')}</h2>
+                       <span className="text-sm text-muted-foreground">{activeMandates.length} {t('mandates:title')}</span>
                     </div>
                     {activeExpanded ? (
                       <ChevronUp className="h-5 w-5 text-muted-foreground" />
@@ -918,11 +917,11 @@ export default function Mandates() {
                              <div className="flex items-center gap-2">
                                <h3 className="font-medium text-legal-gray">{m.title}</h3>
                                {m.confidential && <Badge variant="secondary" className="text-xs">
-                                   <Lock className="h-3 w-3 mr-1" />
-                                   Vertraulich
-                                 </Badge>}
+                                    <Lock className="h-3 w-3 mr-1" />
+                                    {t('mandates:confidential')}
+                                  </Badge>}
                              </div>
-                             <Badge variant="outline">Aktiv</Badge>
+                             <Badge variant="outline">{t('mandates:statusActive')}</Badge>
                            </div>
                           {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                           
@@ -930,34 +929,34 @@ export default function Mandates() {
                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
                              <div className="flex items-center gap-1">
                                <User className="h-3 w-3" />
-                               <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                                <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
                              </div>
                               <div className="flex items-center gap-1">
                                 <Briefcase className="h-3 w-3" />
-                                <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
+                                 <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
                               </div>
                              <div className="flex items-center gap-1">
-                               <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
+                                <span>{t('mandates:fields.created')}: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
                              </div>
                             </div>
                            <div className="text-sm text-muted-foreground">
-                               <span>Law Firm: {m.awarded_law_firm || '-'}</span>
+                               <span>{t('mandates:fields.lawFirm')}: {m.awarded_law_firm || '-'}</span>
                              </div>
                               <div className="flex flex-wrap gap-1.5">
                                <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                                 <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                                  <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
                                </Button>
                                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                                 <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                                  <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
                                </Button>
                                  <Button size="sm" variant="professional" className="h-7 px-2 text-xs" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
-                                   RFP erstellen
+                                    {t('mandates:buttons.createRfp')}
                                  </Button>
                                 <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "archived")}>
-                                  <Archive className="h-3 w-3 mr-1" /> Archivieren
+                                   <Archive className="h-3 w-3 mr-1" /> {t('mandates:buttons.archive')}
                                 </Button>
                                 {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                                    <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                                     <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
                                   </Button>}
                              </div>
                         </CardContent>
@@ -965,7 +964,7 @@ export default function Mandates() {
                     {activeMandates.length === 0 && <Card className="shadow-card">
                         <CardContent className="p-6 text-center text-muted-foreground">
                           <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-                          {mandates.length === 0 ? 'Noch keine Mandate – legen Sie oben eines an.' : 'Keine aktiven Mandate gefunden. Überprüfen Sie andere Statusbereiche.'}
+                          {mandates.length === 0 ? t('mandates:noMandatesYet') : t('mandates:noActiveMandates')}
                         </CardContent>
                       </Card>}
                   </div>
@@ -980,8 +979,8 @@ export default function Mandates() {
                 <CollapsibleTrigger asChild>
                   <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-semibold text-legal-gray">RfX in progress</h2>
-                      <span className="text-sm text-muted-foreground">{rfpdMandates.length} Mandate</span>
+                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.rfxInProgress')}</h2>
+                       <span className="text-sm text-muted-foreground">{rfpdMandates.length} {t('mandates:title')}</span>
                     </div>
                     {rfpdExpanded ? (
                       <ChevronUp className="h-5 w-5 text-muted-foreground" />
@@ -999,11 +998,11 @@ export default function Mandates() {
                              <div className="flex items-center gap-2">
                                <h3 className="font-medium text-legal-gray">{m.title}</h3>
                                {m.confidential && <Badge variant="secondary" className="text-xs">
-                                   <Lock className="h-3 w-3 mr-1" />
-                                   Vertraulich
-                                 </Badge>}
+                                    <Lock className="h-3 w-3 mr-1" />
+                                    {t('mandates:confidential')}
+                                  </Badge>}
                              </div>
-                             <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">RfX in Progress</Badge>
+                             <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">{t('mandates:sections.rfxInProgress')}</Badge>
                            </div>
                           {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                           
@@ -1011,28 +1010,28 @@ export default function Mandates() {
                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
                              <div className="flex items-center gap-1">
                                <User className="h-3 w-3" />
-                               <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                                <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
                              </div>
                               <div className="flex items-center gap-1">
                                 <Briefcase className="h-3 w-3" />
-                                <span>Type: {getMatterTypeDisplayName(m.matter_type) || getMatterType(m.title)}</span>
+                                <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
                               </div>
                              <div className="flex items-center gap-1">
-                               <span>Created: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
+                               <span>{t('mandates:fields.created')}: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
                              </div>
                            </div>
                              <div className="flex flex-wrap gap-1.5">
                                <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                                 <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                                  <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
                                </Button>
                                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                                   <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                                    <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
                                  </Button>
                                 <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "archived")}>
-                                  <Archive className="h-3 w-3 mr-1" /> Archivieren
+                                  <Archive className="h-3 w-3 mr-1" /> {t('mandates:buttons.archive')}
                                 </Button>
                                 {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                                    <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                                     <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
                                   </Button>}
                              </div>
                         </CardContent>
@@ -1040,7 +1039,7 @@ export default function Mandates() {
                     {rfpdMandates.length === 0 && <Card className="shadow-card">
                         <CardContent className="p-6 text-center text-muted-foreground">
                           <FolderKanban className="h-6 w-6 mx-auto mb-2" />
-                          Noch keine RFP'd Mandate.
+                          {t('mandates:noRfpdMandates')}
                         </CardContent>
                       </Card>}
                   </div>
@@ -1055,8 +1054,8 @@ export default function Mandates() {
                 <CollapsibleTrigger asChild>
                   <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-semibold text-legal-gray">Archiv</h2>
-                      <span className="text-sm text-muted-foreground">{archivedMandates.length} Mandate</span>
+                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.archive')}</h2>
+                       <span className="text-sm text-muted-foreground">{archivedMandates.length} {t('mandates:title')}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {archivedExpanded ? (
@@ -1076,11 +1075,11 @@ export default function Mandates() {
                              <div className="flex items-center gap-2">
                                <h3 className="font-medium text-legal-gray">{m.title}</h3>
                                {m.confidential && <Badge variant="secondary" className="text-xs">
-                                   <Lock className="h-3 w-3 mr-1" />
-                                   Vertraulich
-                                 </Badge>}
+                                    <Lock className="h-3 w-3 mr-1" />
+                                    {t('mandates:confidential')}
+                                  </Badge>}
                              </div>
-                             <Badge variant="outline" className="text-xs">Archiviert</Badge>
+                             <Badge variant="outline" className="text-xs">{t('mandates:statusArchived')}</Badge>
                            </div>
                           {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
                           
@@ -1088,35 +1087,35 @@ export default function Mandates() {
                           <div className="flex items-center gap-4 text-sm text-muted-foreground">
                             <div className="flex items-center gap-1">
                               <User className="h-3 w-3" />
-                              <span>Owner: {m.owner?.display_name || 'Unknown'}</span>
+                              <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
                             </div>
                             <div className="flex items-center gap-1">
                               <Briefcase className="h-3 w-3" />
-                              <span>Type: {m.matter_type || getMatterType(m.title)}</span>
+                              <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
                             </div>
                           </div>
                              <div className="flex flex-wrap gap-1.5">
                                <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                                 <ExternalLink className="h-3 w-3 mr-1" /> Kanban
+                                 <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
                                </Button>
                                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                                 <Edit className="h-3 w-3 mr-1" /> Bearbeiten
+                                 <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
                                </Button>
                                <Button size="sm" variant="professional" className="h-7 px-2 text-xs" onClick={() => navigate(`/rfp?mandateId=${m.id}&step=1`)}>
-                                 RFP erstellen
+                                 {t('mandates:buttons.createRfp')}
                                </Button>
                                <Button size="sm" variant="secondary" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "active")}>
-                                 Wiederherstellen
+                                 {t('mandates:buttons.restore')}
                                </Button>
                                {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                                   <Trash2 className="h-3 w-3 mr-1" /> Löschen
+                                   <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
                                  </Button>}
                              </div>
                         </CardContent>
                       </Card>)}
                     {archivedMandates.length === 0 && <Card className="shadow-card col-span-2">
                         <CardContent className="p-6 text-center text-muted-foreground">
-                          Keine archivierten Mandate.
+                          {t('mandates:noArchivedMandates')}
                         </CardContent>
                       </Card>}
                   </div>
@@ -1127,21 +1126,21 @@ export default function Mandates() {
         </main>
       </div>
       
-      <DeleteConfirmationDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} onConfirm={confirmDelete} title="Do you really want to delete the matter?" description="This action cannot be undone. This will permanently delete the mandate and all associated data." />
+      <DeleteConfirmationDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} onConfirm={confirmDelete} title={t('mandates:deleteDialog.title')} description={t('mandates:deleteDialog.description')} />
 
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Mandat bearbeiten</DialogTitle>
+            <DialogTitle>{t('mandates:editMandate')}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleEditSave)} className="space-y-4">
               <FormField control={form.control} name="title" render={({
               field
             }) => <FormItem>
-                    <FormLabel>Titel</FormLabel>
+                    <FormLabel>{t('mandates:form.title')}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Mandatstitel eingeben..." {...field} />
+                      <Input placeholder={t('mandates:form.mandateTitlePlaceholder')} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>} />
@@ -1149,9 +1148,9 @@ export default function Mandates() {
               <FormField control={form.control} name="description" render={({
               field
             }) => <FormItem>
-                    <FormLabel>Beschreibung</FormLabel>
+                    <FormLabel>{t('mandates:form.description')}</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Mandatsbeschreibung eingeben..." className="resize-none" rows={3} {...field} />
+                      <Textarea placeholder={t('mandates:form.mandateDescPlaceholder')} className="resize-none" rows={3} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>} />
@@ -1159,11 +1158,11 @@ export default function Mandates() {
               <FormField control={form.control} name="matter_type" render={({
               field
             }) => <FormItem>
-                    <FormLabel>Mandatstyp</FormLabel>
+                    <FormLabel>{t('mandates:mandateType')}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Mandatstyp wählen..." />
+                          <SelectValue placeholder={t('mandates:form.selectMatterType')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -1178,11 +1177,11 @@ export default function Mandates() {
                <FormField control={form.control} name="owner_id" render={({
               field
             }) => <FormItem>
-                     <FormLabel>Eigentümer</FormLabel>
-                     <Select onValueChange={field.onChange} value={field.value}>
-                       <FormControl>
-                         <SelectTrigger>
-                           <SelectValue placeholder="Eigentümer wählen..." />
+                      <FormLabel>{t('mandates:ownerLabel')}</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('mandates:form.selectOwner')} />
                          </SelectTrigger>
                        </FormControl>
                        <SelectContent>
@@ -1197,18 +1196,18 @@ export default function Mandates() {
                <FormField control={form.control} name="status" render={({
               field
             }) => <FormItem>
-                     <FormLabel>Status</FormLabel>
-                     <Select onValueChange={field.onChange} value={field.value}>
-                       <FormControl>
-                         <SelectTrigger>
-                           <SelectValue placeholder="Status wählen..." />
+                      <FormLabel>{t('mandates:drawer.status')}</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('mandates:form.selectStatus')} />
                          </SelectTrigger>
                        </FormControl>
                        <SelectContent>
-                         <SelectItem value="open">Offen</SelectItem>
-                         <SelectItem value="active">Aktiv</SelectItem>
-                         <SelectItem value="rfpd">RFP'd</SelectItem>
-                         <SelectItem value="archived">Archiviert</SelectItem>
+                          <SelectItem value="open">{t('mandates:statusOpen')}</SelectItem>
+                          <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
+                          <SelectItem value="rfpd">{t('mandates:statusRfpd')}</SelectItem>
+                          <SelectItem value="archived">{t('mandates:statusArchived')}</SelectItem>
                        </SelectContent>
                      </Select>
                      <FormMessage />
@@ -1221,23 +1220,23 @@ export default function Mandates() {
                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                      </FormControl>
                      <div className="space-y-1 leading-none">
-                       <FormLabel>
-                         Vertraulich
-                       </FormLabel>
-                       <div className="text-xs text-muted-foreground">
-                         Nur für Eigentümer, Systemadministratoren und Mandatsmitglieder sichtbar
-                       </div>
+                        <FormLabel>
+                          {t('mandates:confidential')}
+                        </FormLabel>
+                        <div className="text-xs text-muted-foreground">
+                          {t('mandates:confidentialDesc')}
+                        </div>
                      </div>
                    </FormItem>} />
 
                 <FormField control={form.control} name="access_users" render={({
                field
              }) => <FormItem>
-                        <FormLabel>Zugriff gewähren für</FormLabel>
-                        <FormControl>
-                          <div className="space-y-2">
-                            <div className="text-xs text-muted-foreground mb-2">
-                              Wählen Sie Benutzer aus, die Zugriff auf dieses Mandat haben sollen:
+                         <FormLabel>{t('mandates:accessManagement.selectUsers')}</FormLabel>
+                         <FormControl>
+                           <div className="space-y-2">
+                             <div className="text-xs text-muted-foreground mb-2">
+                               {t('mandates:accessManagement.description')}
                             </div>
                              {organizationUsers.map(user => <div key={user.user_id} className="flex items-center space-x-2">
                                  <Checkbox checked={Array.isArray(field.value) && field.value.includes(user.user_id)} onCheckedChange={checked => {
@@ -1263,10 +1262,10 @@ export default function Mandates() {
                 setMandateToEdit(null);
                 form.reset();
               }}>
-                  Abbrechen
-                </Button>
-                <Button type="submit">
-                  Speichern
+                   {t('mandates:form.cancel')}
+                 </Button>
+                 <Button type="submit">
+                   {t('mandates:form.save')}
                 </Button>
               </div>
             </form>
