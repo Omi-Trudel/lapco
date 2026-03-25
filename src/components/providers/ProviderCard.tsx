@@ -239,10 +239,9 @@ export const ProviderCard = ({ provider, ratings, benchmarks, score, rank, onUpd
                     const benchmark = getBenchmarkForCategory(criteriaItem.name);
                     
                     return (
-                      <div key={criteriaItem.id} className="space-y-1">
-                        <div className="flex justify-between items-center">
+                      <div key={criteriaItem.id} className="flex justify-between items-center">
                           <span className="text-xs text-muted-foreground truncate flex-1">
-                            {criteriaItem.name}
+                            {t(`providers:ratingCriteria.${criteriaItem.name}`, criteriaItem.name)}
                           </span>
                           <div className="flex items-center gap-2">
                             {rating && (

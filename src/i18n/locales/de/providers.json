@@ -44,6 +44,16 @@
   "ratingDetails": "Bewertungsdetails",
   "table": "Tabelle",
   "radar": "Radar",
+  "ratingCriteria": {
+    "Operative Effizienz": "Operative Effizienz",
+    "Erreichbarkeit": "Erreichbarkeit",
+    "Reaktionsgeschwindigkeit": "Reaktionsgeschwindigkeit",
+    "Problemlösungskompetenz": "Problemlösungskompetenz",
+    "Rechtliche Kompetenz": "Rechtliche Kompetenz",
+    "Nutzung von Technologie": "Nutzung von Technologie",
+    "Projektmanagementkompetenz": "Projektmanagementkompetenz",
+    "Value for Money": "Value for Money"
+  },
   "topPerformer": "Top Performer",
   "strong": "Stark",
   "solid": "Solide",
