@@ -1170,7 +1170,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "festpreis" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Pauschalbetrag</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.fixedFee')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center gap-2">
@@ -1190,7 +1190,7 @@ export function EnhancedWorkPackageDrawer({
                         />
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">
-                        Fester Betrag für das gesamte Arbeitspaket, unabhängig vom tatsächlichen Zeitaufwand.
+                        {t('drawer.fixedFeeHelp')}
                       </p>
                     </CardContent>
                   </Card>
@@ -1199,7 +1199,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "cap" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Cap-Budget mit Stundensätzen</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.capBudget')}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-3">
@@ -1208,7 +1208,7 @@ export function EnhancedWorkPackageDrawer({
                             <span className="w-32 text-left font-medium">{level.label}:</span>
                             <Input
                               type="number"
-                              placeholder="Stunden"
+                              placeholder={t('drawer.hours')}
                               className="w-20"
                               min="0"
                               step="0.5"
@@ -1238,7 +1238,7 @@ export function EnhancedWorkPackageDrawer({
                       
                       <div className="border-t pt-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-legal-gray">Gesamt Cap-Betrag:</span>
+                          <span className="text-sm font-medium text-legal-gray">{t('drawer.totalCapAmount')}:</span>
                           <span className="text-sm text-muted-foreground">€</span>
                           <Input
                             type="text"
@@ -1255,13 +1255,13 @@ export function EnhancedWorkPackageDrawer({
                           />
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                          Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
+                          {t('drawer.capHelp')}
                         </p>
                         <div className="text-xs text-muted-foreground mt-2">
-                          Indikative Summe: {formatGermanCurrency(calculateCapIndicativeAmount())}
+                          {t('drawer.indicativeSum')}: {formatGermanCurrency(calculateCapIndicativeAmount())}
                           {calculateCapIndicativeAmount() > parseFloat(localPricingData.cap_amount || '0') && (
                             <span className="text-amber-600 ml-2">
-                              ⚠️ Überschreitet Cap-Betrag
+                              ⚠️ {t('drawer.exceedsCap')}
                             </span>
                           )}
                         </div>
@@ -1275,13 +1275,13 @@ export function EnhancedWorkPackageDrawer({
                 {isExternal && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Kommentare</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.comments')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <AutoExpandingTextarea
                         value={comments}
                         onChange={(e) => setComments(e.target.value)}
-                        placeholder="Zusätzliche Kommentare oder Anmerkungen..."
+                        placeholder={t('drawer.commentsPlaceholder')}
                         minRows={3}
                         maxRows={8}
                         disabled={isReadOnly}
@@ -1298,19 +1298,19 @@ export function EnhancedWorkPackageDrawer({
 
         <SheetFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
-            Abbrechen
+            {t('drawer.cancel')}
           </Button>
           {!isReadOnly && (
             <>
               {isExternal && submissionStatus !== 'final' && (
                 <Button variant="outline" onClick={handleSave} disabled={isSaving}>
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Als Entwurf speichern
+                  {t('drawer.saveDraft')}
                 </Button>
               )}
               <Button variant="professional" onClick={isExternal ? handleSubmit : handleSave} disabled={isSaving}>
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                {isExternal ? 'Als Final markieren' : saveButtonText}
+                {isExternal ? t('drawer.markFinal') : (saveButtonText === 'Speichern' ? t('drawer.save') : saveButtonText)}
               </Button>
             </>
           )}
