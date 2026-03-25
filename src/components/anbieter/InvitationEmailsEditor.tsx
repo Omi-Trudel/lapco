@@ -17,6 +17,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorProps) {
   const { toast } = useToast();
+  const { t } = useTranslation('anbieter');
   const queryClient = useQueryClient();
   const [newEmail, setNewEmail] = useState('');
   const [emailError, setEmailError] = useState('');
