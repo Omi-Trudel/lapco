@@ -287,11 +287,13 @@ export default function RFPCreation() {
       const newStep = data.startWithStep;
       // Jump to specific step
       setCurrentStep(newStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await saveRFPData(dataToSave, newStep, !rfpId);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
       // Move to next step
       setCurrentStep(newStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await saveRFPData(dataToSave, newStep, !rfpId);
     }
   };
@@ -300,6 +302,7 @@ export default function RFPCreation() {
     if (currentStep > 1) {
       const newStep = currentStep - 1;
       setCurrentStep(newStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       // Save all current data including mandate info when going back
       const dataToSave = {
         ...rfpData,
@@ -312,6 +315,7 @@ export default function RFPCreation() {
   const handleStepNavigation = async (stepId: number) => {
     // Preserve current data when navigating to any step
     setCurrentStep(stepId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     const dataToSave = {
       ...rfpData,
       mandateId: mandateId
