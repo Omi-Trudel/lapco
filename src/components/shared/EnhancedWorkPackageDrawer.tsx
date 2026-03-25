@@ -253,8 +253,8 @@ export function EnhancedWorkPackageDrawer({
       console.error('❌ [DRAWER_EXTERNAL_SAVE] Exception:', error);
       console.error('❌ [DRAWER_EXTERNAL_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       toast({
-        title: "❌ Speichern fehlgeschlagen",
-        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        title: `❌ ${t('drawer.saveFailed')}`,
+        description: error instanceof Error ? error.message : t('drawer.unknownError'),
         variant: "destructive",
       });
     } finally {
