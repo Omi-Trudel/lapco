@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,9 +11,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, FileText, Download, Trash2, Lock } from 'lucide-react';
+import { Plus, FileText, Download, Trash2, Lock, Upload, X } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { useOrganization } from '@/providers/OrganizationProvider';
+import { supabase } from '@/integrations/supabase/client';
 import { formatDistanceToNow } from 'date-fns';
 import { de, enGB } from 'date-fns/locale';
 import type { DocumentType } from '@/types/srm';
