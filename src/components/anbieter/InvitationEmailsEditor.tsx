@@ -46,10 +46,10 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitation-emails', anbieterId] });
       queryClient.invalidateQueries({ queryKey: ['anbieter', anbieterId] });
-      toast({ title: 'Einladungs-E-Mails gespeichert' });
+      toast({ title: t('invitationEmails.saved') });
     },
     onError: () => {
-      toast({ title: 'Fehler beim Speichern', variant: 'destructive' });
+      toast({ title: t('invitationEmails.saveError'), variant: 'destructive' });
     },
   });
 
