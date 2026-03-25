@@ -35,7 +35,7 @@ export interface Mandate {
   title: string;
   description: string | null;
   matter_type?: string | null;
-  status: "open" | "active" | "rfpd" | "archived" | "instructed";
+  status: "active" | "rfpd" | "archived" | "instructed";
   owner_id: string;
   created_at: string;
   organization_id?: string;

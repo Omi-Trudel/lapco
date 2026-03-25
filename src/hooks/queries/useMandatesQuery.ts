@@ -67,11 +67,10 @@ export function useMandatesQuery() {
     refetchOnMount: true,
   });
 
-  const { activeMandates, rfpdMandates, archivedMandates, openMandates } = useMemo(() => ({
-    activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
+  const { activeMandates, rfpdMandates, archivedMandates } = useMemo(() => ({
+    activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active' || m.status === 'instructed'),
     rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
     archivedMandates: (mandates as Mandate[]).filter(m => m.status === 'archived'),
-    openMandates: (mandates as Mandate[]).filter(m => m.status === 'open'),
   }), [mandates]);
 
   const createMandateMutation = useMutation({
@@ -183,7 +182,6 @@ export function useMandatesQuery() {
     activeMandates,
     rfpdMandates,
     archivedMandates,
-    openMandates,
     isLoading,
     isError,
     isRefetching,

@@ -115,7 +115,7 @@ export class MandateService {
       title: mandateData.title.trim(),
       description: mandateData.description?.trim() || null,
       confidential: mandateData.confidential || false,
-      status: 'open' as const
+      status: 'active' as const
     };
 
     const { data, error } = await SupabaseService.insert<Mandate>(
@@ -290,7 +290,7 @@ export class MandateService {
    */
   static async toggleMandateStatus(
     mandateId: string,
-    status: 'open' | 'active' | 'rfpd' | 'archived'
+    status: 'active' | 'rfpd' | 'archived'
   ): Promise<Result<Mandate>> {
     return this.updateMandate(mandateId, { status });
   }

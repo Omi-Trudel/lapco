@@ -31,19 +31,18 @@ export function getRFPNextStatuses(currentStatus: string): RFPStatus[] {
 
 // ============= MANDATE STATUS RULES =============
 
-export type MandateStatus = 'open' | 'active' | 'rfpd' | 'archived' | 'instructed';
+export type MandateStatus = 'active' | 'rfpd' | 'archived' | 'instructed';
 
 export function isMandateEditable(status: string): boolean {
   return status !== 'archived';
 }
 
 export function canCreateRFP(status: string): boolean {
-  return status === 'open' || status === 'active';
+  return status === 'active';
 }
 
 export function getMandateNextStatuses(currentStatus: string): MandateStatus[] {
   switch (currentStatus) {
-    case 'open': return ['active', 'archived'];
     case 'active': return ['rfpd', 'archived'];
     case 'rfpd': return ['archived'];
     default: return [];
