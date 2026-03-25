@@ -868,7 +868,7 @@ export default function Mandates() {
                             </div>
                             <div className="flex items-center gap-1">
                               <Briefcase className="h-3 w-3" />
-                               <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
+                               <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
                             </div>
                           </div>
                           
@@ -933,7 +933,7 @@ export default function Mandates() {
                              </div>
                               <div className="flex items-center gap-1">
                                 <Briefcase className="h-3 w-3" />
-                                 <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
+                                 <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
                               </div>
                              <div className="flex items-center gap-1">
                                 <span>{t('mandates:fields.created')}: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
@@ -1014,7 +1014,7 @@ export default function Mandates() {
                              </div>
                               <div className="flex items-center gap-1">
                                 <Briefcase className="h-3 w-3" />
-                                <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
+                                 <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
                               </div>
                              <div className="flex items-center gap-1">
                                <span>{t('mandates:fields.created')}: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
@@ -1091,7 +1091,7 @@ export default function Mandates() {
                             </div>
                             <div className="flex items-center gap-1">
                               <Briefcase className="h-3 w-3" />
-                              <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t) || getMatterType(m.title)}</span>
+                              <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
                             </div>
                           </div>
                              <div className="flex flex-wrap gap-1.5">
