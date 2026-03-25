@@ -7,15 +7,17 @@ import { Badge } from '@/components/ui/badge';
 import { Mail, Plus, X, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 
 interface InvitationEmailsEditorProps {
   anbieterId: string;
 }
 
-const EMAIL_REGEX = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorProps) {
   const { toast } = useToast();
+  const { t } = useTranslation('anbieter');
   const queryClient = useQueryClient();
   const [newEmail, setNewEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -44,10 +46,10 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitation-emails', anbieterId] });
       queryClient.invalidateQueries({ queryKey: ['anbieter', anbieterId] });
-      toast({ title: 'Einladungs-E-Mails gespeichert' });
+      toast({ title: t('invitationEmails.saved') });
     },
     onError: () => {
-      toast({ title: 'Fehler beim Speichern', variant: 'destructive' });
+      toast({ title: t('invitationEmails.saveError'), variant: 'destructive' });
     },
   });
 
@@ -55,11 +57,11 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
     const trimmed = newEmail.trim().toLowerCase();
     if (!trimmed) return;
     if (!EMAIL_REGEX.test(trimmed)) {
-      setEmailError('Ungültige E-Mail-Adresse');
+      setEmailError(t('invitationEmails.invalidEmail'));
       return;
     }
     if (emails.includes(trimmed)) {
-      setEmailError('E-Mail bereits vorhanden');
+      setEmailError(t('invitationEmails.duplicateEmail'));
       return;
     }
     setEmailError('');
@@ -85,12 +87,12 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Mail className="h-5 w-5" />
-          Invitation To (E-Mail-Adressen für RFP-Einladungen)
+          {t('invitationEmails.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Diese E-Mail-Adressen erhalten automatisch eine Einladung, wenn diese Kanzlei für einen RFP ausgewählt wird.
+          {t('invitationEmails.description')}
         </p>
 
         {/* Existing emails */}
@@ -114,7 +116,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
 
         {emails.length === 0 && !isLoading && (
           <p className="text-sm text-muted-foreground italic">
-            Noch keine E-Mail-Adressen hinterlegt. E-Mails werden an den Ansprechpartner gesendet.
+            {t('invitationEmails.noEmails')}
           </p>
         )}
 
@@ -122,7 +124,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
         <div className="flex gap-2">
           <Input
             type="email"
-            placeholder="neue-email@kanzlei.de"
+            placeholder={t('invitationEmails.placeholder')}
             value={newEmail}
             onChange={(e) => {
               setNewEmail(e.target.value);
@@ -138,7 +140,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
             disabled={saveMutation.isPending || !newEmail.trim()}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Hinzufügen
+            {t('invitationEmails.add')}
           </Button>
         </div>
         {emailError && (

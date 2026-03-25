@@ -14,5 +14,16 @@
   "notFound": "Anbieter nicht gefunden oder Fehler beim Laden",
   "noLawyers": "Noch keine Anwälte hinzugefügt",
   "noReferences": "Noch keine Referenzen hinzugefügt",
-  "noAwards": "Noch keine Auszeichnungen hinzugefügt"
+  "noAwards": "Noch keine Auszeichnungen hinzugefügt",
+  "invitationEmails": {
+    "title": "Einladung an (E-Mail-Adressen für RFP-Einladungen)",
+    "description": "Diese E-Mail-Adressen erhalten automatisch eine Einladung, wenn diese Kanzlei für einen RFP ausgewählt wird.",
+    "noEmails": "Noch keine E-Mail-Adressen hinterlegt. E-Mails werden an den Ansprechpartner gesendet.",
+    "placeholder": "neue-email@kanzlei.de",
+    "add": "Hinzufügen",
+    "saved": "Einladungs-E-Mails gespeichert",
+    "saveError": "Fehler beim Speichern",
+    "invalidEmail": "Ungültige E-Mail-Adresse",
+    "duplicateEmail": "E-Mail bereits vorhanden"
+  }
 }

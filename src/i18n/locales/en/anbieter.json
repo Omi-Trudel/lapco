@@ -14,5 +14,16 @@
   "notFound": "Provider not found or error loading",
   "noLawyers": "No lawyers have been added yet",
   "noReferences": "No references have been added yet",
-  "noAwards": "No awards have been added yet"
+  "noAwards": "No awards have been added yet",
+  "invitationEmails": {
+    "title": "Invitation To (Email addresses for RFP invitations)",
+    "description": "These email addresses will automatically receive an invitation when this law firm is selected for an RFP.",
+    "noEmails": "No email addresses added yet. Emails will be sent to the primary contact.",
+    "placeholder": "new-email@lawfirm.com",
+    "add": "Add",
+    "saved": "Invitation emails saved",
+    "saveError": "Error saving emails",
+    "invalidEmail": "Invalid email address",
+    "duplicateEmail": "Email already exists"
+  }
 }
