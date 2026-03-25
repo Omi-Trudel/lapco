@@ -121,13 +121,13 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
   });
 
   const resetForm = () => {
-    setFileName('');
-    setFileUrl('');
+    setFile(null);
     setDescription('');
     setExpiryDate('');
     setIsConfidential(false);
     setTags('');
     setDocumentType('other');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const getDocumentTypeLabel = (type: DocumentType) => {
