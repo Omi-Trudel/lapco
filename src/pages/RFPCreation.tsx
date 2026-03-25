@@ -287,11 +287,13 @@ export default function RFPCreation() {
       const newStep = data.startWithStep;
       // Jump to specific step
       setCurrentStep(newStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await saveRFPData(dataToSave, newStep, !rfpId);
     } else if (currentStep < steps.length) {
       const newStep = currentStep + 1;
       // Move to next step
       setCurrentStep(newStep);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await saveRFPData(dataToSave, newStep, !rfpId);
     }
   };
