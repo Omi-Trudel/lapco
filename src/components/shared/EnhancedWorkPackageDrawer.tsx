@@ -1047,17 +1047,17 @@ export function EnhancedWorkPackageDrawer({
                         <div className="flex items-center gap-2">
                           <TrendingUp className="h-5 w-5 text-primary" />
                           <CardTitle className="text-base text-legal-gray">
-                            WIP - Tatsächlich abgerechnet
+                            {t('drawer.wipTitle')}
                           </CardTitle>
                         </div>
                         {editedWorkPackage.wip_last_updated_at && (
                           <Badge variant="outline" className="text-xs">
-                            Letzter Import: {format(new Date(editedWorkPackage.wip_last_updated_at), 'dd.MM.yyyy', { locale: de })}
+                            {t('drawer.wipLastImport')}: {format(new Date(editedWorkPackage.wip_last_updated_at), 'dd.MM.yyyy', { locale: i18n.language?.startsWith('en') ? enUS : de })}
                           </Badge>
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
-                        Summe der tatsächlich abgerechneten Stunden aus Timesheet-Exporten.
+                        {t('drawer.wipHelp')}
                       </p>
                     </CardHeader>
                     <CardContent>
@@ -1088,16 +1088,16 @@ export function EnhancedWorkPackageDrawer({
                         {editedWorkPackage.pricing_details?.indicative_amount && 
                          editedWorkPackage.pricing_details.indicative_amount > 0 && (
                           <div className="border-t pt-4 mt-4">
-                            <div className="text-sm font-medium mb-3">Budget-Vergleich</div>
+                            <div className="text-sm font-medium mb-3">{t('drawer.budgetComparison')}</div>
                             <div className="grid grid-cols-2 gap-4 mb-3">
                               <div className="space-y-1">
-                                <div className="text-xs text-muted-foreground">Indikativ (Budget)</div>
+                                <div className="text-xs text-muted-foreground">{t('drawer.indicativeBudget')}</div>
                                 <div className="text-base font-medium">
                                   {formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount)}
                                 </div>
                               </div>
                               <div className="space-y-1">
-                                <div className="text-xs text-muted-foreground">WIP (Abgerechnet)</div>
+                                <div className="text-xs text-muted-foreground">{t('drawer.wipBilled')}</div>
                                 <div className="text-base font-medium">
                                   {formatGermanCurrency(editedWorkPackage.wip_total_billed || 0)}
                                 </div>
@@ -1111,20 +1111,20 @@ export function EnhancedWorkPackageDrawer({
                               
                               let badgeVariant: "default" | "secondary" | "destructive" | "outline" = "outline";
                               let badgeColor = "text-green-600 bg-green-50 border-green-200";
-                              let statusText = "Im Budget";
+                              let statusText = t('drawer.inBudget');
                               
                               if (utilization > 100) {
                                 badgeColor = "text-red-600 bg-red-50 border-red-200";
-                                statusText = "Über Budget";
+                                statusText = t('drawer.overBudget');
                               } else if (utilization > 80) {
                                 badgeColor = "text-amber-600 bg-amber-50 border-amber-200";
-                                statusText = "Budget-Warnung";
+                                statusText = t('drawer.budgetWarning');
                               }
                               
                               return (
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-sm">Auslastung: {utilization}%</span>
+                                    <span className="text-sm">{t('drawer.utilization')}: {utilization}%</span>
                                     <Badge variant="outline" className={badgeColor}>
                                       {statusText}
                                     </Badge>
@@ -1144,7 +1144,7 @@ export function EnhancedWorkPackageDrawer({
                                   <div className={`text-sm font-medium ${
                                     difference >= 0 ? 'text-green-600' : 'text-red-600'
                                   }`}>
-                                    {difference >= 0 ? 'Verbleibend: ' : 'Überschreitung: '}
+                                    {difference >= 0 ? `${t('drawer.remaining')}: ` : `${t('drawer.exceeded')}: `}
                                     {formatGermanCurrency(Math.abs(difference))}
                                   </div>
                                 </div>
@@ -1158,7 +1158,7 @@ export function EnhancedWorkPackageDrawer({
                           <div className="flex items-start gap-2 text-xs p-3 rounded-md border bg-muted/50 text-muted-foreground">
                             <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
                             <span>
-                              Noch keine Timesheet-Daten importiert. WIP-Werte werden nach dem ersten Datenimport angezeigt.
+                              {t('drawer.wipNoData')}
                             </span>
                           </div>
                         )}
