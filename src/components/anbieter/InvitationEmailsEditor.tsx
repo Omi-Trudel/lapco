@@ -124,7 +124,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
         <div className="flex gap-2">
           <Input
             type="email"
-            placeholder="neue-email@kanzlei.de"
+            placeholder={t('invitationEmails.placeholder')}
             value={newEmail}
             onChange={(e) => {
               setNewEmail(e.target.value);
@@ -140,7 +140,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
             disabled={saveMutation.isPending || !newEmail.trim()}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Hinzufügen
+            {t('invitationEmails.add')}
           </Button>
         </div>
         {emailError && (
