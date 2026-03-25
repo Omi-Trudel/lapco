@@ -80,6 +80,18 @@ export function EnhancedWorkPackageDrawer({
 }: EnhancedWorkPackageDrawerProps) {
   const { toast } = useToast();
   const { t, i18n } = useTranslation('mandates');
+
+  const feeModelOptions = [
+    { value: PRICING_TYPE_VALUES.AUFWAND, label: t('drawer.feeModelAufwand'), color: "bg-primary/10 text-primary" },
+    { value: PRICING_TYPE_VALUES.FESTPREIS, label: t('drawer.feeModelFestpreis'), color: "bg-accent/10 text-accent" },
+    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" }
+  ];
+
+  const statusOptions = [
+    { value: "open", label: t('drawer.statusOpen'), color: "bg-blue-100 text-blue-800" },
+    { value: "in_progress", label: t('drawer.statusInProgress'), color: "bg-yellow-100 text-yellow-800" },
+    { value: "done", label: t('drawer.statusDone'), color: "bg-green-100 text-green-800" }
+  ];
   // Core work package state
   const [editedWorkPackage, setEditedWorkPackage] = useState<StandardWorkPackage | null>(null);
   
