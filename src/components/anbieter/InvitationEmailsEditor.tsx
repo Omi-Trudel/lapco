@@ -7,12 +7,13 @@ import { Badge } from '@/components/ui/badge';
 import { Mail, Plus, X, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 
 interface InvitationEmailsEditorProps {
   anbieterId: string;
 }
 
-const EMAIL_REGEX = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorProps) {
   const { toast } = useToast();
