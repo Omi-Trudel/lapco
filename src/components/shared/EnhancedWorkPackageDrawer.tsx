@@ -239,8 +239,8 @@ export function EnhancedWorkPackageDrawer({
         }
         
         toast({
-          title: status === 'draft' ? "✅ Als Entwurf gespeichert" : "✅ Als Final markiert",
-          description: `Gespeichert: ${savedDetails.join(' + ') || 'Keine Daten'}`,
+          title: status === 'draft' ? `✅ ${t('drawer.savedDraft')}` : `✅ ${t('drawer.savedFinal')}`,
+          description: t('drawer.savedDetails', { details: savedDetails.join(' + ') || t('drawer.noData') }),
         });
         
         if (status === 'submitted') {
