@@ -17,7 +17,7 @@ const CATEGORY_ICONS = {
 };
 
 // Sprint 1 features to highlight
-const SPRINT_1_ROUTES = ['/providers', '/mandates', '/rfp', '/auctions', '/proposals', '/admin'];
+const SPRINT_1_ROUTES = ['/providers', '/mandates', '/rfp', '/auctions', '/proposals', '/admin', '/budget'];
 
 // Special route overrides for procurement category
 const PROCUREMENT_ROUTE_OVERRIDES: Record<string, { path: string }> = {
