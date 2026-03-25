@@ -821,76 +821,7 @@ export default function Mandates() {
                 </div>
               </div>}
 
-            {/* Show "Open" Mandates Section if any exist */}
-            {!mandatesLoading && openMandates && openMandates.length > 0 && <Collapsible open={openExpanded} onOpenChange={setOpenExpanded}>
-              <section className="space-y-4 mb-6">
-                <CollapsibleTrigger asChild>
-                  <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
-                    <div className="flex items-center gap-2">
-                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.openMatters')}</h2>
-                       <span className="text-sm text-muted-foreground">{openMandates.length} {t('mandates:title')}</span>
-                    </div>
-                    {openExpanded ? (
-                      <ChevronUp className="h-5 w-5 text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-muted-foreground" />
-                    )}
-                  </div>
-                </CollapsibleTrigger>
-                
-                <CollapsibleContent>
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                       {t('mandates:openMatterInfo')}
-                     </AlertDescription>
-                  </Alert>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                    {openMandates.map(m => <Card key={m.id} className="shadow-card border-amber-200">
-                        <CardContent className="p-4 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-medium text-legal-gray">{m.title}</h3>
-                               {m.confidential && <Badge variant="secondary" className="text-xs">
-                                   <Lock className="h-3 w-3 mr-1" />
-                                   {t('mandates:confidential')}
-                                 </Badge>}
-                            </div>
-                            <Badge variant="outline" className="border-amber-400 text-amber-700">{t('mandates:statusOpen')}</Badge>
-                          </div>
-                          {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
-                          
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <User className="h-3 w-3" />
-                               <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Briefcase className="h-3 w-3" />
-                               <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex flex-wrap gap-1.5">
-                            <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
-                               <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
-                            </Button>
-                             <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
-                                <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
-                             </Button>
-                             <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "archived")}>
-                                <Archive className="h-3 w-3 mr-1" /> {t('mandates:buttons.archive')}
-                             </Button>
-                             {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
-                                  <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
-                               </Button>}
-                          </div>
-                        </CardContent>
-                      </Card>)}
-                  </div>
-                </CollapsibleContent>
-              </section>
-            </Collapsible>}
+
 
             {!mandatesLoading && !mandatesError && <Collapsible open={activeExpanded} onOpenChange={setActiveExpanded}>
               <section className="space-y-4">
