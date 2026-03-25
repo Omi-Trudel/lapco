@@ -87,12 +87,12 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Mail className="h-5 w-5" />
-          Invitation To (E-Mail-Adressen für RFP-Einladungen)
+          {t('invitationEmails.title')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Diese E-Mail-Adressen erhalten automatisch eine Einladung, wenn diese Kanzlei für einen RFP ausgewählt wird.
+          {t('invitationEmails.description')}
         </p>
 
         {/* Existing emails */}
