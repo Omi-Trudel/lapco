@@ -57,20 +57,8 @@ interface EnhancedWorkPackageDrawerProps {
   mandateId?: string; // For WIP tracking
 }
 
-const feeModelOptions = [
-  { value: PRICING_TYPE_VALUES.AUFWAND, label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
-  { value: PRICING_TYPE_VALUES.FESTPREIS, label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
-  { value: PRICING_TYPE_VALUES.CAP, label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
-];
-
 // Use centralized seniority level definitions
 const seniorityLevels = SENIORITY_LEVELS;
-
-const statusOptions = [
-  { value: "open", label: "Offen", color: "bg-blue-100 text-blue-800" },
-  { value: "in_progress", label: "In Bearbeitung", color: "bg-yellow-100 text-yellow-800" },
-  { value: "done", label: "Abgeschlossen", color: "bg-green-100 text-green-800" }
-];
 
 export function EnhancedWorkPackageDrawer({ 
   workPackage,
