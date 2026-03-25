@@ -564,7 +564,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                                 )}
                               </div>
                               <div className="text-xs text-muted-foreground">
-                                {selectedMatterType} • {selectedJurisdiction}
+                                {t(`common:matterTypes.${selectedMatterType}`, selectedMatterType)} • {t(`common:jurisdictions.${selectedJurisdiction}`, selectedJurisdiction)}
                               </div>
                             </div>
                           </TableHead>
