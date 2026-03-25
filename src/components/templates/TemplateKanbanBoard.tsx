@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -644,6 +645,7 @@ export function TemplateKanbanBoard({
   onTemplateSelect,
   selectedTemplateId
 }: TemplateKanbanBoardProps) {
+  const { t } = useTranslation('common');
   const { user } = useAuth();
   const navigate = useNavigate();
   const [systemTemplates, setSystemTemplates] = useState<Template[]>([]);

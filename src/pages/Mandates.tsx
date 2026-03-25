@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -70,6 +71,7 @@ const normalizePhaseName = (raw: any, index: number): PhaseEnum => {
   return allowedPhaseNames[index] ?? 'preparation';
 };
 export default function Mandates() {
+  const { t } = useTranslation('common');
   const {
     user,
     loading
