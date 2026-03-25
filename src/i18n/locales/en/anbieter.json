@@ -25,5 +25,12 @@
     "saveError": "Error saving emails",
     "invalidEmail": "Invalid email address",
     "duplicateEmail": "Email already exists"
+  },
+  "caseStudy": {
+    "dealValue": "Deal Value",
+    "showDetails": "Show Details",
+    "challenge": "Challenge",
+    "solution": "Solution",
+    "outcome": "Outcome"
   }
 }

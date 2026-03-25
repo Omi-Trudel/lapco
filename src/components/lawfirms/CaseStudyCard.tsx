@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Building2, Calendar, DollarSign } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ interface CaseStudyCardProps {
 
 export function CaseStudyCard({ caseStudy }: CaseStudyCardProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useTranslation('anbieter');
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('de-DE', {
@@ -48,33 +50,33 @@ export function CaseStudyCard({ caseStudy }: CaseStudyCardProps) {
         {caseStudy.deal_value && (
           <Badge variant="secondary" className="flex items-center gap-1 w-fit">
             <DollarSign className="h-3 w-3" />
-            Deal Value: {formatCurrency(caseStudy.deal_value)}
+            {t('caseStudy.dealValue')}: {formatCurrency(caseStudy.deal_value)}
           </Badge>
         )}
 
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" className="w-full flex items-center justify-between p-0">
-              <span className="text-sm font-medium">Details anzeigen</span>
+              <span className="text-sm font-medium">{t('caseStudy.showDetails')}</span>
               {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-3 mt-3">
             {caseStudy.challenge && (
               <div>
-                <h4 className="font-semibold text-sm mb-1">Herausforderung</h4>
+                <h4 className="font-semibold text-sm mb-1">{t('caseStudy.challenge')}</h4>
                 <p className="text-sm text-muted-foreground">{caseStudy.challenge}</p>
               </div>
             )}
             {caseStudy.solution && (
               <div>
-                <h4 className="font-semibold text-sm mb-1">Lösung</h4>
+                <h4 className="font-semibold text-sm mb-1">{t('caseStudy.solution')}</h4>
                 <p className="text-sm text-muted-foreground">{caseStudy.solution}</p>
               </div>
             )}
             {caseStudy.outcome && (
               <div>
-                <h4 className="font-semibold text-sm mb-1">Ergebnis</h4>
+                <h4 className="font-semibold text-sm mb-1">{t('caseStudy.outcome')}</h4>
                 <p className="text-sm text-muted-foreground">{caseStudy.outcome}</p>
               </div>
             )}
