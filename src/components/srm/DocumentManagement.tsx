@@ -171,26 +171,46 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="file-name">{t('srm:fileName')}</Label>
-                  <Input
-                    id="file-name"
-                    value={fileName}
-                    onChange={(e) => setFileName(e.target.value)}
-                    placeholder={t('srm:fileNamePlaceholder')}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="file-url">{t('srm:fileUrl')}</Label>
-                  <Input
-                    id="file-url"
-                    value={fileUrl}
-                    onChange={(e) => setFileUrl(e.target.value)}
-                    placeholder="https://..."
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t('srm:fileUrlHint')}
-                  </p>
+                  <Label>{t('srm:file')}</Label>
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                    {!file ? (
+                      <>
+                        <Upload className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground mb-2">
+                          {t('srm:clickToSelectFile')}
+                        </p>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) setFile(f);
+                          }}
+                          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+                          className="max-w-xs mx-auto"
+                        />
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-center gap-4">
+                        <FileText className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-sm font-medium">{file.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({(file.size / 1024).toFixed(0)} KB)
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setFile(null);
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
