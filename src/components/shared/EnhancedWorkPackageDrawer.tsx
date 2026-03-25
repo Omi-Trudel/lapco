@@ -1002,8 +1002,6 @@ export function EnhancedWorkPackageDrawer({
                           : t('drawer.indicativeHelpInternal')
                         }
                       </p>
-                        }
-                      </p>
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center gap-2">
