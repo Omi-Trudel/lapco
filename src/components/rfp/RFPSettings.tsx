@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { CalendarIcon, Clock, Shield, BarChart3, Target } from "lucide-react";
 import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { enGB } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useMatterTypes } from "@/hooks/useMatterTypes";
@@ -28,7 +28,7 @@ interface RFPSettingsProps {
 }
 
 export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation(['rfp', 'common']);
   const { toast } = useToast();
   const { data: matterTypes, isLoading: isMatterTypesLoading } = useMatterTypes();
   const [deadline, setDeadline] = useState<Date>();
@@ -56,11 +56,11 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     { criterion: "DEI-Kriterien", weight: 10, description: "" }
   ]);
 
+  const dateLocale = i18n.language === 'de' ? undefined : enGB;
+
   // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      // Load RFP data
-      
       if (data.deadline) {
         setDeadline(new Date(data.deadline));
       }
@@ -88,10 +88,9 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     ));
   };
 
-
   const regions = [
-    "DACH", "Europa", "USA", "Asien-Pazifik", "Global", "Deutschland",
-    "Österreich", "Schweiz", "UK", "Sonstige"
+    "DACH", "Europe", "USA", "Asia-Pacific", "Global", "Germany",
+    "Austria", "Switzerland", "UK", "Other"
   ];
 
   const budgetClasses = [
@@ -111,21 +110,19 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
     setShowRejectionMessage(false);
     
     toast({
-      title: "Genehmigt",
-      description: "Die Budgetgenehmigung wurde erteilt. Sie können fortfahren.",
+      title: t('rfp:settings.approved'),
+      description: t('rfp:settings.approvalGranted'),
     });
   };
 
   const handleReject = () => {
     setApprovalStatus('not_approved');
     setShowRejectionMessage(true);
-    // Dialog stays open to show rejection message
   };
 
   const handleCloseRejection = () => {
     setShowApprovalDialog(false);
     setShowRejectionMessage(false);
-    // Keep approvalStatus as 'not_approved' to block "Weiter" button
   };
 
   const handleNext = () => {
@@ -147,13 +144,13 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <Clock className="h-5 w-5" />
-            Zeitleiste
+            {t('rfp:settings.timeline')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Einreichungsfrist</Label>
+              <Label>{t('rfp:settings.submissionDeadline')}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -165,9 +162,9 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {deadline ? (
-                      format(deadline, "PPP", { locale: de })
+                      format(deadline, "PPP", { locale: dateLocale })
                     ) : (
-                      <span>Datum auswählen</span>
+                      <span>{t('rfp:settings.selectDate')}</span>
                     )}
                   </Button>
                 </PopoverTrigger>
@@ -185,7 +182,7 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Reverse Auction</Label>
+                <Label>{t('rfp:settings.reverseAuction')}</Label>
                 <Switch
                   checked={auctionEnabled}
                   onCheckedChange={setAuctionEnabled}
@@ -203,9 +200,9 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {auctionStart ? (
-                        format(auctionStart, "PPP", { locale: de })
+                        format(auctionStart, "PPP", { locale: dateLocale })
                       ) : (
-                        <span>Auktionsstart</span>
+                        <span>{t('rfp:settings.auctionStart')}</span>
                       )}
                     </Button>
                   </PopoverTrigger>
@@ -230,17 +227,17 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Konfliktprüfung
+            {t('rfp:settings.conflictCheck')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="conflict-check" className="text-base font-medium">
-                Konfliktprüfung aktivieren
+                {t('rfp:settings.enableConflictCheck')}
               </Label>
               <p className="text-sm text-muted-foreground mt-1">
-                Anbieter sehen RFP-Inhalte erst nach Bestätigung der Konfliktfreiheit
+                {t('rfp:settings.conflictCheckDesc')}
               </p>
             </div>
             <Switch
@@ -257,20 +254,20 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
         <CardHeader>
           <CardTitle className="text-legal-gray flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
-            Tracking & Kategorisierung
+            {t('rfp:settings.trackingTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Mandatskategorie</Label>
+              <Label>{t('rfp:settings.matterCategory')}</Label>
               <Select
                 value={tracking.category}
                 onValueChange={(value) => setTracking(prev => ({ ...prev, category: value }))}
                 disabled={isMatterTypesLoading}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={isMatterTypesLoading ? "Laden..." : "Kategorie wählen"} />
+                  <SelectValue placeholder={isMatterTypesLoading ? t('rfp:settings.loading') : t('rfp:settings.selectCategory')} />
                 </SelectTrigger>
                 <SelectContent>
                    {matterTypes?.map(matterType => (
@@ -283,13 +280,13 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
             </div>
 
             <div className="space-y-2">
-              <Label>Region</Label>
+              <Label>{t('rfp:settings.region')}</Label>
               <Select
                 value={tracking.region}
                 onValueChange={(value) => setTracking(prev => ({ ...prev, region: value }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Region wählen" />
+                  <SelectValue placeholder={t('rfp:settings.selectRegion')} />
                 </SelectTrigger>
                 <SelectContent>
                   {regions.map(region => (
@@ -300,21 +297,17 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
             </div>
 
             <div className="space-y-2">
-              <Label>Budgetklasse</Label>
+              <Label>{t('rfp:settings.budgetClass')}</Label>
               <Select
                 value={tracking.budgetClass}
                 onValueChange={(value) => {
-                  // Update tracking state
                   setTracking(prev => ({ ...prev, budgetClass: value }));
                   
-                  // Check if approval is required
                   if (requiresApproval(value)) {
-                    // If budget class requires approval, reset approval status and show dialog
                     setApprovalStatus(null);
                     setShowRejectionMessage(false);
                     setShowApprovalDialog(true);
                   } else {
-                    // For lower budget classes, auto-approve
                     setApprovalStatus('approved');
                     setShowApprovalDialog(false);
                     setShowRejectionMessage(false);
@@ -322,7 +315,7 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Budget wählen" />
+                  <SelectValue placeholder={t('rfp:settings.selectBudget')} />
                 </SelectTrigger>
                 <SelectContent>
                   {budgetClasses.map(budget => (
@@ -333,7 +326,7 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
             </div>
 
             <div className="space-y-2">
-              <Label>Priorität</Label>
+              <Label>{t('rfp:settings.priority')}</Label>
               <Select
                 value={tracking.priority}
                 onValueChange={(value) => setTracking(prev => ({ ...prev, priority: value }))}
@@ -342,73 +335,13 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Niedrig</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">Hoch</SelectItem>
-                  <SelectItem value="urgent">Urgent</SelectItem>
+                  <SelectItem value="low">{t('rfp:settings.low')}</SelectItem>
+                  <SelectItem value="medium">{t('rfp:settings.medium')}</SelectItem>
+                  <SelectItem value="high">{t('rfp:settings.high')}</SelectItem>
+                  <SelectItem value="urgent">{t('rfp:settings.urgent')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Scorecard */}
-      <Card className="shadow-card">
-        <CardHeader>
-          <CardTitle className="text-legal-gray flex items-center gap-2">
-            <Target className="h-5 w-5" />
-            Bewertungsmatrix (Scorecard - nur intern)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Definieren Sie die Bewertungskriterien für die spätere Angebotsbewertung
-          </p>
-          
-          {scorecard.map((item, index) => (
-            <Card key={index} className="p-4 border">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <Input
-                    value={item.criterion}
-                    onChange={(e) => updateScorecard(index, "criterion", e.target.value)}
-                    placeholder="Bewertungskriterium"
-                    className="flex-1"
-                  />
-                  <div className="flex items-center gap-2 min-w-24">
-                    <Input
-                      type="number"
-                      value={item.weight}
-                      onChange={(e) => updateScorecard(index, "weight", parseInt(e.target.value) || 0)}
-                      className="w-16 text-center"
-                      min="0"
-                      max="100"
-                    />
-                    <span className="text-sm text-muted-foreground">%</span>
-                  </div>
-                </div>
-                <Textarea
-                  value={item.description}
-                  onChange={(e) => updateScorecard(index, "description", e.target.value)}
-                  placeholder="Beschreibung der Bewertungskriterien..."
-                  rows={2}
-                />
-              </div>
-            </Card>
-          ))}
-          
-          <div className="flex justify-between items-center p-3 bg-primary-soft rounded-lg">
-            <span className="font-medium text-primary">Gesamtgewichtung:</span>
-            <Badge 
-              className={`${
-                scorecard.reduce((sum, item) => sum + item.weight, 0) === 100 
-                  ? "bg-accent text-accent-foreground" 
-                  : "bg-warning text-warning-foreground"
-              }`}
-            >
-              {scorecard.reduce((sum, item) => sum + item.weight, 0)}%
-            </Badge>
           </div>
         </CardContent>
       </Card>
@@ -417,26 +350,22 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
       <AlertDialog 
         open={showApprovalDialog} 
         onOpenChange={(open) => {
-          // Only allow closing if rejection message is shown (Close button clicked)
-          // OR if approval was already granted
           if (!open && (showRejectionMessage || approvalStatus === 'approved')) {
             setShowApprovalDialog(false);
           }
-          // Otherwise, ignore close attempts (prevents ESC/outside-click bypass)
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Approval required</AlertDialogTitle>
+            <AlertDialogTitle>{t('rfp:settings.approvalRequired')}</AlertDialogTitle>
             <AlertDialogDescription>
               {!showRejectionMessage ? (
                 <>
-                  Das ausgewählte Budget ({tracking.budgetClass}) erfordert eine interne Genehmigung.
-                  Bitte bestätigen Sie, dass die Genehmigung vorliegt.
+                  {t('rfp:settings.approvalDesc', { budgetClass: tracking.budgetClass })}
                 </>
               ) : (
                 <span className="text-destructive font-medium">
-                  Please contact Legal Operations
+                  {t('rfp:settings.contactLegalOps')}
                 </span>
               )}
             </AlertDialogDescription>
@@ -445,15 +374,15 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
             {!showRejectionMessage ? (
               <>
                 <AlertDialogCancel onClick={handleReject}>
-                  Not Approved
+                  {t('rfp:settings.notApproved')}
                 </AlertDialogCancel>
                 <AlertDialogAction onClick={handleApprove}>
-                  Approved
+                  {t('rfp:settings.approved')}
                 </AlertDialogAction>
               </>
             ) : (
               <AlertDialogCancel onClick={handleCloseRejection}>
-                Close
+                {t('rfp:settings.close')}
               </AlertDialogCancel>
             )}
           </AlertDialogFooter>
@@ -463,7 +392,7 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
       {/* Navigation */}
       <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
-          Zurück
+          {t('rfp:settings.back')}
         </Button>
         {onSave && (
           <Button variant="outline" onClick={() => {
@@ -477,19 +406,15 @@ export function RFPSettings({ data, onNext, onPrev, onSave }: RFPSettingsProps) 
             };
             onSave?.(settingsData);
           }}>
-            Save as Draft
+            {t('rfp:settings.saveAsDraft')}
           </Button>
         )}
         <Button 
           variant="professional" 
           onClick={handleNext}
-          disabled={
-            !deadline || 
-            scorecard.reduce((sum, item) => sum + item.weight, 0) !== 100 ||
-            (requiresApproval(tracking.budgetClass) && approvalStatus !== 'approved')
-          }
+          disabled={!deadline}
         >
-          Weiter
+          {t('rfp:settings.next')}
         </Button>
       </div>
     </div>
