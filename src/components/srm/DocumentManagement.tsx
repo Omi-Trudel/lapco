@@ -263,7 +263,7 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                   </Button>
                   <Button 
                     onClick={() => uploadDocumentMutation.mutate()}
-                    disabled={uploadDocumentMutation.isPending || !fileName || !fileUrl}
+                    disabled={uploadDocumentMutation.isPending || !file}
                   >
                     {uploadDocumentMutation.isPending ? t('srm:uploading') : t('srm:upload')}
                   </Button>
