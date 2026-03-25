@@ -731,7 +731,7 @@ export default function Mandates() {
                        </SelectTrigger>
                         <SelectContent>
                            {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
-                               {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                               {String(t(`common:matterTypes.${type.matter_type}`, type.matter_name))}
                              </SelectItem>)}
                        </SelectContent>
                      </Select>
@@ -1168,7 +1168,7 @@ export default function Mandates() {
                       </FormControl>
                       <SelectContent>
                          {matterTypes.map(type => <SelectItem key={type.id} value={type.matter_type}>
-                             {t(`common:matterTypes.${type.matter_type}`, type.matter_name)}
+                             {String(t(`common:matterTypes.${type.matter_type}`, type.matter_name))}
                            </SelectItem>)}
                       </SelectContent>
                     </Select>

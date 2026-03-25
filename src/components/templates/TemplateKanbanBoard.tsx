@@ -301,6 +301,7 @@ const CreateTemplateDialog = ({
   isEditMode?: boolean;
   navigate: (path: string) => void;
 }) => {
+  const { t } = useTranslation('common');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
