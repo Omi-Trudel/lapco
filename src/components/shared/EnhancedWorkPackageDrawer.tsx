@@ -60,6 +60,8 @@ interface EnhancedWorkPackageDrawerProps {
 // Use centralized seniority level definitions
 const seniorityLevels = SENIORITY_LEVELS;
 
+// Fee model and status options are defined inside the component to use i18n
+
 export function EnhancedWorkPackageDrawer({ 
   workPackage,
   open, 
