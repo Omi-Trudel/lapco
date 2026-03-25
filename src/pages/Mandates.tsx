@@ -95,7 +95,6 @@ export default function Mandates() {
     activeMandates,
     rfpdMandates,
     archivedMandates,
-    openMandates,
     isLoading: mandatesLoading,
     isError: mandatesError,
     isRefetching: mandatesRefetching,
@@ -123,7 +122,7 @@ export default function Mandates() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
-  const [openExpanded, setOpenExpanded] = useState(false);
+  
   const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
   const [archivedExpanded, setArchivedExpanded] = useState(false);
@@ -144,7 +143,7 @@ export default function Mandates() {
     description: z.string(),
     matter_type: z.string(),
     owner_id: z.string(),
-    status: z.enum(['open', 'active', 'rfpd', 'archived']),
+    status: z.enum(['active', 'rfpd', 'archived', 'instructed']),
     confidential: z.boolean().default(false),
     access_users: z.array(z.string()).default([])
   });
@@ -157,7 +156,7 @@ export default function Mandates() {
       description: "",
       matter_type: "",
       owner_id: "",
-      status: "open" as const,
+      status: "active" as const,
       confidential: false,
       access_users: []
     }
@@ -643,7 +642,7 @@ export default function Mandates() {
         description: mandateToEdit.description || "",
         matter_type: mandateToEdit.matter_type || "",
         owner_id: mandateToEdit.owner_id || "",
-        status: mandateToEdit.status || "open",
+        status: (mandateToEdit.status === 'open' ? 'active' : mandateToEdit.status) || "active",
         confidential: mandateToEdit.confidential || false,
         access_users: currentMembers
       });
@@ -1204,7 +1203,7 @@ export default function Mandates() {
                          </SelectTrigger>
                        </FormControl>
                        <SelectContent>
-                          <SelectItem value="open">{t('mandates:statusOpen')}</SelectItem>
+                          <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
                           <SelectItem value="active">{t('mandates:statusActive')}</SelectItem>
                           <SelectItem value="rfpd">{t('mandates:statusRfpd')}</SelectItem>
                           <SelectItem value="archived">{t('mandates:statusArchived')}</SelectItem>
