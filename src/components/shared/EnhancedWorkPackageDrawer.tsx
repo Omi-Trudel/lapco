@@ -957,7 +957,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "aufwand" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Stundensätze (EUR/h)</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.hourlyRates')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="grid grid-cols-1 gap-4">
@@ -992,14 +992,16 @@ export function EnhancedWorkPackageDrawer({
                     <CardHeader>
                       <div className="flex items-start gap-2">
                         <CardTitle className="text-base text-legal-gray">
-                          Indikativer Gesamtbetrag (optional)
+                          {t('drawer.indicativeAmount')}
                         </CardTitle>
                         <HelpCircle className="h-4 w-4 text-muted-foreground mt-1" />
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
                         {mode === 'external' 
-                          ? 'Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.'
-                          : 'Sie können hier einen erwarteten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient zur internen Budgetplanung und wird nicht an externe Anbieter weitergegeben.'
+                          ? t('drawer.indicativeHelpExternal')
+                          : t('drawer.indicativeHelpInternal')
+                        }
+                      </p>
                         }
                       </p>
                     </CardHeader>
@@ -1016,7 +1018,7 @@ export function EnhancedWorkPackageDrawer({
                           onFocus={() => handleCurrencyFocus('indicative_amount')}
                           onBlur={() => handleCurrencyBlur('indicative_amount')}
                           className="text-right max-w-sm"
-                          placeholder="z.B. 25.000,00"
+                          placeholder={t('drawer.indicativePlaceholder')}
                           disabled={!isPricingEditable}
                         />
                       </div>
@@ -1028,8 +1030,8 @@ export function EnhancedWorkPackageDrawer({
                         <Clock className="h-4 w-4 flex-shrink-0" />
                         <span>
                           {mode === 'external'
-                            ? 'Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.'
-                            : 'Dieser Betrag dient der internen Budgetplanung und ist für externe Anbieter nicht sichtbar.'
+                            ? t('drawer.indicativeNoteExternal')
+                            : t('drawer.indicativeNoteInternal')
                           }
                         </span>
                       </div>
