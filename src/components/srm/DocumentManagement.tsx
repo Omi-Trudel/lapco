@@ -34,12 +34,12 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
 
   const [open, setOpen] = useState(false);
   const [documentType, setDocumentType] = useState<DocumentType>('other');
-  const [fileName, setFileName] = useState('');
-  const [fileUrl, setFileUrl] = useState('');
+  const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
   const [isConfidential, setIsConfidential] = useState(false);
   const [tags, setTags] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
