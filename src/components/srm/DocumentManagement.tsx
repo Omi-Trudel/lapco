@@ -53,13 +53,29 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
   const uploadDocumentMutation = useMutation({
     mutationFn: async () => {
       if (!activeOrg?.org_id) throw new Error('No organization selected');
-      
+      if (!file) throw new Error('No file selected');
+
+      // Upload file to Supabase storage
+      const filePath = `${activeOrg.org_id}/${anbieter_id}/${Date.now()}_${file.name}`;
+      const { error: storageError } = await supabase.storage
+        .from('supplier-documents')
+        .upload(filePath, file);
+
+      if (storageError) throw storageError;
+
+      // Get the public URL (signed URL for private bucket)
+      const { data: { publicUrl } } = supabase.storage
+        .from('supplier-documents')
+        .getPublicUrl(filePath);
+
       await SRMService.uploadDocument({
         anbieter_id,
         organization_id: activeOrg.org_id,
         document_type: documentType,
-        file_name: fileName,
-        file_url: fileUrl,
+        file_name: file.name,
+        file_url: publicUrl,
+        file_size: file.size,
+        mime_type: file.type,
         description,
         expiry_date: expiryDate || undefined,
         is_confidential: isConfidential,
