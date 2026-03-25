@@ -499,7 +499,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
               <SelectContent>
                 {europeanCountries.map(country => (
                   <SelectItem key={country} value={country}>
-                    {country}
+                    {t(`common:jurisdictions.${country}`, country)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -564,7 +564,7 @@ export function AnbieterRateCard({ anbieter }: AnbieterRateCardProps) {
                                 )}
                               </div>
                               <div className="text-xs text-muted-foreground">
-                                {selectedMatterType} • {selectedJurisdiction}
+                                {t(`common:matterTypes.${selectedMatterType}`, selectedMatterType)} • {t(`common:jurisdictions.${selectedJurisdiction}`, selectedJurisdiction)}
                               </div>
                             </div>
                           </TableHead>

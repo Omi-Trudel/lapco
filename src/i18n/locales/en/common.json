@@ -217,5 +217,37 @@
     "audit": "Audit",
     "antitrust": "Antitrust"
   },
-  "matterTypeUndefined": "Undefined"
+  "matterTypeUndefined": "Undefined",
+  "jurisdictions": {
+    "Deutschland": "Germany",
+    "Österreich": "Austria",
+    "Schweiz": "Switzerland",
+    "Frankreich": "France",
+    "Italien": "Italy",
+    "Spanien": "Spain",
+    "Niederlande": "Netherlands",
+    "Belgien": "Belgium",
+    "Polen": "Poland",
+    "Tschechien": "Czech Republic",
+    "Ungarn": "Hungary",
+    "Slowakei": "Slovakia",
+    "Slowenien": "Slovenia",
+    "Kroatien": "Croatia",
+    "Rumänien": "Romania",
+    "Bulgarien": "Bulgaria",
+    "Griechenland": "Greece",
+    "Portugal": "Portugal",
+    "Irland": "Ireland",
+    "Dänemark": "Denmark",
+    "Schweden": "Sweden",
+    "Norwegen": "Norway",
+    "Finnland": "Finland",
+    "Island": "Iceland",
+    "Luxemburg": "Luxembourg",
+    "Malta": "Malta",
+    "Zypern": "Cyprus",
+    "Estland": "Estonia",
+    "Lettland": "Latvia",
+    "Litauen": "Lithuania"
+  }
 }
