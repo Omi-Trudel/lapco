@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +27,6 @@ interface EnhancedQuestionEditorProps {
   answers?: Record<string, any>;
   onAnswerChange?: (questionId: string, answer: any) => void;
   disabled?: boolean;
-  // Required for answer/view mode to load/upload documents
   rfpInvitationId?: string;
   workPackageId?: string;
 }
@@ -41,28 +41,25 @@ export function EnhancedQuestionEditor({
   rfpInvitationId,
   workPackageId
 }: EnhancedQuestionEditorProps) {
+  const { t } = useTranslation('mandates');
   
   // Validate and fix questions on component load with change detection
   const validatedQuestions = React.useMemo(() => {
     const fixed = QuestionTypeValidator.fixQuestions(questions);
     
-    // Detect if questions were corrupted and log warning
     if (QuestionTypeValidator.detectQuestionCorruption(questions)) {
       console.warn('🔍 [EnhancedQuestionEditor] Detected corrupted questions, auto-fixing...');
     }
     
-    // If validation fixed issues, update parent immediately
     const hasChanges = JSON.stringify(questions) !== JSON.stringify(fixed);
     if (hasChanges && fixed.length > 0) {
       console.log('🔍 [EnhancedQuestionEditor] Auto-correcting question data');
-      // Use setTimeout to avoid state update during render
       setTimeout(() => onQuestionsChange(fixed), 0);
     }
     
     return fixed;
   }, [questions, onQuestionsChange]);
 
-  // Debug logging
   console.log('🔍 [EnhancedQuestionEditor] Component rendered with:', {
     questionsCount: questions.length,
     validatedQuestionsCount: validatedQuestions.length,
@@ -87,7 +84,6 @@ export function EnhancedQuestionEditor({
       ...(newQuestionType === 'multiple_choice' && { options: newQuestionOptions.filter(opt => opt.trim()) })
     };
     
-    // Validate the new question before adding
     const validatedQuestion = QuestionTypeValidator.fixQuestion(newQuestion);
     
     console.log('🔍 [EnhancedQuestionEditor.addQuestion] Adding new question:', {
@@ -97,7 +93,6 @@ export function EnhancedQuestionEditor({
     
     onQuestionsChange([...validatedQuestions, validatedQuestion]);
     
-    // Reset state
     setNewQuestionText('');
     setNewQuestionType(null);
     setNewQuestionOptions(['']);
@@ -129,17 +124,13 @@ export function EnhancedQuestionEditor({
     const updatedQuestions = validatedQuestions.map(q => {
       if (q.id === questionId) {
         const updated = { ...q, [field]: value };
-        // Validate the updated question
         return QuestionTypeValidator.fixQuestion(updated);
       }
       return q;
     });
     
     console.log('🔍 [EnhancedQuestionEditor.updateQuestion] Updated question:', {
-      questionId,
-      field,
-      value,
-      updatedCount: updatedQuestions.length
+      questionId, field, value, updatedCount: updatedQuestions.length
     });
     
     onQuestionsChange(updatedQuestions);
@@ -176,10 +167,7 @@ export function EnhancedQuestionEditor({
 
   const handleAnswerChange = (questionId: string, answer: any) => {
     console.log('🔍 [EnhancedQuestionEditor.handleAnswerChange] Answer changed:', {
-      questionId,
-      answer,
-      type: typeof answer,
-      hasCallback: !!onAnswerChange
+      questionId, answer, type: typeof answer, hasCallback: !!onAnswerChange
     });
     
     if (onAnswerChange) {
@@ -187,7 +175,6 @@ export function EnhancedQuestionEditor({
     }
   };
 
-  // Render question based on mode
   const renderQuestion = (question: Question, index: number) => {
     if (mode === 'answer' || mode === 'view') {
       return renderAnswerMode(question, index);
@@ -197,12 +184,8 @@ export function EnhancedQuestionEditor({
 
   const renderEditMode = (question: Question, index: number) => {
     console.log('🔍 [EnhancedQuestionEditor.renderEditMode] Rendering question in edit mode:', {
-      questionId: question.id,
-      questionType: question.type,
-      hasOptions: !!question.options,
-      optionsCount: question.options?.length,
-      disabled,
-      mode
+      questionId: question.id, questionType: question.type, hasOptions: !!question.options,
+      optionsCount: question.options?.length, disabled, mode
     });
     
     return (
@@ -212,10 +195,10 @@ export function EnhancedQuestionEditor({
           <div className="flex-1 space-y-2">
             <div className="flex items-center gap-2">
               <GripVertical className="h-4 w-4 text-muted-foreground" />
-              <Label className="text-sm font-medium">Frage {index + 1}</Label>
+              <Label className="text-sm font-medium">{t('questionEditor.questionN', { n: index + 1 })}</Label>
             </div>
             <Textarea
-              placeholder="Ihre Frage eingeben..."
+              placeholder={t('questionEditor.enterQuestion')}
               value={question.text}
               onChange={(e) => updateQuestion(question.id, 'text', e.target.value)}
               disabled={disabled}
@@ -236,12 +219,11 @@ export function EnhancedQuestionEditor({
         
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">
-            <Label className="text-xs">Typ:</Label>
+            <Label className="text-xs">{t('questionEditor.type')}</Label>
             <Select
               value={question.type}
               onValueChange={(value: "text" | "checkbox" | "multiple_choice") => {
                 console.log('🔍 [EnhancedQuestionEditor] Type change:', { questionId: question.id, from: question.type, to: value });
-                // When changing to multiple_choice, ensure options exist
                 if (value === 'multiple_choice' && (!question.options || question.options.length === 0)) {
                   const updatedQuestion = { ...question, type: value, options: ['Option 1', 'Option 2'] };
                   const validated = QuestionTypeValidator.fixQuestion(updatedQuestion);
@@ -254,12 +236,12 @@ export function EnhancedQuestionEditor({
               disabled={disabled}
             >
               <SelectTrigger className="w-36">
-                <SelectValue placeholder="Typ wählen" />
+                <SelectValue placeholder={t('questionEditor.selectType')} />
               </SelectTrigger>
               <SelectContent className="bg-background border border-border shadow-lg z-50">
-                <SelectItem value="text">Freitext</SelectItem>
-                <SelectItem value="checkbox">Checkbox</SelectItem>
-                <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                <SelectItem value="text">{t('questionEditor.freeText')}</SelectItem>
+                <SelectItem value="checkbox">{t('questionEditor.checkbox')}</SelectItem>
+                <SelectItem value="multiple_choice">{t('questionEditor.multipleChoice')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -270,7 +252,7 @@ export function EnhancedQuestionEditor({
               onCheckedChange={(checked) => updateQuestion(question.id, 'required', checked)}
               disabled={disabled}
             />
-            <Label className="text-xs">Pflichtfeld</Label>
+            <Label className="text-xs">{t('questionEditor.required')}</Label>
           </div>
 
           <div className="flex items-center space-x-2">
@@ -282,14 +264,14 @@ export function EnhancedQuestionEditor({
             />
             <Label htmlFor={`doc_upload_${question.id}`} className="text-xs flex items-center gap-1">
               <Upload className="h-3 w-3" />
-              Dokument-Upload aktivieren
+              {t('questionEditor.enableDocUpload')}
             </Label>
           </div>
         </div>
 
         {question.type === 'multiple_choice' && (
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Antwortoptionen:</Label>
+            <Label className="text-sm font-medium">{t('questionEditor.answerOptions')}</Label>
             {(question.options || []).map((option, optionIndex) => (
               <div key={optionIndex} className="flex gap-2">
                 <Input
@@ -315,9 +297,7 @@ export function EnhancedQuestionEditor({
               size="sm"
               onClick={() => {
                 console.log('🔍 [EnhancedQuestionEditor] Add Option button clicked:', {
-                  questionId: question.id,
-                  currentOptions: question.options,
-                  disabled
+                  questionId: question.id, currentOptions: question.options, disabled
                 });
                 addOption(question.id);
               }}
@@ -325,7 +305,7 @@ export function EnhancedQuestionEditor({
               className="w-full"
             >
               <Plus className="h-3 w-3 mr-1" />
-              Option hinzufügen
+              {t('questionEditor.addOption')}
             </Button>
           </div>
         )}
@@ -343,7 +323,7 @@ export function EnhancedQuestionEditor({
       
       {question.type === 'text' && (
         <Textarea
-          placeholder="Ihre Antwort..."
+          placeholder={t('questionEditor.yourAnswer')}
           value={answers[question.id] || ""}
           onChange={(e) => handleAnswerChange(question.id, e.target.value)}
           disabled={disabled || mode === 'view'}
@@ -365,7 +345,7 @@ export function EnhancedQuestionEditor({
             data-field-name={question.id}
             data-field-type="checkbox"
           />
-          <Label htmlFor={question.id} className="text-sm">Ja</Label>
+          <Label htmlFor={question.id} className="text-sm">{t('questionEditor.yes')}</Label>
         </div>
       )}
       
@@ -387,7 +367,6 @@ export function EnhancedQuestionEditor({
         </RadioGroup>
       )}
 
-      {/* Document upload zone — shown when buyer enabled it */}
       {question.document_upload_enabled && rfpInvitationId && workPackageId && (
         <QuestionDocumentUpload
           questionId={question.id}
@@ -400,6 +379,15 @@ export function EnhancedQuestionEditor({
     </div>
   );
 
+  const questionTypeLabel = (type: string) => {
+    switch (type) {
+      case 'text': return t('questionEditor.freeText');
+      case 'checkbox': return t('questionEditor.checkbox');
+      case 'multiple_choice': return t('questionEditor.multipleChoice');
+      default: return type;
+    }
+  };
+
   return (
     <div className="space-y-4">
       {validatedQuestions.map((question, index) => renderQuestion(question, index))}
@@ -408,9 +396,8 @@ export function EnhancedQuestionEditor({
         <Card className="border-dashed">
           <CardContent className="pt-6">
             {!newQuestionType ? (
-              // Step 1: Question type selection
               <div className="space-y-3">
-                <Label className="text-sm font-medium">Welchen Fragetyp möchten Sie hinzufügen?</Label>
+                <Label className="text-sm font-medium">{t('questionEditor.addQuestionPrompt')}</Label>
                 <div className="grid grid-cols-1 gap-2">
                   <Button
                     variant="outline"
@@ -418,8 +405,8 @@ export function EnhancedQuestionEditor({
                     className="justify-start"
                   >
                     <div className="text-left">
-                      <div className="font-medium">Freitext</div>
-                      <div className="text-xs text-muted-foreground">Offene Antwort mit Textfeld</div>
+                      <div className="font-medium">{t('questionEditor.freeText')}</div>
+                      <div className="text-xs text-muted-foreground">{t('questionEditor.freeTextDesc')}</div>
                     </div>
                   </Button>
                   <Button
@@ -428,8 +415,8 @@ export function EnhancedQuestionEditor({
                     className="justify-start"
                   >
                     <div className="text-left">
-                      <div className="font-medium">Checkbox</div>
-                      <div className="text-xs text-muted-foreground">Ja/Nein Antwort</div>
+                      <div className="font-medium">{t('questionEditor.checkbox')}</div>
+                      <div className="text-xs text-muted-foreground">{t('questionEditor.checkboxDesc')}</div>
                     </div>
                   </Button>
                   <Button
@@ -438,24 +425,23 @@ export function EnhancedQuestionEditor({
                     className="justify-start"
                   >
                     <div className="text-left">
-                      <div className="font-medium">Multiple Choice</div>
-                      <div className="text-xs text-muted-foreground">Auswahl aus vordefinierten Optionen</div>
+                      <div className="font-medium">{t('questionEditor.multipleChoice')}</div>
+                      <div className="text-xs text-muted-foreground">{t('questionEditor.multipleChoiceDesc')}</div>
                     </div>
                   </Button>
                 </div>
               </div>
             ) : (
-              // Step 2: Question details
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <Label className="text-sm font-medium">
-                    Neue {newQuestionType === 'text' ? 'Freitext' : newQuestionType === 'checkbox' ? 'Checkbox' : 'Multiple Choice'} Frage
+                    {t('questionEditor.newQuestion', { type: questionTypeLabel(newQuestionType) })}
                   </Label>
                 </div>
                 
                 <div className="space-y-3">
                   <Textarea
-                    placeholder="Ihre Frage eingeben..."
+                    placeholder={t('questionEditor.enterQuestion')}
                     value={newQuestionText}
                     onChange={(e) => setNewQuestionText(e.target.value)}
                     rows={2}
@@ -464,7 +450,7 @@ export function EnhancedQuestionEditor({
                   
                   {newQuestionType === 'multiple_choice' && (
                     <div className="space-y-2">
-                      <Label className="text-sm font-medium">Antwortoptionen:</Label>
+                      <Label className="text-sm font-medium">{t('questionEditor.answerOptions')}</Label>
                       {newQuestionOptions.map((option, index) => (
                         <div key={index} className="flex gap-2">
                           <Input
@@ -491,7 +477,7 @@ export function EnhancedQuestionEditor({
                         className="w-full"
                       >
                         <Plus className="h-3 w-3 mr-1" />
-                        Option hinzufügen
+                        {t('questionEditor.addOption')}
                       </Button>
                     </div>
                   )}
@@ -503,7 +489,7 @@ export function EnhancedQuestionEditor({
                     onClick={cancelNewQuestion}
                     className="flex-1"
                   >
-                    Abbrechen
+                    {t('questionEditor.cancelBtn')}
                   </Button>
                   <Button 
                     onClick={addQuestion}
@@ -511,7 +497,7 @@ export function EnhancedQuestionEditor({
                     className="flex-1"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Frage hinzufügen
+                    {t('questionEditor.addQuestion')}
                   </Button>
                 </div>
               </div>
