@@ -57,11 +57,11 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
     const trimmed = newEmail.trim().toLowerCase();
     if (!trimmed) return;
     if (!EMAIL_REGEX.test(trimmed)) {
-      setEmailError('Ungültige E-Mail-Adresse');
+      setEmailError(t('invitationEmails.invalidEmail'));
       return;
     }
     if (emails.includes(trimmed)) {
-      setEmailError('E-Mail bereits vorhanden');
+      setEmailError(t('invitationEmails.duplicateEmail'));
       return;
     }
     setEmailError('');
