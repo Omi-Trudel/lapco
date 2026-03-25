@@ -116,7 +116,7 @@ export function InvitationEmailsEditor({ anbieterId }: InvitationEmailsEditorPro
 
         {emails.length === 0 && !isLoading && (
           <p className="text-sm text-muted-foreground italic">
-            Noch keine E-Mail-Adressen hinterlegt. E-Mails werden an den Ansprechpartner gesendet.
+            {t('invitationEmails.noEmails')}
           </p>
         )}
 
