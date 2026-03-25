@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { 
   Sheet, 
   SheetContent, 
@@ -26,7 +27,7 @@ import { EditableScopeSection } from '@/components/ui/editable-scope-section';
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 import { TimesheetDetailModal } from '@/components/mandates/TimesheetDetailModal';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enUS } from 'date-fns/locale';
 
 interface EnhancedWorkPackageDrawerProps {
   workPackage: StandardWorkPackage | null;
@@ -56,20 +57,10 @@ interface EnhancedWorkPackageDrawerProps {
   mandateId?: string; // For WIP tracking
 }
 
-const feeModelOptions = [
-  { value: PRICING_TYPE_VALUES.AUFWAND, label: "Aufwand (Stundenbasiert)", color: "bg-primary/10 text-primary" },
-  { value: PRICING_TYPE_VALUES.FESTPREIS, label: "Festpreis (Pauschale)", color: "bg-accent/10 text-accent" },
-  { value: PRICING_TYPE_VALUES.CAP, label: "Cap (Budgetobergrenze)", color: "bg-warning/10 text-warning" }
-];
-
 // Use centralized seniority level definitions
 const seniorityLevels = SENIORITY_LEVELS;
 
-const statusOptions = [
-  { value: "open", label: "Offen", color: "bg-blue-100 text-blue-800" },
-  { value: "in_progress", label: "In Bearbeitung", color: "bg-yellow-100 text-yellow-800" },
-  { value: "done", label: "Abgeschlossen", color: "bg-green-100 text-green-800" }
-];
+// Fee model and status options are defined inside the component to use i18n
 
 export function EnhancedWorkPackageDrawer({ 
   workPackage,
@@ -88,7 +79,19 @@ export function EnhancedWorkPackageDrawer({
   mandateId
 }: EnhancedWorkPackageDrawerProps) {
   const { toast } = useToast();
-  
+  const { t, i18n } = useTranslation('mandates');
+
+  const feeModelOptions = [
+    { value: PRICING_TYPE_VALUES.AUFWAND, label: t('drawer.feeModelAufwand'), color: "bg-primary/10 text-primary" },
+    { value: PRICING_TYPE_VALUES.FESTPREIS, label: t('drawer.feeModelFestpreis'), color: "bg-accent/10 text-accent" },
+    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" }
+  ];
+
+  const statusOptions = [
+    { value: "open", label: t('drawer.statusOpen'), color: "bg-blue-100 text-blue-800" },
+    { value: "in_progress", label: t('drawer.statusInProgress'), color: "bg-yellow-100 text-yellow-800" },
+    { value: "done", label: t('drawer.statusDone'), color: "bg-green-100 text-green-800" }
+  ];
   // Core work package state
   const [editedWorkPackage, setEditedWorkPackage] = useState<StandardWorkPackage | null>(null);
   
@@ -229,15 +232,15 @@ export function EnhancedWorkPackageDrawer({
       if (result.success) {
         const savedDetails = [];
         if (Object.keys(allData.pricing_data || {}).length > 0) {
-          savedDetails.push(`${Object.keys(allData.pricing_data).length} Preisfelder`);
+          savedDetails.push(`${Object.keys(allData.pricing_data).length} ${t('drawer.pricingFields')}`);
         }
         if (Object.keys(allData.question_answers || {}).length > 0) {
-          savedDetails.push(`${Object.keys(allData.question_answers).length} Antworten`);
+          savedDetails.push(`${Object.keys(allData.question_answers).length} ${t('drawer.answers')}`);
         }
         
         toast({
-          title: status === 'draft' ? "✅ Als Entwurf gespeichert" : "✅ Als Final markiert",
-          description: `Gespeichert: ${savedDetails.join(' + ') || 'Keine Daten'}`,
+          title: status === 'draft' ? `✅ ${t('drawer.savedDraft')}` : `✅ ${t('drawer.savedFinal')}`,
+          description: t('drawer.savedDetails', { details: savedDetails.join(' + ') || t('drawer.noData') }),
         });
         
         if (status === 'submitted') {
@@ -250,8 +253,8 @@ export function EnhancedWorkPackageDrawer({
       console.error('❌ [DRAWER_EXTERNAL_SAVE] Exception:', error);
       console.error('❌ [DRAWER_EXTERNAL_SAVE] Stack trace:', error instanceof Error ? error.stack : 'N/A');
       toast({
-        title: "❌ Speichern fehlgeschlagen",
-        description: error instanceof Error ? error.message : 'Unbekannter Fehler',
+        title: `❌ ${t('drawer.saveFailed')}`,
+        description: error instanceof Error ? error.message : t('drawer.unknownError'),
         variant: "destructive",
       });
     } finally {
@@ -682,7 +685,7 @@ export function EnhancedWorkPackageDrawer({
             </Badge>
             {submissionStatus && (
               <Badge variant={submissionStatus === 'final' ? 'default' : 'secondary'} className="text-xs">
-                {submissionStatus === 'final' ? 'Final' : 'Entwurf'}
+                {submissionStatus === 'final' ? 'Final' : t('drawer.draft')}
               </Badge>
             )}
           </div>
@@ -692,7 +695,7 @@ export function EnhancedWorkPackageDrawer({
           {!isDataLoaded && isExternal && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin" />
-              <span className="ml-2">Daten werden geladen...</span>
+              <span className="ml-2">{t('drawer.loadingData')}</span>
             </div>
           )}
 
@@ -701,7 +704,7 @@ export function EnhancedWorkPackageDrawer({
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="description" className="flex items-center gap-2">
                   <FileText className="h-4 w-4" />
-                  Beschreibung
+                  {t('drawer.description')}
                 </TabsTrigger>
                 <TabsTrigger value="scope" className="flex items-center gap-2">
                   <List className="h-4 w-4" />
@@ -709,13 +712,13 @@ export function EnhancedWorkPackageDrawer({
                 </TabsTrigger>
                 <TabsTrigger value="pricing" className="flex items-center gap-2">
                   <Euro className="h-4 w-4" />
-                  Vergütung
+                  {t('drawer.feeModel')}
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="description" className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Titel</Label>
+                  <Label htmlFor="title">{t('drawer.title')}</Label>
                   <Input
                     id="title"
                     value={editedWorkPackage.title}
@@ -727,7 +730,7 @@ export function EnhancedWorkPackageDrawer({
                 {/* Timesheet Code - only for 'aufwand' pricing type */}
                 {editedWorkPackage.pricing_type === 'aufwand' && buckets && allWorkPackages && (
                   <div className="space-y-2">
-                    <Label htmlFor="timesheet-code">Timesheet-Code</Label>
+                    <Label htmlFor="timesheet-code">{t('drawer.timesheetCode')}</Label>
                     <div className="flex items-center gap-2">
                       <Input
                         id="timesheet-code"
@@ -736,18 +739,17 @@ export function EnhancedWorkPackageDrawer({
                         className="bg-muted/50 text-muted-foreground font-mono"
                       />
                       <Badge variant="secondary" className="text-xs">
-                        Auto-generiert
+                        {t('drawer.autoGenerated')}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Dieser Code wird automatisch basierend auf der Position des Work Packages generiert.
-                      Er dient zur eindeutigen Zuordnung von Zeiterfassungen.
+                      {t('drawer.timesheetCodeHelp')}
                     </p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Beschreibung</Label>
+                  <Label htmlFor="description">{t('drawer.descriptionLabel')}</Label>
                   <Textarea
                     id="description"
                     value={editedWorkPackage.description || ''}
@@ -759,7 +761,7 @@ export function EnhancedWorkPackageDrawer({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="owner">Verantwortlicher</Label>
+                    <Label htmlFor="owner">{t('drawer.owner')}</Label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -773,7 +775,7 @@ export function EnhancedWorkPackageDrawer({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="deadline">Fälligkeitsdatum</Label>
+                    <Label htmlFor="deadline">{t('drawer.deadline')}</Label>
                     <div className="relative">
                       <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -789,7 +791,7 @@ export function EnhancedWorkPackageDrawer({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
+                  <Label htmlFor="status">{t('drawer.status')}</Label>
                   <Select 
                     value={editedWorkPackage.status} 
                     onValueChange={(value) => setEditedWorkPackage(prev => prev ? { ...prev, status: value as "open" | "in_progress" | "done" } : null)}
@@ -816,7 +818,7 @@ export function EnhancedWorkPackageDrawer({
                 <Card className="shadow-card">
                   <CardHeader>
                     <CardTitle className="text-base text-legal-gray">
-                      {mode === 'external' ? 'Fragen beantworten' : 'Fragen'}
+                      {mode === 'external' ? t('drawer.questionsAnswer') : t('drawer.questions')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -854,16 +856,16 @@ export function EnhancedWorkPackageDrawer({
               <TabsContent value="scope" className="space-y-4">
                 <Card className="shadow-card">
                   <CardHeader>
-                    <CardTitle className="text-base text-legal-gray">Annahmen</CardTitle>
+                    <CardTitle className="text-base text-legal-gray">{t('drawer.assumptions')}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {isReadOnly ? (
-                      <p className="text-sm text-muted-foreground">{editedWorkPackage.assumptions || 'Keine Annahmen definiert'}</p>
+                      <p className="text-sm text-muted-foreground">{editedWorkPackage.assumptions || t('drawer.noAssumptions')}</p>
                     ) : (
                       <AutoExpandingTextarea
                         value={editedWorkPackage.assumptions || ''}
                         onChange={(e) => setEditedWorkPackage(prev => prev ? { ...prev, assumptions: e.target.value } : null)}
-                        placeholder="Annahmen für dieses Arbeitspaket..."
+                        placeholder={t('drawer.assumptionsPlaceholder')}
                         minRows={2}
                         maxRows={6}
                       />
@@ -892,7 +894,7 @@ export function EnhancedWorkPackageDrawer({
                           });
                         }}
                         moveTooltip="Move to Out of Scope"
-                        placeholder="Neuen In-Scope Punkt hinzufügen..."
+                        placeholder={t('drawer.inScopePlaceholder')}
                         readOnly={isReadOnly}
                       />
                     </CardContent>
@@ -918,7 +920,7 @@ export function EnhancedWorkPackageDrawer({
                           });
                         }}
                         moveTooltip="Move to In Scope"
-                        placeholder="Neuen Out-of-Scope Punkt hinzufügen..."
+                        placeholder={t('drawer.outScopePlaceholder')}
                         readOnly={isReadOnly}
                       />
                     </CardContent>
@@ -928,7 +930,7 @@ export function EnhancedWorkPackageDrawer({
 
               <TabsContent value="pricing" className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Vergütungsmodell</Label>
+                  <Label>{t('drawer.feeModel')}</Label>
                   <Select 
                     value={editedWorkPackage.pricing_type} 
                     onValueChange={handleFeeModelChange}
@@ -955,7 +957,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "aufwand" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Stundensätze (EUR/h)</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.hourlyRates')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="grid grid-cols-1 gap-4">
@@ -990,14 +992,14 @@ export function EnhancedWorkPackageDrawer({
                     <CardHeader>
                       <div className="flex items-start gap-2">
                         <CardTitle className="text-base text-legal-gray">
-                          Indikativer Gesamtbetrag (optional)
+                          {t('drawer.indicativeAmount')}
                         </CardTitle>
                         <HelpCircle className="h-4 w-4 text-muted-foreground mt-1" />
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
                         {mode === 'external' 
-                          ? 'Sie können hier einen geschätzten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient dem Auftraggeber zur groben Orientierung und ist nicht bindend.'
-                          : 'Sie können hier einen erwarteten Gesamtbetrag für dieses Arbeitspaket angeben. Dies dient zur internen Budgetplanung und wird nicht an externe Anbieter weitergegeben.'
+                          ? t('drawer.indicativeHelpExternal')
+                          : t('drawer.indicativeHelpInternal')
                         }
                       </p>
                     </CardHeader>
@@ -1014,7 +1016,7 @@ export function EnhancedWorkPackageDrawer({
                           onFocus={() => handleCurrencyFocus('indicative_amount')}
                           onBlur={() => handleCurrencyBlur('indicative_amount')}
                           className="text-right max-w-sm"
-                          placeholder="z.B. 25.000,00"
+                          placeholder={t('drawer.indicativePlaceholder')}
                           disabled={!isPricingEditable}
                         />
                       </div>
@@ -1026,8 +1028,8 @@ export function EnhancedWorkPackageDrawer({
                         <Clock className="h-4 w-4 flex-shrink-0" />
                         <span>
                           {mode === 'external'
-                            ? 'Dieser Betrag ist eine unverbindliche Schätzung und dient nur zur Orientierung.'
-                            : 'Dieser Betrag dient der internen Budgetplanung und ist für externe Anbieter nicht sichtbar.'
+                            ? t('drawer.indicativeNoteExternal')
+                            : t('drawer.indicativeNoteInternal')
                           }
                         </span>
                       </div>
@@ -1045,17 +1047,17 @@ export function EnhancedWorkPackageDrawer({
                         <div className="flex items-center gap-2">
                           <TrendingUp className="h-5 w-5 text-primary" />
                           <CardTitle className="text-base text-legal-gray">
-                            WIP - Tatsächlich abgerechnet
+                            {t('drawer.wipTitle')}
                           </CardTitle>
                         </div>
                         {editedWorkPackage.wip_last_updated_at && (
                           <Badge variant="outline" className="text-xs">
-                            Letzter Import: {format(new Date(editedWorkPackage.wip_last_updated_at), 'dd.MM.yyyy', { locale: de })}
+                            {t('drawer.wipLastImport')}: {format(new Date(editedWorkPackage.wip_last_updated_at), 'dd.MM.yyyy', { locale: i18n.language?.startsWith('en') ? enUS : de })}
                           </Badge>
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
-                        Summe der tatsächlich abgerechneten Stunden aus Timesheet-Exporten.
+                        {t('drawer.wipHelp')}
                       </p>
                     </CardHeader>
                     <CardContent>
@@ -1086,16 +1088,16 @@ export function EnhancedWorkPackageDrawer({
                         {editedWorkPackage.pricing_details?.indicative_amount && 
                          editedWorkPackage.pricing_details.indicative_amount > 0 && (
                           <div className="border-t pt-4 mt-4">
-                            <div className="text-sm font-medium mb-3">Budget-Vergleich</div>
+                            <div className="text-sm font-medium mb-3">{t('drawer.budgetComparison')}</div>
                             <div className="grid grid-cols-2 gap-4 mb-3">
                               <div className="space-y-1">
-                                <div className="text-xs text-muted-foreground">Indikativ (Budget)</div>
+                                <div className="text-xs text-muted-foreground">{t('drawer.indicativeBudget')}</div>
                                 <div className="text-base font-medium">
                                   {formatGermanCurrency(editedWorkPackage.pricing_details.indicative_amount)}
                                 </div>
                               </div>
                               <div className="space-y-1">
-                                <div className="text-xs text-muted-foreground">WIP (Abgerechnet)</div>
+                                <div className="text-xs text-muted-foreground">{t('drawer.wipBilled')}</div>
                                 <div className="text-base font-medium">
                                   {formatGermanCurrency(editedWorkPackage.wip_total_billed || 0)}
                                 </div>
@@ -1109,20 +1111,20 @@ export function EnhancedWorkPackageDrawer({
                               
                               let badgeVariant: "default" | "secondary" | "destructive" | "outline" = "outline";
                               let badgeColor = "text-green-600 bg-green-50 border-green-200";
-                              let statusText = "Im Budget";
+                              let statusText = t('drawer.inBudget');
                               
                               if (utilization > 100) {
                                 badgeColor = "text-red-600 bg-red-50 border-red-200";
-                                statusText = "Über Budget";
+                                statusText = t('drawer.overBudget');
                               } else if (utilization > 80) {
                                 badgeColor = "text-amber-600 bg-amber-50 border-amber-200";
-                                statusText = "Budget-Warnung";
+                                statusText = t('drawer.budgetWarning');
                               }
                               
                               return (
                                 <div className="space-y-2">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-sm">Auslastung: {utilization}%</span>
+                                    <span className="text-sm">{t('drawer.utilization')}: {utilization}%</span>
                                     <Badge variant="outline" className={badgeColor}>
                                       {statusText}
                                     </Badge>
@@ -1142,7 +1144,7 @@ export function EnhancedWorkPackageDrawer({
                                   <div className={`text-sm font-medium ${
                                     difference >= 0 ? 'text-green-600' : 'text-red-600'
                                   }`}>
-                                    {difference >= 0 ? 'Verbleibend: ' : 'Überschreitung: '}
+                                    {difference >= 0 ? `${t('drawer.remaining')}: ` : `${t('drawer.exceeded')}: `}
                                     {formatGermanCurrency(Math.abs(difference))}
                                   </div>
                                 </div>
@@ -1156,7 +1158,7 @@ export function EnhancedWorkPackageDrawer({
                           <div className="flex items-start gap-2 text-xs p-3 rounded-md border bg-muted/50 text-muted-foreground">
                             <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
                             <span>
-                              Noch keine Timesheet-Daten importiert. WIP-Werte werden nach dem ersten Datenimport angezeigt.
+                              {t('drawer.wipNoData')}
                             </span>
                           </div>
                         )}
@@ -1168,7 +1170,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "festpreis" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Pauschalbetrag</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.fixedFee')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center gap-2">
@@ -1188,7 +1190,7 @@ export function EnhancedWorkPackageDrawer({
                         />
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">
-                        Fester Betrag für das gesamte Arbeitspaket, unabhängig vom tatsächlichen Zeitaufwand.
+                        {t('drawer.fixedFeeHelp')}
                       </p>
                     </CardContent>
                   </Card>
@@ -1197,7 +1199,7 @@ export function EnhancedWorkPackageDrawer({
                 {editedWorkPackage.pricing_type === "cap" && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Cap-Budget mit Stundensätzen</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.capBudget')}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-3">
@@ -1206,7 +1208,7 @@ export function EnhancedWorkPackageDrawer({
                             <span className="w-32 text-left font-medium">{level.label}:</span>
                             <Input
                               type="number"
-                              placeholder="Stunden"
+                              placeholder={t('drawer.hours')}
                               className="w-20"
                               min="0"
                               step="0.5"
@@ -1236,7 +1238,7 @@ export function EnhancedWorkPackageDrawer({
                       
                       <div className="border-t pt-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-legal-gray">Gesamt Cap-Betrag:</span>
+                          <span className="text-sm font-medium text-legal-gray">{t('drawer.totalCapAmount')}:</span>
                           <span className="text-sm text-muted-foreground">€</span>
                           <Input
                             type="text"
@@ -1253,13 +1255,13 @@ export function EnhancedWorkPackageDrawer({
                           />
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                          Maximale Kostenbegrenzung bei stundenbasierter Abrechnung. Über diese Grenze hinaus fallen keine weiteren Kosten an.
+                          {t('drawer.capHelp')}
                         </p>
                         <div className="text-xs text-muted-foreground mt-2">
-                          Indikative Summe: {formatGermanCurrency(calculateCapIndicativeAmount())}
+                          {t('drawer.indicativeSum')}: {formatGermanCurrency(calculateCapIndicativeAmount())}
                           {calculateCapIndicativeAmount() > parseFloat(localPricingData.cap_amount || '0') && (
                             <span className="text-amber-600 ml-2">
-                              ⚠️ Überschreitet Cap-Betrag
+                              ⚠️ {t('drawer.exceedsCap')}
                             </span>
                           )}
                         </div>
@@ -1273,13 +1275,13 @@ export function EnhancedWorkPackageDrawer({
                 {isExternal && (
                   <Card className="shadow-card">
                     <CardHeader>
-                      <CardTitle className="text-base text-legal-gray">Kommentare</CardTitle>
+                      <CardTitle className="text-base text-legal-gray">{t('drawer.comments')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <AutoExpandingTextarea
                         value={comments}
                         onChange={(e) => setComments(e.target.value)}
-                        placeholder="Zusätzliche Kommentare oder Anmerkungen..."
+                        placeholder={t('drawer.commentsPlaceholder')}
                         minRows={3}
                         maxRows={8}
                         disabled={isReadOnly}
@@ -1296,19 +1298,19 @@ export function EnhancedWorkPackageDrawer({
 
         <SheetFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>
-            Abbrechen
+            {t('drawer.cancel')}
           </Button>
           {!isReadOnly && (
             <>
               {isExternal && submissionStatus !== 'final' && (
                 <Button variant="outline" onClick={handleSave} disabled={isSaving}>
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Als Entwurf speichern
+                  {t('drawer.saveDraft')}
                 </Button>
               )}
               <Button variant="professional" onClick={isExternal ? handleSubmit : handleSave} disabled={isSaving}>
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                {isExternal ? 'Als Final markieren' : saveButtonText}
+                {isExternal ? t('drawer.markFinal') : (saveButtonText === 'Speichern' ? t('drawer.save') : saveButtonText)}
               </Button>
             </>
           )}
