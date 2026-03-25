@@ -217,5 +217,37 @@
     "audit": "Audit",
     "antitrust": "Kartellrecht"
   },
-  "matterTypeUndefined": "Nicht definiert"
+  "matterTypeUndefined": "Nicht definiert",
+  "jurisdictions": {
+    "Deutschland": "Deutschland",
+    "Österreich": "Österreich",
+    "Schweiz": "Schweiz",
+    "Frankreich": "Frankreich",
+    "Italien": "Italien",
+    "Spanien": "Spanien",
+    "Niederlande": "Niederlande",
+    "Belgien": "Belgien",
+    "Polen": "Polen",
+    "Tschechien": "Tschechien",
+    "Ungarn": "Ungarn",
+    "Slowakei": "Slowakei",
+    "Slowenien": "Slowenien",
+    "Kroatien": "Kroatien",
+    "Rumänien": "Rumänien",
+    "Bulgarien": "Bulgarien",
+    "Griechenland": "Griechenland",
+    "Portugal": "Portugal",
+    "Irland": "Irland",
+    "Dänemark": "Dänemark",
+    "Schweden": "Schweden",
+    "Norwegen": "Norwegen",
+    "Finnland": "Finnland",
+    "Island": "Island",
+    "Luxemburg": "Luxemburg",
+    "Malta": "Malta",
+    "Zypern": "Zypern",
+    "Estland": "Estland",
+    "Lettland": "Lettland",
+    "Litauen": "Litauen"
+  }
 }
