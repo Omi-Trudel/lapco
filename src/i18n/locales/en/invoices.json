@@ -9,8 +9,8 @@
   },
   
   "filters": {
-    "searchPlaceholder": "Search by invoice number, mandate, or provider...",
-    "allMandates": "All Mandates",
+    "searchPlaceholder": "Search by invoice number, matter, or provider...",
+    "allMandates": "All Matters",
     "filterByStatus": "Filter by status",
     "allStatuses": "All Statuses"
   },
@@ -25,7 +25,7 @@
   "table": {
     "invoiceNumber": "Invoice Number",
     "version": "Version",
-    "mandate": "Mandate",
+    "mandate": "Matter",
     "anbieter": "Provider",
     "date": "Date",
     "totalAmount": "Total Amount",

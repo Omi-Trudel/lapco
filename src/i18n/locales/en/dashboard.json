@@ -3,14 +3,14 @@
   "welcome": "Welcome",
   "overview": "Overview",
   "recentActivity": "Recent Activity",
-  "activeMandates": "Active Mandates",
+  "activeMandates": "Active Matters",
   "activeRfps": "Active RFPs",
   "lawFirmsOnPanel": "Law Firms on Panel",
   "budgetOverview": "Budget Overview",
   "quickStart": "Quick Start",
   "createNewRfp": "Create New RfP",
-  "viewAllMandates": "View All Mandates",
-  "noActiveMandates": "No active mandates",
+  "viewAllMandates": "View All Matters",
+  "noActiveMandates": "No active matters",
   "loadingDashboard": "Loading dashboard...",
 
   "budgetByLegalAreas": "Budget by Legal Areas",
@@ -26,12 +26,12 @@
   "quickStartActions": {
     "rfps": "RfPs",
     "rfpsDesc": "Overview of all tenders",
-    "mandates": "Mandates",
+    "mandates": "Matters",
     "mandatesDesc": "For specific legal matters",
     "proposalComparison": "Proposal Comparison",
     "proposalComparisonDesc": "For multiple preferred law firms",
     "templates": "Templates",
-    "templatesDesc": "Manage mandate templates"
+    "templatesDesc": "Manage matter templates"
   },
 
   "recentActivities": {
