@@ -333,5 +333,36 @@
     "back": "Back",
     "saveAsDraft": "Save as Draft",
     "next": "Next"
+  },
+
+  "invitation": {
+    "ownDatabase": "Provider Database",
+    "panelLists": "Panel Lists",
+    "manualEntry": "Manual Entry",
+    "firmDatabase": "Law Firm Database",
+    "searchPlaceholder": "Search by firm name or specialization...",
+    "filter": "Filter",
+    "loadingFirms": "Loading law firms...",
+    "specializations": "Specializations",
+    "noSpecializations": "No specializations listed",
+    "details": "Details",
+    "performance": "Performance",
+    "matters": "Matters",
+    "contact": "Contact",
+    "noFirmsFound": "No law firms found",
+    "panelListsTitle": "Panel Lists",
+    "firms": "firms",
+    "select": "Select",
+    "manualEmailEntry": "Manual Email Entry",
+    "manualEmailDesc": "Enter email addresses of law firms not in your database.",
+    "emailPlaceholder": "example@lawfirm.com",
+    "remove": "Remove",
+    "addEmail": "+ Add Email",
+    "selectedFirmsTitle": "Selected Law Firms & Recipients",
+    "selected": "selected",
+    "noEmailStored": "No email address stored",
+    "back": "Back",
+    "saveAsDraft": "Save as Draft",
+    "next": "Next"
   }
 }

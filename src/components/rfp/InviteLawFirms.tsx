@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ interface Anbieter {
 }
 
 export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsProps) {
+  const { t } = useTranslation(['rfp', 'common']);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFirms, setSelectedFirms] = useState<string[]>([]);
@@ -41,11 +43,8 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
   const [anbieter, setAnbieter] = useState<Anbieter[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load existing data when component mounts or data changes
   useEffect(() => {
     if (data) {
-      // Load RFP data
-      
       if (data.selectedFirms) {
         setSelectedFirms(data.selectedFirms);
       }
@@ -97,21 +96,21 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
     {
       id: "ip-panel",
       name: "IP/IT Panel 2024",
-      description: "Spezialisierte Kanzleien für Intellectual Property",
+      description: "Specialized firms for Intellectual Property",
       firms: ["Taylor Wessing", "Bird & Bird", "Bardehle Pagenberg"],
       count: 12
     },
     {
       id: "employment-panel",
       name: "Employment Law Panel",
-      description: "Arbeitsrecht-spezialisierte Sozietäten",
+      description: "Employment law specialized firms",
       firms: ["Kliemt.HR Lawyers", "Luther", "CMS"],
       count: 8
     },
     {
       id: "namwolf-panel",
       name: "NAMWOLF Diversity Panel",
-      description: "Diverse Kanzleien nach NAMWOLF-Kriterien",
+      description: "Diverse firms per NAMWOLF criteria",
       firms: ["Minority-owned firms", "Women-owned practices"],
       count: 15
     }
@@ -146,7 +145,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
     const invitationData = {
       selectedFirms,
       manualEmails: manualEmails.filter(email => email.trim() !== ""),
-      selectedPanels: [] // Could be extended to track panel selections
+      selectedPanels: []
     };
     onNext(invitationData);
   };
@@ -155,9 +154,9 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
     <div className="space-y-6">
       <Tabs defaultValue="database" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="database">Eigene Datenbank</TabsTrigger>
-          <TabsTrigger value="panels">Panel-Listen</TabsTrigger>
-          <TabsTrigger value="manual">Manuelle Eingabe</TabsTrigger>
+          <TabsTrigger value="database">{t('rfp:invitation.ownDatabase')}</TabsTrigger>
+          <TabsTrigger value="panels">{t('rfp:invitation.panelLists')}</TabsTrigger>
+          <TabsTrigger value="manual">{t('rfp:invitation.manualEntry')}</TabsTrigger>
         </TabsList>
 
         {/* Own Database */}
@@ -166,7 +165,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Building2 className="h-5 w-5" />
-                Kanzlei-Datenbank
+                {t('rfp:invitation.firmDatabase')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -174,20 +173,20 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                 <div className="flex-1 relative">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Nach Kanzlei oder Fachgebiet suchen..."
+                    placeholder={t('rfp:invitation.searchPlaceholder')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
                   />
                 </div>
                 <Button variant="outline">
-                  Filter
+                  {t('rfp:invitation.filter')}
                 </Button>
               </div>
 
               {loading ? (
                 <div className="flex justify-center py-8">
-                  <div className="text-muted-foreground">Lade Kanzleien...</div>
+                  <div className="text-muted-foreground">{t('rfp:invitation.loadingFirms')}</div>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -218,7 +217,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                             
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                               <div>
-                                <span className="font-medium text-legal-gray block">Fachgebiete:</span>
+                                <span className="font-medium text-legal-gray block">{t('rfp:invitation.specializations')}:</span>
                                 <div className="flex flex-wrap gap-1 mt-1">
                                   {firm.specialties && firm.specialties.length > 0 ? (
                                     firm.specialties.map(spec => (
@@ -227,13 +226,13 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                                       </Badge>
                                     ))
                                   ) : (
-                                    <span className="text-muted-foreground text-xs">Keine Fachgebiete angegeben</span>
+                                    <span className="text-muted-foreground text-xs">{t('rfp:invitation.noSpecializations')}</span>
                                   )}
                                 </div>
                               </div>
                               
                               <div>
-                                <span className="font-medium text-legal-gray block">Details:</span>
+                                <span className="font-medium text-legal-gray block">{t('rfp:invitation.details')}:</span>
                                 <div className="space-y-1 mt-1">
                                   {firm.category && (
                                     <div className="flex items-center gap-1 text-muted-foreground">
@@ -251,14 +250,14 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                               </div>
                               
                               <div>
-                                <span className="font-medium text-legal-gray block">Performance:</span>
+                                <span className="font-medium text-legal-gray block">{t('rfp:invitation.performance')}:</span>
                                 <div className="space-y-1 mt-1">
                                   {firm.mandate_count !== null && (
-                                    <span className="text-muted-foreground">Mandate: {firm.mandate_count}</span>
+                                    <span className="text-muted-foreground">{t('rfp:invitation.matters')}: {firm.mandate_count}</span>
                                   )}
                                   {firm.ansprechpartner && (
                                     <div className="text-muted-foreground text-xs">
-                                      Kontakt: {firm.ansprechpartner}
+                                      {t('rfp:invitation.contact')}: {firm.ansprechpartner}
                                     </div>
                                   )}
                                 </div>
@@ -271,7 +270,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                   ))}
                   {filteredFirms.length === 0 && !loading && (
                     <div className="text-center py-8 text-muted-foreground">
-                      Keine Kanzleien gefunden
+                      {t('rfp:invitation.noFirmsFound')}
                     </div>
                   )}
                 </div>
@@ -286,7 +285,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Users className="h-5 w-5" />
-                Panel-Listen
+                {t('rfp:invitation.panelListsTitle')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -297,7 +296,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
                           <h3 className="font-semibold text-legal-gray">{panel.name}</h3>
-                          <Badge variant="outline">{panel.count} Kanzleien</Badge>
+                          <Badge variant="outline">{panel.count} {t('rfp:invitation.firms')}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground mb-3">{panel.description}</p>
                         <div className="flex flex-wrap gap-1">
@@ -309,7 +308,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                         </div>
                       </div>
                       <Button variant="outline" size="sm">
-                        Auswählen
+                        {t('rfp:invitation.select')}
                       </Button>
                     </div>
                   </CardContent>
@@ -325,19 +324,19 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
             <CardHeader>
               <CardTitle className="text-legal-gray flex items-center gap-2">
                 <Mail className="h-5 w-5" />
-                Manuelle E-Mail-Eingabe
+                {t('rfp:invitation.manualEmailEntry')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Geben Sie E-Mail-Adressen von Kanzleien ein, die nicht in Ihrer Datenbank sind.
+                {t('rfp:invitation.manualEmailDesc')}
               </p>
               
               {manualEmails.map((email, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
                     type="email"
-                    placeholder="beispiel@kanzlei.de"
+                    placeholder={t('rfp:invitation.emailPlaceholder')}
                     value={email}
                     onChange={(e) => updateManualEmail(index, e.target.value)}
                     className="flex-1"
@@ -347,14 +346,14 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                       variant="outline"
                       onClick={() => removeManualEmail(index)}
                     >
-                      Entfernen
+                      {t('rfp:invitation.remove')}
                     </Button>
                   )}
                 </div>
               ))}
               
               <Button variant="outline" onClick={addManualEmail} className="w-full">
-                + E-Mail hinzufügen
+                {t('rfp:invitation.addEmail')}
               </Button>
             </CardContent>
           </Card>
@@ -367,13 +366,13 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
           <CardHeader>
             <CardTitle className="text-legal-gray flex items-center gap-2">
               <Mail className="h-5 w-5" />
-              Ausgewählte Kanzleien & Empfänger
+              {t('rfp:invitation.selectedFirmsTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2 mb-4">
               <Badge className="bg-primary text-primary-foreground">
-                {selectedFirms.length} ausgewählt
+                {selectedFirms.length} {t('rfp:invitation.selected')}
               </Badge>
             </div>
             <div className="space-y-3">
@@ -403,7 +402,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
                         </div>
                       ) : (
                         <p className="text-xs text-destructive mt-1">
-                          Keine E-Mail-Adresse hinterlegt
+                          {t('rfp:invitation.noEmailStored')}
                         </p>
                       )}
                     </div>
@@ -418,7 +417,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
       {/* Navigation */}
       <div className="flex justify-between items-center">
         <Button variant="outline" onClick={onPrev}>
-          Zurück
+          {t('rfp:invitation.back')}
         </Button>
         {onSave && (
           <Button variant="outline" onClick={() => {
@@ -429,7 +428,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
             };
             onSave?.(invitationData);
           }}>
-            Save as Draft
+            {t('rfp:invitation.saveAsDraft')}
           </Button>
         )}
         <Button 
@@ -437,7 +436,7 @@ export function InviteLawFirms({ data, onNext, onPrev, onSave }: InviteLawFirmsP
           onClick={handleNext}
           disabled={selectedFirms.length === 0 && manualEmails.every(email => email.trim() === "")}
         >
-          Weiter
+          {t('rfp:invitation.next')}
         </Button>
       </div>
     </div>
