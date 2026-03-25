@@ -232,10 +232,10 @@ export function EnhancedWorkPackageDrawer({
       if (result.success) {
         const savedDetails = [];
         if (Object.keys(allData.pricing_data || {}).length > 0) {
-          savedDetails.push(`${Object.keys(allData.pricing_data).length} Preisfelder`);
+          savedDetails.push(`${Object.keys(allData.pricing_data).length} ${t('drawer.pricingFields')}`);
         }
         if (Object.keys(allData.question_answers || {}).length > 0) {
-          savedDetails.push(`${Object.keys(allData.question_answers).length} Antworten`);
+          savedDetails.push(`${Object.keys(allData.question_answers).length} ${t('drawer.answers')}`);
         }
         
         toast({
