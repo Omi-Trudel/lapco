@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { 
   Sheet, 
   SheetContent, 
@@ -26,7 +27,7 @@ import { EditableScopeSection } from '@/components/ui/editable-scope-section';
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 import { TimesheetDetailModal } from '@/components/mandates/TimesheetDetailModal';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { de, enUS } from 'date-fns/locale';
 
 interface EnhancedWorkPackageDrawerProps {
   workPackage: StandardWorkPackage | null;
@@ -88,7 +89,7 @@ export function EnhancedWorkPackageDrawer({
   mandateId
 }: EnhancedWorkPackageDrawerProps) {
   const { toast } = useToast();
-  
+  const { t, i18n } = useTranslation('mandates');
   // Core work package state
   const [editedWorkPackage, setEditedWorkPackage] = useState<StandardWorkPackage | null>(null);
   
