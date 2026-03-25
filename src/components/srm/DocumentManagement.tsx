@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,9 +11,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, FileText, Download, Trash2, Lock } from 'lucide-react';
+import { Plus, FileText, Download, Trash2, Lock, Upload, X } from 'lucide-react';
 import { SRMService } from '@/services/srmService';
 import { useOrganization } from '@/providers/OrganizationProvider';
+import { supabase } from '@/integrations/supabase/client';
 import { formatDistanceToNow } from 'date-fns';
 import { de, enGB } from 'date-fns/locale';
 import type { DocumentType } from '@/types/srm';
@@ -33,12 +34,12 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
 
   const [open, setOpen] = useState(false);
   const [documentType, setDocumentType] = useState<DocumentType>('other');
-  const [fileName, setFileName] = useState('');
-  const [fileUrl, setFileUrl] = useState('');
+  const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
   const [isConfidential, setIsConfidential] = useState(false);
   const [tags, setTags] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -52,13 +53,29 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
   const uploadDocumentMutation = useMutation({
     mutationFn: async () => {
       if (!activeOrg?.org_id) throw new Error('No organization selected');
-      
+      if (!file) throw new Error('No file selected');
+
+      // Upload file to Supabase storage
+      const filePath = `${activeOrg.org_id}/${anbieter_id}/${Date.now()}_${file.name}`;
+      const { error: storageError } = await supabase.storage
+        .from('supplier-documents')
+        .upload(filePath, file);
+
+      if (storageError) throw storageError;
+
+      // Get the public URL (signed URL for private bucket)
+      const { data: { publicUrl } } = supabase.storage
+        .from('supplier-documents')
+        .getPublicUrl(filePath);
+
       await SRMService.uploadDocument({
         anbieter_id,
         organization_id: activeOrg.org_id,
         document_type: documentType,
-        file_name: fileName,
-        file_url: fileUrl,
+        file_name: file.name,
+        file_url: publicUrl,
+        file_size: file.size,
+        mime_type: file.type,
         description,
         expiry_date: expiryDate || undefined,
         is_confidential: isConfidential,
@@ -104,13 +121,13 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
   });
 
   const resetForm = () => {
-    setFileName('');
-    setFileUrl('');
+    setFile(null);
     setDescription('');
     setExpiryDate('');
     setIsConfidential(false);
     setTags('');
     setDocumentType('other');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const getDocumentTypeLabel = (type: DocumentType) => {
@@ -154,26 +171,46 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="file-name">{t('srm:fileName')}</Label>
-                  <Input
-                    id="file-name"
-                    value={fileName}
-                    onChange={(e) => setFileName(e.target.value)}
-                    placeholder={t('srm:fileNamePlaceholder')}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="file-url">{t('srm:fileUrl')}</Label>
-                  <Input
-                    id="file-url"
-                    value={fileUrl}
-                    onChange={(e) => setFileUrl(e.target.value)}
-                    placeholder="https://..."
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t('srm:fileUrlHint')}
-                  </p>
+                  <Label>{t('srm:file')}</Label>
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                    {!file ? (
+                      <>
+                        <Upload className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground mb-2">
+                          {t('srm:clickToSelectFile')}
+                        </p>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) setFile(f);
+                          }}
+                          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+                          className="max-w-xs mx-auto"
+                        />
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-center gap-4">
+                        <FileText className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-sm font-medium">{file.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({(file.size / 1024).toFixed(0)} KB)
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setFile(null);
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -226,7 +263,7 @@ export function DocumentManagement({ anbieter_id }: DocumentManagementProps) {
                   </Button>
                   <Button 
                     onClick={() => uploadDocumentMutation.mutate()}
-                    disabled={uploadDocumentMutation.isPending || !fileName || !fileUrl}
+                    disabled={uploadDocumentMutation.isPending || !file}
                   >
                     {uploadDocumentMutation.isPending ? t('srm:uploading') : t('srm:upload')}
                   </Button>

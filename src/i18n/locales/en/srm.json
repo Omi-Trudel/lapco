@@ -122,6 +122,8 @@
   "documentType": "Document Type",
   "fileName": "File Name",
   "fileNamePlaceholder": "e.g. Contract_2024.pdf",
+  "file": "File",
+  "clickToSelectFile": "Click to select a file or drag and drop",
   "fileUrl": "File URL",
   "fileUrlHint": "URL to the document in storage (e.g. Supabase Storage, Google Drive, etc.)",
   "expiryDate": "Expiry Date",
