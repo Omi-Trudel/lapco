@@ -444,7 +444,7 @@ export class ExcelStyleProposalService {
               type: 'pricing_item',
               level: 3,
               parent_id: pricingId,
-              title: 'Festpreis',
+              title: 'fixed_price',
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
                 const externalSubmission = externalSubmissions?.find(sub => 
