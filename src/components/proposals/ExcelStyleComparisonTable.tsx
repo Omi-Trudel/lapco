@@ -545,7 +545,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calculator className="h-5 w-5" />
-            Excel-Style Arbeitspaket-Vergleich
+            {t('proposals:comparisonTable.excelStyleComparison')}
           </CardTitle>
         </CardHeader>
         <CardContent>
