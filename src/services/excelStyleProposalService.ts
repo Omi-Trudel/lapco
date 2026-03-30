@@ -333,9 +333,8 @@ export class ExcelStyleProposalService {
                 };
               }
 
-              // Show "nicht angegeben" for anbieter with submissions but no data for this work package
               return {
-                pricing_summary: 'nicht angegeben',
+                pricing_summary: 'not_provided',
                 status: 'not_provided' as const
               };
             })
