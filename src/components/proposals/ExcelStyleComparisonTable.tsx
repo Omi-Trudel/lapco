@@ -240,9 +240,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           <div className="space-y-1">
             {cellData.pricing_summary && (
               <div className="font-medium text-sm">
-                {cellData.pricing_summary}
+                {translatePricingSummary(cellData.pricing_summary)}
                 {anbieter.overall_status === 'draft' && cellData.pricing_summary !== 'n/a' && (
-                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
                 )}
               </div>
             )}
@@ -253,13 +253,13 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       case 'question_item':
         return (
           <div className="text-sm">
-            {cellData.text && cellData.text !== 'Keine Antwort' && cellData.text !== 'Nicht beantwortet' ? 
+            {cellData.text && cellData.text !== 'not_provided' ? 
               <span className="text-foreground">{cellData.text}</span> :
-              <span className="text-muted-foreground italic">Keine Antwort</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.noAnswer')}</span>
             }
             {anbieter.overall_status === 'draft' && cellData.text && 
-             cellData.text !== 'Keine Antwort' && cellData.text !== 'Nicht beantwortet' && (
-              <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+             cellData.text !== 'not_provided' && (
+              <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
             )}
           </div>
         );
