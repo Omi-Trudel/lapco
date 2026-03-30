@@ -26,10 +26,10 @@
     "invited": "Invited",
     "submitted": "Submitted",
     "inProgress": "In Progress",
-    "providers": "Providers",
+    "providers": "Panel Firms",
     "draft": "Draft",
     "notProvided": "Not Provided",
-    "providersSelected": "Providers Selected"
+    "providersSelected": "Panel Firms Selected"
   },
   
   "proposalActions": {
