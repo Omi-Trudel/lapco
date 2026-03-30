@@ -133,8 +133,12 @@ export function EnhancedWorkPackageDrawer({
       
       const storedTotalAmount = workPackage.pricing_details?.total_amount;
       const storedCapAmount = workPackage.pricing_details?.cap_amount;
+      const storedRetainerAmount = workPackage.pricing_details?.monthly_retainer_amount;
+      const storedRetainerHours = workPackage.pricing_details?.monthly_retainer_hours;
       setFixedFeeDisplay(formatGermanCurrency(storedTotalAmount !== null && storedTotalAmount !== undefined ? storedTotalAmount : 50000));
       setCapAmountDisplay(formatGermanCurrency(storedCapAmount !== null && storedCapAmount !== undefined ? storedCapAmount : 100000));
+      setMonthlyRetainerDisplay(storedRetainerAmount ? formatGermanCurrency(storedRetainerAmount) : '');
+      setMonthlyRetainerHoursDisplay(storedRetainerHours ? storedRetainerHours.toString() : '');
     }
   }, [workPackage]);
 
