@@ -123,6 +123,8 @@ export default function Mandates() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
+  const [jurisdiction, setJurisdiction] = useState<string>("");
+  const [matterCategory, setMatterCategory] = useState<string>("");
   
   const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
