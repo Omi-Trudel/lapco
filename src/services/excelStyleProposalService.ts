@@ -602,8 +602,8 @@ export class ExcelStyleProposalService {
               type: 'pricing_item',
               level: 3,
               parent_id: pricingId,
-              title: 'Indikative Gesamtsumme',
-              description: 'Geschätzter Gesamtbetrag basierend auf Stundensätzen',
+              title: 'indicative_total',
+              description: 'Estimated total based on hourly rates',
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
                 const externalSubmission = externalSubmissions?.find(sub => 
