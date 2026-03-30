@@ -1,42 +1,53 @@
 
 
-## Add "Monthly Retainer" Fee Model
+## Add Jurisdiction & Advisory/Contentious Fields to Matter Creation
 
 ### Understanding
 
-You want a 4th fee model option called **"Monthly Retainer"** added to the Fee Model dropdown in the work package drawer. When selected, two cards appear:
+You want two new dropdown fields added to the matter creation form on the Mandates page, placed **below** the existing dropdowns (Matter Type, Owner, Template):
 
-1. **"Monthly Retainer"** card — identical layout to the existing Fixed Fee card (€ currency input for the monthly retainer amount)
-2. **"Monthly Retainer Hours"** card — a separate card with a numerical input field and "h" abbreviation to the right (like the €/h pattern in hourly rates)
+1. **Jurisdiction** — A searchable dropdown listing all countries. When the user types, the list filters to matching results (combobox with search). Country list sourced from a static ISO 3166-1 list (no external API needed — hardcoded ~250 countries).
 
-This applies to ALL work package drawers across matters and Matter Scoping Templates.
+2. **Advisory/Contentious** — A simple dropdown with exactly two options: "Advisory" and "Contentious".
 
-### Files to Change
+Both values need to be persisted to the database.
 
-**1. `src/constants/pricingTypes.ts`** — Add `MONTHLY_RETAINER: 'monthly_retainer'` to all constant maps (values, labels, English labels, legacy mappings, color function).
+### Plan
 
-**2. `src/types/workpackage.ts`** — Extend `pricing_type` union to include `'monthly_retainer'`. Add `monthly_retainer_amount?: number | null` and `monthly_retainer_hours?: number | null` to `pricing_details`.
+#### 1. Database Migration
+Add two new columns to the `mandates` table:
+- `jurisdiction TEXT NULL` — stores the ISO country code (e.g. "DE", "US")
+- `matter_category TEXT NULL` — stores "advisory" or "contentious"
 
-**3. `src/components/shared/EnhancedWorkPackageDrawer.tsx`**:
-- Add monthly retainer to `feeModelOptions` array
-- Add state for `monthlyRetainerDisplay` (currency) and `monthlyRetainerHoursDisplay` (number)
-- Initialize from `pricing_details` in the `useEffect`
-- Add currency handlers for `monthly_retainer_amount` in `handleCurrencyFocus`/`handleCurrencyBlur`/`getCurrencyDisplayValue`
-- Render two new cards when `pricing_type === 'monthly_retainer'`:
-  - Card 1: "Monthly Retainer" with `€ [input]` (same as Fixed Fee card)
-  - Card 2: "Monthly Retainer Hours" with `[input] h`
-- Update `scanAllFields` to handle the new pricing type's fields
+#### 2. Create Country List Utility
+**New file: `src/utils/countries.ts`**
+- Export a static array of `{ code: string, name: string }` for all ~250 countries (ISO 3166-1), sorted alphabetically by name
+- Source: standard ISO list hardcoded (reliable, no API dependency)
 
-**4. `src/i18n/locales/en/mandates.json`** — Add translation keys: `drawer.feeModelMonthlyRetainer`, `drawer.monthlyRetainer`, `drawer.monthlyRetainerHelp`, `drawer.monthlyRetainerHours`, `drawer.monthlyRetainerHoursHelp`.
+#### 3. Create Searchable Country Combobox Component
+**New file: `src/components/ui/country-combobox.tsx`**
+- Uses the existing `Popover` + `Command` (cmdk) components already in the project
+- Renders a button trigger showing selected country, opens a popover with `CommandInput` for search filtering and `CommandList` with country items
+- Props: `value`, `onValueChange`, `placeholder`
 
-**5. `src/i18n/locales/de/mandates.json`** — Add German equivalents.
+#### 4. Update Mandates Page
+**File: `src/pages/Mandates.tsx`**
+- Add state: `jurisdiction` and `matterCategory`
+- Add the two new fields in a new row below the existing dropdowns row:
+  - Country combobox for Jurisdiction
+  - Standard `Select` for Advisory/Contentious
+- Include both values in `mandateData` passed to `createMandateFromService`
 
-**6. `src/components/templates/MigratedTemplateWorkflowBoard.tsx`** — Add `'monthly_retainer'` to the pricing_type cast union.
+#### 5. Update Translations
+**Files: `src/i18n/locales/en/mandates.json` and `de/mandates.json`**
+- Add keys: `jurisdiction`, `selectJurisdiction`, `matterCategory`, `advisory`, `contentious`
+
+#### 6. Update useMandateService (if needed)
+Ensure the mandate service passes `jurisdiction` and `matter_category` through to the Supabase insert.
 
 ### Technical Details
 
-- The monthly retainer amount uses the same German currency formatting as Fixed Fee (`formatGermanCurrency`/`parseGermanCurrency`)
-- The hours field is a plain numeric input (no currency formatting), with "h" text displayed to the right
-- Both values stored in `pricing_details.monthly_retainer_amount` and `pricing_details.monthly_retainer_hours`
-- Badge color: a new distinct color class (e.g. `bg-purple-100 text-purple-800`)
+- The searchable country dropdown uses the **cmdk** library (`Command` component) already installed, combined with `Popover` — this is the standard shadcn/ui combobox pattern
+- Country list is ~250 entries, small enough to be hardcoded (no API calls, instant load)
+- The `matter_category` column uses plain text rather than an enum to keep it flexible
 
