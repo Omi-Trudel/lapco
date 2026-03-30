@@ -84,10 +84,10 @@
     "negotiationRecommended": "Negotiation recommended",
     "keyInsights": "Key Insights",
     "complete": "complete",
-    "providersSubmitted": "of {{total}} providers have submitted their proposals.",
+    "providersSubmitted": "of {{total}} panel firms have submitted their proposals.",
     "highPriceSpread": "High price spread of {{percentage}} indicates significant negotiation opportunities.",
     "outlierProposals": "proposal(s) deviate significantly from the market average.",
-    "suitableForNegotiation": "provider(s) could be suitable for negotiations."
+    "suitableForNegotiation": "panel firm(s) could be suitable for negotiations."
   },
 
   "comparisonTable": {
