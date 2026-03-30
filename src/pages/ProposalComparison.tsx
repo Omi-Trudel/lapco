@@ -282,6 +282,23 @@ export default function ProposalComparison() {
         throw new Error(error);
       }
       
+      // Send instruction email to the winning firm
+      try {
+        const { error: emailError } = await supabase.functions.invoke('send-instruction-email', {
+          body: {
+            rfpId: proposalComparison.rfp_id,
+            anbieterId: selectedWinner.id,
+            mandateTitle: proposalComparison.title || '',
+            baseUrl: window.location.origin,
+          }
+        });
+        if (emailError) {
+          console.error('Instruction email failed:', emailError);
+        }
+      } catch (emailErr) {
+        console.error('Instruction email invocation error:', emailErr);
+      }
+
       toast({
         title: t('proposals:award.mandateAwarded'),
         description: t('proposals:award.mandateAwardedDesc', { firm: selectedWinner.firm })

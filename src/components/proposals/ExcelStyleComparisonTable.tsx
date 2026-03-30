@@ -447,6 +447,26 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       
       console.log('[handleAcceptProposal] Success!');
       setAcceptedAnbieterId(anbieterId);
+      
+      // Send instruction email to the winning firm
+      try {
+        const { error: emailError } = await supabase.functions.invoke('send-instruction-email', {
+          body: {
+            rfpId,
+            anbieterId,
+            mandateTitle: tableData?.title || '',
+            baseUrl: window.location.origin,
+          }
+        });
+        if (emailError) {
+          console.error('[handleAcceptProposal] Email sending failed:', emailError);
+        } else {
+          console.log('[handleAcceptProposal] Instruction email sent successfully');
+        }
+      } catch (emailErr) {
+        console.error('[handleAcceptProposal] Email invocation error:', emailErr);
+      }
+
       toast({
         title: t('proposals:comparisonTable.proposalAccepted'),
         description: t('proposals:comparisonTable.proposalAcceptedDesc'),
