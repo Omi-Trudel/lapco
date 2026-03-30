@@ -569,9 +569,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                 <UITableRow className="border-b-2">
                   <TableHead className="text-left font-semibold border-r-2 border-border sticky left-0 bg-background z-10">
                     <div className="flex items-center justify-between">
-                      <span>RFP Struktur</span>
+                      <span>{t('proposals:comparisonTable.rfpStructure')}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">expand/collapse</span>
+                        <span className="text-xs text-muted-foreground">{t('proposals:comparisonTable.expandCollapse')}</span>
                         <Button
                           variant="ghost"
                           size="sm"
