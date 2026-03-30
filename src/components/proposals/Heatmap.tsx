@@ -137,7 +137,7 @@ export function Heatmap({ proposals, phases, selectedMetric }: HeatmapProps) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-1/3">Arbeitspaket</TableHead>
+                    <TableHead className="w-1/3">{t('proposals:comparisonTable.workPackage')}</TableHead>
                     {proposals.map(proposal => (
                       <TableHead key={proposal.id} className="text-center min-w-28">
                         {proposal.mask}

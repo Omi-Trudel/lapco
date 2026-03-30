@@ -60,6 +60,7 @@ export function ProposalColumn({
   isShortlisted,
   onShortlist
 }: ProposalColumnProps) {
+  const { t } = useTranslation(['proposals']);
   const [expandedPhases, setExpandedPhases] = useState<string[]>([]);
 
   const togglePhase = (phaseId: string) => {
