@@ -39,6 +39,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   rfpTitle = "RFP Comparison",
   matterType = "Legal Matter"
 }) => {
+  const { t } = useTranslation(['proposals', 'common']);
   const { toast } = useToast();
   const [tableData, setTableData] = useState<ExcelStyleTableData | null>(null);
   const [loading, setLoading] = useState(true);
