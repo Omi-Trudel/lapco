@@ -19,6 +19,10 @@ const CATEGORY_ICONS = {
 // Sprint 1 features to highlight
 const SPRINT_1_ROUTES = ['/providers', '/mandates', '/rfp', '/auctions', '/proposals', '/admin', '/budget'];
 
+// Sort routes: bold (Sprint 1) first, then the rest
+const sortRoutes = (routes: string[]) =>
+  [...routes].sort((a, b) => (SPRINT_1_ROUTES.includes(b) ? 1 : 0) - (SPRINT_1_ROUTES.includes(a) ? 1 : 0));
+
 // Special route overrides for procurement category
 const PROCUREMENT_ROUTE_OVERRIDES: Record<string, { path: string }> = {
   '/admin': { path: '/admin?tab=templates' }
@@ -88,14 +92,15 @@ export default function Demo() {
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-2">
                 Process Flow
               </h2>
-              <div className="flex gap-4 pb-2">
+              <div className="flex gap-4 pb-2 items-stretch">
                 {processCategories.map((key, index) => {
                 const category = NAVIGATION_CATEGORIES[key];
                 const Icon = CATEGORY_ICONS[key];
                 const isLast = index === processCategories.length - 1;
-                return <div key={key} className="flex items-start gap-4 flex-1">
-                      <Card className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-[1.02] border-2 hover:border-primary flex-1 bg-card" onClick={() => handleCategoryClick(key)}>
-                        <div className="flex flex-col space-y-3">
+                const sortedRoutes = sortRoutes(category.routes);
+                return <div key={key} className="flex items-stretch gap-4 flex-1">
+                      <Card className="p-6 cursor-pointer hover:shadow-lg transition-all hover:scale-[1.02] border-2 hover:border-primary flex-1 bg-card h-full" onClick={() => handleCategoryClick(key)}>
+                        <div className="flex flex-col space-y-3 h-full">
                           <div className="flex items-center gap-3 min-h-[56px]">
                             <Icon className="h-6 w-6 text-primary" />
                             <h3 className="font-semibold text-lg text-card-foreground">{category.title}</h3>
@@ -103,9 +108,9 @@ export default function Demo() {
                           <p className="text-sm text-muted-foreground min-h-[66px]">{category.subtitle}</p>
                           
                           {/* Feature Links */}
-                          {category.routes.length > 0 && <div className="pt-3 border-t border-border mt-2">
+                          {sortedRoutes.length > 0 && <div className="pt-3 border-t border-border mt-2 flex-1">
                               <ul className="space-y-1.5">
-                          {category.routes.map(route => {
+                          {sortedRoutes.map(route => {
                             const override = key === 'procurement' ? PROCUREMENT_ROUTE_OVERRIDES[route] : undefined;
                             const displayTitle = override ? getProcurementOverrideTitle(route) : getRouteTitle(route);
                             return <li key={route}>
@@ -145,7 +150,7 @@ export default function Demo() {
                         {/* Feature Links */}
                         {category.routes.filter(r => r !== '/settings').length > 0 && <div className="pt-3 border-t border-border mt-2">
                             <ul className="space-y-1.5">
-                              {category.routes.filter(r => r !== '/settings').map(route => <li key={route}>
+                              {sortRoutes(category.routes.filter(r => r !== '/settings')).map(route => <li key={route}>
                                   <button onClick={e => handleRouteClick(e, route)} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors w-full text-left group">
                                     <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                                     <span className={`hover:underline ${SPRINT_1_ROUTES.includes(route) ? 'font-bold text-foreground' : ''}`}>{getRouteTitle(route)}</span>
