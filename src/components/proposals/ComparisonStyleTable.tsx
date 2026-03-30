@@ -59,8 +59,8 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
     } catch (error: any) {
       console.error('Error loading comparison data:', error);
       toast({
-        title: 'Fehler beim Laden',
-        description: 'Vergleichsdaten konnten nicht geladen werden.',
+        title: t('proposals:comparisonTable.loadError'),
+        description: t('proposals:comparisonTable.loadErrorDesc'),
         variant: 'destructive'
       });
     } finally {
