@@ -301,32 +301,29 @@ export class ExcelStyleProposalService {
                   ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(key)
                 );
                 
-                // Generate pricing summary based on template pricing_type
+                // Generate pricing summary based on template pricing_type (use i18n keys)
                 let pricingSummary = '';
                 if (actualPricingType === 'festpreis') {
-                  // Fixed price: single value
                   const amount = pricingData.fixed_price || pricingData.festpreis || pricingData.total_amount;
                   if (amount !== undefined && amount !== null) {
-                    pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
+                    pricingSummary = `fixed_price:${Number(amount)}`;
                   } else {
-                    pricingSummary = 'Festpreis: nicht angegeben';
+                    pricingSummary = 'fixed_price_not_provided';
                   }
                 } else if (actualPricingType === 'cap') {
-                  // Cap: hourly rates up to a cap amount
                   const capAmount = pricingData.cap_amount || pricingData.cap;
                   if (capAmount !== undefined && capAmount !== null) {
-                    pricingSummary = `Cap: €${Number(capAmount).toLocaleString('de-DE')}`;
+                    pricingSummary = `cap:${Number(capAmount)}`;
                   } else {
-                    pricingSummary = 'Cap: nicht angegeben';
+                    pricingSummary = 'cap_not_provided';
                   }
                 } else {
-                  // Aufwand: hourly rates with optional indicative total
                   if (pricingData.indicative_amount !== undefined && pricingData.indicative_amount !== null) {
-                    pricingSummary = `Aufwand: ~€${Number(pricingData.indicative_amount).toLocaleString('de-DE')}`;
+                    pricingSummary = `time_material:${Number(pricingData.indicative_amount)}`;
                   } else if (Object.keys(pricingData).some(key => key.includes('rate') || key.includes('stundensatz'))) {
-                    pricingSummary = 'Aufwand (Stundensätze)';
+                    pricingSummary = 'time_material_rates';
                   } else {
-                    pricingSummary = 'nicht angegeben';
+                    pricingSummary = 'not_provided';
                   }
                 }
                 
