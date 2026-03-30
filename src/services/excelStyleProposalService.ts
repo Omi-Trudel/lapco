@@ -351,7 +351,7 @@ export class ExcelStyleProposalService {
               type: 'questions',
               level: 2,
               parent_id: wpId,
-              title: 'Fragen',
+              title: 'questions',
               expandable: true,
               anbieter_data: anbieterColumns.map(() => ({ text: '' }))
             };
