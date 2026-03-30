@@ -250,7 +250,12 @@
     "draft": "Entwurf",
     "feeModelAufwand": "Aufwand (Stundenbasiert)",
     "feeModelFestpreis": "Festpreis (Pauschale)",
-    "feeModelCap": "Cap (Budgetobergrenze)"
+    "feeModelCap": "Cap (Budgetobergrenze)",
+    "feeModelMonthlyRetainer": "Monatlicher Retainer",
+    "monthlyRetainer": "Monatlicher Retainer",
+    "monthlyRetainerHelp": "Fester monatlicher Retainer-Betrag für laufende Rechtsberatung.",
+    "monthlyRetainerHours": "Monatliche Retainer-Stunden",
+    "monthlyRetainerHoursHelp": "Anzahl der im monatlichen Retainer enthaltenen Stunden."
   },
 
   "questionEditor": {

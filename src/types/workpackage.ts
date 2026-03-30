@@ -88,6 +88,8 @@ export interface StandardWorkPackage {
      * - Stored as number (EUR) or null if not provided
      */
     indicative_amount?: number | null;
+    monthly_retainer_amount?: number | null;
+    monthly_retainer_hours?: number | null;
   };
   
   // Additional fields

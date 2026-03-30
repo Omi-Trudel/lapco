@@ -108,6 +108,8 @@ export function getPricingTypeColor(value: string | undefined): string {
       return 'bg-accent/10 text-accent';
     case PRICING_TYPE_VALUES.CAP:
       return 'bg-destructive/10 text-destructive';
+    case PRICING_TYPE_VALUES.MONTHLY_RETAINER:
+      return 'bg-purple-100 text-purple-800';
     default:
       return 'bg-muted/10 text-muted-foreground';
   }
