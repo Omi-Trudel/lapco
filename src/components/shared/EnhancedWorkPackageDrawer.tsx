@@ -513,6 +513,8 @@ export function EnhancedWorkPackageDrawer({
         value = editedWorkPackage?.pricing_details?.total_amount;
       } else if (field === 'cap_amount') {
         value = editedWorkPackage?.pricing_details?.cap_amount;
+      } else if (field === 'monthly_retainer_amount') {
+        value = editedWorkPackage?.pricing_details?.monthly_retainer_amount;
       }
     }
     
