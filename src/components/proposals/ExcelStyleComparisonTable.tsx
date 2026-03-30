@@ -664,7 +664,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                             ${row.type === 'work_package' ? 'font-medium' : ''}
                             ${row.level >= 2 ? 'text-sm' : ''}
                           `}>
-                            {row.title}
+                            {translateRowTitle(row.title)}
                           </div>
                           {row.description && (
                             <div className="text-xs text-muted-foreground mt-1">
