@@ -33,6 +33,7 @@ export interface StandardWorkPackage {
   
   // Status and ownership - Enhanced for mandate context
   status: "open" | "in_progress" | "done";
+
   owner_id?: string | null;
   owner?: string; // Legacy compatibility - display name
   deadline?: string | null;
