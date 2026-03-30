@@ -167,7 +167,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Anbieter ausgewählt</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.providersSelected')}</div>
               <div className="text-xl font-semibold text-primary">{selected_anbieter.length}</div>
             </div>
             <div className="text-center">
