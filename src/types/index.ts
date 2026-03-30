@@ -55,6 +55,8 @@ export interface CreateMandateData {
   owner_id?: string;
   organization_id?: string;
   confidential?: boolean;
+  jurisdiction?: string;
+  matter_category?: string;
 }
 
 export interface RFPInvitation {
