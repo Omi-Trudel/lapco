@@ -485,9 +485,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertTriangle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">Keine Vergleichsdaten verfügbar</p>
+          <p className="text-muted-foreground mb-4">{t('proposals:comparisonTable.noComparisonData')}</p>
           <p className="text-sm text-muted-foreground">
-            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten.'}
+            {!rfpId ? t('proposals:comparisonTable.selectRfp') : t('proposals:comparisonTable.errorLoadingRfp')}
           </p>
         </div>
       </div>
