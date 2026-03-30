@@ -157,7 +157,7 @@ export default function AnbieterDetails() {
                   <TabsTrigger value="performance">{t('anbieter:performance')}</TabsTrigger>
                   <TabsTrigger value="assessments">{t('anbieter:assessments')}</TabsTrigger>
                   <TabsTrigger value="documents">{t('anbieter:documents')}</TabsTrigger>
-                  <TabsTrigger value="reporting">{t('anbieter:reporting')}</TabsTrigger>
+                  
                 </TabsList>
 
                 <TabsContent value="profile">
