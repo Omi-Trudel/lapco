@@ -552,7 +552,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           {tableData.anbieter_columns.length === 0 && (
             <Alert className="mb-4">
               <AlertDescription>
-                Keine Anbieter gefunden. Bitte prüfen Sie die Einladungen dieses RFPs.
+                {t('proposals:comparisonTable.noProviders')}
               </AlertDescription>
             </Alert>
           )}
