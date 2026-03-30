@@ -1218,6 +1218,77 @@ export function EnhancedWorkPackageDrawer({
                   </Card>
                 )}
 
+                {editedWorkPackage.pricing_type === "monthly_retainer" && (
+                  <>
+                    <Card className="shadow-card">
+                      <CardHeader>
+                        <CardTitle className="text-base text-legal-gray">{t('drawer.monthlyRetainer')}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">€</span>
+                          <Input
+                            type="text"
+                            data-testid="monthly-retainer-amount"
+                            data-field-name="monthly_retainer_amount"
+                            data-field-type="currency"
+                            value={getCurrencyDisplayValue('monthly_retainer_amount')}
+                            onChange={(e) => handleCurrencyInputChange('monthly_retainer_amount', e.target.value)}
+                            onFocus={() => handleCurrencyFocus('monthly_retainer_amount')}
+                            onBlur={() => handleCurrencyBlur('monthly_retainer_amount')}
+                            className="text-right"
+                            placeholder="0,00"
+                            disabled={!isPricingEditable}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {t('drawer.monthlyRetainerHelp')}
+                        </p>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="shadow-card">
+                      <CardHeader>
+                        <CardTitle className="text-base text-legal-gray">{t('drawer.monthlyRetainerHours')}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            data-testid="monthly-retainer-hours"
+                            data-field-name="monthly_retainer_hours"
+                            data-field-type="number"
+                            value={monthlyRetainerHoursDisplay}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMonthlyRetainerHoursDisplay(val);
+                              const numVal = parseFloat(val);
+                              if (!isNaN(numVal) && editedWorkPackage) {
+                                setEditedWorkPackage(prev => prev ? {
+                                  ...prev,
+                                  pricing_details: {
+                                    ...prev.pricing_details,
+                                    monthly_retainer_hours: numVal
+                                  }
+                                } : null);
+                              }
+                            }}
+                            className="text-right max-w-[200px]"
+                            placeholder="0"
+                            min="0"
+                            step="1"
+                            disabled={!isPricingEditable}
+                          />
+                          <span className="text-sm text-muted-foreground">h</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {t('drawer.monthlyRetainerHoursHelp')}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </>
+                )}
+
                 {editedWorkPackage.pricing_type === "cap" && (
                   <Card className="shadow-card">
                     <CardHeader>
