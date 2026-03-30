@@ -355,6 +355,16 @@ export function EnhancedWorkPackageDrawer({
         });
         break;
         
+      case 'monthly_retainer':
+        console.log('🔍 [SCAN_FIELDS] Processing MONTHLY_RETAINER fields');
+        ['monthly_retainer_amount', 'monthly_retainer_hours'].forEach(field => {
+          if (effectivePricingData[field] !== undefined && effectivePricingData[field] !== null && effectivePricingData[field] !== '') {
+            pricingFieldData[field] = effectivePricingData[field];
+            console.log(`🔍 [SCAN_FIELDS] Monthly Retainer: ${field} = ${effectivePricingData[field]}`);
+          }
+        });
+        break;
+        
       default:
         // Fallback: Process all pricing data if pricing type is unknown
         console.warn(`⚠️ [SCAN_FIELDS] Unknown pricing type: ${pricingType}, processing all pricing data`);
