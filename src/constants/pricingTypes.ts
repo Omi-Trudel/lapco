@@ -38,7 +38,8 @@ export const FEE_MODEL_TO_PRICING_TYPE = {
 export const PRICING_TYPE_TO_FEE_MODEL = {
   [PRICING_TYPE_VALUES.AUFWAND]: 'Aufwand',
   [PRICING_TYPE_VALUES.FESTPREIS]: 'Festpreis',
-  [PRICING_TYPE_VALUES.CAP]: 'Cap'
+  [PRICING_TYPE_VALUES.CAP]: 'Cap',
+  [PRICING_TYPE_VALUES.MONTHLY_RETAINER]: 'Monthly Retainer'
 } as const;
 
 // Type definitions
