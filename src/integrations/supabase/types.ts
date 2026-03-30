@@ -2858,6 +2858,8 @@ export type Database = {
           frozen_at: string | null
           id: string
           is_proposal_template: boolean | null
+          jurisdiction: string | null
+          matter_category: string | null
           matter_type: string | null
           organization_id: string | null
           owner_id: string
@@ -2878,6 +2880,8 @@ export type Database = {
           frozen_at?: string | null
           id?: string
           is_proposal_template?: boolean | null
+          jurisdiction?: string | null
+          matter_category?: string | null
           matter_type?: string | null
           organization_id?: string | null
           owner_id: string
@@ -2898,6 +2902,8 @@ export type Database = {
           frozen_at?: string | null
           id?: string
           is_proposal_template?: boolean | null
+          jurisdiction?: string | null
+          matter_category?: string | null
           matter_type?: string | null
           organization_id?: string | null
           owner_id?: string
