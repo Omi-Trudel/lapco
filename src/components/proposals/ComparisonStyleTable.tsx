@@ -155,7 +155,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
               </Button>
               <Button variant="outline" size="sm" onClick={() => setShowTermsGrid(!showTermsGrid)}>
                 <Calculator className="h-4 w-4 mr-2" />
-                Konditionen
+                {t('proposals:comparisonTable.conditions')}
               </Button>
               <Button variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-2" />
