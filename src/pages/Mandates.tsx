@@ -28,6 +28,7 @@ import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, ChevronUp, Edit, Lock, AlertCircle, RefreshCw, Archive, ArchiveRestore } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CountryCombobox } from "@/components/ui/country-combobox";
 import { MandateSkeletonLoader } from "@/components/shared/MandateSkeletonLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -122,6 +123,8 @@ export default function Mandates() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>("");
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
+  const [jurisdiction, setJurisdiction] = useState<string>("");
+  const [matterCategory, setMatterCategory] = useState<string>("");
   
   const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
@@ -360,7 +363,9 @@ export default function Mandates() {
         matter_type: selectedMatterType || getMatterType(title.trim()),
         owner_id: targetOwnerId,
         organization_id: activeOrgId,
-        confidential: isConfidential
+        confidential: isConfidential,
+        jurisdiction: jurisdiction || undefined,
+        matter_category: matterCategory || undefined
       };
 
       // Create mandate with validated data
@@ -427,6 +432,8 @@ export default function Mandates() {
       setSelectedMatterType("");
       setSelectedOwnerId("");
       setIsConfidential(false);
+      setJurisdiction("");
+      setMatterCategory("");
       setShowForm(false);
     } catch (error: any) {
       console.error("Failed to create mandate:", error);
@@ -780,6 +787,29 @@ export default function Mandates() {
                            </div>}
                        </DropdownMenuContent>
                      </DropdownMenu>
+                   </div>
+
+                   <div className="flex gap-3 items-center flex-wrap">
+                     <div>
+                       <label className="text-sm font-medium">{t('mandates:jurisdiction')}</label>
+                       <CountryCombobox
+                         value={jurisdiction}
+                         onValueChange={setJurisdiction}
+                         placeholder={t('mandates:selectJurisdiction')}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-sm font-medium">{t('mandates:matterCategory')}</label>
+                       <Select value={matterCategory} onValueChange={setMatterCategory}>
+                         <SelectTrigger className="w-48">
+                           <SelectValue placeholder={t('mandates:selectMatterCategory')} />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="advisory">{t('mandates:advisory')}</SelectItem>
+                           <SelectItem value="contentious">{t('mandates:contentious')}</SelectItem>
+                         </SelectContent>
+                       </Select>
+                     </div>
                    </div>
                    
                    <div className="flex items-center space-x-2">
