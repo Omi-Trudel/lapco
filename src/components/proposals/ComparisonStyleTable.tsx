@@ -59,8 +59,8 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
     } catch (error: any) {
       console.error('Error loading comparison data:', error);
       toast({
-        title: 'Fehler beim Laden',
-        description: 'Vergleichsdaten konnten nicht geladen werden.',
+        title: t('proposals:comparisonTable.loadError'),
+        description: t('proposals:comparisonTable.loadErrorDesc'),
         variant: 'destructive'
       });
     } finally {
@@ -89,7 +89,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   };
 
   const formatCurrency = (amount: number | null | undefined) => {
-    if (amount == null) return 'Nicht angegeben';
+    if (amount == null) return t('proposals:comparisonTable.notProvided');
     return new Intl.NumberFormat('de-DE', {
       style: 'currency',
       currency: 'EUR',
@@ -101,11 +101,11 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   const getStatusBadge = (status: 'submitted' | 'draft' | 'not_provided') => {
     switch (status) {
       case 'submitted':
-        return <Badge variant="default" className="text-xs bg-green-100 text-green-800 border-green-200"><CheckCircle className="h-3 w-3 mr-1" />Eingereicht</Badge>;
+        return <Badge variant="default" className="text-xs bg-green-100 text-green-800 border-green-200"><CheckCircle className="h-3 w-3 mr-1" />{t('proposals:comparisonTable.submitted')}</Badge>;
       case 'draft':
-        return <Badge variant="outline" className="text-xs bg-yellow-100 text-yellow-800 border-yellow-200"><Clock className="h-3 w-3 mr-1" />Entwurf</Badge>;
+        return <Badge variant="outline" className="text-xs bg-yellow-100 text-yellow-800 border-yellow-200"><Clock className="h-3 w-3 mr-1" />{t('proposals:comparisonTable.draft')}</Badge>;
       case 'not_provided':
-        return <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600 border-gray-200"><AlertTriangle className="h-3 w-3 mr-1" />Nicht bereitgestellt</Badge>;
+        return <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600 border-gray-200"><AlertTriangle className="h-3 w-3 mr-1" />{t('proposals:status.notProvided')}</Badge>;
       default:
         return <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-600 border-gray-200"><AlertTriangle className="h-3 w-3 mr-1" />n/a</Badge>;
     }
@@ -116,7 +116,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Lade Vergleichsdaten...</p>
+          <p className="text-muted-foreground">{t('proposals:comparisonTable.loadingComparison')}</p>
         </div>
       </div>
     );
@@ -127,9 +127,9 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <AlertTriangle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-muted-foreground mb-4">Keine Vergleichsdaten verfügbar</p>
+          <p className="text-muted-foreground mb-4">{t('proposals:comparisonTable.noComparisonData')}</p>
           <p className="text-sm text-muted-foreground">
-            {!rfpId ? 'Bitte wählen Sie ein RFP aus.' : 'Fehler beim Laden der RFP-Daten.'}
+            {!rfpId ? t('proposals:comparisonTable.selectRfp') : t('proposals:comparisonTable.errorLoadingRfp')}
           </p>
         </div>
       </div>
@@ -146,20 +146,20 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-2xl">{comparisonData.mandate_title}</CardTitle>
-              <p className="text-muted-foreground">{getMatterTypeDisplayName(comparisonData.matter_type)} | {selected_anbieter.length} Anbieter ausgewählt</p>
+              <p className="text-muted-foreground">{getMatterTypeDisplayName(comparisonData.matter_type)} | {selected_anbieter.length} {t('proposals:comparisonTable.providersSelected')}</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowRateMatrix(!showRateMatrix)}>
                 <BarChart3 className="h-4 w-4 mr-2" />
-                Stundensätze
+                {t('proposals:comparisonTable.hourlyRates')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setShowTermsGrid(!showTermsGrid)}>
                 <Calculator className="h-4 w-4 mr-2" />
-                Konditionen
+                {t('proposals:comparisonTable.conditions')}
               </Button>
               <Button variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-2" />
-                Export
+                {t('proposals:actions.export')}
               </Button>
             </div>
           </div>
@@ -167,23 +167,23 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Anbieter ausgewählt</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.providersSelected')}</div>
               <div className="text-xl font-semibold text-primary">{selected_anbieter.length}</div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Eingereicht</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.submitted')}</div>
               <div className="text-xl font-semibold text-success">
                 {anbieter_submissions.filter(s => s.overall_status === 'submitted').length}
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">In Bearbeitung</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.inProgress')}</div>
               <div className="text-xl font-semibold text-warning">
                 {anbieter_submissions.filter(s => s.overall_status === 'draft').length}
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Phasen</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.phases')}</div>
               <div className="text-xl font-semibold">{phases.length}</div>
             </div>
           </div>
@@ -195,7 +195,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Arbeitspaket-Vergleich
+            {t('proposals:comparisonTable.workPackageComparison')}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -209,7 +209,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
               </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
+                  <TableHead className="text-left">{t('proposals:comparisonTable.phaseWorkPackage')}</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
@@ -244,7 +244,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                               )}
                               {phase.name}
                               <Badge variant="outline" className="ml-2 text-xs">
-                                {phase.work_packages.length} Arbeitspakete
+                                {phase.work_packages.length} {t('proposals:comparisonTable.workPackages')}
                               </Badge>
                             </CollapsibleTrigger>
                           </Collapsible>
@@ -284,12 +284,12 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           )}
                                           <div className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
                                             <Badge variant="outline" className="text-xs">
-                                              {workPackage.pricing_type === 'festpreis' ? 'Festpreis' : 'Aufwand'}
+                                              {workPackage.pricing_type === 'festpreis' ? t('proposals:comparisonTable.fixedPrice') : t('proposals:comparisonTable.timeAndMaterial')}
                                             </Badge>
                                             {workPackage.questions.length > 0 && (
                                               <Badge variant="outline" className="text-xs">
                                                 <HelpCircle className="h-3 w-3 mr-1" />
-                                                {workPackage.questions.length} Fragen
+                                                {workPackage.questions.length} {t('proposals:comparisonTable.questions')}
                                               </Badge>
                                             )}
                                           </div>
@@ -315,7 +315,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                                 {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
                                                   <div className="font-semibold text-primary flex items-center whitespace-nowrap">
                                                     <Clock className="h-4 w-4 mr-1" />
-                                                    {wpData.hours_estimate} Std.
+                                                    {wpData.hours_estimate} {t('proposals:comparisonTable.hours')}
                                                   </div>
                                                 )}
                                                 <div>{getStatusBadge(wpData.status)}</div>
@@ -340,7 +340,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       <TableRow className="bg-blue-50/50">
                                         <TableCell className="pl-16 text-sm font-medium text-blue-700">
                                           <Euro className="h-4 w-4 inline mr-2" />
-                                          Festpreis
+                                          {t('proposals:comparisonTable.fixedPrice')}
                                         </TableCell>
                                          {selected_anbieter.map((anbieter) => {
                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
@@ -406,7 +406,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                                <React.Fragment key={anbieter.id}>
                                                  <TableCell className="text-center align-top border-r">
                                                    <div className="font-semibold text-green-700">
-                                                     {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                     {rate && rate > 0 ? `${formatCurrency(rate)}/${t('proposals:comparisonTable.hours')}` : 'n/a'}
                                                    </div>
                                                  </TableCell>
                                                  <TableCell className="text-center align-top">

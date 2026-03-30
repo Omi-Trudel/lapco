@@ -469,7 +469,7 @@ export default function ProposalComparison() {
                 <div className="min-h-[600px]">
                   <Tabs defaultValue="comparison" className="h-full flex flex-col">
                      <TabsList className="grid w-full grid-cols-4">
-                       <TabsTrigger value="comparison">Comparison</TabsTrigger>
+                       <TabsTrigger value="comparison">{t('proposals:comparisonTable.workPackageComparison')}</TabsTrigger>
                        <TabsTrigger value="columns">{t('common:columnView')}</TabsTrigger>
                        <TabsTrigger value="intelligence">{t('common:marketIntelligence')}</TabsTrigger>
                        <TabsTrigger value="heatmap">Heatmap</TabsTrigger>

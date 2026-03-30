@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Proposal } from '@/lib/proposalCalculations';
@@ -27,6 +28,7 @@ const getHeatmapColor = (percentile: number) => {
 };
 
 export function Heatmap({ proposals, phases, selectedMetric }: HeatmapProps) {
+  const { t } = useTranslation(['proposals']);
   const heatmapData = useMemo(() => {
     // Group all items by phase and code
     const itemGroups: Record<string, { label: string; values: Array<{ proposalId: string; value: number | null }> }> = {};
@@ -137,7 +139,7 @@ export function Heatmap({ proposals, phases, selectedMetric }: HeatmapProps) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-1/3">Arbeitspaket</TableHead>
+                    <TableHead className="w-1/3">{t('proposals:comparisonTable.workPackage')}</TableHead>
                     {proposals.map(proposal => (
                       <TableHead key={proposal.id} className="text-center min-w-28">
                         {proposal.mask}

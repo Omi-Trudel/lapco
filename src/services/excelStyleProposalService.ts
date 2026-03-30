@@ -301,32 +301,29 @@ export class ExcelStyleProposalService {
                   ['equity_partner', 'partner', 'counsel', 'senior_associate', 'associate'].includes(key)
                 );
                 
-                // Generate pricing summary based on template pricing_type
+                // Generate pricing summary based on template pricing_type (use i18n keys)
                 let pricingSummary = '';
                 if (actualPricingType === 'festpreis') {
-                  // Fixed price: single value
                   const amount = pricingData.fixed_price || pricingData.festpreis || pricingData.total_amount;
                   if (amount !== undefined && amount !== null) {
-                    pricingSummary = `Festpreis: €${Number(amount).toLocaleString('de-DE')}`;
+                    pricingSummary = `fixed_price:${Number(amount)}`;
                   } else {
-                    pricingSummary = 'Festpreis: nicht angegeben';
+                    pricingSummary = 'fixed_price_not_provided';
                   }
                 } else if (actualPricingType === 'cap') {
-                  // Cap: hourly rates up to a cap amount
                   const capAmount = pricingData.cap_amount || pricingData.cap;
                   if (capAmount !== undefined && capAmount !== null) {
-                    pricingSummary = `Cap: €${Number(capAmount).toLocaleString('de-DE')}`;
+                    pricingSummary = `cap:${Number(capAmount)}`;
                   } else {
-                    pricingSummary = 'Cap: nicht angegeben';
+                    pricingSummary = 'cap_not_provided';
                   }
                 } else {
-                  // Aufwand: hourly rates with optional indicative total
                   if (pricingData.indicative_amount !== undefined && pricingData.indicative_amount !== null) {
-                    pricingSummary = `Aufwand: ~€${Number(pricingData.indicative_amount).toLocaleString('de-DE')}`;
+                    pricingSummary = `time_material:${Number(pricingData.indicative_amount)}`;
                   } else if (Object.keys(pricingData).some(key => key.includes('rate') || key.includes('stundensatz'))) {
-                    pricingSummary = 'Aufwand (Stundensätze)';
+                    pricingSummary = 'time_material_rates';
                   } else {
-                    pricingSummary = 'nicht angegeben';
+                    pricingSummary = 'not_provided';
                   }
                 }
                 
@@ -336,9 +333,8 @@ export class ExcelStyleProposalService {
                 };
               }
 
-              // Show "nicht angegeben" for anbieter with submissions but no data for this work package
               return {
-                pricing_summary: 'nicht angegeben',
+                pricing_summary: 'not_provided',
                 status: 'not_provided' as const
               };
             })
@@ -355,7 +351,7 @@ export class ExcelStyleProposalService {
               type: 'questions',
               level: 2,
               parent_id: wpId,
-              title: 'Fragen',
+              title: 'questions',
               expandable: true,
               anbieter_data: anbieterColumns.map(() => ({ text: '' }))
             };
@@ -384,7 +380,7 @@ export class ExcelStyleProposalService {
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 
                 return {
-                  text: answerText || 'nicht angegeben',
+                  text: answerText || 'not_provided',
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
                          invitation?.status ? 'draft' as const : 'not_provided' as const
                 };
@@ -401,7 +397,7 @@ export class ExcelStyleProposalService {
             type: 'comments',
             level: 2,
             parent_id: wpId,
-            title: 'Annahmen/Kommentare',
+            title: 'assumptions_comments',
             expandable: false,
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
@@ -420,7 +416,7 @@ export class ExcelStyleProposalService {
               }
               
               return {
-                text: commentText || 'nicht angegeben',
+                text: commentText || 'not_provided',
                 status: invitation?.status === 'submitted' ? 'submitted' as const : 
                        invitation?.status ? 'draft' as const : 'not_provided' as const
               };
@@ -435,7 +431,7 @@ export class ExcelStyleProposalService {
             type: 'pricing',
             level: 2,
             parent_id: wpId,
-            title: 'Preisgestaltung',
+            title: 'pricing',
             expandable: true,
             anbieter_data: anbieterColumns.map(() => ({ text: '' }))
           };
@@ -448,7 +444,7 @@ export class ExcelStyleProposalService {
               type: 'pricing_item',
               level: 3,
               parent_id: pricingId,
-              title: 'Festpreis',
+              title: 'fixed_price',
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
                 const externalSubmission = externalSubmissions?.find(sub => 
@@ -606,8 +602,8 @@ export class ExcelStyleProposalService {
               type: 'pricing_item',
               level: 3,
               parent_id: pricingId,
-              title: 'Indikative Gesamtsumme',
-              description: 'Geschätzter Gesamtbetrag basierend auf Stundensätzen',
+              title: 'indicative_total',
+              description: 'Estimated total based on hourly rates',
               expandable: false,
               anbieter_data: anbieterColumns.map(anbieter => {
                 const externalSubmission = externalSubmissions?.find(sub => 
@@ -647,8 +643,8 @@ export class ExcelStyleProposalService {
 
       const result: ExcelStyleTableData = {
         rfp_id: rfpId,
-        mandate_title: rfpData.mandates?.title || 'Unbenanntes Mandat',
-        matter_type: rfpData.mandates?.matter_type || 'Unbekannt',
+        mandate_title: rfpData.mandates?.title || 'Untitled Mandate',
+        matter_type: rfpData.mandates?.matter_type || 'Unknown',
         anbieter_columns: anbieterColumns,
         rows: rows
       };

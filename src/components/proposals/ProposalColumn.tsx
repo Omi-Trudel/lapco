@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,7 @@ export function ProposalColumn({
   isShortlisted,
   onShortlist
 }: ProposalColumnProps) {
+  const { t } = useTranslation(['proposals']);
   const [expandedPhases, setExpandedPhases] = useState<string[]>([]);
 
   const togglePhase = (phaseId: string) => {
@@ -190,10 +192,10 @@ export function ProposalColumn({
           {/* Terms Panel */}
           <Card className="bg-muted/30">
             <CardContent className="p-3">
-              <div className="text-sm font-medium mb-2">Konditionen</div>
+              <div className="text-sm font-medium mb-2">{t('proposals:comparisonTable.conditions')}</div>
               <div className="space-y-1 text-xs">
                 <div>
-                  <span className="text-muted-foreground">Zahlung:</span> {proposal.terms.payment_terms}
+                  <span className="text-muted-foreground">{t('proposals:comparisonTable.payment')}:</span> {proposal.terms.payment_terms}
                 </div>
                 {proposal.terms.cap && (
                   <div>
@@ -202,7 +204,7 @@ export function ProposalColumn({
                 )}
                 {proposal.terms.exclusions.length > 0 && (
                   <div>
-                    <span className="text-muted-foreground">Ausschlüsse:</span>
+                    <span className="text-muted-foreground">{t('proposals:comparisonTable.exclusions')}:</span>
                     <ul className="list-disc list-inside mt-1">
                       {proposal.terms.exclusions.map((exclusion, index) => (
                         <li key={index} className="text-muted-foreground">{exclusion}</li>
