@@ -643,8 +643,8 @@ export class ExcelStyleProposalService {
 
       const result: ExcelStyleTableData = {
         rfp_id: rfpId,
-        mandate_title: rfpData.mandates?.title || 'Unbenanntes Mandat',
-        matter_type: rfpData.mandates?.matter_type || 'Unbekannt',
+        mandate_title: rfpData.mandates?.title || 'Untitled Mandate',
+        matter_type: rfpData.mandates?.matter_type || 'Unknown',
         anbieter_columns: anbieterColumns,
         rows: rows
       };
