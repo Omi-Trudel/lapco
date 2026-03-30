@@ -527,7 +527,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">In Bearbeitung</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.inProgress')}</div>
               <div className="text-xl font-semibold text-warning">
                 {tableData.anbieter_columns.filter(a => a.overall_status === 'draft').length}
               </div>
