@@ -786,30 +786,21 @@ export default function Mandates() {
                              {selectedMatterType ? `${t('common:noResults')} - ${t(`common:matterTypes.${selectedMatterType}`, matterTypes.find(mt => mt.matter_type === selectedMatterType)?.matter_name || selectedMatterType)}` : t('common:noResults')}
                            </div>}
                        </DropdownMenuContent>
-                     </DropdownMenu>
-                   </div>
-
-                   <div className="flex gap-3 items-center flex-wrap">
-                     <div>
-                       <label className="text-sm font-medium">{t('mandates:jurisdiction')}</label>
-                       <CountryCombobox
-                         value={jurisdiction}
-                         onValueChange={setJurisdiction}
-                         placeholder={t('mandates:selectJurisdiction')}
-                       />
-                     </div>
-                     <div>
-                       <label className="text-sm font-medium">{t('mandates:matterCategory')}</label>
-                       <Select value={matterCategory} onValueChange={setMatterCategory}>
-                         <SelectTrigger className="w-48">
-                           <SelectValue placeholder={t('mandates:selectMatterCategory')} />
-                         </SelectTrigger>
-                         <SelectContent>
-                           <SelectItem value="advisory">{t('mandates:advisory')}</SelectItem>
-                           <SelectItem value="contentious">{t('mandates:contentious')}</SelectItem>
-                         </SelectContent>
-                       </Select>
-                     </div>
+                   </DropdownMenu>
+                     <CountryCombobox
+                       value={jurisdiction}
+                       onValueChange={setJurisdiction}
+                       placeholder={t('mandates:selectJurisdiction')}
+                     />
+                     <Select value={matterCategory} onValueChange={setMatterCategory}>
+                       <SelectTrigger className="w-48">
+                         <SelectValue placeholder={t('mandates:selectMatterCategory')} />
+                       </SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="advisory">{t('mandates:advisory')}</SelectItem>
+                         <SelectItem value="contentious">{t('mandates:contentious')}</SelectItem>
+                       </SelectContent>
+                     </Select>
                    </div>
                    
                    <div className="flex items-center space-x-2">
