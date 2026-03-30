@@ -315,7 +315,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                                 {workPackage.pricing_type === 'aufwand' && wpData.hours_estimate && (
                                                   <div className="font-semibold text-primary flex items-center whitespace-nowrap">
                                                     <Clock className="h-4 w-4 mr-1" />
-                                                    {wpData.hours_estimate} Std.
+                                                    {wpData.hours_estimate} {t('proposals:comparisonTable.hours')}
                                                   </div>
                                                 )}
                                                 <div>{getStatusBadge(wpData.status)}</div>
