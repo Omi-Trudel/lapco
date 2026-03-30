@@ -1,47 +1,48 @@
 
 
-## Investigation Results
+## Problem
 
-**Root cause**: Work package `wp-6-4-warranty-defense` has status `draft` in the database. The `submitProposal` method (line 83-89 of `externalService.ts`) requires ALL work package submissions to be non-draft before allowing proposal submission.
+When a law firm is awarded a mandate from the Proposal Comparison page, no email is sent to the winning firm. The user wants:
+1. An instruction email sent to the winning law firm after award
+2. The link in that email must lead directly to the law firm's matter Kanban board (`/external/anbieter-board/:rfpId/:anbieterId?token=...`)
 
-**Database state** for invitation `4f0b5f7f-bdde-4f6c-a2f7-b73dac7312db`:
-- `wp-2-1-vdd` → status: `final` ✓
-- `wp-6-4-warranty-defense` → status: `draft` ✗ (blocking submission)
+## Current State
 
-There's also a secondary issue: a `duplicate key constraint` error on board refresh after save, but it doesn't block the save itself.
+- `acceptProposal` (in `enhancedProposalService.ts`) calls the `accept_rfp_proposal` RPC — updates statuses only, no email
+- `confirmAwardMandate` (in `ProposalComparison.tsx`) and `handleAcceptProposal` (in `ExcelStyleComparisonTable.tsx`) both call `acceptProposal` but don't send emails
+- The `send-rfp-emails` edge function already handles email sending with Resend and generates access tokens + board links — this pattern can be reused
+- External board route: `/external/anbieter-board/:rfpId/:anbieterId?token=<access_token>`
+- The `rfp_invitations` table already has `access_token` for each invited firm
 
-## Fix Options
+## Plan
 
-**Option A — Quick data fix**: Update the draft submission to `final` via a migration so you can proceed with the demo. This is a one-time fix.
+### 1. Create `send-instruction-email` Edge Function
+New edge function in `supabase/functions/send-instruction-email/index.ts` that:
+- Accepts `rfpId`, `anbieterId`, `mandateTitle`, `baseUrl` in the request body
+- Looks up the anbieter's email and name from the `anbieter` table
+- Looks up the existing `rfp_invitations` record to get the `access_token`
+- Constructs a board link: `${baseUrl}/external/anbieter-board/${rfpId}/${anbieterId}?token=${access_token}`
+- Sends an HTML email via Resend with the instruction notification and the direct board link
+- Uses the same Resend pattern as `send-rfp-emails`
 
-**Option B — Code fix**: Change the submission logic so that when external counsel clicks "Submit Proposal," any remaining `draft` work packages are automatically promoted to `final` status before the validation check runs. This way partial submissions don't block the overall proposal.
-
-### Recommended: Option B (code change)
-
-**File: `src/services/externalService.ts`** (lines 82-89)
-
-Before checking for draft submissions, auto-finalize them:
-
+### 2. Update `ExcelStyleComparisonTable.tsx` — Send email after accept
+After successful `acceptProposal`, invoke the new edge function:
 ```typescript
-// Auto-finalize any draft submissions before validation
-const draftSubmissions = submissions.filter(sub => sub.status === 'draft');
-if (draftSubmissions.length > 0) {
-  const { error: updateError } = await supabase
-    .from('external_work_package_submissions')
-    .update({ status: 'final', submitted_at: new Date().toISOString() })
-    .eq('rfp_invitation_id', invitationId)
-    .eq('status', 'draft');
-  
-  if (updateError) {
-    return { data: null, error: ErrorHandler.handleSupabaseError(updateError) };
+await supabase.functions.invoke('send-instruction-email', {
+  body: {
+    rfpId,
+    anbieterId,
+    mandateTitle: tableData.title,
+    baseUrl: window.location.origin
   }
-}
+});
 ```
 
-This removes the draft-blocking validation and auto-finalizes all work packages when the proposal is submitted, which aligns with the user intent — clicking "Submit Proposal" means everything is ready.
+### 3. Update `ProposalComparison.tsx` — Send email after award
+Same invocation in `confirmAwardMandate` after successful RPC call, using `proposalComparison.rfp_id`, `selectedWinner.id`, and the mandate title.
 
-### Technical Details
-
-- Only `src/services/externalService.ts` needs to change
-- The duplicate key constraint error on refresh is cosmetic and doesn't affect functionality
+### Files to create/edit
+- **Create**: `supabase/functions/send-instruction-email/index.ts`
+- **Edit**: `src/components/proposals/ExcelStyleComparisonTable.tsx` (add email invoke after accept)
+- **Edit**: `src/pages/ProposalComparison.tsx` (add email invoke after award)
 
