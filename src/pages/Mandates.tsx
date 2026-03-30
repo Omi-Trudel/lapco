@@ -432,6 +432,8 @@ export default function Mandates() {
       setSelectedMatterType("");
       setSelectedOwnerId("");
       setIsConfidential(false);
+      setJurisdiction("");
+      setMatterCategory("");
       setShowForm(false);
     } catch (error: any) {
       console.error("Failed to create mandate:", error);
