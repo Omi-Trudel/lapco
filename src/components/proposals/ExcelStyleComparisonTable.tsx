@@ -509,7 +509,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-2" />
-                Export
+                {t('proposals:actions.export')}
               </Button>
             </div>
           </div>
