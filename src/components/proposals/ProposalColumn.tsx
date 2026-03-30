@@ -193,7 +193,7 @@ export function ProposalColumn({
               <div className="text-sm font-medium mb-2">{t('proposals:comparisonTable.conditions')}</div>
               <div className="space-y-1 text-xs">
                 <div>
-                  <span className="text-muted-foreground">Zahlung:</span> {proposal.terms.payment_terms}
+                  <span className="text-muted-foreground">{t('proposals:comparisonTable.payment')}:</span> {proposal.terms.payment_terms}
                 </div>
                 {proposal.terms.cap && (
                   <div>
