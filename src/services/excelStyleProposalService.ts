@@ -380,7 +380,7 @@ export class ExcelStyleProposalService {
                 const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
                 
                 return {
-                  text: answerText || 'nicht angegeben',
+                  text: answerText || 'not_provided',
                   status: invitation?.status === 'submitted' ? 'submitted' as const : 
                          invitation?.status ? 'draft' as const : 'not_provided' as const
                 };
