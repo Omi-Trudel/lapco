@@ -406,7 +406,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                                <React.Fragment key={anbieter.id}>
                                                  <TableCell className="text-center align-top border-r">
                                                    <div className="font-semibold text-green-700">
-                                                     {rate && rate > 0 ? `${formatCurrency(rate)}/Std.` : 'n/a'}
+                                                     {rate && rate > 0 ? `${formatCurrency(rate)}/${t('proposals:comparisonTable.hours')}` : 'n/a'}
                                                    </div>
                                                  </TableCell>
                                                  <TableCell className="text-center align-top">
