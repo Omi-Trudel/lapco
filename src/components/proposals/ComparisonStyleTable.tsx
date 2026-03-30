@@ -171,7 +171,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
               <div className="text-xl font-semibold text-primary">{selected_anbieter.length}</div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Eingereicht</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.submitted')}</div>
               <div className="text-xl font-semibold text-success">
                 {anbieter_submissions.filter(s => s.overall_status === 'submitted').length}
               </div>
