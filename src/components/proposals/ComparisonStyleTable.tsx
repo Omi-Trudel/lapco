@@ -183,7 +183,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Phasen</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.phases')}</div>
               <div className="text-xl font-semibold">{phases.length}</div>
             </div>
           </div>
