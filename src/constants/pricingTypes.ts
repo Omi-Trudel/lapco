@@ -23,7 +23,8 @@ export const PRICING_TYPE_LABELS = {
 export const PRICING_TYPE_ENGLISH = {
   [PRICING_TYPE_VALUES.AUFWAND]: 'Hourly Rates',
   [PRICING_TYPE_VALUES.FESTPREIS]: 'Fixed Price',
-  [PRICING_TYPE_VALUES.CAP]: 'Capped Amount'
+  [PRICING_TYPE_VALUES.CAP]: 'Capped Amount',
+  [PRICING_TYPE_VALUES.MONTHLY_RETAINER]: 'Monthly Retainer'
 } as const;
 
 // Legacy fee_model mappings (for backward compatibility)
