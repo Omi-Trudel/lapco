@@ -623,7 +623,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                                  {acceptingAnbieterId === anbieter.id ? (
                                    <>
                                      <div className="animate-spin h-3 w-3 border-2 border-current border-t-transparent rounded-full mr-1" />
-                                     Lädt...
+                                     {t('proposals:comparisonTable.loading')}
                                    </>
                                  ) : (
                                    "Akzeptieren"
