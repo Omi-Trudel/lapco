@@ -309,7 +309,7 @@
     "auctionStart": "Auction Start",
     "conflictCheck": "Conflict Check",
     "enableConflictCheck": "Enable Conflict Check",
-    "conflictCheckDesc": "Providers will only see RFP content after confirming no conflict of interest",
+    "conflictCheckDesc": "Panel firms will only see RFP content after confirming no conflict of interest",
     "trackingTitle": "Tracking & Categorization",
     "matterCategory": "Matter Category",
     "selectCategory": "Select category",
