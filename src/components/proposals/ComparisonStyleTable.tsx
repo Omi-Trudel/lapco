@@ -209,7 +209,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
               </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-left">Phase / Arbeitspaket</TableHead>
+                  <TableHead className="text-left">{t('proposals:comparisonTable.phaseWorkPackage')}</TableHead>
                   {selected_anbieter.map((anbieter) => {
                     const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
                     return (
