@@ -610,7 +610,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                                  className="w-full text-xs bg-success text-success-foreground hover:bg-success"
                                >
                                  <CheckCircle className="h-3 w-3 mr-1" />
-                                 Akzeptiert
+                                 {t('proposals:comparisonTable.accepted')}
                                </Button>
                              ) : (
                                <Button
