@@ -626,7 +626,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                                      {t('proposals:comparisonTable.loading')}
                                    </>
                                  ) : (
-                                   "Akzeptieren"
+                                   t('proposals:comparisonTable.accept')
                                  )}
                                </Button>
                              )}
