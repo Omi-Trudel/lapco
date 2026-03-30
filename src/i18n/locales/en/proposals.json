@@ -50,7 +50,7 @@
   
   "awardDialog": {
     "title": "Award Mandate",
-    "description": "You are about to award the mandate to {{firm}}. This will notify the provider and update the mandate status to 'Active'.",
+    "description": "You are about to award the mandate to {{firm}}. This will notify the panel firm and update the mandate status to 'Active'.",
     "budgetWarning": "Budget Warning",
     "totalBidValue": "Total Bid Value",
     "cancel": "Cancel",
