@@ -460,8 +460,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       });
       
       toast({
-        title: 'Fehler beim Akzeptieren',
-        description: error?.message || 'Das Angebot konnte nicht akzeptiert werden.',
+        title: t('proposals:comparisonTable.acceptError'),
+        description: error?.message || t('proposals:comparisonTable.acceptErrorDesc'),
         variant: 'destructive'
       });
     } finally {
