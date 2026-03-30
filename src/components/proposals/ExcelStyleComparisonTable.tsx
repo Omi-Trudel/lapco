@@ -454,7 +454,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
           body: {
             rfpId,
             anbieterId,
-            mandateTitle: tableData?.title || '',
+            mandateTitle: tableData?.mandate_title || '',
             baseUrl: window.location.origin,
           }
         });

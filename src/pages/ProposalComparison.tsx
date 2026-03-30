@@ -288,7 +288,7 @@ export default function ProposalComparison() {
           body: {
             rfpId: proposalComparison.rfp_id,
             anbieterId: selectedWinner.id,
-            mandateTitle: proposalComparison.title || '',
+            mandateTitle: proposalComparison.mandate_title || '',
             baseUrl: window.location.origin,
           }
         });
