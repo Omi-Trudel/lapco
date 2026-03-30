@@ -90,8 +90,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     } catch (error: any) {
       console.error('[ExcelStyleComparisonTable] load error', error);
       toast({
-        title: 'Fehler beim Laden',
-        description: 'Vergleichsdaten konnten nicht geladen werden.',
+        title: t('proposals:comparisonTable.loadError'),
+        description: t('proposals:comparisonTable.loadErrorDesc'),
         variant: 'destructive'
       });
     } finally {
