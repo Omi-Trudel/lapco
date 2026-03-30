@@ -79,13 +79,18 @@ export class ExternalService {
         };
       }
 
-      // Check for incomplete submissions (those that are still draft)
-      const incompleteSubmissions = submissions.filter(sub => sub.status === 'draft');
-      if (incompleteSubmissions.length > 0) {
-        return { 
-          data: null, 
-          error: new Error(`${incompleteSubmissions.length} work package(s) are incomplete. Please complete all pricing and question fields before submitting your proposal.`) 
-        };
+      // Auto-finalize any draft submissions before proceeding
+      const draftSubmissions = submissions.filter(sub => sub.status === 'draft');
+      if (draftSubmissions.length > 0) {
+        const { error: updateError } = await supabase
+          .from('external_work_package_submissions')
+          .update({ status: 'final', submitted_at: new Date().toISOString() })
+          .eq('rfp_invitation_id', invitationId)
+          .eq('status', 'draft');
+
+        if (updateError) {
+          return { data: null, error: ErrorHandler.handleSupabaseError(updateError) };
+        }
       }
 
       // Update invitation status to submitted
