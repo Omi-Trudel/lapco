@@ -4,19 +4,23 @@
 
 // Static mapping based on current matter_types table
 const MATTER_TYPE_DISPLAY_NAMES: Record<string, string> = {
-  'ma': 'M&A',
-  'litigation': 'Streitbeilegung',
-  'contract': 'Vertragsrecht',
-  'compliance': 'Compliance',
-  'employment': 'Arbeitsrecht',
-  'corporate': 'Gesellschaftsrecht',
-  'real_estate': 'Immobilienrecht',
-  'tax': 'Steuerrecht',
-  'ip': 'Intellectual Property',
-  'general': 'Allgemeines Recht',
-  'panel': 'Panel',
+  'antitrust': 'Kartellrecht',
   'audit': 'Audit',
-  'antitrust': 'Kartellrecht'
+  'capital_markets': 'Capital Markets',
+  'compliance': 'Compliance',
+  'contract': 'Vertragsrecht',
+  'corporate': 'Gesellschaftsrecht',
+  'employment': 'Arbeitsrecht',
+  'esg': 'ESG',
+  'general': 'Allgemeines Recht',
+  'ip': 'Intellectual Property',
+  'litigation': 'Streitbeilegung',
+  'ma': 'M&A',
+  'panel': 'Panel',
+  'platform_gig_economy': 'Platform & Gig Economy Law',
+  'real_estate': 'Immobilienrecht',
+  'regulatory': 'Regulatory',
+  'tax': 'Steuerrecht'
 };
 
 /**
