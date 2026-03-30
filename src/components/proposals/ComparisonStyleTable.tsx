@@ -195,7 +195,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Arbeitspaket-Vergleich
+            {t('proposals:comparisonTable.workPackageComparison')}
           </CardTitle>
         </CardHeader>
         <CardContent>
