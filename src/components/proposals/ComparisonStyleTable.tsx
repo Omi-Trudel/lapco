@@ -289,7 +289,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                             {workPackage.questions.length > 0 && (
                                               <Badge variant="outline" className="text-xs">
                                                 <HelpCircle className="h-3 w-3 mr-1" />
-                                                {workPackage.questions.length} Fragen
+                                                {workPackage.questions.length} {t('proposals:comparisonTable.questions')}
                                               </Badge>
                                             )}
                                           </div>
