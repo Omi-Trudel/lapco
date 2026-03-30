@@ -151,7 +151,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowRateMatrix(!showRateMatrix)}>
                 <BarChart3 className="h-4 w-4 mr-2" />
-                Stundensätze
+                {t('proposals:comparisonTable.hourlyRates')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setShowTermsGrid(!showTermsGrid)}>
                 <Calculator className="h-4 w-4 mr-2" />
