@@ -689,6 +689,7 @@ export function EnhancedWorkPackageDrawer({
               className={`text-xs ${
                 editedWorkPackage.pricing_type === 'aufwand' ? 'bg-primary/10 text-primary' :
                 editedWorkPackage.pricing_type === 'festpreis' ? 'bg-accent/10 text-accent' :
+                editedWorkPackage.pricing_type === 'monthly_retainer' ? 'bg-purple-100 text-purple-800' :
                 'bg-warning/10 text-warning'
               }`}
             >
