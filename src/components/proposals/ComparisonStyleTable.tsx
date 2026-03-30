@@ -146,7 +146,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-2xl">{comparisonData.mandate_title}</CardTitle>
-              <p className="text-muted-foreground">{getMatterTypeDisplayName(comparisonData.matter_type)} | {selected_anbieter.length} Anbieter ausgewählt</p>
+              <p className="text-muted-foreground">{getMatterTypeDisplayName(comparisonData.matter_type)} | {selected_anbieter.length} {t('proposals:comparisonTable.providersSelected')}</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setShowRateMatrix(!showRateMatrix)}>
