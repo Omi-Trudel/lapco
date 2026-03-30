@@ -202,7 +202,7 @@ export function ProposalColumn({
                 )}
                 {proposal.terms.exclusions.length > 0 && (
                   <div>
-                    <span className="text-muted-foreground">Ausschlüsse:</span>
+                    <span className="text-muted-foreground">{t('proposals:comparisonTable.exclusions')}:</span>
                     <ul className="list-disc list-inside mt-1">
                       {proposal.terms.exclusions.map((exclusion, index) => (
                         <li key={index} className="text-muted-foreground">{exclusion}</li>
