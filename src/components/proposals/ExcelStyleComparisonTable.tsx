@@ -265,10 +265,10 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         );
         
       case 'pricing_item':
-        // Determine what type of pricing item this is based on row title
-        const isFixedPrice = row.title === 'Festpreis';
+        // Determine what type of pricing item this is based on row title (now English keys)
+        const isFixedPrice = row.title === 'fixed_price';
         const isCapAmount = row.title === 'Cap';
-        const isIndicativeTotal = row.title === 'Indikative Gesamtsumme';
+        const isIndicativeTotal = row.title === 'indicative_total';
         const isHourlyRate = !isFixedPrice && !isCapAmount && !isIndicativeTotal;
         
         return (
@@ -278,7 +278,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               <>
                 {formatCurrency(cellData.fixedPrice)}
                 {anbieter.overall_status === 'draft' && (
-                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
                 )}
               </>
             )}
@@ -288,7 +288,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               <>
                 {formatCurrency(cellData.capAmount)}
                 {anbieter.overall_status === 'draft' && (
-                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
                 )}
               </>
             )}
@@ -300,21 +300,21 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                   €{Number(cellData.hourlyRate).toLocaleString('de-DE')}
                 </span>
                 {cellData.comparisonResult === 'exact' && (
-                  <span className="ml-1" title="Entspricht dem Kartensatz">✅</span>
+                  <span className="ml-1" title={t('proposals:comparisonTable.matchesRateCard')}>✅</span>
                 )}
                 {cellData.comparisonResult === 'under' && (
-                  <span className="ml-1" title="Unter dem Kartensatz">✅</span>
+                  <span className="ml-1" title={t('proposals:comparisonTable.belowRateCard')}>✅</span>
                 )}
                 {cellData.comparisonResult === 'over' && (
                   <span 
                     className="ml-1" 
-                    title={`Über Kartensatz: €${cellData.rateCardRate?.toLocaleString('de-DE')}`}
+                    title={t('proposals:comparisonTable.aboveRateCard', { rate: cellData.rateCardRate?.toLocaleString('de-DE') })}
                   >
                     ⚠️
                   </span>
                 )}
                 {anbieter.overall_status === 'draft' && (
-                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
                 )}
               </>
             )}
@@ -324,23 +324,23 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               <>
                 {formatCurrency(cellData.estimatedTotal)}
                 {anbieter.overall_status === 'draft' && (
-                  <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+                  <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
                 )}
               </>
             )}
             
             {/* Fallback: No data provided */}
             {isFixedPrice && (cellData.fixedPrice === null || cellData.fixedPrice === undefined) && (
-              <span className="text-muted-foreground italic">Nicht angegeben</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.notProvided')}</span>
             )}
             {isCapAmount && (cellData.capAmount === null || cellData.capAmount === undefined) && (
-              <span className="text-muted-foreground italic">Nicht angegeben</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.notProvided')}</span>
             )}
             {isHourlyRate && (cellData.hourlyRate === null || cellData.hourlyRate === undefined) && (
-              <span className="text-muted-foreground italic">Nicht angegeben</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.notProvided')}</span>
             )}
             {isIndicativeTotal && (cellData.estimatedTotal === null || cellData.estimatedTotal === undefined) && (
-              <span className="text-muted-foreground italic">Nicht angegeben</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.notProvided')}</span>
             )}
           </div>
         );
