@@ -284,7 +284,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                           )}
                                           <div className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
                                             <Badge variant="outline" className="text-xs">
-                                              {workPackage.pricing_type === 'festpreis' ? 'Festpreis' : 'Aufwand'}
+                                              {workPackage.pricing_type === 'festpreis' ? t('proposals:comparisonTable.fixedPrice') : t('proposals:comparisonTable.timeAndMaterial')}
                                             </Badge>
                                             {workPackage.questions.length > 0 && (
                                               <Badge variant="outline" className="text-xs">
