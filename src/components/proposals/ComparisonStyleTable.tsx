@@ -340,7 +340,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                                       <TableRow className="bg-blue-50/50">
                                         <TableCell className="pl-16 text-sm font-medium text-blue-700">
                                           <Euro className="h-4 w-4 inline mr-2" />
-                                          Festpreis
+                                          {t('proposals:comparisonTable.fixedPrice')}
                                         </TableCell>
                                          {selected_anbieter.map((anbieter) => {
                                            const submission = anbieter_submissions.find(s => s.anbieter_id === anbieter.id);
