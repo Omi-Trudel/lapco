@@ -1,53 +1,19 @@
 
 
-## Add Jurisdiction & Advisory/Contentious Fields to Matter Creation
+## Move Jurisdiction & Advisory/Contentious Next to Template, Remove Labels
 
-### Understanding
+### What changes
 
-You want two new dropdown fields added to the matter creation form on the Mandates page, placed **below** the existing dropdowns (Matter Type, Owner, Template):
+Move both fields from their separate row (lines 792-813) into the same row as the template dropdown (line 790), and remove labels — relying on placeholder text only (like the template button does).
 
-1. **Jurisdiction** — A searchable dropdown listing all countries. When the user types, the list filters to matching results (combobox with search). Country list sourced from a static ISO 3166-1 list (no external API needed — hardcoded ~250 countries).
+### File: `src/pages/Mandates.tsx`
 
-2. **Advisory/Contentious** — A simple dropdown with exactly two options: "Advisory" and "Contentious".
+**Remove** the entire `<div className="flex gap-3 items-center flex-wrap">` block (lines 792-813) containing Jurisdiction and Advisory/Contentious.
 
-Both values need to be persisted to the database.
+**Insert** both fields inline right after the template `DropdownMenu` closing tag (after line 789), inside the existing flex row:
 
-### Plan
+1. **CountryCombobox** — no label, just the component with placeholder `t('mandates:selectJurisdiction')`
+2. **Advisory/Contentious Select** — no label, just `<Select>` with placeholder `t('mandates:selectMatterCategory')` and `w-48` width
 
-#### 1. Database Migration
-Add two new columns to the `mandates` table:
-- `jurisdiction TEXT NULL` — stores the ISO country code (e.g. "DE", "US")
-- `matter_category TEXT NULL` — stores "advisory" or "contentious"
-
-#### 2. Create Country List Utility
-**New file: `src/utils/countries.ts`**
-- Export a static array of `{ code: string, name: string }` for all ~250 countries (ISO 3166-1), sorted alphabetically by name
-- Source: standard ISO list hardcoded (reliable, no API dependency)
-
-#### 3. Create Searchable Country Combobox Component
-**New file: `src/components/ui/country-combobox.tsx`**
-- Uses the existing `Popover` + `Command` (cmdk) components already in the project
-- Renders a button trigger showing selected country, opens a popover with `CommandInput` for search filtering and `CommandList` with country items
-- Props: `value`, `onValueChange`, `placeholder`
-
-#### 4. Update Mandates Page
-**File: `src/pages/Mandates.tsx`**
-- Add state: `jurisdiction` and `matterCategory`
-- Add the two new fields in a new row below the existing dropdowns row:
-  - Country combobox for Jurisdiction
-  - Standard `Select` for Advisory/Contentious
-- Include both values in `mandateData` passed to `createMandateFromService`
-
-#### 5. Update Translations
-**Files: `src/i18n/locales/en/mandates.json` and `de/mandates.json`**
-- Add keys: `jurisdiction`, `selectJurisdiction`, `matterCategory`, `advisory`, `contentious`
-
-#### 6. Update useMandateService (if needed)
-Ensure the mandate service passes `jurisdiction` and `matter_category` through to the Supabase insert.
-
-### Technical Details
-
-- The searchable country dropdown uses the **cmdk** library (`Command` component) already installed, combined with `Popover` — this is the standard shadcn/ui combobox pattern
-- Country list is ~250 entries, small enough to be hardcoded (no API calls, instant load)
-- The `matter_category` column uses plain text rather than an enum to keep it flexible
+Both sit as siblings in the same `<div className="flex gap-3 items-center flex-wrap">` row alongside Matter Type, Owner, and Template.
 
