@@ -244,7 +244,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
                               )}
                               {phase.name}
                               <Badge variant="outline" className="ml-2 text-xs">
-                                {phase.work_packages.length} Arbeitspakete
+                                {phase.work_packages.length} {t('proposals:comparisonTable.workPackages')}
                               </Badge>
                             </CollapsibleTrigger>
                           </Collapsible>
