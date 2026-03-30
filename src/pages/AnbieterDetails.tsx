@@ -269,9 +269,6 @@ export default function AnbieterDetails() {
                   <DocumentManagement anbieter_id={anbieter.id} />
                 </TabsContent>
 
-                <TabsContent value="reporting">
-                  <SRMReportingPanel anbieter_id={anbieter.id} anbieter_name={anbieter.name} />
-                </TabsContent>
               </Tabs>
 
               {/* Detail Dialogs */}
