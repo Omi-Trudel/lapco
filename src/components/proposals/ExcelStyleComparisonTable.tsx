@@ -195,6 +195,40 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
     }).format(amount);
   };
 
+  // Translate pricing summary keys from service layer
+  const translatePricingSummary = (summary: string): string => {
+    if (summary.startsWith('fixed_price:')) {
+      const amount = Number(summary.split(':')[1]);
+      return t('proposals:comparisonTable.fixedPriceSummary', { amount: amount.toLocaleString('de-DE') });
+    }
+    if (summary === 'fixed_price_not_provided') return t('proposals:comparisonTable.fixedPriceNotProvided');
+    if (summary.startsWith('cap:')) {
+      const amount = Number(summary.split(':')[1]);
+      return t('proposals:comparisonTable.capSummary', { amount: amount.toLocaleString('de-DE') });
+    }
+    if (summary === 'cap_not_provided') return t('proposals:comparisonTable.capNotProvided');
+    if (summary.startsWith('time_material:')) {
+      const amount = Number(summary.split(':')[1]);
+      return t('proposals:comparisonTable.timeAndMaterialSummary', { amount: amount.toLocaleString('de-DE') });
+    }
+    if (summary === 'time_material_rates') return t('proposals:comparisonTable.timeAndMaterialRates');
+    if (summary === 'not_provided') return t('proposals:comparisonTable.notProvided');
+    return summary;
+  };
+
+  // Translate row titles from service layer English keys to current locale
+  const translateRowTitle = (title: string): string => {
+    const titleMap: Record<string, string> = {
+      'questions': t('proposals:comparisonTable.questions'),
+      'assumptions_comments': t('proposals:comparisonTable.assumptionsComments'),
+      'pricing': t('proposals:comparisonTable.pricing'),
+      'fixed_price': t('proposals:comparisonTable.fixedPrice'),
+      'indicative_total': t('proposals:comparisonTable.indicativeTotal'),
+      'Cap': t('proposals:comparisonTable.cap'),
+    };
+    return titleMap[title] || title;
+  };
+
   const getRowIcon = (row: ServiceTableRow) => {
     if (!row.expandable) return null;
     
