@@ -157,7 +157,7 @@ export default function AnbieterDetails() {
                   <TabsTrigger value="performance">{t('anbieter:performance')}</TabsTrigger>
                   <TabsTrigger value="assessments">{t('anbieter:assessments')}</TabsTrigger>
                   <TabsTrigger value="documents">{t('anbieter:documents')}</TabsTrigger>
-                  <TabsTrigger value="reporting">{t('anbieter:reporting')}</TabsTrigger>
+                  
                 </TabsList>
 
                 <TabsContent value="profile">
@@ -269,9 +269,6 @@ export default function AnbieterDetails() {
                   <DocumentManagement anbieter_id={anbieter.id} />
                 </TabsContent>
 
-                <TabsContent value="reporting">
-                  <SRMReportingPanel anbieter_id={anbieter.id} anbieter_name={anbieter.name} />
-                </TabsContent>
               </Tabs>
 
               {/* Detail Dialogs */}
