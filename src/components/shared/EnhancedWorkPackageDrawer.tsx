@@ -107,6 +107,8 @@ export function EnhancedWorkPackageDrawer({
   const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>({});
   const [fixedFeeDisplay, setFixedFeeDisplay] = useState('');
   const [capAmountDisplay, setCapAmountDisplay] = useState('');
+  const [monthlyRetainerDisplay, setMonthlyRetainerDisplay] = useState('');
+  const [monthlyRetainerHoursDisplay, setMonthlyRetainerHoursDisplay] = useState('');
   
   // Focus state for currency inputs
   const [focusedField, setFocusedField] = useState<string | null>(null);
