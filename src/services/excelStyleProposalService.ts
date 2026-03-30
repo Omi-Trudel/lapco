@@ -397,7 +397,7 @@ export class ExcelStyleProposalService {
             type: 'comments',
             level: 2,
             parent_id: wpId,
-            title: 'Annahmen/Kommentare',
+            title: 'assumptions_comments',
             expandable: false,
             anbieter_data: anbieterColumns.map(anbieter => {
               const invitation = invitations.find(inv => inv.anbieter_id === anbieter.id);
