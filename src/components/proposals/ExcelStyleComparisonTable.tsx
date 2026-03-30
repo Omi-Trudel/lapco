@@ -577,7 +577,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                           size="sm"
                           onClick={toggleAllPhases}
                           className="h-6 w-6 p-0 hover:bg-muted"
-                          title={allPhasesCollapsed ? "Alle Phasen aufklappen" : "Alle Phasen zuklappen"}
+                          title={allPhasesCollapsed ? t('proposals:comparisonTable.expandAllPhases') : t('proposals:comparisonTable.collapseAllPhases')}
                         >
                           {allPhasesCollapsed ? (
                             <Plus className="h-3 w-3" />
