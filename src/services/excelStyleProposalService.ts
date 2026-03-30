@@ -431,7 +431,7 @@ export class ExcelStyleProposalService {
             type: 'pricing',
             level: 2,
             parent_id: wpId,
-            title: 'Preisgestaltung',
+            title: 'pricing',
             expandable: true,
             anbieter_data: anbieterColumns.map(() => ({ text: '' }))
           };
