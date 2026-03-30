@@ -28,6 +28,7 @@ import { useMandateMembers } from "@/hooks/useMandateMembers";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Plus, FolderKanban, Trash2, ExternalLink, User, Briefcase, ChevronDown, ChevronUp, Edit, Lock, AlertCircle, RefreshCw, Archive, ArchiveRestore } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CountryCombobox } from "@/components/ui/country-combobox";
 import { MandateSkeletonLoader } from "@/components/shared/MandateSkeletonLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
