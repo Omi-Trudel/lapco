@@ -59,7 +59,7 @@ export default function Demo() {
   // Dynamic procurement override title using translation
   const getProcurementOverrideTitle = (route: string): string | undefined => {
     if (route === '/admin') {
-      return t('templates');
+      return t('matterTemplates');
     }
     return undefined;
   };
