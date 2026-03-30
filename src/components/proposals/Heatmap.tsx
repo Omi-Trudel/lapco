@@ -28,6 +28,7 @@ const getHeatmapColor = (percentile: number) => {
 };
 
 export function Heatmap({ proposals, phases, selectedMetric }: HeatmapProps) {
+  const { t } = useTranslation(['proposals']);
   const heatmapData = useMemo(() => {
     // Group all items by phase and code
     const itemGroups: Record<string, { label: string; values: Array<{ proposalId: string; value: number | null }> }> = {};
