@@ -89,7 +89,7 @@ export const ComparisonStyleTable: React.FC<ComparisonStyleTableProps> = ({
   };
 
   const formatCurrency = (amount: number | null | undefined) => {
-    if (amount == null) return 'Nicht angegeben';
+    if (amount == null) return t('proposals:comparisonTable.notProvided');
     return new Intl.NumberFormat('de-DE', {
       style: 'currency',
       currency: 'EUR',
