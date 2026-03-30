@@ -26,10 +26,10 @@
     "invited": "Invited",
     "submitted": "Submitted",
     "inProgress": "In Progress",
-    "providers": "Providers",
+    "providers": "Panel Firms",
     "draft": "Draft",
     "notProvided": "Not Provided",
-    "providersSelected": "Providers Selected"
+    "providersSelected": "Panel Firms Selected"
   },
   
   "proposalActions": {
@@ -50,7 +50,7 @@
   
   "awardDialog": {
     "title": "Award Mandate",
-    "description": "You are about to award the mandate to {{firm}}. This will notify the provider and update the mandate status to 'Active'.",
+    "description": "You are about to award the mandate to {{firm}}. This will notify the panel firm and update the mandate status to 'Active'.",
     "budgetWarning": "Budget Warning",
     "totalBidValue": "Total Bid Value",
     "cancel": "Cancel",
@@ -84,10 +84,10 @@
     "negotiationRecommended": "Negotiation recommended",
     "keyInsights": "Key Insights",
     "complete": "complete",
-    "providersSubmitted": "of {{total}} providers have submitted their proposals.",
+    "providersSubmitted": "of {{total}} panel firms have submitted their proposals.",
     "highPriceSpread": "High price spread of {{percentage}} indicates significant negotiation opportunities.",
     "outlierProposals": "proposal(s) deviate significantly from the market average.",
-    "suitableForNegotiation": "provider(s) could be suitable for negotiations."
+    "suitableForNegotiation": "panel firm(s) could be suitable for negotiations."
   },
 
   "comparisonTable": {
@@ -96,7 +96,7 @@
     "selectRfp": "Please select an RFP.",
     "errorLoadingRfp": "Error loading RFP data.",
     "notSpecified": "Not specified",
-    "providersSelected": "Providers selected",
+    "providersSelected": "Panel firms selected",
     "hourlyRates": "Hourly Rates",
     "conditions": "Conditions",
     "workPackageComparison": "Work Package Comparison",
@@ -130,7 +130,7 @@
     "detailedPricing": "Detailed Pricing",
     "detailedPricingDesc": "All work packages and prices per firm",
     "rateMatrix": "Rate Matrix",
-    "rateMatrixDesc": "Complete rate cards of all providers",
+    "rateMatrixDesc": "Complete rate cards of all panel firms",
     "termsConditions": "Terms & Conditions",
     "termsConditionsDesc": "Payment terms, caps, exclusions",
     "comparisonMetrics": "Comparison Metrics",
