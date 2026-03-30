@@ -517,7 +517,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Anbieter ausgewählt</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.providersSelected')}</div>
               <div className="text-xl font-semibold text-primary">{tableData.anbieter_columns.length}</div>
             </div>
             <div className="text-center">
