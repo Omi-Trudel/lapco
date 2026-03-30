@@ -175,9 +175,9 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
   const getStatusBadge = (status: 'submitted' | 'draft' | 'not_provided' | undefined) => {
     switch (status) {
       case 'submitted':
-        return <Badge variant="default" className="text-xs bg-success/10 text-success border-success/20"><CheckCircle className="h-3 w-3 mr-1" />Eingereicht</Badge>;
+        return <Badge variant="default" className="text-xs bg-success/10 text-success border-success/20"><CheckCircle className="h-3 w-3 mr-1" />{t('proposals:comparisonTable.submitted')}</Badge>;
       case 'draft':
-        return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20"><Clock className="h-3 w-3 mr-1" />Entwurf</Badge>;
+        return <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/20"><Clock className="h-3 w-3 mr-1" />{t('proposals:comparisonTable.draft')}</Badge>;
       case 'not_provided':
         return <Badge variant="secondary" className="text-xs bg-muted text-muted-foreground"><AlertTriangle className="h-3 w-3 mr-1" />n/a</Badge>;
       default:
