@@ -533,7 +533,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
               </div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-muted-foreground">Phasen</div>
+              <div className="text-sm text-muted-foreground">{t('proposals:comparisonTable.phases')}</div>
               <div className="text-xl font-semibold">{tableData.rows.filter(r => r.type === 'phase').length}</div>
             </div>
           </div>
