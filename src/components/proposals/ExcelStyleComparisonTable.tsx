@@ -595,7 +595,7 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
                           {getStatusBadge(anbieter.overall_status)}
                           {anbieter.total_festpreis_amount > 0 && (
                             <div className="text-xs text-muted-foreground">
-                              <span title="Summe aus Festpreis + Cap + Indikative Gesamtsumme">
+                              <span title={t('proposals:comparisonTable.totalSumTooltip')}>
                                 {formatCurrency(anbieter.total_festpreis_amount)}
                               </span>
                             </div>
