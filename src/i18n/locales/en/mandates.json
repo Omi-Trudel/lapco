@@ -250,7 +250,12 @@
     "draft": "Draft",
     "feeModelAufwand": "Hourly (Time-Based)",
     "feeModelFestpreis": "Fixed Fee (Lump Sum)",
-    "feeModelCap": "Cap (Budget Ceiling)"
+    "feeModelCap": "Cap (Budget Ceiling)",
+    "feeModelMonthlyRetainer": "Monthly Retainer",
+    "monthlyRetainer": "Monthly Retainer",
+    "monthlyRetainerHelp": "Fixed monthly retainer amount for ongoing legal services.",
+    "monthlyRetainerHours": "Monthly Retainer Hours",
+    "monthlyRetainerHoursHelp": "Number of hours included in the monthly retainer."
   },
 
   "questionEditor": {

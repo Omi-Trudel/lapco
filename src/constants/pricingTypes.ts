@@ -7,34 +7,39 @@
 export const PRICING_TYPE_VALUES = {
   AUFWAND: 'aufwand',
   FESTPREIS: 'festpreis',
-  CAP: 'cap'
+  CAP: 'cap',
+  MONTHLY_RETAINER: 'monthly_retainer'
 } as const;
 
 // UI Display labels (capitalized)
 export const PRICING_TYPE_LABELS = {
   [PRICING_TYPE_VALUES.AUFWAND]: 'Aufwand',
   [PRICING_TYPE_VALUES.FESTPREIS]: 'Festpreis',
-  [PRICING_TYPE_VALUES.CAP]: 'Cap'
+  [PRICING_TYPE_VALUES.CAP]: 'Cap',
+  [PRICING_TYPE_VALUES.MONTHLY_RETAINER]: 'Monthly Retainer'
 } as const;
 
 // English display labels
 export const PRICING_TYPE_ENGLISH = {
   [PRICING_TYPE_VALUES.AUFWAND]: 'Hourly Rates',
   [PRICING_TYPE_VALUES.FESTPREIS]: 'Fixed Price',
-  [PRICING_TYPE_VALUES.CAP]: 'Capped Amount'
+  [PRICING_TYPE_VALUES.CAP]: 'Capped Amount',
+  [PRICING_TYPE_VALUES.MONTHLY_RETAINER]: 'Monthly Retainer'
 } as const;
 
 // Legacy fee_model mappings (for backward compatibility)
 export const FEE_MODEL_TO_PRICING_TYPE = {
   'Aufwand': PRICING_TYPE_VALUES.AUFWAND,
   'Festpreis': PRICING_TYPE_VALUES.FESTPREIS,
-  'Cap': PRICING_TYPE_VALUES.CAP
+  'Cap': PRICING_TYPE_VALUES.CAP,
+  'Monthly Retainer': PRICING_TYPE_VALUES.MONTHLY_RETAINER
 } as const;
 
 export const PRICING_TYPE_TO_FEE_MODEL = {
   [PRICING_TYPE_VALUES.AUFWAND]: 'Aufwand',
   [PRICING_TYPE_VALUES.FESTPREIS]: 'Festpreis',
-  [PRICING_TYPE_VALUES.CAP]: 'Cap'
+  [PRICING_TYPE_VALUES.CAP]: 'Cap',
+  [PRICING_TYPE_VALUES.MONTHLY_RETAINER]: 'Monthly Retainer'
 } as const;
 
 // Type definitions
@@ -103,6 +108,8 @@ export function getPricingTypeColor(value: string | undefined): string {
       return 'bg-accent/10 text-accent';
     case PRICING_TYPE_VALUES.CAP:
       return 'bg-destructive/10 text-destructive';
+    case PRICING_TYPE_VALUES.MONTHLY_RETAINER:
+      return 'bg-purple-100 text-purple-800';
     default:
       return 'bg-muted/10 text-muted-foreground';
   }

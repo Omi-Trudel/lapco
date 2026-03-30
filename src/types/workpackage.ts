@@ -33,6 +33,7 @@ export interface StandardWorkPackage {
   
   // Status and ownership - Enhanced for mandate context
   status: "open" | "in_progress" | "done";
+
   owner_id?: string | null;
   owner?: string; // Legacy compatibility - display name
   deadline?: string | null;
@@ -48,7 +49,7 @@ export interface StandardWorkPackage {
   assumptions: string;
   
   // Pricing information
-  pricing_type: "aufwand" | "festpreis" | "cap";
+  pricing_type: "aufwand" | "festpreis" | "cap" | "monthly_retainer";
   fee_model?: "Aufwand" | "Festpreis" | "Cap"; // Legacy compatibility
   pricing?: string; // Legacy compatibility
   currency: string;
@@ -87,6 +88,8 @@ export interface StandardWorkPackage {
      * - Stored as number (EUR) or null if not provided
      */
     indicative_amount?: number | null;
+    monthly_retainer_amount?: number | null;
+    monthly_retainer_hours?: number | null;
   };
   
   // Additional fields

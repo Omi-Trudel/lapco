@@ -135,7 +135,7 @@ export function MigratedTemplateWorkflowBoard({
           ...wp,
           // Ensure unified type compliance
           status: (wp.status || 'open') as 'open' | 'in_progress' | 'done',
-          pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap',
+          pricing_type: (wp.pricing_type || 'aufwand') as 'aufwand' | 'festpreis' | 'cap' | 'monthly_retainer',
           in_scope: [...(wp.in_scope || [])], // Clone arrays to prevent shared references
           out_of_scope: [...(wp.out_of_scope || [])],
           questions: [...(wp.questions || [])],

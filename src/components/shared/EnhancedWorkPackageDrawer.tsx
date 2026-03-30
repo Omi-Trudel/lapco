@@ -84,7 +84,8 @@ export function EnhancedWorkPackageDrawer({
   const feeModelOptions = [
     { value: PRICING_TYPE_VALUES.AUFWAND, label: t('drawer.feeModelAufwand'), color: "bg-primary/10 text-primary" },
     { value: PRICING_TYPE_VALUES.FESTPREIS, label: t('drawer.feeModelFestpreis'), color: "bg-accent/10 text-accent" },
-    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" }
+    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" },
+    { value: PRICING_TYPE_VALUES.MONTHLY_RETAINER, label: t('drawer.feeModelMonthlyRetainer'), color: "bg-purple-100 text-purple-800" }
   ];
 
   const statusOptions = [
@@ -106,6 +107,8 @@ export function EnhancedWorkPackageDrawer({
   const [ratesDisplay, setRatesDisplay] = useState<{ [key: string]: string }>({});
   const [fixedFeeDisplay, setFixedFeeDisplay] = useState('');
   const [capAmountDisplay, setCapAmountDisplay] = useState('');
+  const [monthlyRetainerDisplay, setMonthlyRetainerDisplay] = useState('');
+  const [monthlyRetainerHoursDisplay, setMonthlyRetainerHoursDisplay] = useState('');
   
   // Focus state for currency inputs
   const [focusedField, setFocusedField] = useState<string | null>(null);
@@ -130,8 +133,12 @@ export function EnhancedWorkPackageDrawer({
       
       const storedTotalAmount = workPackage.pricing_details?.total_amount;
       const storedCapAmount = workPackage.pricing_details?.cap_amount;
+      const storedRetainerAmount = workPackage.pricing_details?.monthly_retainer_amount;
+      const storedRetainerHours = workPackage.pricing_details?.monthly_retainer_hours;
       setFixedFeeDisplay(formatGermanCurrency(storedTotalAmount !== null && storedTotalAmount !== undefined ? storedTotalAmount : 50000));
       setCapAmountDisplay(formatGermanCurrency(storedCapAmount !== null && storedCapAmount !== undefined ? storedCapAmount : 100000));
+      setMonthlyRetainerDisplay(storedRetainerAmount ? formatGermanCurrency(storedRetainerAmount) : '');
+      setMonthlyRetainerHoursDisplay(storedRetainerHours ? storedRetainerHours.toString() : '');
     }
   }, [workPackage]);
 
@@ -348,6 +355,16 @@ export function EnhancedWorkPackageDrawer({
         });
         break;
         
+      case 'monthly_retainer':
+        console.log('🔍 [SCAN_FIELDS] Processing MONTHLY_RETAINER fields');
+        ['monthly_retainer_amount', 'monthly_retainer_hours'].forEach(field => {
+          if (effectivePricingData[field] !== undefined && effectivePricingData[field] !== null && effectivePricingData[field] !== '') {
+            pricingFieldData[field] = effectivePricingData[field];
+            console.log(`🔍 [SCAN_FIELDS] Monthly Retainer: ${field} = ${effectivePricingData[field]}`);
+          }
+        });
+        break;
+        
       default:
         // Fallback: Process all pricing data if pricing type is unknown
         console.warn(`⚠️ [SCAN_FIELDS] Unknown pricing type: ${pricingType}, processing all pricing data`);
@@ -506,6 +523,8 @@ export function EnhancedWorkPackageDrawer({
         value = editedWorkPackage?.pricing_details?.total_amount;
       } else if (field === 'cap_amount') {
         value = editedWorkPackage?.pricing_details?.cap_amount;
+      } else if (field === 'monthly_retainer_amount') {
+        value = editedWorkPackage?.pricing_details?.monthly_retainer_amount;
       }
     }
     
@@ -531,6 +550,8 @@ export function EnhancedWorkPackageDrawer({
         currentValue = editedWorkPackage?.pricing_details?.total_amount;
       } else if (field === 'cap_amount') {
         currentValue = editedWorkPackage?.pricing_details?.cap_amount;
+      } else if (field === 'monthly_retainer_amount') {
+        currentValue = editedWorkPackage?.pricing_details?.monthly_retainer_amount;
       }
     }
     
@@ -678,6 +699,7 @@ export function EnhancedWorkPackageDrawer({
               className={`text-xs ${
                 editedWorkPackage.pricing_type === 'aufwand' ? 'bg-primary/10 text-primary' :
                 editedWorkPackage.pricing_type === 'festpreis' ? 'bg-accent/10 text-accent' :
+                editedWorkPackage.pricing_type === 'monthly_retainer' ? 'bg-purple-100 text-purple-800' :
                 'bg-warning/10 text-warning'
               }`}
             >
@@ -1194,6 +1216,77 @@ export function EnhancedWorkPackageDrawer({
                       </p>
                     </CardContent>
                   </Card>
+                )}
+
+                {editedWorkPackage.pricing_type === "monthly_retainer" && (
+                  <>
+                    <Card className="shadow-card">
+                      <CardHeader>
+                        <CardTitle className="text-base text-legal-gray">{t('drawer.monthlyRetainer')}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">€</span>
+                          <Input
+                            type="text"
+                            data-testid="monthly-retainer-amount"
+                            data-field-name="monthly_retainer_amount"
+                            data-field-type="currency"
+                            value={getCurrencyDisplayValue('monthly_retainer_amount')}
+                            onChange={(e) => handleCurrencyInputChange('monthly_retainer_amount', e.target.value)}
+                            onFocus={() => handleCurrencyFocus('monthly_retainer_amount')}
+                            onBlur={() => handleCurrencyBlur('monthly_retainer_amount')}
+                            className="text-right"
+                            placeholder="0,00"
+                            disabled={!isPricingEditable}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {t('drawer.monthlyRetainerHelp')}
+                        </p>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="shadow-card">
+                      <CardHeader>
+                        <CardTitle className="text-base text-legal-gray">{t('drawer.monthlyRetainerHours')}</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            data-testid="monthly-retainer-hours"
+                            data-field-name="monthly_retainer_hours"
+                            data-field-type="number"
+                            value={monthlyRetainerHoursDisplay}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setMonthlyRetainerHoursDisplay(val);
+                              const numVal = parseFloat(val);
+                              if (!isNaN(numVal) && editedWorkPackage) {
+                                setEditedWorkPackage(prev => prev ? {
+                                  ...prev,
+                                  pricing_details: {
+                                    ...prev.pricing_details,
+                                    monthly_retainer_hours: numVal
+                                  }
+                                } : null);
+                              }
+                            }}
+                            className="text-right max-w-[200px]"
+                            placeholder="0"
+                            min="0"
+                            step="1"
+                            disabled={!isPricingEditable}
+                          />
+                          <span className="text-sm text-muted-foreground">h</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {t('drawer.monthlyRetainerHoursHelp')}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </>
                 )}
 
                 {editedWorkPackage.pricing_type === "cap" && (
