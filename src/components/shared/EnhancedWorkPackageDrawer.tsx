@@ -84,7 +84,8 @@ export function EnhancedWorkPackageDrawer({
   const feeModelOptions = [
     { value: PRICING_TYPE_VALUES.AUFWAND, label: t('drawer.feeModelAufwand'), color: "bg-primary/10 text-primary" },
     { value: PRICING_TYPE_VALUES.FESTPREIS, label: t('drawer.feeModelFestpreis'), color: "bg-accent/10 text-accent" },
-    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" }
+    { value: PRICING_TYPE_VALUES.CAP, label: t('drawer.feeModelCap'), color: "bg-warning/10 text-warning" },
+    { value: PRICING_TYPE_VALUES.MONTHLY_RETAINER, label: t('drawer.feeModelMonthlyRetainer'), color: "bg-purple-100 text-purple-800" }
   ];
 
   const statusOptions = [
