@@ -788,6 +788,29 @@ export default function Mandates() {
                        </DropdownMenuContent>
                      </DropdownMenu>
                    </div>
+
+                   <div className="flex gap-3 items-center flex-wrap">
+                     <div>
+                       <label className="text-sm font-medium">{t('mandates:jurisdiction')}</label>
+                       <CountryCombobox
+                         value={jurisdiction}
+                         onValueChange={setJurisdiction}
+                         placeholder={t('mandates:selectJurisdiction')}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-sm font-medium">{t('mandates:matterCategory')}</label>
+                       <Select value={matterCategory} onValueChange={setMatterCategory}>
+                         <SelectTrigger className="w-48">
+                           <SelectValue placeholder={t('mandates:selectMatterCategory')} />
+                         </SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="advisory">{t('mandates:advisory')}</SelectItem>
+                           <SelectItem value="contentious">{t('mandates:contentious')}</SelectItem>
+                         </SelectContent>
+                       </Select>
+                     </div>
+                   </div>
                    
                    <div className="flex items-center space-x-2">
                      <Checkbox id="confidential" checked={isConfidential} onCheckedChange={checked => setIsConfidential(!!checked)} />
