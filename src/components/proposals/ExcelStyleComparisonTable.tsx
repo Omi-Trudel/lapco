@@ -349,17 +349,13 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
         return (
           <div className="text-sm">
             {cellData.text && 
-             cellData.text !== 'Keine Annahmen' && 
-             cellData.text !== 'Keine Kommentare' && 
-             cellData.text !== 'Keine Anmerkungen' ? 
+             cellData.text !== 'not_provided' ? 
               <span className="text-foreground whitespace-pre-wrap">{cellData.text}</span> :
-              <span className="text-muted-foreground italic">Keine Annahmen</span>
+              <span className="text-muted-foreground italic">{t('proposals:comparisonTable.noAssumptions')}</span>
             }
             {anbieter.overall_status === 'draft' && cellData.text && 
-             cellData.text !== 'Keine Annahmen' && 
-             cellData.text !== 'Keine Kommentare' && 
-             cellData.text !== 'Keine Anmerkungen' && (
-              <span className="ml-1 text-xs text-warning">(Entwurf)</span>
+             cellData.text !== 'not_provided' && (
+              <span className="ml-1 text-xs text-warning">({t('proposals:comparisonTable.draft')})</span>
             )}
           </div>
         );
