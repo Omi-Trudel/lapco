@@ -448,8 +448,8 @@ export const ExcelStyleComparisonTable: React.FC<ExcelStyleComparisonTableProps>
       console.log('[handleAcceptProposal] Success!');
       setAcceptedAnbieterId(anbieterId);
       toast({
-        title: 'Angebot akzeptiert',
-        description: 'Das Angebot wurde erfolgreich akzeptiert.',
+        title: t('proposals:comparisonTable.proposalAccepted'),
+        description: t('proposals:comparisonTable.proposalAcceptedDesc'),
         variant: 'default'
       });
     } catch (error: any) {
