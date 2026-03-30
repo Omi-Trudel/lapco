@@ -7,7 +7,8 @@
 export const PRICING_TYPE_VALUES = {
   AUFWAND: 'aufwand',
   FESTPREIS: 'festpreis',
-  CAP: 'cap'
+  CAP: 'cap',
+  MONTHLY_RETAINER: 'monthly_retainer'
 } as const;
 
 // UI Display labels (capitalized)
