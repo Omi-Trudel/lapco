@@ -363,7 +363,9 @@ export default function Mandates() {
         matter_type: selectedMatterType || getMatterType(title.trim()),
         owner_id: targetOwnerId,
         organization_id: activeOrgId,
-        confidential: isConfidential
+        confidential: isConfidential,
+        jurisdiction: jurisdiction || undefined,
+        matter_category: matterCategory || undefined
       };
 
       // Create mandate with validated data
