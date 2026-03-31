@@ -290,7 +290,7 @@ export class MandateService {
    */
   static async toggleMandateStatus(
     mandateId: string,
-    status: 'active' | 'rfpd' | 'archived'
+    status: 'active' | 'rfpd' | 'archived' | 'instructed'
   ): Promise<Result<Mandate>> {
     return this.updateMandate(mandateId, { status });
   }
