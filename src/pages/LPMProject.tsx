@@ -35,6 +35,10 @@ export default function LPMProject() {
   const { phases, isLoading: phasesLoading } = useLPMPhases(mandateId);
   const { tasks, isLoading: tasksLoading, createTask, updateTask } = useLPMTasks(mandateId);
 
+  // Realtime + Presence
+  useLPMRealtime(mandateId);
+  const { presenceUsers } = useLPMPresence(mandateId, user?.id, user?.email || 'User');
+
   useEffect(() => {
     if (!authLoading && !user) navigate('/auth');
   }, [user, authLoading]);
