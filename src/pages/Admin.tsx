@@ -8,6 +8,7 @@ import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { InvoiceComparisonDiagnostics } from "@/components/admin/InvoiceComparisonDiagnostics";
 import { OrganizationalUnitsAdmin } from "@/components/admin/OrganizationalUnitsAdmin";
+import { MatterWorkTypeAdmin } from "@/components/admin/MatterWorkTypeAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
