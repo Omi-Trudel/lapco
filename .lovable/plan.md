@@ -1,92 +1,107 @@
 
 
-# LPM Kanban Board — Phase 1 Implementation Plan
+# Phase 3: ExternalLPMBoard + Realtime + Presence
+
+## What we're building
+
+1. **ExternalLPMBoard** — A restricted Kanban view for law firms (sell-side) at `/external/mandate/:id/project`
+2. **Realtime hook** — Live updates when tasks/comments/checklist items change
+3. **Presence** — Show active users viewing the board (avatar row)
 
 ## Constraint
-**No existing functionality will be changed.** All new code is additive: new files, new routes, new DB tables. Existing components, pages, hooks, and services remain untouched.
+All changes are additive. No existing files are modified except `src/App.tsx` (1 new route) and i18n files (new keys).
 
 ---
 
-## 1. Database Migration (1 file)
+## 1. ExternalLPMBoard page (`src/pages/ExternalLPMProject.tsx`)
 
-Create `supabase/migrations/..._lpm_tables.sql` with:
-- 4 enum types (`lpm_task_status`, `lpm_task_priority`, `lpm_milestone_status`, `lpm_visibility`)
-- 10 new tables: `lpm_project_settings`, `lpm_phases`, `lpm_tasks`, `lpm_checklist_items`, `lpm_task_comments`, `lpm_task_attachments`, `lpm_task_dependencies`, `lpm_activity_log`, `lpm_milestones`, `lpm_time_entries`
-- Indexes on all foreign keys and common query patterns
-- RLS policies: org-member access for buy-side, visibility-filtered access for sell-side (via rfp_invitations chain)
-- Triggers: auto-progress calculation (subtask-based, checklist-based), activity log on task updates
-- Functions: `calculate_work_package_progress`, `calculate_phase_progress`, `calculate_mandate_progress`
+- Wrapped in `ExternalAuthProvider` (same pattern as other external routes)
+- Uses `useExternalAuth()` to get user + anbieter info
+- Loads LPM phases and tasks via existing hooks, but **filters out `internal_only` tasks** client-side (RLS also enforces this server-side)
+- Renders `LPMBoard` with restrictions:
+  - **No drag-and-drop** between phases (no `onMoveTask`)
+  - **No "Add Task" button** at phase level (no `onAddTask` for top-level)
+  - Read-only phase headers
+- Task drawer opens with `readOnly` partially — external users can:
+  - Update status/progress on tasks assigned to their org
+  - Add comments, attachments
+  - Cannot change priority, visibility, assignee outside own org, or phase assignment
 
-All as specified in the prompt. No changes to existing tables.
+New component: `ExternalLPMBoard.tsx` wrapping `LPMBoard` with restricted props.
 
----
+## 2. Restricted Board component (`src/components/lpm/ExternalLPMBoard.tsx`)
 
-## 2. TypeScript Types (1 new file)
+A thin wrapper that:
+- Filters tasks to `visibility === 'shared'` only
+- Disables drag-and-drop (passes no-op handlers)
+- Hides "Add Task" buttons (passes no-op `onAddTask`)
+- Passes `readOnly` context to child components
+- Shows presence avatars
 
-Create `src/types/lpm.ts` — interfaces for all LPM entities matching the DB schema. No modifications to existing `src/types/workpackage.ts`.
+## 3. Realtime hook (`src/hooks/useLPMRealtime.ts`)
 
----
+```typescript
+useLPMRealtime(mandateId: string)
+```
+- Subscribes to Supabase Realtime on `lpm_tasks`, `lpm_checklist_items`, `lpm_task_comments`, `lpm_task_attachments` (INSERT/UPDATE/DELETE)
+- On any change, invalidates the relevant TanStack Query cache keys (`lpm-tasks`, `lpm-checklist`, `lpm-comments`, `lpm-attachments`)
+- Cleanup on unmount
 
-## 3. Hooks (4 new files)
+## 4. Presence hook (`src/hooks/useLPMPresence.ts`)
 
-- `src/hooks/useLPMActivation.ts` — reads `anbieter_rfp_boards.board_data` from the accepted invitation, transforms phases/work packages into `lpm_phases` + `lpm_tasks` entries, creates `lpm_project_settings`
-- `src/hooks/useLPMTasks.ts` — TanStack Query CRUD for `lpm_tasks`
-- `src/hooks/useLPMPhases.ts` — TanStack Query CRUD for `lpm_phases`
-- `src/hooks/useLPMProgress.ts` — client-side progress aggregation
+```typescript
+useLPMPresence(mandateId: string, userId: string, displayName: string)
+```
+- Joins Supabase Realtime presence channel `lpm-presence:{mandateId}`
+- Tracks current user with `{ userId, displayName, joinedAt }`
+- Returns `presenceUsers: { userId, displayName }[]`
+- Cleanup on unmount
 
----
+## 5. Presence UI (`src/components/lpm/LPMPresenceAvatars.tsx`)
 
-## 4. Components (7 new files)
+- Row of small avatars (max 5 + "+N" overflow) showing users currently viewing the board
+- Tooltip with display name on hover
+- Placed in the board header area
 
-All in `src/components/lpm/`:
+## 6. Integration
 
-- **`LPMActivationButton.tsx`** — "Projekt starten" button + confirmation dialog. Visible only when `mandate.status === 'instructed'`, user is owner, no active LPM project. After activation, navigates to `/mandates/:id/project`.
-- **`LPMBoard.tsx`** — Main Kanban layout. Phase columns + drag-and-drop via `@dnd-kit`. Summary bar at top. Filter bar. "+ Task" button per column.
-- **`LPMPhaseColumn.tsx`** — Single column with phase title, progress bar, task cards.
-- **`LPMTaskCard.tsx`** — Compact card: title, progress bar, assignee avatar, due date, priority badge, attachment/comment counts, visibility icon, sub-task count.
-- **`LPMSummaryBar.tsx`** — 4 KPI cards: overall progress (circle), open tasks count, overdue tasks count (red), next deadline.
-- **`LPMFilterBar.tsx`** — Filter dropdowns (assignee, priority, status, due date, tags, visibility) + text search. Active filters shown as removable badges.
-- **`LPMProgressBar.tsx`** — Reusable progress bar with color coding (green ≥75%, yellow 25-74%, red <25%).
+- **`LPMProject.tsx`** (edit): Add `useLPMRealtime(mandateId)` and `useLPMPresence(...)` calls, add `LPMPresenceAvatars` in header
+- **`ExternalLPMProject.tsx`** (new): Same realtime/presence integration
+- **`App.tsx`** (edit): Add route `/external/mandate/:id/project` wrapped in `ExternalAuthProvider`
 
----
+## 7. i18n additions
 
-## 5. Page (1 new file)
-
-Create `src/pages/LPMProject.tsx` — wrapper page with Sidebar + Header (same layout pattern as `MandateBoard.tsx`), loads LPM data by `mandate_id` from URL params, renders `LPMBoard`.
-
----
-
-## 6. Routing (1 edit — additive only)
-
-Add to `src/App.tsx` (before the catch-all route):
-```tsx
-<Route path="/mandates/:id/project" element={<LPMProject />} />
+Add to `lpm.json` (both DE/EN):
+```json
+"external": {
+  "title": "Project Board",
+  "restricted": "You have limited editing rights",
+  "backToDashboard": "Back to Dashboard"
+},
+"presence": {
+  "viewing": "Currently viewing",
+  "moreUsers": "+{{count}} more"
+}
 ```
 
-This is the only edit to an existing file — a single new route line. No existing routes are modified.
-
 ---
 
-## 7. Integration with MandateBoard (1 edit — additive only)
+## Files to create
+| File | Purpose |
+|------|---------|
+| `src/pages/ExternalLPMProject.tsx` | External page wrapper |
+| `src/components/lpm/ExternalLPMBoard.tsx` | Restricted board wrapper |
+| `src/hooks/useLPMRealtime.ts` | Realtime subscriptions |
+| `src/hooks/useLPMPresence.ts` | Presence tracking |
+| `src/components/lpm/LPMPresenceAvatars.tsx` | Presence avatar row |
 
-Add `LPMActivationButton` to `src/pages/MandateBoard.tsx` in the header area, conditionally rendered. This adds a button; it does not modify or remove any existing UI elements.
+## Files to edit (additive only)
+| File | Change |
+|------|--------|
+| `src/App.tsx` | Add 1 route + 2 imports |
+| `src/pages/LPMProject.tsx` | Add realtime + presence hooks + avatar component |
+| `src/i18n/locales/de/lpm.json` | Add `external` + `presence` keys |
+| `src/i18n/locales/en/lpm.json` | Add `external` + `presence` keys |
 
----
-
-## 8. i18n (2 new files + 1 edit)
-
-- Create `src/i18n/locales/de/lpm.json` and `src/i18n/locales/en/lpm.json` with all LPM labels
-- Add `lpm` namespace import to `src/i18n/index.ts` (additive — adds 2 imports and 2 entries to the resources object)
-
----
-
-## Summary of changes to existing files
-
-| File | Change | Risk |
-|------|--------|------|
-| `src/App.tsx` | Add 1 route + 1 import | None — additive |
-| `src/pages/MandateBoard.tsx` | Add activation button in header | None — conditional render, existing UI untouched |
-| `src/i18n/index.ts` | Add lpm namespace | None — additive |
-
-**14 new files created. 3 existing files edited (additive only). Zero existing behavior modified.**
+**7 total files touched. 5 new, 4 edited. Zero existing behavior modified.**
 
