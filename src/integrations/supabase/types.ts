@@ -2869,6 +2869,7 @@ export type Database = {
           template_id: string | null
           title: string
           updated_at: string
+          work_type_id: string | null
         }
         Insert: {
           active_copy_of?: string | null
@@ -2891,6 +2892,7 @@ export type Database = {
           template_id?: string | null
           title: string
           updated_at?: string
+          work_type_id?: string | null
         }
         Update: {
           active_copy_of?: string | null
@@ -2913,6 +2915,7 @@ export type Database = {
           template_id?: string | null
           title?: string
           updated_at?: string
+          work_type_id?: string | null
         }
         Relationships: [
           {
@@ -2955,6 +2958,13 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "matter_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mandates_work_type_id_fkey"
+            columns: ["work_type_id"]
+            isOneToOne: false
+            referencedRelation: "work_types"
             referencedColumns: ["id"]
           },
         ]
@@ -4848,6 +4858,50 @@ export type Database = {
             columns: ["phase_id"]
             isOneToOne: false
             referencedRelation: "phases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_types: {
+        Row: {
+          created_at: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          matter_type_id: string
+          updated_at: string | null
+          work_type_code: string
+          work_type_description: string | null
+          work_type_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          matter_type_id: string
+          updated_at?: string | null
+          work_type_code: string
+          work_type_description?: string | null
+          work_type_name: string
+        }
+        Update: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          matter_type_id?: string
+          updated_at?: string | null
+          work_type_code?: string
+          work_type_description?: string | null
+          work_type_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_types_matter_type_id_fkey"
+            columns: ["matter_type_id"]
+            isOneToOne: false
+            referencedRelation: "matter_types"
             referencedColumns: ["id"]
           },
         ]
