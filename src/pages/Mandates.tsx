@@ -95,6 +95,7 @@ export default function Mandates() {
   const {
     mandates,
     activeMandates,
+    instructedMandates,
     rfpdMandates,
     archivedMandates,
     isLoading: mandatesLoading,
