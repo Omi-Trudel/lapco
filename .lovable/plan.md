@@ -1,31 +1,37 @@
 
 
-# New "Instructed" Section on Mandates Page
+# Fix: Budget Commitment Not Created for Instructed Mandate
 
-## Problem
-Mandates with status `instructed` are currently mixed into the "Active" section (line 71: `m.status === 'active' || m.status === 'instructed'`). They need their own dedicated section.
+## Root Cause
 
-## Changes
+When "Testmatter 25 March 26" was awarded, the `accept_rfp_proposal` DB function called `auto_create_budget_commitment`, which **requires an `approved` annual budget**. However, the org's 2026 budget (`067a8e7d-...`) has status `draft` — so the function returned early with "No approved annual budget found" and **no commitment was created**.
 
-### 1. `src/hooks/queries/useMandatesQuery.ts`
-- Split `activeMandates` filter: remove `instructed` from it
-- Add new `instructedMandates` filter: `m.status === 'instructed'`
-- Export `instructedMandates` from the hook
+```text
+accept_rfp_proposal → auto_create_budget_commitment
+  → SELECT ... WHERE status = 'approved'  ← FINDS NOTHING (budget is 'draft')
+  → Returns error silently
+  → No budget_commitments row created
+```
 
-### 2. `src/pages/Mandates.tsx`
-- Add `instructedExpanded` state (default: `true`)
-- Destructure `instructedMandates` from `useMandatesQuery()`
-- Add new collapsible section **between Active and RfP sections** with:
-  - Title: "Beauftragt" (instructed) with count
-  - Badge: green-tinted "Beauftragt" badge
-  - Cards showing: title, owner, matter type, awarded law firm, created date
-  - Buttons: "Öffnen" (navigate to kanban), "Edit", "Archive", "Delete", and the **LPM "Projekt starten"** button
-- Import `LPMActivationButton` component for the instructed cards
+Additionally, there's no `ma` (M&A) allocation in this budget — only compliance, corporate, antitrust. The function would auto-create one, but it never gets that far due to the status filter.
 
-### Files
+## Fix (2 steps)
 
-| File | Change |
-|------|--------|
-| `src/hooks/queries/useMandatesQuery.ts` | Separate `instructedMandates` from `activeMandates` |
-| `src/pages/Mandates.tsx` | Add new "Beauftragt" collapsible section with instructed mandate cards |
+### 1. Update `auto_create_budget_commitment` DB function
+- Change the budget lookup from `status = 'approved'` to `status IN ('approved', 'draft')` 
+- This allows commitments to be tracked even while budgets are still being planned
+- Order by `approved` first so approved budgets take priority
+
+### 2. Retroactively create the missing commitment
+- Run the `auto_create_budget_commitment` function for mandate `86042798-...` with TBV = 45,000
+- This will auto-create an `ma` allocation and the commitment record
+
+## Files / Changes
+
+| Target | Change |
+|--------|--------|
+| DB function `auto_create_budget_commitment` | Allow `draft` budgets (migration) |
+| Data fix | Execute `auto_create_budget_commitment` for the existing mandate |
+
+No application code changes needed — the UI already reads from `budget_commitments`.
 
