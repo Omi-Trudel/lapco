@@ -14,6 +14,10 @@ export function useBudgetAlerts(allocations: BudgetAllocation[]) {
     const alerts: BudgetAlert[] = [];
 
     allocations.forEach(allocation => {
+      // Skip auto-created placeholder allocations (sized exactly to a single commitment)
+      if (allocation.notes?.startsWith('Auto-created for mandate')) {
+        return;
+      }
       const available = allocation.allocated_amount - allocation.reserved_amount - allocation.consumed_amount;
       const utilization = ((allocation.reserved_amount + allocation.consumed_amount) / allocation.allocated_amount) * 100;
 
