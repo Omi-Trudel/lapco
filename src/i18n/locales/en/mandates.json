@@ -46,6 +46,8 @@
   "statusActive": "Active",
   "statusRfpd": "RfP Sent",
   "statusArchived": "Archived",
+  "statusInstructed": "Instructed",
+  "noInstructedMandates": "No instructed matters yet.",
   "expandAll": "Expand All",
   "collapseAll": "Collapse All",
   "editTemplate": "Edit Template",
