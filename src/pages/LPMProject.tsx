@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLPMPhases } from '@/hooks/useLPMPhases';
 import { useLPMTasks } from '@/hooks/useLPMTasks';
 import { LPMBoard } from '@/components/lpm/LPMBoard';
+import { LPMTaskDrawer } from '@/components/lpm/LPMTaskDrawer';
 import { LPMTask } from '@/types/lpm';
 import { useToast } from '@/hooks/use-toast';
 
@@ -25,6 +26,8 @@ export default function LPMProject() {
   const [mandateData, setMandateData] = useState<any>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const [isLoadingMandate, setIsLoadingMandate] = useState(true);
+  const [selectedTask, setSelectedTask] = useState<LPMTask | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { phases, isLoading: phasesLoading } = useLPMPhases(mandateId);
   const { tasks, isLoading: tasksLoading, createTask, updateTask } = useLPMTasks(mandateId);
@@ -88,8 +91,20 @@ export default function LPMProject() {
   };
 
   const handleTaskClick = (task: LPMTask) => {
-    // Phase 2: Open drawer
-    console.log('Task clicked:', task.id);
+    setSelectedTask(task);
+    setDrawerOpen(true);
+  };
+
+  const handleTaskUpdate = async (updates: Partial<LPMTask> & { id: string }) => {
+    try {
+      await updateTask.mutateAsync(updates as any);
+      // Update local selected task for immediate UI feedback
+      if (selectedTask && updates.id === selectedTask.id) {
+        setSelectedTask(prev => prev ? { ...prev, ...updates } : null);
+      }
+    } catch (e) {
+      toast({ title: t('errors.taskUpdateFailed'), variant: 'destructive' });
+    }
   };
 
   const isLoading = authLoading || isLoadingMandate || phasesLoading || tasksLoading;
@@ -141,6 +156,18 @@ export default function LPMProject() {
           </div>
         </main>
       </div>
+
+      {/* Task Drawer */}
+      <LPMTaskDrawer
+        task={selectedTask}
+        allTasks={tasks}
+        mandateId={mandateId!}
+        orgId={orgId || ''}
+        userId={user?.id || ''}
+        open={drawerOpen}
+        onClose={() => { setDrawerOpen(false); setSelectedTask(null); }}
+        onUpdate={handleTaskUpdate}
+      />
     </div>
   );
 }
