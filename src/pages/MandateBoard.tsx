@@ -15,6 +15,7 @@ import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 import { MandateWorkPackageService } from '@/services/mandateWorkPackageService';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LPMActivationButton } from '@/components/lpm/LPMActivationButton';
 
 export default function MandateBoard() {
   const { id } = useParams();
