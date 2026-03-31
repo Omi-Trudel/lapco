@@ -15,6 +15,7 @@ import { BudgetOverviewCard } from "@/components/mandates/BudgetOverviewCard";
 import { generateTimesheetCode } from '@/utils/timesheetCodeGenerator';
 import { MandateWorkPackageService } from '@/services/mandateWorkPackageService';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LPMActivationButton } from '@/components/lpm/LPMActivationButton';
 
 export default function MandateBoard() {
   const { id } = useParams();
@@ -375,6 +376,11 @@ export default function MandateBoard() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <LPMActivationButton
+                  mandateId={id!}
+                  mandateStatus={mandateData?.status || ''}
+                  isOwner={user?.id === mandateData?.owner_id}
+                />
                 {matterTemplateId && (
                   <Button variant="outline" onClick={navigateToTemplateEdit}>
                     <Edit className="h-4 w-4 mr-2" />
