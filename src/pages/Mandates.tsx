@@ -130,7 +130,8 @@ export default function Mandates() {
   const [workTypes, setWorkTypes] = useState<any[]>([]);
   const [selectedWorkType, setSelectedWorkType] = useState<string>("");
   
-  const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
+  const [activeExpanded, setActiveExpanded] = useState(true);
+  const [instructedExpanded, setInstructedExpanded] = useState(true);
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
   const [archivedExpanded, setArchivedExpanded] = useState(false);
 
