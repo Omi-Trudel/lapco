@@ -46,6 +46,8 @@
   "statusActive": "Aktiv",
   "statusRfpd": "RfP versendet",
   "statusArchived": "Archiviert",
+  "statusInstructed": "Beauftragt",
+  "noInstructedMandates": "Keine beauftragten Mandate vorhanden.",
   "expandAll": "Alle aufklappen",
   "collapseAll": "Alle zuklappen",
   "editTemplate": "Template bearbeiten",
@@ -89,6 +91,7 @@
     "openMatters": "Offene Mandate (noch kein RFP)",
     "activeMatters": "Aktive Mandate",
     "rfxInProgress": "RfX in Progress",
+    "instructed": "Beauftragt",
     "archive": "Archiv"
   },
   

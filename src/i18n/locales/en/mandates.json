@@ -46,6 +46,8 @@
   "statusActive": "Active",
   "statusRfpd": "RfP Sent",
   "statusArchived": "Archived",
+  "statusInstructed": "Instructed",
+  "noInstructedMandates": "No instructed matters yet.",
   "expandAll": "Expand All",
   "collapseAll": "Collapse All",
   "editTemplate": "Edit Template",
@@ -89,6 +91,7 @@
     "openMatters": "Open Matters (not yet RFP'd)",
     "activeMatters": "Active Matters",
     "rfxInProgress": "RfX in progress",
+    "instructed": "Instructed",
     "archive": "Archive"
   },
   
