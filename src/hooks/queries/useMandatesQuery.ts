@@ -67,8 +67,9 @@ export function useMandatesQuery() {
     refetchOnMount: true,
   });
 
-  const { activeMandates, rfpdMandates, archivedMandates } = useMemo(() => ({
-    activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active' || m.status === 'instructed'),
+  const { activeMandates, instructedMandates, rfpdMandates, archivedMandates } = useMemo(() => ({
+    activeMandates: (mandates as Mandate[]).filter(m => m.status === 'active'),
+    instructedMandates: (mandates as Mandate[]).filter(m => m.status === 'instructed'),
     rfpdMandates: (mandates as Mandate[]).filter(m => m.status === 'rfpd'),
     archivedMandates: (mandates as Mandate[]).filter(m => m.status === 'archived'),
   }), [mandates]);
@@ -180,6 +181,7 @@ export function useMandatesQuery() {
   return {
     mandates,
     activeMandates,
+    instructedMandates,
     rfpdMandates,
     archivedMandates,
     isLoading,
