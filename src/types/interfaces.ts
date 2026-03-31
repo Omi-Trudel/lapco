@@ -3,6 +3,7 @@
  */
 
 import { StandardBucket, StandardWorkPackage } from '@/types/workpackage';
+import type { MandateStatus } from '@/types/index';
 
 export interface Specialty {
   id: string;
