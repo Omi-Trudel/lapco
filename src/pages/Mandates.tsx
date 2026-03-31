@@ -381,7 +381,8 @@ export default function Mandates() {
         organization_id: activeOrgId,
         confidential: isConfidential,
         jurisdiction: jurisdiction || undefined,
-        matter_category: matterCategory || undefined
+        matter_category: matterCategory || undefined,
+        work_type_id: selectedWorkType || undefined
       };
 
       // Create mandate with validated data
