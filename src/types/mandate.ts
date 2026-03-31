@@ -1,4 +1,5 @@
 // Extended mandate type definitions for access management
+import type { MandateStatus } from '@/types/index';
 
 export interface MandateMember {
   member_id: string;
