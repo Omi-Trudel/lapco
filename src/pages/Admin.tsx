@@ -447,6 +447,10 @@ export default function Admin() {
                 <OrganizationalUnitsAdmin />
               </TabsContent>
 
+              <TabsContent value="matter-types" className="space-y-6">
+                <MatterWorkTypeAdmin />
+              </TabsContent>
+
               <TabsContent value="invoice-diagnostics">
                 <InvoiceComparisonDiagnostics />
               </TabsContent>
