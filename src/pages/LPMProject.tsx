@@ -9,8 +9,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLPMPhases } from '@/hooks/useLPMPhases';
 import { useLPMTasks } from '@/hooks/useLPMTasks';
+import { useLPMRealtime } from '@/hooks/useLPMRealtime';
+import { useLPMPresence } from '@/hooks/useLPMPresence';
 import { LPMBoard } from '@/components/lpm/LPMBoard';
 import { LPMTaskDrawer } from '@/components/lpm/LPMTaskDrawer';
+import { LPMPresenceAvatars } from '@/components/lpm/LPMPresenceAvatars';
 import { LPMTask } from '@/types/lpm';
 import { useToast } from '@/hooks/use-toast';
 
