@@ -961,6 +961,92 @@ export default function Mandates() {
 
             <Separator />
 
+            {/* Instructed / Beauftragt Section */}
+            <Collapsible open={instructedExpanded} onOpenChange={setInstructedExpanded}>
+              <section className="space-y-4">
+                <CollapsibleTrigger asChild>
+                  <div className="flex items-center justify-between cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
+                    <div className="flex items-center gap-2">
+                       <h2 className="text-xl font-semibold text-legal-gray">{t('mandates:sections.instructed', 'Beauftragt')}</h2>
+                       <span className="text-sm text-muted-foreground">{instructedMandates.length} {t('mandates:title')}</span>
+                    </div>
+                    {instructedExpanded ? (
+                      <ChevronUp className="h-5 w-5 text-muted-foreground" />
+                    ) : (
+                      <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                    )}
+                  </div>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    {instructedMandates.map(m => <Card key={m.id} className="shadow-card border-l-4 border-l-accent">
+                        <CardContent className="p-4 space-y-3">
+                           <div className="flex items-center justify-between">
+                             <div className="flex items-center gap-2">
+                               <h3 className="font-medium text-legal-gray">{m.title}</h3>
+                               {m.confidential && <Badge variant="secondary" className="text-xs">
+                                    <Lock className="h-3 w-3 mr-1" />
+                                    {t('mandates:confidential')}
+                                  </Badge>}
+                             </div>
+                             <Badge className="text-xs bg-accent/15 text-accent-foreground border-accent/30" variant="outline">
+                               <Rocket className="h-3 w-3 mr-1" />
+                               {t('mandates:statusInstructed', 'Beauftragt')}
+                             </Badge>
+                           </div>
+                          {m.description && <p className="text-sm text-muted-foreground line-clamp-2">{m.description}</p>}
+                          
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                             <div className="flex items-center gap-1">
+                               <User className="h-3 w-3" />
+                                <span>{t('mandates:ownerLabel')}: {m.owner?.display_name || 'Unknown'}</span>
+                             </div>
+                              <div className="flex items-center gap-1">
+                                <Briefcase className="h-3 w-3" />
+                                 <span>{t('mandates:fields.type')}: {getMatterTypeDisplayName(m.matter_type, t as any) || getMatterType(m.title)}</span>
+                              </div>
+                             <div className="flex items-center gap-1">
+                                <span>{t('mandates:fields.created')}: {format(new Date(m.created_at), 'dd.MM.yyyy')}</span>
+                             </div>
+                            </div>
+                           <div className="text-sm text-muted-foreground">
+                               <span>{t('mandates:fields.lawFirm')}: {m.awarded_law_firm || '-'}</span>
+                             </div>
+                              <div className="flex flex-wrap gap-1.5">
+                               <Button size="sm" className="h-7 px-2 text-xs" onClick={() => navigate(`/mandates/${m.id}`)}>
+                                  <ExternalLink className="h-3 w-3 mr-1" /> {t('mandates:buttons.kanban')}
+                               </Button>
+                               <LPMActivationButton
+                                 mandateId={m.id}
+                                 mandateStatus={m.status}
+                                 isOwner={m.owner_id === user?.id}
+                               />
+                               <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => handleEditClick(m)}>
+                                  <Edit className="h-3 w-3 mr-1" /> {t('mandates:buttons.edit')}
+                               </Button>
+                                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => updateStatus(m.id, "archived")}>
+                                   <Archive className="h-3 w-3 mr-1" /> {t('mandates:buttons.archive')}
+                                </Button>
+                                {canDeleteMandate(m) && <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => handleDeleteClick(m.id)}>
+                                     <Trash2 className="h-3 w-3 mr-1" /> {t('mandates:buttons.delete')}
+                                  </Button>}
+                             </div>
+                        </CardContent>
+                      </Card>)}
+                    {instructedMandates.length === 0 && <Card className="shadow-card">
+                        <CardContent className="p-6 text-center text-muted-foreground">
+                          <Rocket className="h-6 w-6 mx-auto mb-2" />
+                          {t('mandates:noInstructedMandates', 'Keine beauftragten Mandate vorhanden')}
+                        </CardContent>
+                      </Card>}
+                  </div>
+                </CollapsibleContent>
+              </section>
+            </Collapsible>
+
+            <Separator />
+
             <Collapsible open={rfpdExpanded} onOpenChange={setRfpdExpanded}>
               <section className="space-y-4">
                 <CollapsibleTrigger asChild>
