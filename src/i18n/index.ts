@@ -74,7 +74,8 @@ const resources = {
     proposals: proposalsDE,
     templates: templatesDE,
     external: externalDE,
-    admin: adminDE
+    admin: adminDE,
+    lpm: lpmDE
   }
 };
 

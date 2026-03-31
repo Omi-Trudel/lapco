@@ -376,6 +376,11 @@ export default function MandateBoard() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <LPMActivationButton
+                  mandateId={id!}
+                  mandateStatus={mandateData?.status || ''}
+                  isOwner={user?.id === mandateData?.owner_id}
+                />
                 {matterTemplateId && (
                   <Button variant="outline" onClick={navigateToTemplateEdit}>
                     <Edit className="h-4 w-4 mr-2" />

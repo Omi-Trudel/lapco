@@ -81,6 +81,7 @@ const App = () => (
             <Route path="/kyc-portal" element={<KYCPortal />} />
             <Route path="/invoices" element={<InvoiceManagement />} />
             <Route path="/budget" element={<Budget />} />
+            <Route path="/mandates/:id/project" element={<LPMProject />} />
             
             {/* Law Firm Profiles routes */}
             <Route path="/kanzleiprofile" element={<LawFirmProfiles />} />
