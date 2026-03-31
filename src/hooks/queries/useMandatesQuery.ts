@@ -181,6 +181,7 @@ export function useMandatesQuery() {
   return {
     mandates,
     activeMandates,
+    instructedMandates,
     rfpdMandates,
     archivedMandates,
     isLoading,
