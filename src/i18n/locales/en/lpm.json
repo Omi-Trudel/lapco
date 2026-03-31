@@ -1,0 +1,120 @@
+{
+  "projectManagement": "Project Management",
+  "startProject": "Start Project",
+  "startProjectDesc": "Create a project management board based on the awarded proposal structure.",
+  "startProjectConfirm": "Would you like to create a project management board for this mandate? The board will be created based on the awarded proposal structure.",
+  "startProjectConfirmTitle": "Start Project",
+  "goToProject": "Go to Project Board",
+  "activating": "Creating project...",
+  "activationSuccess": "Project board has been created successfully.",
+  "activationError": "Error creating the project board.",
+  "noAwardedProposal": "No awarded proposal found. Please award a proposal first.",
+  "backToMandate": "Back to Mandate",
+  "summary": {
+    "overallProgress": "Overall Progress",
+    "openTasks": "Open Tasks",
+    "overdueTasks": "Overdue Tasks",
+    "nextDeadline": "Next Deadline",
+    "noDeadline": "None",
+    "tasksByStatus": "Tasks by Status"
+  },
+  "filter": {
+    "filters": "Filters",
+    "search": "Search...",
+    "assignee": "Assignee",
+    "unassigned": "Unassigned",
+    "priority": "Priority",
+    "status": "Status",
+    "dueDate": "Due Date",
+    "overdue": "Overdue",
+    "thisWeek": "This Week",
+    "thisMonth": "This Month",
+    "noDate": "No Date",
+    "tags": "Tags",
+    "visibility": "Visibility",
+    "clearAll": "Clear All Filters",
+    "activeFilters": "Active Filters"
+  },
+  "phase": {
+    "addTask": "Add Task",
+    "tasks": "Tasks",
+    "progress": "Progress"
+  },
+  "task": {
+    "title": "Title",
+    "description": "Description",
+    "status": "Status",
+    "priority": "Priority",
+    "assignee": "Assignee",
+    "dueDate": "Due Date",
+    "startDate": "Start Date",
+    "progress": "Progress",
+    "progressMode": "Progress Mode",
+    "manual": "Manual",
+    "subtaskBased": "Sub-task based",
+    "checklistBased": "Checklist based",
+    "estimatedHours": "Estimated Hours",
+    "actualHours": "Actual Hours",
+    "visibility": "Visibility",
+    "shared": "Shared",
+    "internalOnly": "Internal Only",
+    "tags": "Tags",
+    "addTag": "Add Tag",
+    "newTask": "New Task",
+    "enterTitle": "Enter title...",
+    "subTasks": "Sub-Tasks",
+    "addSubTask": "Add Sub-Task"
+  },
+  "status": {
+    "not_started": "Not Started",
+    "in_progress": "In Progress",
+    "in_review": "In Review",
+    "completed": "Completed",
+    "on_hold": "On Hold"
+  },
+  "priority": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "checklist": {
+    "title": "Checklist",
+    "addItem": "Add Item",
+    "placeholder": "New checklist item..."
+  },
+  "comments": {
+    "title": "Comments",
+    "placeholder": "Write a comment... @mention",
+    "send": "Send",
+    "reply": "Reply",
+    "ago": "ago"
+  },
+  "attachments": {
+    "title": "Documents & Links",
+    "addFile": "Add File",
+    "addLink": "Add Link",
+    "linkUrl": "URL",
+    "linkTitle": "Title"
+  },
+  "dependencies": {
+    "title": "Dependencies",
+    "blockedBy": "Blocked by",
+    "blocks": "Blocks",
+    "addDependency": "Add Dependency"
+  },
+  "activity": {
+    "title": "Activity Log",
+    "showAll": "Show All",
+    "statusChanged": "Status changed",
+    "assigneeChanged": "Assignee changed",
+    "priorityChanged": "Priority changed",
+    "progressUpdated": "Progress updated"
+  },
+  "errors": {
+    "loadFailed": "Failed to load project data.",
+    "saveFailed": "Failed to save.",
+    "taskCreateFailed": "Failed to create task.",
+    "taskUpdateFailed": "Failed to update task."
+  }
+}

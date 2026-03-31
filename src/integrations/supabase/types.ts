@@ -2678,6 +2678,666 @@ export type Database = {
         }
         Relationships: []
       }
+      lpm_activity_log: {
+        Row: {
+          action: string
+          created_at: string | null
+          description: string | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          mandate_id: string
+          new_value: Json | null
+          old_value: Json | null
+          organization_id: string
+          task_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          mandate_id: string
+          new_value?: Json | null
+          old_value?: Json | null
+          organization_id: string
+          task_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          description?: string | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          mandate_id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+          organization_id?: string
+          task_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_activity_log_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_activity_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_activity_log_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_checklist_items: {
+        Row: {
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          id: string
+          is_completed: boolean | null
+          sort_order: number
+          task_id: string
+          title: string
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          id?: string
+          is_completed?: boolean | null
+          sort_order?: number
+          task_id: string
+          title: string
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          id?: string
+          is_completed?: boolean | null
+          sort_order?: number
+          task_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_checklist_items_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_milestones: {
+        Row: {
+          actual_date: string | null
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          is_contractual: boolean | null
+          mandate_id: string
+          name: string
+          organization_id: string
+          phase_id: string | null
+          status: Database["public"]["Enums"]["lpm_milestone_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          actual_date?: string | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_contractual?: boolean | null
+          mandate_id: string
+          name: string
+          organization_id: string
+          phase_id?: string | null
+          status?: Database["public"]["Enums"]["lpm_milestone_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          actual_date?: string | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          is_contractual?: boolean | null
+          mandate_id?: string
+          name?: string
+          organization_id?: string
+          phase_id?: string | null
+          status?: Database["public"]["Enums"]["lpm_milestone_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_milestones_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_milestones_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_milestones_phase_id_fkey"
+            columns: ["phase_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_phases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_phases: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          description: string | null
+          end_date: string | null
+          id: string
+          mandate_id: string
+          organization_id: string
+          sort_order: number
+          start_date: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          mandate_id: string
+          organization_id: string
+          sort_order?: number
+          start_date?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          mandate_id?: string
+          organization_id?: string
+          sort_order?: number
+          start_date?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_phases_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_phases_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_project_settings: {
+        Row: {
+          activated_at: string | null
+          activated_by: string | null
+          awarded_anbieter_id: string | null
+          awarded_rfp_board_id: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          mandate_id: string
+          notification_settings: Json | null
+          organization_id: string
+          time_tracking_enabled: boolean | null
+          updated_at: string | null
+          view_mode: string | null
+        }
+        Insert: {
+          activated_at?: string | null
+          activated_by?: string | null
+          awarded_anbieter_id?: string | null
+          awarded_rfp_board_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          mandate_id: string
+          notification_settings?: Json | null
+          organization_id: string
+          time_tracking_enabled?: boolean | null
+          updated_at?: string | null
+          view_mode?: string | null
+        }
+        Update: {
+          activated_at?: string | null
+          activated_by?: string | null
+          awarded_anbieter_id?: string | null
+          awarded_rfp_board_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          mandate_id?: string
+          notification_settings?: Json | null
+          organization_id?: string
+          time_tracking_enabled?: boolean | null
+          updated_at?: string | null
+          view_mode?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_project_settings_awarded_anbieter_id_fkey"
+            columns: ["awarded_anbieter_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_project_settings_awarded_rfp_board_id_fkey"
+            columns: ["awarded_rfp_board_id"]
+            isOneToOne: false
+            referencedRelation: "anbieter_rfp_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_project_settings_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: true
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_project_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_task_attachments: {
+        Row: {
+          attachment_type: string
+          created_at: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string | null
+          id: string
+          link_title: string | null
+          link_url: string | null
+          organization_id: string
+          task_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          attachment_type: string
+          created_at?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string | null
+          id?: string
+          link_title?: string | null
+          link_url?: string | null
+          organization_id: string
+          task_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          attachment_type?: string
+          created_at?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string | null
+          id?: string
+          link_title?: string | null
+          link_url?: string | null
+          organization_id?: string
+          task_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_task_attachments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_task_attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_task_comments: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          mentions: Json | null
+          organization_id: string
+          parent_comment_id: string | null
+          task_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          mentions?: Json | null
+          organization_id: string
+          parent_comment_id?: string | null
+          task_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          mentions?: Json | null
+          organization_id?: string
+          parent_comment_id?: string | null
+          task_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_task_comments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_task_comments_parent_comment_id_fkey"
+            columns: ["parent_comment_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_task_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_task_dependencies: {
+        Row: {
+          created_at: string | null
+          dependency_type: string | null
+          depends_on_task_id: string
+          id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          dependency_type?: string | null
+          depends_on_task_id: string
+          id?: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string | null
+          dependency_type?: string | null
+          depends_on_task_id?: string
+          id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_task_dependencies_depends_on_task_id_fkey"
+            columns: ["depends_on_task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_task_dependencies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_tasks: {
+        Row: {
+          actual_hours: number | null
+          assignee_id: string | null
+          assignee_organization_id: string | null
+          completed_at: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          estimated_hours: number | null
+          id: string
+          mandate_id: string
+          organization_id: string
+          parent_task_id: string | null
+          phase_id: string
+          priority: Database["public"]["Enums"]["lpm_task_priority"] | null
+          progress_calculation_mode: string | null
+          progress_percentage: number | null
+          sort_order: number
+          start_date: string | null
+          status: Database["public"]["Enums"]["lpm_task_status"] | null
+          tags: Json | null
+          timesheet_code: string | null
+          title: string
+          updated_at: string | null
+          visibility: Database["public"]["Enums"]["lpm_visibility"] | null
+          work_package_id: string | null
+        }
+        Insert: {
+          actual_hours?: number | null
+          assignee_id?: string | null
+          assignee_organization_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          mandate_id: string
+          organization_id: string
+          parent_task_id?: string | null
+          phase_id: string
+          priority?: Database["public"]["Enums"]["lpm_task_priority"] | null
+          progress_calculation_mode?: string | null
+          progress_percentage?: number | null
+          sort_order?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["lpm_task_status"] | null
+          tags?: Json | null
+          timesheet_code?: string | null
+          title: string
+          updated_at?: string | null
+          visibility?: Database["public"]["Enums"]["lpm_visibility"] | null
+          work_package_id?: string | null
+        }
+        Update: {
+          actual_hours?: number | null
+          assignee_id?: string | null
+          assignee_organization_id?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          mandate_id?: string
+          organization_id?: string
+          parent_task_id?: string | null
+          phase_id?: string
+          priority?: Database["public"]["Enums"]["lpm_task_priority"] | null
+          progress_calculation_mode?: string | null
+          progress_percentage?: number | null
+          sort_order?: number
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["lpm_task_status"] | null
+          tags?: Json | null
+          timesheet_code?: string | null
+          title?: string
+          updated_at?: string | null
+          visibility?: Database["public"]["Enums"]["lpm_visibility"] | null
+          work_package_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_tasks_assignee_organization_id_fkey"
+            columns: ["assignee_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_tasks_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_tasks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_tasks_parent_task_id_fkey"
+            columns: ["parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_tasks_phase_id_fkey"
+            columns: ["phase_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_phases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_tasks_work_package_id_fkey"
+            columns: ["work_package_id"]
+            isOneToOne: false
+            referencedRelation: "mandate_work_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpm_time_entries: {
+        Row: {
+          billable: boolean | null
+          created_at: string | null
+          date: string
+          hours: number
+          id: string
+          mandate_id: string
+          narrative: string | null
+          organization_id: string
+          task_id: string
+          timesheet_code: string | null
+          user_id: string
+        }
+        Insert: {
+          billable?: boolean | null
+          created_at?: string | null
+          date: string
+          hours: number
+          id?: string
+          mandate_id: string
+          narrative?: string | null
+          organization_id: string
+          task_id: string
+          timesheet_code?: string | null
+          user_id: string
+        }
+        Update: {
+          billable?: boolean | null
+          created_at?: string | null
+          date?: string
+          hours?: number
+          id?: string
+          mandate_id?: string
+          narrative?: string | null
+          organization_id?: string
+          task_id?: string
+          timesheet_code?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpm_time_entries_mandate_id_fkey"
+            columns: ["mandate_id"]
+            isOneToOne: false
+            referencedRelation: "mandates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_time_entries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lpm_time_entries_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "lpm_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mandate_members: {
         Row: {
           created_at: string
@@ -4967,9 +5627,21 @@ export type Database = {
         Args: { _anbieter_id: string; _rfp_id: string }
         Returns: number
       }
+      calculate_mandate_progress: {
+        Args: { p_mandate_id: string }
+        Returns: number
+      }
+      calculate_phase_progress: {
+        Args: { p_phase_id: string }
+        Returns: number
+      }
       calculate_rfp_auction_status: {
         Args: { _rfp_id: string }
         Returns: Database["public"]["Enums"]["rfp_status"]
+      }
+      calculate_work_package_progress: {
+        Args: { wp_task_id: string }
+        Returns: number
       }
       can_access_external_submission: {
         Args: { _external_user_id: string; _user_id: string }
@@ -5266,6 +5938,15 @@ export type Database = {
         | "auto_rejected"
         | "resubmitted"
       line_type: "aufwand" | "cap" | "fixed_fee"
+      lpm_milestone_status: "upcoming" | "due" | "completed" | "overdue"
+      lpm_task_priority: "critical" | "high" | "medium" | "low"
+      lpm_task_status:
+        | "not_started"
+        | "in_progress"
+        | "in_review"
+        | "completed"
+        | "on_hold"
+      lpm_visibility: "shared" | "internal_only"
       mandate_member_role: "viewer" | "editor"
       mandate_status: "active" | "archived" | "open" | "rfpd" | "instructed"
       mandate_type:
@@ -5538,6 +6219,16 @@ export const Constants = {
         "resubmitted",
       ],
       line_type: ["aufwand", "cap", "fixed_fee"],
+      lpm_milestone_status: ["upcoming", "due", "completed", "overdue"],
+      lpm_task_priority: ["critical", "high", "medium", "low"],
+      lpm_task_status: [
+        "not_started",
+        "in_progress",
+        "in_review",
+        "completed",
+        "on_hold",
+      ],
+      lpm_visibility: ["shared", "internal_only"],
       mandate_member_role: ["viewer", "editor"],
       mandate_status: ["active", "archived", "open", "rfpd", "instructed"],
       mandate_type: [

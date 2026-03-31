@@ -1,0 +1,120 @@
+{
+  "projectManagement": "Projektmanagement",
+  "startProject": "Projekt starten",
+  "startProjectDesc": "Erstellen Sie ein Projektmanagement-Board auf Basis der vergebenen Angebotsstruktur.",
+  "startProjectConfirm": "Möchten Sie ein Projektmanagement-Board für dieses Mandat erstellen? Das Board wird auf Basis der vergebenen Angebotsstruktur erstellt.",
+  "startProjectConfirmTitle": "Projekt starten",
+  "goToProject": "Zum Projekt-Board",
+  "activating": "Projekt wird erstellt...",
+  "activationSuccess": "Projekt-Board wurde erfolgreich erstellt.",
+  "activationError": "Fehler beim Erstellen des Projekt-Boards.",
+  "noAwardedProposal": "Kein vergebenes Angebot gefunden. Bitte vergeben Sie zuerst ein Angebot.",
+  "backToMandate": "Zurück zum Mandat",
+  "summary": {
+    "overallProgress": "Gesamtfortschritt",
+    "openTasks": "Offene Tasks",
+    "overdueTasks": "Überfällige Tasks",
+    "nextDeadline": "Nächste Deadline",
+    "noDeadline": "Keine",
+    "tasksByStatus": "Tasks nach Status"
+  },
+  "filter": {
+    "filters": "Filter",
+    "search": "Suche...",
+    "assignee": "Verantwortlicher",
+    "unassigned": "Nicht zugewiesen",
+    "priority": "Priorität",
+    "status": "Status",
+    "dueDate": "Fälligkeitsdatum",
+    "overdue": "Überfällig",
+    "thisWeek": "Diese Woche",
+    "thisMonth": "Diesen Monat",
+    "noDate": "Ohne Datum",
+    "tags": "Tags",
+    "visibility": "Sichtbarkeit",
+    "clearAll": "Alle Filter entfernen",
+    "activeFilters": "Aktive Filter"
+  },
+  "phase": {
+    "addTask": "Task hinzufügen",
+    "tasks": "Tasks",
+    "progress": "Fortschritt"
+  },
+  "task": {
+    "title": "Titel",
+    "description": "Beschreibung",
+    "status": "Status",
+    "priority": "Priorität",
+    "assignee": "Verantwortlicher",
+    "dueDate": "Fällig am",
+    "startDate": "Start",
+    "progress": "Fortschritt",
+    "progressMode": "Fortschrittsmodus",
+    "manual": "Manuell",
+    "subtaskBased": "Sub-Task-basiert",
+    "checklistBased": "Checkliste-basiert",
+    "estimatedHours": "Geschätzter Aufwand (h)",
+    "actualHours": "Tatsächlicher Aufwand (h)",
+    "visibility": "Sichtbarkeit",
+    "shared": "Geteilt",
+    "internalOnly": "Nur intern",
+    "tags": "Tags",
+    "addTag": "Tag hinzufügen",
+    "newTask": "Neuer Task",
+    "enterTitle": "Titel eingeben...",
+    "subTasks": "Sub-Tasks",
+    "addSubTask": "Sub-Task hinzufügen"
+  },
+  "status": {
+    "not_started": "Nicht gestartet",
+    "in_progress": "In Bearbeitung",
+    "in_review": "In Prüfung",
+    "completed": "Abgeschlossen",
+    "on_hold": "Pausiert"
+  },
+  "priority": {
+    "critical": "Kritisch",
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig"
+  },
+  "checklist": {
+    "title": "Checkliste",
+    "addItem": "Item hinzufügen",
+    "placeholder": "Neues Checklisten-Item..."
+  },
+  "comments": {
+    "title": "Kommentare",
+    "placeholder": "Kommentar schreiben... @erwähnen",
+    "send": "Senden",
+    "reply": "Antworten",
+    "ago": "vor"
+  },
+  "attachments": {
+    "title": "Dokumente & Links",
+    "addFile": "Datei hinzufügen",
+    "addLink": "Link hinzufügen",
+    "linkUrl": "URL",
+    "linkTitle": "Titel"
+  },
+  "dependencies": {
+    "title": "Abhängigkeiten",
+    "blockedBy": "Blockiert durch",
+    "blocks": "Blockiert",
+    "addDependency": "Abhängigkeit hinzufügen"
+  },
+  "activity": {
+    "title": "Aktivitätsprotokoll",
+    "showAll": "Alles anzeigen",
+    "statusChanged": "Status geändert",
+    "assigneeChanged": "Verantwortlicher geändert",
+    "priorityChanged": "Priorität geändert",
+    "progressUpdated": "Fortschritt aktualisiert"
+  },
+  "errors": {
+    "loadFailed": "Fehler beim Laden der Projektdaten.",
+    "saveFailed": "Fehler beim Speichern.",
+    "taskCreateFailed": "Fehler beim Erstellen des Tasks.",
+    "taskUpdateFailed": "Fehler beim Aktualisieren des Tasks."
+  }
+}
