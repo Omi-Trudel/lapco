@@ -116,5 +116,14 @@
     "saveFailed": "Failed to save.",
     "taskCreateFailed": "Failed to create task.",
     "taskUpdateFailed": "Failed to update task."
+  },
+  "external": {
+    "title": "Project Board",
+    "restricted": "You have limited editing rights. Only shared tasks are visible.",
+    "backToDashboard": "Back to Dashboard"
+  },
+  "presence": {
+    "viewing": "Currently viewing",
+    "moreUsers": "+{{count}} more"
   }
 }

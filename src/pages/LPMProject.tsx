@@ -9,8 +9,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLPMPhases } from '@/hooks/useLPMPhases';
 import { useLPMTasks } from '@/hooks/useLPMTasks';
+import { useLPMRealtime } from '@/hooks/useLPMRealtime';
+import { useLPMPresence } from '@/hooks/useLPMPresence';
 import { LPMBoard } from '@/components/lpm/LPMBoard';
 import { LPMTaskDrawer } from '@/components/lpm/LPMTaskDrawer';
+import { LPMPresenceAvatars } from '@/components/lpm/LPMPresenceAvatars';
 import { LPMTask } from '@/types/lpm';
 import { useToast } from '@/hooks/use-toast';
 
@@ -31,6 +34,10 @@ export default function LPMProject() {
 
   const { phases, isLoading: phasesLoading } = useLPMPhases(mandateId);
   const { tasks, isLoading: tasksLoading, createTask, updateTask } = useLPMTasks(mandateId);
+
+  // Realtime + Presence
+  useLPMRealtime(mandateId);
+  const { presenceUsers } = useLPMPresence(mandateId, user?.id, user?.email || 'User');
 
   useEffect(() => {
     if (!authLoading && !user) navigate('/auth');
@@ -136,12 +143,13 @@ export default function LPMProject() {
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t('backToMandate')}
               </Button>
-              <div>
+              <div className="flex-1">
                 <h1 className="text-2xl font-bold">
                   {mandateData?.title || t('projectManagement')}
                 </h1>
                 <p className="text-sm text-muted-foreground">{t('projectManagement')}</p>
               </div>
+              <LPMPresenceAvatars users={presenceUsers} />
             </div>
 
             {/* Board */}
