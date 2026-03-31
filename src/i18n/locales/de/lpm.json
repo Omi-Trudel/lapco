@@ -116,5 +116,14 @@
     "saveFailed": "Fehler beim Speichern.",
     "taskCreateFailed": "Fehler beim Erstellen des Tasks.",
     "taskUpdateFailed": "Fehler beim Aktualisieren des Tasks."
+  },
+  "external": {
+    "title": "Projekt-Board",
+    "restricted": "Sie haben eingeschränkte Bearbeitungsrechte. Nur geteilte Tasks sind sichtbar.",
+    "backToDashboard": "Zurück zum Dashboard"
+  },
+  "presence": {
+    "viewing": "Aktuell aktiv",
+    "moreUsers": "+{{count}} weitere"
   }
 }

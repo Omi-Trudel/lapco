@@ -143,12 +143,13 @@ export default function LPMProject() {
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t('backToMandate')}
               </Button>
-              <div>
+              <div className="flex-1">
                 <h1 className="text-2xl font-bold">
                   {mandateData?.title || t('projectManagement')}
                 </h1>
                 <p className="text-sm text-muted-foreground">{t('projectManagement')}</p>
               </div>
+              <LPMPresenceAvatars users={presenceUsers} />
             </div>
 
             {/* Board */}

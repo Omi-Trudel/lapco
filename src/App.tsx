@@ -118,6 +118,12 @@ const App = () => (
               </ExternalAuthProvider>
             } />
             
+            <Route path="/external/mandate/:id/project" element={
+              <ExternalAuthProvider>
+                <ExternalLPMProject />
+              </ExternalAuthProvider>
+            } />
+            
             {/* Auction authentication routes */}
             <Route path="/auction-auth" element={
               <ExternalAuthProvider>
