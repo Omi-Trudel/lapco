@@ -31,7 +31,8 @@ export function getRFPNextStatuses(currentStatus: string): RFPStatus[] {
 
 // ============= MANDATE STATUS RULES =============
 
-export type MandateStatus = 'active' | 'rfpd' | 'archived' | 'instructed';
+import type { MandateStatus } from '@/types/index';
+export type { MandateStatus };
 
 export function isMandateEditable(status: string): boolean {
   return status !== 'archived';
@@ -44,7 +45,8 @@ export function canCreateRFP(status: string): boolean {
 export function getMandateNextStatuses(currentStatus: string): MandateStatus[] {
   switch (currentStatus) {
     case 'active': return ['rfpd', 'archived'];
-    case 'rfpd': return ['archived'];
+    case 'rfpd': return ['active', 'archived'];
+    case 'instructed': return ['active', 'archived'];
     default: return [];
   }
 }

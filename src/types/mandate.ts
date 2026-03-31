@@ -1,4 +1,5 @@
 // Extended mandate type definitions for access management
+import type { MandateStatus } from '@/types/index';
 
 export interface MandateMember {
   member_id: string;
@@ -14,7 +15,7 @@ export interface MandateWithMembers {
   title: string;
   description: string | null;
   matter_type?: string | null;
-  status: "active" | "rfpd" | "archived" | "instructed";
+  status: MandateStatus;
   owner_id: string;
   created_at: string;
   organization_id?: string;
@@ -32,7 +33,7 @@ export interface AccessManagementFormData {
   description: string;
   matter_type: string;
   owner_id: string;
-  status: "active" | "rfpd" | "archived" | "instructed";
+  status: MandateStatus;
   confidential: boolean;
   access_users: string[];
 }

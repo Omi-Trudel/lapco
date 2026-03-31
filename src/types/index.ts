@@ -30,12 +30,14 @@ export {
   combineResults
 } from './result';
 
+export type MandateStatus = 'active' | 'rfpd' | 'archived' | 'instructed';
+
 export interface Mandate {
   id: string;
   title: string;
   description: string | null;
   matter_type?: string | null;
-  status: "active" | "rfpd" | "archived" | "instructed";
+  status: MandateStatus;
   owner_id: string;
   created_at: string;
   organization_id?: string;
