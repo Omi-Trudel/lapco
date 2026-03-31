@@ -55,7 +55,8 @@ const resources = {
     proposals: proposalsEN,
     templates: templatesEN,
     external: externalEN,
-    admin: adminEN
+    admin: adminEN,
+    lpm: lpmEN
   },
   de: {
     common: commonDE,
