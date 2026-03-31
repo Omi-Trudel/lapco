@@ -41,6 +41,7 @@ import SunshineRepairAdmin from "./pages/SunshineRepairAdmin";
 import InvoiceManagement from "./pages/InvoiceManagement";
 import Budget from "./pages/Budget";
 import LPMProject from "./pages/LPMProject";
+import ExternalLPMProject from "./pages/ExternalLPMProject";
 import { AuthProvider } from "./hooks/useAuth";
 import { ExternalAuthProvider } from "./hooks/useExternalAuth";
 import { OrganizationProvider } from "./providers/OrganizationProvider";
