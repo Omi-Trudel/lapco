@@ -758,6 +758,21 @@ export default function Mandates() {
                        </SelectContent>
                      </Select>
 
+                     {workTypes.length > 0 && (
+                       <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
+                         <SelectTrigger className="w-48">
+                           <SelectValue placeholder={t('mandates:workType')} />
+                         </SelectTrigger>
+                         <SelectContent>
+                           {workTypes.map((wt: any) => (
+                             <SelectItem key={wt.id} value={wt.id}>
+                               {wt.work_type_name}
+                             </SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                     )}
+
                      <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
                        <SelectTrigger className="w-48">
                          <SelectValue placeholder={t('mandates:ownerLabel')} />
