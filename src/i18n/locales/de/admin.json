@@ -10,7 +10,8 @@
     "templates": "Vorlagen",
     "email": "E-Mail",
     "orgUnits": "Organisationseinheiten",
-    "invoiceDiagnostics": "Invoice Diagnostics"
+    "invoiceDiagnostics": "Invoice Diagnostics",
+    "matterWorkTypes": "Rechtsgebiete & Arbeitstypen"
   },
 
   "maintenance": {
@@ -152,6 +153,31 @@
     "deactivated": "Organisationseinheit deaktiviert",
     "enterName": "Bitte Namen eingeben",
     "noOrganization": "Keine Organisation ausgewählt"
+  },
+
+  "matterWorkTypes": {
+    "matterTypesTitle": "Rechtsgebiete",
+    "workTypesTitle": "Arbeitstypen",
+    "workTypesFor": "Arbeitstypen für {{name}}",
+    "selectMatterType": "Wählen Sie ein Rechtsgebiet, um dessen Arbeitstypen zu verwalten.",
+    "noMatterTypes": "Keine Rechtsgebiete gefunden.",
+    "noWorkTypes": "Noch keine Arbeitstypen für dieses Rechtsgebiet.",
+    "createMatterType": "Rechtsgebiet erstellen",
+    "editMatterType": "Rechtsgebiet bearbeiten",
+    "deleteMatterType": "Rechtsgebiet löschen",
+    "deleteMatterTypeDesc": "Sind Sie sicher, dass Sie \"{{name}}\" löschen möchten? Alle zugehörigen Arbeitstypen werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "matterCreated": "Rechtsgebiet erstellt",
+    "matterUpdated": "Rechtsgebiet aktualisiert",
+    "matterDeleted": "Rechtsgebiet gelöscht",
+    "createWorkType": "Arbeitstyp erstellen",
+    "editWorkType": "Arbeitstyp bearbeiten",
+    "deleteWorkType": "Arbeitstyp löschen",
+    "deleteWorkTypeDesc": "Sind Sie sicher, dass Sie den Arbeitstyp \"{{name}}\" löschen möchten? Dies kann nicht rückgängig gemacht werden.",
+    "workTypeCreated": "Arbeitstyp erstellt",
+    "workTypeUpdated": "Arbeitstyp aktualisiert",
+    "workTypeDeleted": "Arbeitstyp gelöscht",
+    "code": "Code",
+    "displayOrder": "Anzeigereihenfolge"
   },
 
   "common": {
