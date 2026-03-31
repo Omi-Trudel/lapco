@@ -125,6 +125,8 @@ export default function Mandates() {
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
   const [jurisdiction, setJurisdiction] = useState<string>("");
   const [matterCategory, setMatterCategory] = useState<string>("");
+  const [workTypes, setWorkTypes] = useState<any[]>([]);
+  const [selectedWorkType, setSelectedWorkType] = useState<string>("");
   
   const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
@@ -246,10 +248,24 @@ export default function Mandates() {
     }
   }, [activeOrgId, user?.id, loadTemplates]);
 
-  // Clear template selection when matter type changes
+  // Load work types when matter type changes
   useEffect(() => {
     setSelectedTemplate(null);
-  }, [selectedMatterType]);
+    setSelectedWorkType("");
+    if (selectedMatterType) {
+      const mt = matterTypes.find((m: any) => m.matter_type === selectedMatterType);
+      if (mt) {
+        (async () => {
+          const { data } = await sb.from("work_types").select("*").eq("matter_type_id", mt.id).eq("is_active", true).order("display_order");
+          setWorkTypes(data || []);
+        })();
+      } else {
+        setWorkTypes([]);
+      }
+    } else {
+      setWorkTypes([]);
+    }
+  }, [selectedMatterType, matterTypes, sb]);
 
   // Remove the old loadMandates function since we now use the query hook
 
@@ -365,7 +381,8 @@ export default function Mandates() {
         organization_id: activeOrgId,
         confidential: isConfidential,
         jurisdiction: jurisdiction || undefined,
-        matter_category: matterCategory || undefined
+        matter_category: matterCategory || undefined,
+        work_type_id: selectedWorkType || undefined
       };
 
       // Create mandate with validated data
@@ -434,6 +451,7 @@ export default function Mandates() {
       setIsConfidential(false);
       setJurisdiction("");
       setMatterCategory("");
+      setSelectedWorkType("");
       setShowForm(false);
     } catch (error: any) {
       console.error("Failed to create mandate:", error);
@@ -741,6 +759,21 @@ export default function Mandates() {
                              </SelectItem>)}
                        </SelectContent>
                      </Select>
+
+                     {workTypes.length > 0 && (
+                       <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
+                         <SelectTrigger className="w-48">
+                           <SelectValue placeholder={t('mandates:workType')} />
+                         </SelectTrigger>
+                         <SelectContent>
+                           {workTypes.map((wt: any) => (
+                             <SelectItem key={wt.id} value={wt.id}>
+                               {wt.work_type_name}
+                             </SelectItem>
+                           ))}
+                         </SelectContent>
+                       </Select>
+                     )}
 
                      <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
                        <SelectTrigger className="w-48">

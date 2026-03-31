@@ -19,6 +19,7 @@
   "noArchivedMandates": "No archived matters.",
   "matterType": "Matter Type",
   "mandateType": "Matter Type",
+  "workType": "Work Type",
   "general": "General",
   "owner": "Owner",
   "ownerLabel": "Owner",

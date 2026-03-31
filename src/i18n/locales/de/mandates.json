@@ -19,6 +19,7 @@
   "noArchivedMandates": "Keine archivierten Mandate.",
   "matterType": "Mandatstyp",
   "mandateType": "Mandatstyp",
+  "workType": "Arbeitstyp",
   "general": "Allgemein",
   "owner": "Verantwortlich",
   "ownerLabel": "Eigentümer",

@@ -10,7 +10,8 @@
     "templates": "Matter Scoping Templates",
     "email": "E-Mail",
     "orgUnits": "Organizational Units",
-    "invoiceDiagnostics": "Invoice Diagnostics"
+    "invoiceDiagnostics": "Invoice Diagnostics",
+    "matterWorkTypes": "Matter & Work Types"
   },
 
   "maintenance": {
@@ -152,6 +153,31 @@
     "deactivated": "Organizational unit deactivated",
     "enterName": "Please enter a name",
     "noOrganization": "No organization selected"
+  },
+
+  "matterWorkTypes": {
+    "matterTypesTitle": "Matter Types",
+    "workTypesTitle": "Work Types",
+    "workTypesFor": "Work Types for {{name}}",
+    "selectMatterType": "Select a matter type to manage its work types.",
+    "noMatterTypes": "No matter types found.",
+    "noWorkTypes": "No work types for this matter type yet.",
+    "createMatterType": "Create Matter Type",
+    "editMatterType": "Edit Matter Type",
+    "deleteMatterType": "Delete Matter Type",
+    "deleteMatterTypeDesc": "Are you sure you want to delete \"{{name}}\"? All associated work types will also be deleted. This cannot be undone.",
+    "matterCreated": "Matter type created",
+    "matterUpdated": "Matter type updated",
+    "matterDeleted": "Matter type deleted",
+    "createWorkType": "Create Work Type",
+    "editWorkType": "Edit Work Type",
+    "deleteWorkType": "Delete Work Type",
+    "deleteWorkTypeDesc": "Are you sure you want to delete the work type \"{{name}}\"? This cannot be undone.",
+    "workTypeCreated": "Work type created",
+    "workTypeUpdated": "Work type updated",
+    "workTypeDeleted": "Work type deleted",
+    "code": "Code",
+    "displayOrder": "Display Order"
   },
 
   "common": {

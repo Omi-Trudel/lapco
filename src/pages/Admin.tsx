@@ -8,6 +8,7 @@ import TemplateManager from "@/components/admin/TemplateManager";
 import { EmailTemplateAdmin } from "@/components/admin/EmailTemplateAdmin";
 import { InvoiceComparisonDiagnostics } from "@/components/admin/InvoiceComparisonDiagnostics";
 import { OrganizationalUnitsAdmin } from "@/components/admin/OrganizationalUnitsAdmin";
+import { MatterWorkTypeAdmin } from "@/components/admin/MatterWorkTypeAdmin";
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { repairAnbieterBoards } from '@/utils/anbieterBoardRepair';
@@ -338,12 +339,13 @@ export default function Admin() {
 
 
             <Tabs defaultValue={searchParams.get('tab') || "criteria"} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="criteria">{t('admin:tabs.criteria')}</TabsTrigger>
             <TabsTrigger value="benchmarks">{t('admin:tabs.benchmarks')} ({benchmarks.length})</TabsTrigger>
             <TabsTrigger value="templates" className="bg-destructive/20 text-destructive data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground">{t('admin:tabs.templates')}</TabsTrigger>
             <TabsTrigger value="email">{t('admin:tabs.email')}</TabsTrigger>
             <TabsTrigger value="org-units">{t('admin:tabs.orgUnits')}</TabsTrigger>
+            <TabsTrigger value="matter-types">{t('admin:tabs.matterWorkTypes')}</TabsTrigger>
             <TabsTrigger value="invoice-diagnostics">{t('admin:tabs.invoiceDiagnostics')}</TabsTrigger>
           </TabsList>
 
@@ -443,6 +445,10 @@ export default function Admin() {
 
               <TabsContent value="org-units" className="space-y-6">
                 <OrganizationalUnitsAdmin />
+              </TabsContent>
+
+              <TabsContent value="matter-types" className="space-y-6">
+                <MatterWorkTypeAdmin />
               </TabsContent>
 
               <TabsContent value="invoice-diagnostics">
