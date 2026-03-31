@@ -9,7 +9,7 @@
  */
 
 import { MandateService } from '@/services/mandateService';
-import type { Mandate, CreateMandateData } from '@/types';
+import type { Mandate, CreateMandateData, MandateStatus } from '@/types';
 import type { AppContext, PartialContext } from '@/types/context';
 import { isSuccess } from '@/types/result';
 
