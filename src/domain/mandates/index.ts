@@ -113,18 +113,12 @@ export function canEditMandate(status: string): boolean {
  */
 export function getMandateStatusTransitions(currentStatus: string): string[] {
   switch (currentStatus.toLowerCase()) {
-    case 'draft':
-      return ['active', 'cancelled'];
     case 'active':
-      return ['in_progress', 'rfpd', 'completed', 'archived'];
-    case 'in_progress':
-      return ['active', 'completed', 'archived'];
+      return ['rfpd', 'archived'];
     case 'rfpd':
-      return ['active', 'completed', 'archived'];
+      return ['active', 'archived'];
     case 'instructed':
-      return ['active', 'completed', 'archived'];
-    case 'completed':
-      return ['archived'];
+      return ['active', 'archived'];
     default:
       return [];
   }

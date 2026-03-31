@@ -18,7 +18,7 @@ export interface Mandate {
   matter_type_id?: string;
   organization_id: string;
   owner_id: string;
-  status: 'active' | 'archived' | 'completed';
+  status: MandateStatus;
   created_at: string;
   updated_at: string;
   template_id?: string;

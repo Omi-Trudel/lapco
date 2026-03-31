@@ -45,7 +45,8 @@ export function canCreateRFP(status: string): boolean {
 export function getMandateNextStatuses(currentStatus: string): MandateStatus[] {
   switch (currentStatus) {
     case 'active': return ['rfpd', 'archived'];
-    case 'rfpd': return ['archived'];
+    case 'rfpd': return ['active', 'archived'];
+    case 'instructed': return ['active', 'archived'];
     default: return [];
   }
 }
