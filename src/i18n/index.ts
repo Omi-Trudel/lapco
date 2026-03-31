@@ -35,6 +35,8 @@ import externalEN from './locales/en/external.json';
 import externalDE from './locales/de/external.json';
 import adminEN from './locales/en/admin.json';
 import adminDE from './locales/de/admin.json';
+import lpmEN from './locales/en/lpm.json';
+import lpmDE from './locales/de/lpm.json';
 
 const resources = {
   en: {
