@@ -248,10 +248,24 @@ export default function Mandates() {
     }
   }, [activeOrgId, user?.id, loadTemplates]);
 
-  // Clear template selection when matter type changes
+  // Load work types when matter type changes
   useEffect(() => {
     setSelectedTemplate(null);
-  }, [selectedMatterType]);
+    setSelectedWorkType("");
+    if (selectedMatterType) {
+      const mt = matterTypes.find((m: any) => m.matter_type === selectedMatterType);
+      if (mt) {
+        (async () => {
+          const { data } = await sb.from("work_types").select("*").eq("matter_type_id", mt.id).eq("is_active", true).order("display_order");
+          setWorkTypes(data || []);
+        })();
+      } else {
+        setWorkTypes([]);
+      }
+    } else {
+      setWorkTypes([]);
+    }
+  }, [selectedMatterType, matterTypes, sb]);
 
   // Remove the old loadMandates function since we now use the query hook
 
