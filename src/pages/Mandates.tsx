@@ -451,6 +451,7 @@ export default function Mandates() {
       setIsConfidential(false);
       setJurisdiction("");
       setMatterCategory("");
+      setSelectedWorkType("");
       setShowForm(false);
     } catch (error: any) {
       console.error("Failed to create mandate:", error);
