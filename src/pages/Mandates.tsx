@@ -125,6 +125,8 @@ export default function Mandates() {
   const [isConfidential, setIsConfidential] = useState<boolean>(false);
   const [jurisdiction, setJurisdiction] = useState<string>("");
   const [matterCategory, setMatterCategory] = useState<string>("");
+  const [workTypes, setWorkTypes] = useState<any[]>([]);
+  const [selectedWorkType, setSelectedWorkType] = useState<string>("");
   
   const [activeExpanded, setActiveExpanded] = useState(true); // Default ausgeklappt
   const [rfpdExpanded, setRfpdExpanded] = useState(false);
